@@ -422,6 +422,29 @@ test('comments: a comment between a name and its value does not hide the declara
   }
 });
 
+// A declaration written inside a comment must not swallow the real one after it: its value stops at the comment's `*/`.
+// The comment-free pass cannot rescue these, because the comment is kept as text (a stray backtick, or CSS in a template).
+for (const [file, body] of Object.entries({
+  'src/p.vue': '<template><p>Press ` to open the console</p></template>\n<style>.a { /* --old: 1px */ --sys-space-gap: 13px; }</style>\n',
+  'src/p.svelte': '<p>Press ` to open</p>\n<style>.a { /* --old: 1px */ --sys-space-gap: 13px; }</style>\n',
+})) {
+  test(`comments: a commented declaration in a style block after a stray backtick in markup text does not hide the next one (${file})`, () => {
+    assert.ok(listedNames({ [file]: body }).includes('--sys-space-gap'));
+  });
+}
+
+test('comments: a commented declaration in a styled template does not hide the next one', () => {
+  assert.ok(listedNames({
+    'src/s.tsx': 'export const S = styled.div`/* --old: 1px */ --sys-space-gap: 13px;`;\n',
+  }).includes('--sys-space-gap'));
+});
+
+test('comments: a declaration straight after a comment\'s */ in a template is read', () => {
+  assert.ok(listedNames({
+    'src/t.tsx': 'export const T = styled.div`/* a */--sys-space-gap: 13px;`;\n',
+  }).includes('--sys-space-gap'));
+});
+
 test('tier-zero set: a literal that appears only inside a comment in the tier-zero source is not tier 0', () => {
   const { report } = run(
     { 'src/a.css': '.a { padding: var(--base-space-px-13); }\n' },

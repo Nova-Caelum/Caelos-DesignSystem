@@ -63,12 +63,15 @@ Exemptions: `data-ui-exempt="<reason>"` on the element (old `data-kit-exempt` ac
 
 The JSON report's `namesNotReachingTier0` lists each used custom property that does not reach tier 0. A name reaches tier 0 only if every place that gives it a value does: every CSS rule in every scanned or token file, and every value set from script (`{"--x": v}`, `{["--x"]: v}`, `setProperty("--x", v)`, and `--x: v` inside a style string, a `<style>` block or a template). Each of those values must be a tier-0 literal or exactly `var(--other)` where `--other` reaches tier 0 by the same rule.
 
-Declarations are read from the raw text, before any comment is removed, so a comment the gate misreads cannot hide one. The price is that a declaration inside a real comment counts too: commenting out a raw value still lists its name. The gate also keeps any declaration that the comment-free text shows and the raw text does not, such as one with a comment between the name and its `:`. Reading more declarations can only add names to the list.
+Declarations are read from the raw text, before any comment is removed, so a comment the gate misreads does not hide one. A value read this way ends at the next `;`, `{` or `}` (in a file that is not CSS, also at a quote, `<`, `>` or the end of the line) and stops where a comment closes, so a declaration written inside a comment (`/* --old: 1px */ --x: 13px`) cannot swallow the real one after it. The price is that a declaration inside a real comment counts too: commenting out a raw value still lists its name. The gate also keeps any declaration that the comment-free text shows and the raw text does not, such as one with a comment between the name and its `:`. Reading more declarations can only add names to the list.
 
 The tier-0 literals themselves are read strictly: only from the configured tier-zero source, with its comments removed. A literal that appears only inside a comment there is not tier 0.
 
 Not traced, so a raw value set this way is not listed:
-- a name held in a variable or built at run time: `const k = "--x"; el.style.setProperty(k, "13px")`, `"--" + name`, `[name]: v`.
+- a name held in a variable or built at run time: `const k = "--x"; el.style.setProperty(k, "13px")`, `"--" + name`, `[name]: v`;
+- a value continued on the next line: `"--x": "var(--a)"` followed by `.replace(…)` on a new line is read as `var(--a)` alone;
+- a declaration written straight after a template substitution: `${mixin}--x: 13px`;
+- an escaped name: `--x\-y: 13px` is not read as `--x-y`.
 
 Listed because the gate cannot follow the value, even when the value would be fine. These err toward failing the job:
 - a value set from script that is not a plain string: a variable, an expression, or a template with `${…}`;

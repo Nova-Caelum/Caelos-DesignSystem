@@ -41,12 +41,13 @@ export function parseCssTokens(file) {
 
 /**
  * Every `--name: value` in CSS text, read from the raw text: a declaration inside a comment counts too, so a misread comment
- * cannot hide one. The value runs to the next `;`, `{` or `}`. Used only for the tier-0 trace, never for the token index.
+ * cannot hide one. The value runs to the next `;`, `{` or `}`, and stops where a comment closes, so a declaration written inside
+ * a comment cannot swallow the real one after it. Used only for the tier-0 trace, never for the token index.
  */
 export function parseCssDeclarations(text, source) {
   const lineAt = lineIndex(text);
   const out = [];
-  for (const m of text.matchAll(/(?<![\w-])(--[\w-]+)\s*:\s*([^;{}]*)/g)) out.push({ name: m[1], raw: m[2].trim(), source, line: lineAt(m.index), offset: m.index });
+  for (const m of text.matchAll(/(?<![\w-])(--[\w-]+)\s*:\s*((?:(?!\*\/)[^;{}])*)/g)) out.push({ name: m[1], raw: m[2].trim(), source, line: lineAt(m.index), offset: m.index });
   return out;
 }
 
@@ -98,7 +99,7 @@ export function parseScriptDeclarations(src, source) {
     add(m[2] ?? m[4], m.index + m[0].indexOf("--"), scriptValue(src, m.index + m[0].length));
   }
   for (const m of src.matchAll(/setProperty\(\s*(["'`])(--[\w-]+)\1\s*,/g)) add(m[2], m.index + m[0].indexOf("--"), scriptValue(src, m.index + m[0].length));
-  for (const m of src.matchAll(/(^|[\s;{"'`*/])(--[\w-]+)\s*:\s*((?:[$#]\{[^}]*\}|[^;{}"'`<>\n])*)/g)) {
+  for (const m of src.matchAll(/(^|[\s;{"'`*/])(--[\w-]+)\s*:\s*((?:[$#]\{[^}]*\}|(?!\*\/)[^;{}"'`<>\n])*)/g)) {
     const raw = m[3].trim();
     add(m[2], m.index + m[1].length, /[$#]\{/.test(raw) ? { raw, untraceable: true } : { raw });
   }
