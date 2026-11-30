@@ -2,13 +2,15 @@ import path from 'node:path';
 import { readFileSync } from 'node:fs';
 import {
   baseTree, createContext, exceptionNames, exceptionsFile, guardBaseNone, object, options,
-  readCandidateJson, readTreeJson, validateCandidateRuleData,
+  readCandidateJson, readTreeJson, treeFiles, validateCandidateRuleData,
 } from './check-recipes.mjs';
 
 function baselineCounts(data, label) {
   if (!object(data)) throw new Error(`${label}: expected counts by file and rule; fix the baseline format`);
   for (const [file, counts] of Object.entries(data)) {
-    if (!file.trim() || !object(counts)) throw new Error(`${label}: expected rule counts for ${file}; fix the baseline entry`);
+    if (!file.trim() || !object(counts) || Object.keys(counts).length === 0) {
+      throw new Error(`${label}: expected rule counts for ${file}; fix the baseline entry`);
+    }
     for (const [rule, count] of Object.entries(counts)) {
       if (!rule.trim() || !Number.isSafeInteger(count) || count < 0) {
         throw new Error(`${label}: invalid count for ${file} (${rule}); use a nonnegative integer`);
@@ -29,15 +31,31 @@ function candidateRelative(file, context) {
 
 function compareCounts(current, previous, relative, errors) {
   for (const [fileName, counts] of Object.entries(current)) {
-    if (!Object.hasOwn(previous, fileName)) {
-      errors.push(`${relative}: file ${fileName} was added; remove the added baseline entry and fix new gate errors`);
-      continue;
-    }
     for (const [rule, count] of Object.entries(counts)) {
-      if (!Object.hasOwn(previous[fileName], rule)) {
-        errors.push(`${relative}: rule ${rule} was added for ${fileName}; remove the added rule and fix new gate errors`);
-      } else if (count > previous[fileName][rule]) {
-        errors.push(`${relative}: ${fileName} (${rule}) count rose from ${previous[fileName][rule]} to ${count}; fix the new gate errors and restore or lower the count`);
+      const prior = previous[fileName]?.[rule] ?? 0;
+      if (count > prior) {
+        const message = `${relative}: ${fileName} (${rule}) count rose from ${prior} to ${count}; ` +
+          'fix the new gate errors and restore or lower the count';
+        if (!errors.includes(message)) errors.push(message);
+      }
+    }
+  }
+}
+
+function compareExact(baseline, actual, relative, errors) {
+  const files = new Set([...Object.keys(baseline), ...Object.keys(actual)]);
+  for (const fileName of files) {
+    const rules = new Set([
+      ...Object.keys(baseline[fileName] ?? {}),
+      ...Object.keys(actual[fileName] ?? {}),
+    ]);
+    for (const rule of rules) {
+      const expected = baseline[fileName]?.[rule] ?? 0;
+      const found = actual[fileName]?.[rule] ?? 0;
+      if (expected !== found) {
+        errors.push(
+          `${relative}: ${fileName} (${rule}) first baseline must equal actual findings; baseline ${expected} to actual ${found}`,
+        );
       }
     }
   }
@@ -45,24 +63,32 @@ function compareCounts(current, previous, relative, errors) {
 
 function checkBaseline(file, tree, errors, context, actual) {
   const relative = candidateRelative(file, context);
+  const current = baselineCounts(readCandidateJson(relative, context), relative);
+  let actualData;
   if (actual) {
     const actualRelative = actual === '-' ? '<stdin>' : candidateRelative(actual, context);
-    let actualData;
     try {
       actualData = actual === '-' ? JSON.parse(readFileSync(0, 'utf8')) : readCandidateJson(actualRelative, context);
     } catch (error) {
       if (actual !== '-' || error.message.includes('supply a readable JSON file')) throw error;
       throw new Error('<stdin>: invalid JSON; supply per-file rule counts');
     }
-    const current = baselineCounts(actualData, actualRelative);
-    const previous = baselineCounts(readCandidateJson(relative, context), relative);
-    compareCounts(current, previous, relative, errors);
+    actualData = baselineCounts(actualData, actualRelative);
+  }
+  if (!tree) {
+    if (actualData) compareCounts(actualData, current, relative, errors);
     return;
   }
-  const current = baselineCounts(readCandidateJson(relative, context), relative);
-  if (!tree) return;
+  if (!treeFiles(tree, relative, context).has(relative)) {
+    if (!actualData) {
+      throw new Error(`${relative} at base ${tree}: baseline is missing; compare actual findings for the first write`);
+    }
+    compareExact(current, actualData, relative, errors);
+    return;
+  }
   const previous = baselineCounts(readTreeJson(relative, tree, context), `${relative} at base ${tree}`);
   compareCounts(current, previous, relative, errors);
+  if (actualData) compareCounts(actualData, previous, relative, errors);
 }
 
 try {
@@ -73,7 +99,8 @@ try {
   if (values.actual && mode !== 'baseline') throw new Error('--actual requires --mode baseline');
   if (!values.actual) guardBaseNone(values);
   const context = createContext(values);
-  const tree = values.actual ? undefined : values.base === 'none' ? undefined : baseTree(values.base, context);
+  const compareBase = !values.actual || values.provided.has('--base');
+  const tree = compareBase && values.base !== 'none' ? baseTree(values.base, context) : undefined;
   const errors = [];
   if (!tree && !values.actual) console.log('no base given: ratchet comparison skipped');
 

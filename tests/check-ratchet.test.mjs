@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, unlinkSync, writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -8,7 +10,9 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const checker = path.join(root, 'scripts/check-ratchet.mjs');
+const checkApp = path.join(root, 'scripts/check-app.mjs');
 const fixtureRoot = path.join(root, 'tests/fixtures/check-ratchet');
+const paintFixtureRoot = path.join(root, 'tests/fixtures/paint-rule/app');
 const exceptions = 'token_catalog/tier-line.exceptions.json';
 const original = 'overlays.shared.notice.foreground';
 
@@ -20,6 +24,25 @@ function cleanEnv(extra = {}) {
 
 function countsFixture(name) {
   return JSON.parse(readFileSync(path.join(fixtureRoot, `${name}.json.fixture`), 'utf8'));
+}
+
+function materializeFixture(source, prefix) {
+  const destination = mkdtempSync(path.join(tmpdir(), prefix));
+  const copy = (from, to) => {
+    for (const entry of readdirSync(from, { withFileTypes: true })) {
+      if (entry.name === 'README.md') continue;
+      const sourcePath = path.join(from, entry.name);
+      if (entry.isDirectory()) {
+        copy(sourcePath, path.join(to, entry.name));
+      } else if (entry.name.endsWith('.fixture')) {
+        const destinationPath = path.join(to, entry.name.slice(0, -'.fixture'.length));
+        mkdirSync(path.dirname(destinationPath), { recursive: true });
+        writeFileSync(destinationPath, readFileSync(sourcePath));
+      }
+    }
+  };
+  copy(source, destination);
+  return destination;
 }
 
 function fixture(t, { commit = true } = {}) {
@@ -53,10 +76,14 @@ function fixture(t, { commit = true } = {}) {
     git('commit', '-qm', 'base');
     base = git('rev-parse', 'HEAD^{tree}');
   }
-  const run = (...args) => spawnSync(process.execPath, [
-    checker, '--base', base ?? 'none', '--candidate', cwd, '--git-root', cwd, ...args,
+  const runAt = (baseRef, ...args) => spawnSync(process.execPath, [
+    checker, '--base', baseRef, '--candidate', cwd, '--git-root', cwd, ...args,
   ], { cwd: root, encoding: 'utf8', env: cleanEnv() });
-  return { base, cwd, write, git, run };
+  const runLocal = (...args) => spawnSync(process.execPath, [
+    checker, '--candidate', cwd, '--git-root', cwd, ...args,
+  ], { cwd: root, encoding: 'utf8', env: cleanEnv() });
+  const run = (...args) => runAt(base ?? 'none', ...args);
+  return { base, cwd, write, git, run, runAt, runLocal };
 }
 
 test('A1 reads the exceptions list from the candidate', (t) => {
@@ -118,34 +145,119 @@ test('ratchet accepts shrinking counts and rejects increases, new rules and new 
   const larger = run('--baseline', file);
   assert.equal(larger.status, 1, larger.stderr);
   assert.match(larger.stderr, /count rose from 2 to 3/);
-  assert.match(larger.stderr, /rule unknown-token was added/);
-  assert.match(larger.stderr, /file app\/next\.ts was added/);
+  assert.match(larger.stderr, /app\/page\.ts \(unknown-token\).*0 to 1/);
+  assert.match(larger.stderr, /app\/next\.ts \(raw-style\).*0 to 1/);
 });
 
 test('app gate baseline passes when current per-file rule counts shrink', (t) => {
-  const { run, write } = fixture(t);
+  const { runLocal, write } = fixture(t);
   write('gate-baseline.json', countsFixture('gate-baseline'));
   write('gate-actual.json', countsFixture('gate-actual-shrink'));
-  const result = run('--mode', 'baseline', '--baseline', 'gate-baseline.json', '--actual', 'gate-actual.json');
+  const result = runLocal('--mode', 'baseline', '--baseline', 'gate-baseline.json', '--actual', 'gate-actual.json');
   assert.equal(result.status, 0, result.stderr);
 });
 
 test('app gate baseline fails when a per-file rule count rises', (t) => {
-  const { run, write } = fixture(t);
+  const { runLocal, write } = fixture(t);
   write('gate-baseline.json', countsFixture('gate-baseline'));
   write('gate-actual.json', countsFixture('gate-actual-increase'));
-  const result = run('--mode', 'baseline', '--baseline', 'gate-baseline.json', '--actual', 'gate-actual.json');
+  const result = runLocal('--mode', 'baseline', '--baseline', 'gate-baseline.json', '--actual', 'gate-actual.json');
   assert.equal(result.status, 1, result.stdout);
   assert.match(result.stderr, /count rose from 2 to 3/);
 });
 
 test('app gate baseline fails when findings appear in a new file', (t) => {
-  const { run, write } = fixture(t);
+  const { runLocal, write } = fixture(t);
   write('gate-baseline.json', countsFixture('gate-baseline'));
   write('gate-actual.json', countsFixture('gate-actual-new-file'));
-  const result = run('--mode', 'baseline', '--baseline', 'gate-baseline.json', '--actual', 'gate-actual.json');
+  const result = runLocal('--mode', 'baseline', '--baseline', 'gate-baseline.json', '--actual', 'gate-actual.json');
   assert.equal(result.status, 1, result.stdout);
-  assert.match(result.stderr, /file app\/new-page\.tsx was added/);
+  assert.match(result.stderr, /app\/new-page\.tsx \(raw-style\).*0 to 1/);
+});
+
+test('check:app page-paint refusal names the file, rule and counts', (t) => {
+  const app = materializeFixture(paintFixtureRoot, 'check-app-paint-baseline-');
+  t.after(() => rmSync(app, { recursive: true, force: true }));
+  writeFileSync(path.join(app, 'gate-baseline.json'), '{}\n');
+  const result = spawnSync(process.execPath, [
+    checkApp, '--baseline', 'gate-baseline.json', app,
+  ], { cwd: root, encoding: 'utf8', env: cleanEnv() });
+  assert.equal(result.status, 1, `${result.stdout}${result.stderr}`);
+  assert.match(result.stderr, /src\/pages\/PaintedPage\.tsx \(page-paint\).*0 to 2/);
+});
+
+test('check:app forwards base comparison and refuses a matching same-change baseline raise', (t) => {
+  const app = materializeFixture(paintFixtureRoot, 'check-app-base-baseline-');
+  t.after(() => rmSync(app, { recursive: true, force: true }));
+  writeFileSync(path.join(app, 'gate-baseline.json'), '{}\n');
+  const git = (...args) => {
+    const result = spawnSync('git', args, { cwd: app, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+  };
+  git('init', '-q');
+  git('config', 'user.email', 'catalog-test@example.invalid');
+  git('config', 'user.name', 'Catalog test');
+  git('add', '.');
+  git('commit', '-qm', 'base');
+  writeFileSync(path.join(app, 'gate-baseline.json'), JSON.stringify({
+    'src/pages/ClassPaintPage.tsx': { 'page-paint': 1 },
+    'src/pages/PaintedPage.tsx': { 'page-paint': 2 },
+  }));
+  const result = spawnSync(process.execPath, [
+    checkApp, '--baseline', 'gate-baseline.json', app, '--base', 'HEAD',
+  ], { cwd: root, encoding: 'utf8', env: cleanEnv() });
+  assert.equal(result.status, 1, `${result.stdout}${result.stderr}`);
+  assert.match(result.stderr, /src\/pages\/ClassPaintPage\.tsx \(page-paint\).*0 to 1/);
+});
+
+test('base comparison refuses a same-change baseline and actual count raise', (t) => {
+  const { run, write } = fixture(t);
+  write('gate-baseline.json', { 'app/page.ts': { 'raw-style': 3 } });
+  write('gate-actual.json', { 'app/page.ts': { 'raw-style': 3 } });
+  const result = run('--mode', 'baseline', '--baseline', 'gate-baseline.json', '--actual', 'gate-actual.json');
+  assert.equal(result.status, 1, `${result.stdout}${result.stderr}`);
+  assert.match(result.stderr, /app\/page\.ts \(raw-style\).*2 to 3/);
+});
+
+test('base comparison refuses a same-change new file and matching baseline entry', (t) => {
+  const { run, write } = fixture(t);
+  const counts = {
+    'app/page.ts': { 'raw-style': 2 },
+    'app/new-page.tsx': { 'page-paint': 1 },
+  };
+  write('gate-baseline.json', counts);
+  write('gate-actual.json', counts);
+  const result = run('--mode', 'baseline', '--baseline', 'gate-baseline.json', '--actual', 'gate-actual.json');
+  assert.equal(result.status, 1, `${result.stdout}${result.stderr}`);
+  assert.match(result.stderr, /app\/new-page\.tsx \(page-paint\).*0 to 1/);
+});
+
+test('first baseline passes only when it equals the actual findings', (t) => {
+  const { cwd, git, runAt, write } = fixture(t);
+  git('update-index', '--force-remove', '--', 'gate-baseline.json');
+  const baseWithoutBaseline = git('write-tree');
+  const counts = { 'app/page.ts': { 'raw-style': 2 } };
+  write('gate-baseline.json', counts);
+  write('gate-actual.json', counts);
+  const result = runAt(
+    baseWithoutBaseline, '--mode', 'baseline', '--baseline', 'gate-baseline.json', '--actual', 'gate-actual.json',
+  );
+  assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
+  assert.match(result.stdout, /Shrink-only catalog ratchet passed/);
+  assert.equal(readFileSync(path.join(cwd, 'gate-baseline.json'), 'utf8'), JSON.stringify(counts));
+});
+
+test('first baseline refuses counts padded above the actual findings', (t) => {
+  const { git, runAt, write } = fixture(t);
+  git('update-index', '--force-remove', '--', 'gate-baseline.json');
+  const baseWithoutBaseline = git('write-tree');
+  write('gate-baseline.json', { 'app/page.ts': { 'raw-style': 3 } });
+  write('gate-actual.json', { 'app/page.ts': { 'raw-style': 2 } });
+  const result = runAt(
+    baseWithoutBaseline, '--mode', 'baseline', '--baseline', 'gate-baseline.json', '--actual', 'gate-actual.json',
+  );
+  assert.equal(result.status, 1, `${result.stdout}${result.stderr}`);
+  assert.match(result.stderr, /app\/page\.ts \(raw-style\).*baseline 3.*actual 2/);
 });
 
 test('F refuses base none in a repository with commits', (t) => {

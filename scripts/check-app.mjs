@@ -10,16 +10,19 @@ const paintConfigPath = fileURLToPath(new URL('./design-system-enforcer-gate/app
 
 function controls(rawArgs) {
   const gateArgs = [];
-  let baseline = null, writeBaseline = false;
+  let base = null, baseline = null, writeBaseline = false;
   for (let i = 0; i < rawArgs.length; i++) {
     if (rawArgs[i] === '--baseline') {
       if (!rawArgs[i + 1] || rawArgs[i + 1].startsWith('-')) throw new Error('--baseline requires a candidate-relative file');
       baseline = rawArgs[++i];
+    } else if (rawArgs[i] === '--base') {
+      if (!rawArgs[i + 1] || rawArgs[i + 1].startsWith('-')) throw new Error('--base requires a Git ref');
+      base = rawArgs[++i];
     } else if (rawArgs[i] === '--write-baseline') writeBaseline = true;
     else gateArgs.push(rawArgs[i]);
   }
   if (writeBaseline && !baseline) throw new Error('--write-baseline requires --baseline <file>');
-  return { baseline, gateArgs, writeBaseline };
+  return { base, baseline, gateArgs, writeBaseline };
 }
 
 function invocation(args) {
@@ -82,11 +85,13 @@ function findingCounts(reports) {
   return counts;
 }
 
-function runRatchet(root, baseline, counts) {
-  return spawnSync(process.execPath, [
+function runRatchet(root, baseline, counts, base) {
+  const args = [
     fileURLToPath(ratchet), '--mode', 'baseline', '--baseline', baseline,
     '--candidate', root, '--git-root', root, '--actual', '-',
-  ], { encoding: 'utf8', input: `${JSON.stringify(counts)}\n` });
+  ];
+  if (base) args.push('--base', base);
+  return spawnSync(process.execPath, args, { encoding: 'utf8', input: `${JSON.stringify(counts)}\n` });
 }
 
 function baselineFile(root, baseline) {
@@ -107,7 +112,7 @@ function main() {
     return 2;
   }
 
-  const { baseline, gateArgs: args, writeBaseline } = selected;
+  const { base, baseline, gateArgs: args, writeBaseline } = selected;
   const result = run(args);
 
   if (result.stdout && !baseline) process.stdout.write(result.stdout);
@@ -168,7 +173,7 @@ function main() {
       return 0;
     }
 
-    const ratcheted = runRatchet(root, baseline, counts);
+    const ratcheted = runRatchet(root, baseline, counts, base);
     if (ratcheted.stdout) process.stdout.write(ratcheted.stdout);
     if (ratcheted.stderr) process.stderr.write(ratcheted.stderr);
     return ratcheted.status ?? 2;
