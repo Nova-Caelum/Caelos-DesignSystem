@@ -4,9 +4,10 @@ import { TIER0_READERS, readDeclarations, buildTokenIndex, traceTokenToTierZero 
 
 // Adding a reader can only add names to the tier-0 list, never remove one: for every text below, the names listed with every
 // reader are a superset of the names listed with any one reader, or any two.
+const commentFree = (text, source) => readDeclarations(text, source, 'tokens', ['comment-free']).map(({ reader, ...d }) => d);
 const base = [
-  { name: '--base-space-px-12', raw: '12px', source: 'tokens.css', line: 1, offset: 0, tierZero: true },
-  { name: '--sys-space-gap', raw: 'var(--base-space-px-12)', source: 'kit.css', line: 1, offset: 0 },
+  ...commentFree(':root { --base-space-px-12: 12px; }', 'tokens.css').map((d) => ({ ...d, tierZero: true })),
+  ...commentFree(':root { --sys-space-gap: var(--base-space-px-12); }', 'kit.css'),
 ];
 const TEXTS = [
   ['css', '.a { --sys-space-gap: 13px; }'],
