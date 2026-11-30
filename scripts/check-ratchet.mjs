@@ -29,13 +29,17 @@ function candidateRelative(file, context) {
   return relative.split(path.sep).join('/');
 }
 
-function compareCounts(current, previous, relative, errors) {
+const countRose = (prior, count) => `count rose from ${prior} to ${count}; ` +
+  'fix the new gate errors and restore or lower the count';
+const actualAboveBaseline = (prior, count) => `actual count rose from ${prior} to ${count} above the baseline; ` +
+  'fix the new gate errors; the baseline may only shrink';
+
+function compareCounts(current, previous, relative, errors, describe = countRose) {
   for (const [fileName, counts] of Object.entries(current)) {
     for (const [rule, count] of Object.entries(counts)) {
       const prior = previous[fileName]?.[rule] ?? 0;
       if (count > prior) {
-        const message = `${relative}: ${fileName} (${rule}) count rose from ${prior} to ${count}; ` +
-          'fix the new gate errors and restore or lower the count';
+        const message = `${relative}: ${fileName} (${rule}) ${describe(prior, count)}`;
         if (!errors.includes(message)) errors.push(message);
       }
     }
@@ -75,20 +79,17 @@ function checkBaseline(file, tree, errors, context, actual) {
     }
     actualData = baselineCounts(actualData, actualRelative);
   }
-  if (!tree) {
-    if (actualData) compareCounts(actualData, current, relative, errors);
-    return;
-  }
-  if (!treeFiles(tree, relative, context).has(relative)) {
-    if (!actualData) {
+  if (!tree || !treeFiles(tree, relative, context).has(relative)) {
+    if (tree && !actualData) {
       throw new Error(`${relative} at base ${tree}: baseline is missing; compare actual findings for the first write`);
     }
-    compareExact(current, actualData, relative, errors);
+    // First write: with no baseline at the base, the baseline must equal the actual findings.
+    if (actualData) compareExact(current, actualData, relative, errors);
     return;
   }
   const previous = baselineCounts(readTreeJson(relative, tree, context), `${relative} at base ${tree}`);
   compareCounts(current, previous, relative, errors);
-  if (actualData) compareCounts(actualData, previous, relative, errors);
+  if (actualData) compareCounts(actualData, current, relative, errors, actualAboveBaseline);
 }
 
 try {
@@ -97,10 +98,9 @@ try {
   if (!['full', 'baseline'].includes(mode)) throw new Error('--mode must be full or baseline');
   if (mode === 'baseline' && !values.baseline) throw new Error('--mode baseline requires --baseline <file>');
   if (values.actual && mode !== 'baseline') throw new Error('--actual requires --mode baseline');
-  if (!values.actual) guardBaseNone(values);
+  guardBaseNone(values);
   const context = createContext(values);
-  const compareBase = !values.actual || values.provided.has('--base');
-  const tree = compareBase && values.base !== 'none' ? baseTree(values.base, context) : undefined;
+  const tree = values.base !== 'none' ? baseTree(values.base, context) : undefined;
   const errors = [];
   if (!tree && !values.actual) console.log('no base given: ratchet comparison skipped');
 

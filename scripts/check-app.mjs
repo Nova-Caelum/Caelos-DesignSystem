@@ -22,6 +22,9 @@ function controls(rawArgs) {
     else gateArgs.push(rawArgs[i]);
   }
   if (writeBaseline && !baseline) throw new Error('--write-baseline requires --baseline <file>');
+  if (baseline && !writeBaseline && !base) {
+    throw new Error('--baseline requires a base to compare with; pass --base <ref>');
+  }
   return { base, baseline, gateArgs, writeBaseline };
 }
 
@@ -88,9 +91,8 @@ function findingCounts(reports) {
 function runRatchet(root, baseline, counts, base) {
   const args = [
     fileURLToPath(ratchet), '--mode', 'baseline', '--baseline', baseline,
-    '--candidate', root, '--git-root', root, '--actual', '-',
+    '--candidate', root, '--git-root', root, '--actual', '-', '--base', base,
   ];
-  if (base) args.push('--base', base);
   return spawnSync(process.execPath, args, { encoding: 'utf8', input: `${JSON.stringify(counts)}\n` });
 }
 
