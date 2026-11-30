@@ -35,6 +35,7 @@ const TOKENS = `:root {
 const CONFIG = {
   scan: { include: ['src/**'] },
   tokens: { css: ['tokens.css'] },
+  tierZero: { css: ['tokens.css'] },
   dimensions: { size: { enabled: true }, 'z-index': { enabled: true } },
   missing: {
     gap: { severity: 'error' },
@@ -115,8 +116,40 @@ test('(a) materialized fixture exits 1 and reports raw-equal-to-token and empty 
   assert.equal(empty?.file, 'src/required.tsx');
   assert.match(empty?.message ?? '', /interactive with no motion token/);
   assert.deepEqual(report.namesNotReachingTier0, [{
-    name: '--fixture-local-space', file: 'src/raw.css', line: 4, stopsAt: '12px',
+    name: '--fixture-local-space', file: 'src/raw.css', line: 4, stopsAt: '12px', stopsAtFile: 'src/raw.css',
   }]);
+});
+
+test('tier-zero chain: an app declaration shadowing a kit name stops outside tier 0', () => {
+  const { report } = run({
+    'kit.css': ':root { --sys-space-gap: var(--base-space-px-12); }\n',
+    'src/shadow.css': ':root { --sys-space-gap: 13px; }\n.a { padding: var(--sys-space-gap); }\n',
+  }, {
+    tokens: { css: ['kit.css'] },
+    tierZero: { css: ['tokens.css'] },
+  });
+  assert.deepEqual(report.namesNotReachingTier0, [{
+    name: '--sys-space-gap', file: 'src/shadow.css', line: 2, stopsAt: '13px', stopsAtFile: 'src/shadow.css',
+  }]);
+});
+
+test('tier-zero chain: a kit literal is not treated as tier 0', () => {
+  const { report } = run({
+    'kit.css': ':root { --sys-space-gap: 13px; }\n',
+    'src/source-literal.css': '.a { padding: var(--sys-space-gap); }\n',
+  }, {
+    tokens: { css: ['kit.css'] },
+    tierZero: { css: ['tokens.css'] },
+  });
+  assert.deepEqual(report.namesNotReachingTier0, [{
+    name: '--sys-space-gap', file: 'src/source-literal.css', line: 1, stopsAt: '13px', stopsAtFile: 'kit.css',
+  }]);
+});
+
+test('tier-zero chain: missing tierZero config publishes unavailable evidence instead of guessing', () => {
+  const { report } = run({ 'src/a.css': '.a { padding: var(--base-space-px-12); }\n' }, { tierZero: null });
+  assert.equal(report.namesNotReachingTier0, null);
+  assert.match(report.tierZeroUnavailable, /tierZero\.css/);
 });
 
 test('tier-zero owner: gate always publishes used names whose alias chain stops above tier 0', () => {
@@ -125,7 +158,7 @@ test('tier-zero owner: gate always publishes used names whose alias chain stops 
   });
   assert.equal(code, 1);
   assert.deepEqual(report.namesNotReachingTier0, [
-    { name: '--local-space', file: 'src/a.css', line: 2, stopsAt: '7px' },
+    { name: '--local-space', file: 'src/a.css', line: 2, stopsAt: '7px', stopsAtFile: 'src/a.css' },
     { name: '--missing-space', file: 'src/a.css', line: 2, stopsAt: null },
   ]);
 });

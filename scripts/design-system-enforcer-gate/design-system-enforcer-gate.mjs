@@ -47,12 +47,25 @@ function expand(patterns) {
   return [...out];
 }
 
-const tokenFiles = [...expand(cfg.tokens.css), ...expand(cfg.tokens.dtcg)];
+const tierZeroConfigured = Array.isArray(cfg.tierZero?.css) && cfg.tierZero.css.length > 0;
+const tierZeroFiles = tierZeroConfigured ? expand(cfg.tierZero.css) : [];
+const tierZeroUnavailable = !tierZeroConfigured
+  ? "tierZero.css is not configured"
+  : tierZeroFiles.length === 0
+    ? "tierZero.css did not match a readable stylesheet"
+    : null;
+const kitCssFiles = expand(cfg.tokens.css);
+const kitDtcgFiles = expand(cfg.tokens.dtcg);
+const tierZeroSet = new Set(tierZeroFiles);
+const tokenFiles = [...new Set([...tierZeroFiles, ...kitCssFiles, ...kitDtcgFiles])];
 const tokenSet = new Set(tokenFiles);
 const entries = [];
 try {
-  for (const f of expand(cfg.tokens.css)) entries.push(...parseCssTokens(f));
-  for (const f of expand(cfg.tokens.dtcg)) entries.push(...parseDtcgTokens(f));
+  for (const f of tierZeroFiles) entries.push(...parseCssTokens(f).map((entry) => ({ ...entry, tierZero: true })));
+  for (const f of kitCssFiles) {
+    if (!tierZeroSet.has(f)) entries.push(...parseCssTokens(f).map((entry) => ({ ...entry, tierZero: false })));
+  }
+  for (const f of kitDtcgFiles) entries.push(...parseDtcgTokens(f).map((entry) => ({ ...entry, tierZero: false })));
 } catch (e) { console.error(`design-system-enforcer-gate: cannot read token sources: ${e.message}`); process.exit(2); }
 if (!entries.length) console.error("design-system-enforcer-gate: warning — no tokens found; check tokens.css / tokens.dtcg in the config");
 
@@ -81,7 +94,7 @@ for (const [abs, text] of texts) {
   for (const m of text.matchAll(/["'](--[\w-]+)["']\s*[:,]/g)) defined.add(m[1]); // set from JS: style={{"--x": v}}, setProperty("--x", v)
   for (const m of text.matchAll(/(?:^|[\s;{])(--[\w-]+)\s*:/g)) defined.add(m[1]);
 }
-const index = buildTokenIndex([...entries, ...appEntries.filter((e) => !entries.some((t) => t.name === e.name))]);
+const index = buildTokenIndex([...entries, ...appEntries]);
 for (const n of index.defined) defined.add(n);
 for (const e of appEntries) defined.add(e.name);
 
@@ -99,10 +112,13 @@ for (const pr of cfg.kit.projectRequires) {
 }
 if (only) { findings = findings.filter((f) => only.has(f.rule)); exempt = exempt.filter((f) => only.has(f.rule)); }
 findings.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
-const namesNotReachingTier0 = usedTokens
+const namesNotReachingTier0 = tierZeroUnavailable ? null : usedTokens
   .map((used) => ({ ...used, ...traceTokenToTierZero(index, used.name) }))
   .filter(({ reachesTierZero }) => !reachesTierZero)
-  .map(({ reachesTierZero, ...entry }) => entry)
+  .map(({ reachesTierZero, stopsAtFile, ...entry }) => ({
+    ...entry,
+    ...(stopsAtFile ? { stopsAtFile: relative(root, stopsAtFile).split("\\").join("/") } : {}),
+  }))
   .sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.name.localeCompare(b.name));
 
 const errors = findings.filter((f) => f.severity === "error"), warns = findings.filter((f) => f.severity !== "error");
@@ -110,12 +126,14 @@ const failing = cfg.failOn.includes("warn") || strict ? findings : errors;
 const tally = (list) => list.reduce((a, f) => ((a[f.rule] = (a[f.rule] ?? 0) + 1), a), {});
 
 if (json) {
-  console.log(JSON.stringify({ files: files.length, tokens: index.tokens.length, errors: errors.length, warnings: warns.length, namesNotReachingTier0, byRule: tally(findings), findings, exempt }, null, 1));
+  console.log(JSON.stringify({ files: files.length, tokens: index.tokens.length, errors: errors.length, warnings: warns.length, namesNotReachingTier0, ...(tierZeroUnavailable ? { tierZeroUnavailable } : {}), byRule: tally(findings), findings, exempt }, null, 1));
 } else {
   const head = `design-system-enforcer-gate: ${failing.length ? "FAIL" : "PASS"} — ${files.length} files, ${index.tokens.length} tokens; ${errors.length} error(s), ${warns.length} warning(s)`;
   const by = Object.entries(tally(findings)).map(([k, n]) => `${k} ${n}`).join(", ");
   console.log(head + (by ? `: ${by}` : ""));
-  console.log(`names not reaching tier 0: ${namesNotReachingTier0.length}`);
+  console.log(tierZeroUnavailable
+    ? `names not reaching tier 0: unavailable (${tierZeroUnavailable})`
+    : `names not reaching tier 0: ${namesNotReachingTier0.length}`);
   for (const f of findings) console.log(`  ${f.file}${f.line ? ":" + f.line : ""}  [${f.rule}] ${f.severity === "error" ? "" : "(" + f.severity + ") "}${f.message}`);
   if (exempt.length) { console.log(`exempt (${exempt.length}) — reasons, for review:`); for (const f of exempt) console.log(`  ${f.file}:${f.line}  [${f.rule}] exempt: ${f.reason}`); }
 }

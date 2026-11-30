@@ -256,7 +256,8 @@ async function collectJobEvidence({
     deploy_matches_app_merge: deployMatchesAppMerge,
     draft_catalog_entries: drafts,
     model_steps_missing_records: model.missing,
-    names_not_reaching_tier_0: tierZeroEntries,
+    names_not_reaching_tier_0: tierZeroEntries.length,
+    names_not_reaching_tier_0_entries: tierZeroEntries,
   };
   return { file: finish.evidenceFile, report };
 }
@@ -307,7 +308,7 @@ function catalogGapEntries(job) {
   return entries;
 }
 
-function collectCrossJobEvidence(jobFolders) {
+function collectCrossJobEvidence(jobFolders, evidenceFolder, jobEvidenceOverrides = new Map()) {
   const signoffJobs = [];
   const signedOffJobs = [];
   const gaps = [];
@@ -346,7 +347,7 @@ function collectCrossJobEvidence(jobFolders) {
     gap_entries_not_listed_at_signoff: gapsNotListed,
   };
   const systemFaithful = {
-    ...readNamesNotReachingTierZero(signedOffJobs),
+    ...readNamesNotReachingTierZero(signedOffJobs, evidenceFolder, jobEvidenceOverrides),
     skipped_jobs: skippedJobs,
   };
   return { signoffs, gaps: gapReport, systemFaithful };
@@ -359,14 +360,19 @@ function writeCrossJobEvidence(evidenceFolder, values) {
 }
 
 export async function recomputeCrossJobEvidence({ jobFolders, evidenceFolder }) {
-  const values = collectCrossJobEvidence(jobFolders);
+  const values = collectCrossJobEvidence(jobFolders, evidenceFolder);
   writeCrossJobEvidence(evidenceFolder, values);
   return values;
 }
 
 export async function writeCompleteEvidenceSet({ jobFolders, ...options }) {
   const jobEvidence = await collectJobEvidence(options);
-  const crossJobEvidence = collectCrossJobEvidence(jobFolders);
+  const job = readJson(path.join(options.jobFolder, 'job.json'), 'job.json');
+  const crossJobEvidence = collectCrossJobEvidence(
+    jobFolders,
+    options.evidenceFolder,
+    new Map([[job.id, jobEvidence.report]]),
+  );
   writeFileSync(
     path.join(options.evidenceFolder, jobEvidence.file),
     `${JSON.stringify(jobEvidence.report, null, 2)}\n`,
@@ -375,17 +381,29 @@ export async function writeCompleteEvidenceSet({ jobFolders, ...options }) {
   return jobEvidence.report;
 }
 
-function readNamesNotReachingTierZero(signedOffJobs) {
+function readNamesNotReachingTierZero(signedOffJobs, evidenceFolder, jobEvidenceOverrides) {
   const names = [];
   const sources = [];
   for (const { job, jobFolder, records } of signedOffJobs) {
     const result = readTierZeroOwner(jobFolder, job, null, records);
+    const report = jobEvidenceOverrides.get(job.id)
+      ?? readJson(path.join(evidenceFolder, job.finish.evidenceFile), `job ${job.id} evidence ${job.finish.evidenceFile}`);
+    if (!Number.isInteger(report.names_not_reaching_tier_0)) {
+      throw new Error(`job ${job.id} evidence ${job.finish.evidenceFile} has no integer names_not_reaching_tier_0 count`);
+    }
+    if (!Array.isArray(report.names_not_reaching_tier_0_entries)) {
+      throw new Error(`job ${job.id} evidence ${job.finish.evidenceFile} has no names_not_reaching_tier_0_entries array`);
+    }
+    if (report.names_not_reaching_tier_0 !== report.names_not_reaching_tier_0_entries.length) {
+      throw new Error(`job ${job.id} evidence ${job.finish.evidenceFile} tier-zero count does not match its entries`);
+    }
     sources.push({ job: job.id, owner: result.owner, file: result.file });
-    for (const entry of result.entries) names.push({ job: job.id, ...entry });
+    for (const entry of report.names_not_reaching_tier_0_entries) names.push({ job: job.id, ...entry });
   }
   return {
     jobs: signedOffJobs.map(({ job }) => job.id),
-    names_not_reaching_tier_0: names,
+    names_not_reaching_tier_0: names.length,
+    names_not_reaching_tier_0_entries: names,
     names_not_reaching_tier_0_source: sources,
   };
 }

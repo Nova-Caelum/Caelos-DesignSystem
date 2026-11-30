@@ -16,6 +16,11 @@
       "tokens.css"
     ]
   },
+  "tierZero": {
+    "css": [
+      "tier-zero.css"
+    ]
+  },
   "dimensions": {
     "colour": {
       "enabled": false

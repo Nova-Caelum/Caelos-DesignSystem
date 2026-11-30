@@ -161,6 +161,13 @@ async function passingEvidence(work, { designCommit, appCommit = work.appBase, d
   });
 }
 
+function writeJobShare(work, entries) {
+  writeFileSync(path.join(work.evidenceFolder, work.job.finish.evidenceFile), `${JSON.stringify({
+    names_not_reaching_tier_0: entries.length,
+    names_not_reaching_tier_0_entries: entries,
+  }, null, 2)}\n`);
+}
+
 function makeInterfaces(work) {
   const calls = [];
   const pullRequests = new Map();
@@ -583,6 +590,13 @@ test('B5: finish reads the gate and Expand tier-zero owners into system-faithful
     }],
   }));
   writeFileSync(path.join(second.jobFolder, 'integrate.json'), '{"gaps":[{"entry":"invented.by.model","gapFill":"invented"}]}\n');
+  writeJobShare(first, [{ name: '--app-local', file: 'app/page.css', line: 3, stopsAt: '7px' }]);
+  writeFileSync(path.join(first.evidenceFolder, second.job.finish.evidenceFile), `${JSON.stringify({
+    names_not_reaching_tier_0: 1,
+    names_not_reaching_tier_0_entries: [{
+      name: 'controls.button', file: '02-controls.fixture.json', line: 0, stopsAt: '7px',
+    }],
+  })}\n`);
   await recomputeCrossJobEvidence({ jobFolders: [first.jobFolder, second.jobFolder], evidenceFolder: first.evidenceFolder });
   assert.deepEqual(readJson(path.join(first.evidenceFolder, 'signoffs.json')).jobs.map(({ job }) => job), ['job-apply', 'job-expand']);
   assert.equal(readJson(path.join(first.evidenceFolder, 'signoffs.json')).jobs_with_more_than_one_signoff, 0);
@@ -590,7 +604,8 @@ test('B5: finish reads the gate and Expand tier-zero owners into system-faithful
   assert.equal(readJson(path.join(first.evidenceFolder, 'gaps.json')).gaps_not_listed_at_signoff, 0);
   const report = readJson(path.join(first.evidenceFolder, 'system-faithful.json'));
   assert.deepEqual(report.jobs, ['job-apply', 'job-expand']);
-  assert.deepEqual(report.names_not_reaching_tier_0, [
+  assert.equal(report.names_not_reaching_tier_0, 2);
+  assert.deepEqual(report.names_not_reaching_tier_0_entries, [
     { job: 'job-apply', name: '--app-local', file: 'app/page.css', line: 3, stopsAt: '7px' },
     { job: 'job-expand', name: 'controls.button', file: '02-controls.fixture.json', line: 0, stopsAt: '7px' },
   ]);
@@ -598,6 +613,19 @@ test('B5: finish reads the gate and Expand tier-zero owners into system-faithful
     { job: 'job-apply', owner: 'enforcer gate', file: 'gate-results.json' },
     { job: 'job-expand', owner: 'lock build', file: 'tier-zero-report.json' },
   ]);
+});
+
+test('system-faithful uses filtered per-job shares instead of raw gate output', async (t) => {
+  const work = makeWork(t);
+  writeFileSync(path.join(work.jobFolder, 'gate-results.json'), JSON.stringify({
+    errors: 0,
+    namesNotReachingTier0: [{ name: '--kit-only', file: 'app/unchanged.css', line: 1, stopsAt: '13px' }],
+  }));
+  writeJobShare(work, []);
+  await recomputeCrossJobEvidence({ jobFolders: [work.jobFolder], evidenceFolder: work.evidenceFolder });
+  const report = readJson(path.join(work.evidenceFolder, 'system-faithful.json'));
+  assert.equal(report.names_not_reaching_tier_0, 0);
+  assert.deepEqual(report.names_not_reaching_tier_0_entries, []);
 });
 
 test('tier-zero owner: an entry in an unchanged app file has an empty job share', async (t) => {
@@ -610,7 +638,8 @@ test('tier-zero owner: an entry in an unchanged app file has an empty job share'
   const appCommit = commit(work.app, 'change app output');
   storeOutputHashes(work);
   const report = await passingEvidence(work, { appCommit });
-  assert.deepEqual(report.names_not_reaching_tier_0, []);
+  assert.equal(report.names_not_reaching_tier_0, 0);
+  assert.deepEqual(report.names_not_reaching_tier_0_entries, []);
   assert.equal(report.job_passed, true);
 });
 
@@ -624,7 +653,8 @@ test('tier-zero owner: an entry in a changed app file makes job_passed false', a
   const appCommit = commit(work.app, 'change app output');
   storeOutputHashes(work);
   const report = await passingEvidence(work, { appCommit });
-  assert.deepEqual(report.names_not_reaching_tier_0, [
+  assert.equal(report.names_not_reaching_tier_0, 1);
+  assert.deepEqual(report.names_not_reaching_tier_0_entries, [
     { name: '--local', file: 'app/page.tsx', line: 1, stopsAt: '7px' },
   ]);
   assert.equal(report.job_passed, false);
@@ -640,7 +670,8 @@ test('tier-zero owner: an Expand report entry outside the signoff has an empty s
   const designCommit = promoteFixture(work);
   storeOutputHashes(work);
   const report = await passingEvidence(work, { designCommit });
-  assert.deepEqual(report.names_not_reaching_tier_0, []);
+  assert.equal(report.names_not_reaching_tier_0, 0);
+  assert.deepEqual(report.names_not_reaching_tier_0_entries, []);
   assert.equal(report.job_passed, true);
 });
 
@@ -652,7 +683,8 @@ test('tier-zero owner: an Expand report entry in the signoff makes job_passed fa
     }],
   }));
   const report = await passingEvidence(work);
-  assert.deepEqual(report.names_not_reaching_tier_0, [{
+  assert.equal(report.names_not_reaching_tier_0, 1);
+  assert.deepEqual(report.names_not_reaching_tier_0_entries, [{
     name: 'controls.button', file: '02-controls.fixture.json', line: 0, stopsAt: '7px',
   }]);
   assert.equal(report.job_passed, false);
@@ -703,6 +735,8 @@ test('B7: CLI aggregates every explicit job with non-zero cross-job counts', (t)
   writeFileSync(path.join(second.jobFolder, 'signoff.json'), `${JSON.stringify({
     ...promoteRecord(undefined, second.job.id), promoted: [],
   }, null, 2)}\n`);
+  writeJobShare(first, []);
+  writeFileSync(path.join(first.evidenceFolder, second.job.finish.evidenceFile), '{"names_not_reaching_tier_0":0,"names_not_reaching_tier_0_entries":[]}\n');
   const result = spawnSync(process.execPath, [
     path.join(repository, 'engine', 'cli.mjs'), 'evidence',
     '--job', first.jobFolder, '--job', second.jobFolder, '--evidence', first.evidenceFolder,
@@ -719,6 +753,8 @@ test('B7: CLI discovers every job beneath a jobs root', (t) => {
   mkdirSync(jobsRoot);
   cpSync(first.jobFolder, path.join(jobsRoot, 'apply'), { recursive: true });
   cpSync(second.jobFolder, path.join(jobsRoot, 'expand'), { recursive: true });
+  writeJobShare(first, []);
+  writeFileSync(path.join(first.evidenceFolder, second.job.finish.evidenceFile), '{"names_not_reaching_tier_0":0,"names_not_reaching_tier_0_entries":[]}\n');
   const result = spawnSync(process.execPath, [
     path.join(repository, 'engine', 'cli.mjs'), 'evidence',
     '--jobs-root', jobsRoot, '--evidence', first.evidenceFolder,
@@ -735,6 +771,7 @@ test('round 2: finish recomputes all cross-job files from every sibling job', as
   const second = makeWork(t, { chain: 'expand', id: 'job-expand' });
   promoteFixture(second);
   cpSync(second.jobFolder, path.join(first.root, 'job-expand'), { recursive: true });
+  writeFileSync(path.join(first.evidenceFolder, second.job.finish.evidenceFile), '{"names_not_reaching_tier_0":0,"names_not_reaching_tier_0_entries":[]}\n');
   const interfaces = makeInterfaces(first);
   const { options, appPull } = await advanceThroughPullRequests(first, interfaces);
   interfaces.setDeploy(deployRecord(first, appPull.mergeCommit));

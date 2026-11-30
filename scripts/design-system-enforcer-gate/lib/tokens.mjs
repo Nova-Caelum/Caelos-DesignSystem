@@ -86,7 +86,7 @@ export function buildTokenIndex(entries) {
   return { defined: new Set(entries.map((e) => e.name)), tokens, byName: new Map(tokens.map((t) => [t.name, t])) };
 }
 
-/** Follow an exact custom-property alias chain and identify whether it terminates in a built token literal. */
+/** Follow an exact custom-property alias chain and identify whether it terminates in a configured tier-zero literal. */
 export function traceTokenToTierZero(index, name) {
   const seen = new Set();
   let current = name;
@@ -100,7 +100,11 @@ export function traceTokenToTierZero(index, name) {
       current = alias;
       continue;
     }
-    return { reachesTierZero: !token.app, stopsAt: raw };
+    return {
+      reachesTierZero: Boolean(token.tierZero),
+      stopsAt: raw,
+      stopsAtFile: token.source ?? null,
+    };
   }
   return { reachesTierZero: false, stopsAt: current };
 }
