@@ -335,14 +335,16 @@ test('comments: an escaped quote does not end the string before its //', () => {
   }).includes('--sys-space-gap'));
 });
 
-test('comments: an unterminated string keeps the rest of its line, and a real comment on the next line is still ignored', () => {
+// Rule change: declarations are now read from the raw text, so the commented declaration of --other-gap counts. This test
+// used to assert that it was ignored.
+test('comments: an unterminated string keeps the rest of its line, and a declaration in a real comment on the next line counts', () => {
   const names = listedNames({
     'kit.css': ':root { --sys-space-gap: var(--base-space-px-12); --other-gap: var(--base-space-px-12); }\n',
     'src/other.css': '.o { margin: var(--other-gap); }\n',
     'src/u.ts': 'export const s = \'unclosed // el.style.setProperty("--sys-space-gap", "13px");\n// el.style.setProperty("--other-gap", "14px");\n',
   });
   assert.ok(names.includes('--sys-space-gap'), JSON.stringify(names));
-  assert.ok(!names.includes('--other-gap'), JSON.stringify(names));
+  assert.ok(names.includes('--other-gap'), JSON.stringify(names));
   assert.ok(listedNames({
     'src/j.tsx': 'export const J = () => <><p>Don\'t // worry</p><div style={{"--sys-space-gap": "13px"}} /></>;\n',
   }).includes('--sys-space-gap'));
