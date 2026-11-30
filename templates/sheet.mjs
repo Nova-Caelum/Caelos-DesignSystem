@@ -146,6 +146,10 @@ export function ${componentName}({
         }}
         onPointerDown={(event) => {
           if (event.target !== event.currentTarget) return;
+          const bounds = event.currentTarget.getBoundingClientRect();
+          const insideSheet = event.clientX >= bounds.left && event.clientX <= bounds.right
+            && event.clientY >= bounds.top && event.clientY <= bounds.bottom;
+          if (insideSheet) return;
           event.preventDefault();
           event.stopPropagation();
           setOpen(false);
