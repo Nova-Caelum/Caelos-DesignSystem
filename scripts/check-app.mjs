@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { reportContract } from './check-contract.mjs';
 import { globToRegExp, walk } from './design-system-enforcer-gate/lib/util.mjs';
 
 const gate = new URL('./design-system-enforcer-gate/design-system-enforcer-gate.mjs', import.meta.url);
@@ -10,7 +11,7 @@ const paintConfigPath = fileURLToPath(new URL('./design-system-enforcer-gate/app
 
 function controls(rawArgs) {
   const gateArgs = [];
-  let base = null, baseline = null, writeBaseline = false;
+  let base = null, baseline = null, writeBaseline = false, contract = false;
   for (let i = 0; i < rawArgs.length; i++) {
     if (rawArgs[i] === '--baseline') {
       if (!rawArgs[i + 1] || rawArgs[i + 1].startsWith('-')) throw new Error('--baseline requires a candidate-relative file');
@@ -19,13 +20,14 @@ function controls(rawArgs) {
       if (!rawArgs[i + 1] || rawArgs[i + 1].startsWith('-')) throw new Error('--base requires a Git ref');
       base = rawArgs[++i];
     } else if (rawArgs[i] === '--write-baseline') writeBaseline = true;
+    else if (rawArgs[i] === '--check-contract') contract = true;
     else gateArgs.push(rawArgs[i]);
   }
   if (writeBaseline && !baseline) throw new Error('--write-baseline requires --baseline <file>');
   if (baseline && !writeBaseline && !base) {
     throw new Error('--baseline requires a base to compare with; pass --base <ref>');
   }
-  return { base, baseline, gateArgs, writeBaseline };
+  return { base, baseline, contract, gateArgs, writeBaseline };
 }
 
 function invocation(args) {
@@ -105,15 +107,7 @@ function baselineFile(root, baseline) {
   return file;
 }
 
-function main() {
-  let selected;
-  try {
-    selected = controls(process.argv.slice(2));
-  } catch (error) {
-    console.error(`check-app: ${error.message}`);
-    return 2;
-  }
-
+function checkApp(selected) {
   const { base, baseline, gateArgs: args, writeBaseline } = selected;
   const result = run(args);
 
@@ -183,6 +177,21 @@ function main() {
     console.error(`check-app: ${error.message}`);
     return 2;
   }
+}
+
+function main() {
+  let selected;
+  try {
+    selected = controls(process.argv.slice(2));
+  } catch (error) {
+    console.error(`check-app: ${error.message}`);
+    return 2;
+  }
+  const status = checkApp(selected);
+  if (!selected.contract || selected.gateArgs.includes('-h') || selected.gateArgs.includes('--help')) return status;
+  // The contract check takes the same app folder the gate takes.
+  const contractStatus = reportContract(invocation(selected.gateArgs).root);
+  return status || contractStatus;
 }
 
 process.exitCode = main();
