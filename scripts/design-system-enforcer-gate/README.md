@@ -58,3 +58,17 @@ Exemptions: `data-ui-exempt="<reason>"` on the element (old `data-kit-exempt` ac
 - Nearest-token compares numbers, lengths (rem as 16px), durations and colours (RGB distance); it stays silent beyond a small distance and for dynamic `${…}` values.
 - Outside the page paint pass, a local custom property that holds a literal (`--glow: 0.7`) is reported at its use site as "not a token" for the governed dimension, and judged at its definition only if `customProperties` maps it. In the page paint pass, an app custom property in a catalog path family is paint even when its value is literal, and any duplicate definition that aliases paint makes the property paint.
 - JSX is read with a heuristic scanner, not a TypeScript parser: generics versus JSX is guessed, and JSX inside a template literal is not seen.
+
+## Tier 0 list: what it can and cannot see
+
+The JSON report's `namesNotReachingTier0` lists each used custom property that does not reach tier 0. A name reaches tier 0 only if every place that gives it a value does: every CSS rule in every scanned or token file, and every value set from script (`{"--x": v}`, `{["--x"]: v}`, `setProperty("--x", v)`, and `--x: v` inside a style string, a `<style>` block or a template). Each of those values must be a tier-0 literal or exactly `var(--other)` where `--other` reaches tier 0 by the same rule.
+
+Comments are removed before anything is read, and only when they are certainly comments. A `//` or `/*` inside a quoted string, a template literal, a regular expression or an unquoted `url(...)` is text. When the reader is unsure, it keeps the text: after an unterminated string or regular expression, after a quote that directly follows a word (`Don't`), or after a `//` that may be markup text (`<p>a // b</p>`), the rest of that line is kept; after an unterminated template or block comment, the rest of the file is kept. Kept text can only add findings. Telling a regular expression from a division is a guess based on the character before the `/`.
+
+Not traced, so a raw value set this way is not listed:
+- a name held in a variable or built at run time: `const k = "--x"; el.style.setProperty(k, "13px")`, `"--" + name`, `[name]: v`.
+
+Listed because the gate cannot follow the value, even when the value would be fine. These err toward failing the job:
+- a value set from script that is not a plain string: a variable, an expression, or a template with `${…}`;
+- a quoted name followed by `:` outside a style object, which reads as a value it cannot follow: a ternary `c ? "--x" : "y"`, `case "--x":`, or a type member `"--x": string`;
+- a string that only mentions a declaration, such as a message that says `--x: 13px`.

@@ -1,6 +1,6 @@
 // Token sources: CSS custom properties and DTCG JSON -> one index of { name, value, source }.
 import { readFileSync } from "node:fs";
-import { stripComments } from "./util.mjs";
+import { stripComments, lineIndex } from "./util.mjs";
 
 /** Parse a single CSS length/time/number/colour string into a comparable form, or null. */
 export function parseComparable(v) {
@@ -33,8 +33,9 @@ function resolveVar(name, raw, depth = 0) {
 
 export function parseCssTokens(file) {
   const text = stripComments(readFileSync(file, "utf8"), { line: false });
+  const lineAt = lineIndex(text);
   const out = [];
-  for (const m of text.matchAll(/(--[\w-]+)\s*:\s*([^;{}]+)/g)) out.push({ name: m[1], raw: m[2].trim(), source: file });
+  for (const m of text.matchAll(/(--[\w-]+)\s*:\s*([^;{}]+)/g)) out.push({ name: m[1], raw: m[2].trim(), source: file, line: lineAt(m.index), offset: m.index });
   return out;
 }
 
@@ -72,8 +73,64 @@ export function parseDtcgTokens(file) {
   return flat.map((t) => ({ name: "--" + t.path.join("-"), raw: resolve(t), source: file, dtcgPath: t.path.join("."), type: t.type }));
 }
 
-/** Build the index. `defined` is every known custom-property name; `resolved` holds literal values where they can be resolved. */
-export function buildTokenIndex(entries) {
+/**
+ * Custom properties given a value from script or from CSS text inside a non-CSS file:
+ * `{ "--x": v }`, `{ ["--x"]: v }`, `setProperty("--x", v)`, and `--x: v` in a style string, `<style>` block or template.
+ * A value that is not a plain string literal cannot be traced and is marked `untraceable` (it never reaches tier 0).
+ */
+export function parseScriptDeclarations(text, source) {
+  const src = stripComments(text);
+  const lineAt = lineIndex(src);
+  const out = [];
+  const add = (name, at, value) => out.push({ name, source, line: lineAt(at), offset: at, app: true, ...value });
+  for (const m of src.matchAll(/(?:\[\s*(["'`])(--[\w-]+)\1\s*\]|(["'])(--[\w-]+)\3)\s*:/g)) {
+    add(m[2] ?? m[4], m.index + m[0].indexOf("--"), scriptValue(src, m.index + m[0].length));
+  }
+  for (const m of src.matchAll(/setProperty\(\s*(["'`])(--[\w-]+)\1\s*,/g)) add(m[2], m.index + m[0].indexOf("--"), scriptValue(src, m.index + m[0].length));
+  for (const m of src.matchAll(/(^|[\s;{"'`])(--[\w-]+)\s*:\s*((?:[$#]\{[^}]*\}|[^;{}"'`<>\n])*)/g)) {
+    const raw = m[3].trim();
+    add(m[2], m.index + m[1].length, /[$#]\{/.test(raw) ? { raw, untraceable: true } : { raw });
+  }
+  return out;
+}
+
+/** The script expression starting at `start`, up to the `,` `;` `)` `}` or newline that ends it; a plain string literal yields its text. */
+function scriptValue(text, start) {
+  let depth = 0, quote = null, j = start;
+  for (; j < text.length; j++) {
+    const c = text[j];
+    if (quote) { if (c === "\\") j++; else if (c === quote) quote = null; continue; }
+    if (c === '"' || c === "'" || c === "`") quote = c;
+    else if ("([{".includes(c)) depth++;
+    else if (")]}".includes(c)) { if (depth === 0) break; depth--; }
+    else if (depth === 0 && (c === "," || c === ";" || c === "\n")) break;
+  }
+  const expr = text.slice(start, j).trim();
+  const literal = expr.match(/^"((?:[^"\\\n]|\\.)*)"$|^'((?:[^'\\\n]|\\.)*)'$|^`((?:[^`\\$]|\\.|\$(?!\{))*)`$/);
+  return literal ? { raw: (literal[1] ?? literal[2] ?? literal[3]).trim() } : { raw: expr.slice(0, 120), untraceable: true };
+}
+
+const compareDeclarations = (a, b) =>
+  (a.source ?? "") < (b.source ?? "") ? -1 : (a.source ?? "") > (b.source ?? "") ? 1 : (a.line ?? 0) - (b.line ?? 0) || (a.offset ?? 0) - (b.offset ?? 0);
+
+/** Every declaration of every name, sorted by file, then line, then offset, so no trace depends on input order. */
+export function buildDeclarationIndex(declarations) {
+  const byName = new Map();
+  for (const d of declarations) {
+    const list = byName.get(d.name);
+    if (list) list.push(d);
+    else byName.set(d.name, [d]);
+  }
+  for (const list of byName.values()) list.sort(compareDeclarations);
+  return byName;
+}
+
+/**
+ * Build the index. `defined` is every known custom-property name; `resolved` holds literal values where they can be resolved;
+ * `byName` keeps one token per name (the last), for the value rules. `declarations` keeps every declaration of every name,
+ * including `scriptDeclarations` (values set from script), for the tier-0 trace.
+ */
+export function buildTokenIndex(entries, scriptDeclarations = []) {
   const map = new Map(entries.map((e) => [e.name, e.raw]));
   const tokens = [];
   for (const e of entries) {
@@ -83,26 +140,54 @@ export function buildTokenIndex(entries) {
     const value = resolveVar(e.name, holder);
     tokens.push({ ...e, value: value == null ? null : String(value), cmp: value == null ? null : parseComparable(String(value)) });
   }
-  return { defined: new Set(entries.map((e) => e.name)), tokens, byName: new Map(tokens.map((t) => [t.name, t])) };
+  return {
+    defined: new Set(entries.map((e) => e.name)),
+    tokens,
+    byName: new Map(tokens.map((t) => [t.name, t])),
+    declarations: buildDeclarationIndex([...entries, ...scriptDeclarations]),
+  };
 }
 
-/** Follow an exact custom-property alias chain and identify whether it terminates in a built token literal. */
+const traceMemos = new WeakMap();
+
+/**
+ * Whether a used name reaches tier 0: it does only if every declaration of it does. A declaration reaches tier 0 when its value
+ * is a literal from the tier-zero source, or exactly `var(--other)` where `--other` reaches tier 0 by the same rule. Cycles,
+ * missing names and untraceable script values do not reach. On failure, `stopsAt` / `stopsAtFile` follow the first failing
+ * declaration (file, then line) down to where its chain stops.
+ */
 export function traceTokenToTierZero(index, name) {
-  const seen = new Set();
-  let current = name;
-  while (!seen.has(current)) {
-    seen.add(current);
-    const token = index.byName.get(current);
-    if (!token) return { reachesTierZero: false, stopsAt: current === name ? null : current };
-    const raw = token.raw == null ? null : String(token.raw).trim();
-    const alias = raw == null ? null : varAlias(raw);
-    if (alias) {
-      current = alias;
-      continue;
-    }
-    return { reachesTierZero: !token.app, stopsAt: raw };
+  if (!traceMemos.has(index)) traceMemos.set(index, new Map());
+  return traceName(index.declarations, name, traceMemos.get(index), new Set()).trace;
+}
+
+// `provisional` marks a result that met a name still being traced (a cycle); it is not cached, so no result depends on trace order.
+function traceName(declarations, name, memo, active) {
+  if (memo.has(name)) return { trace: memo.get(name), provisional: false };
+  if (active.has(name)) return { trace: { reachesTierZero: false, stopsAt: name }, provisional: true };
+  const list = declarations.get(name);
+  if (!list?.length) return { trace: { reachesTierZero: false, stopsAt: null }, provisional: false };
+  active.add(name);
+  let trace = { reachesTierZero: true }, provisional = false;
+  for (const decl of list) {
+    const step = traceDeclaration(declarations, decl, memo, active);
+    provisional ||= step.provisional;
+    if (!step.trace.reachesTierZero) { trace = step.trace; break; }
   }
-  return { reachesTierZero: false, stopsAt: current };
+  active.delete(name);
+  if (!provisional) memo.set(name, trace);
+  return { trace, provisional };
+}
+
+function traceDeclaration(declarations, decl, memo, active) {
+  const raw = decl.raw == null ? null : String(decl.raw).trim();
+  if (decl.untraceable) return { trace: { reachesTierZero: false, stopsAt: raw, stopsAtFile: decl.source ?? null, untraceable: true }, provisional: false };
+  const alias = raw?.match(/^var\(\s*(--[\w-]+)\s*\)$/)?.[1] ?? null; // exactly var(--other): a fallback is a second, untraced value
+  if (!alias) {
+    return { trace: decl.tierZero && !/\bvar\(/i.test(raw ?? "") ? { reachesTierZero: true } : { reachesTierZero: false, stopsAt: raw, stopsAtFile: decl.source ?? null }, provisional: false };
+  }
+  if (!declarations.get(alias)?.length) return { trace: { reachesTierZero: false, stopsAt: alias }, provisional: false };
+  return traceName(declarations, alias, memo, active);
 }
 
 const rgbDist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);

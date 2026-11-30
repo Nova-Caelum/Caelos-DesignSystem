@@ -51,6 +51,7 @@ export const DEFAULT_DIMENSIONS = {
 export const DEFAULTS = {
   scan: { include: ["**"], exclude: ["**/*.test.*", "**/*.spec.*", "**/*.stories.*"], types: ["tsx", "jsx", "ts", "js", "css", "vue", "svelte"] },
   tokens: { css: [], dtcg: [] },
+  tierZero: null,
   classIndex: [],
   customProperties: [],
   styledObjects: { enabled: true, panda: false, shorthands: false },

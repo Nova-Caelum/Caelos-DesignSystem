@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { stripComments } from '../scripts/design-system-enforcer-gate/lib/util.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.join(HERE, '..');
@@ -35,6 +36,7 @@ const TOKENS = `:root {
 const CONFIG = {
   scan: { include: ['src/**'] },
   tokens: { css: ['tokens.css'] },
+  tierZero: { css: ['tokens.css'] },
   dimensions: { size: { enabled: true }, 'z-index': { enabled: true } },
   missing: {
     gap: { severity: 'error' },
@@ -115,8 +117,40 @@ test('(a) materialized fixture exits 1 and reports raw-equal-to-token and empty 
   assert.equal(empty?.file, 'src/required.tsx');
   assert.match(empty?.message ?? '', /interactive with no motion token/);
   assert.deepEqual(report.namesNotReachingTier0, [{
-    name: '--fixture-local-space', file: 'src/raw.css', line: 4, stopsAt: '12px',
+    name: '--fixture-local-space', file: 'src/raw.css', line: 4, stopsAt: '12px', stopsAtFile: 'src/raw.css',
   }]);
+});
+
+test('tier-zero chain: an app declaration shadowing a kit name stops outside tier 0', () => {
+  const { report } = run({
+    'kit.css': ':root { --sys-space-gap: var(--base-space-px-12); }\n',
+    'src/shadow.css': ':root { --sys-space-gap: 13px; }\n.a { padding: var(--sys-space-gap); }\n',
+  }, {
+    tokens: { css: ['kit.css'] },
+    tierZero: { css: ['tokens.css'] },
+  });
+  assert.deepEqual(report.namesNotReachingTier0, [{
+    name: '--sys-space-gap', file: 'src/shadow.css', line: 2, stopsAt: '13px', stopsAtFile: 'src/shadow.css',
+  }]);
+});
+
+test('tier-zero chain: a kit literal is not treated as tier 0', () => {
+  const { report } = run({
+    'kit.css': ':root { --sys-space-gap: 13px; }\n',
+    'src/source-literal.css': '.a { padding: var(--sys-space-gap); }\n',
+  }, {
+    tokens: { css: ['kit.css'] },
+    tierZero: { css: ['tokens.css'] },
+  });
+  assert.deepEqual(report.namesNotReachingTier0, [{
+    name: '--sys-space-gap', file: 'src/source-literal.css', line: 1, stopsAt: '13px', stopsAtFile: 'kit.css',
+  }]);
+});
+
+test('tier-zero chain: missing tierZero config publishes unavailable evidence instead of guessing', () => {
+  const { report } = run({ 'src/a.css': '.a { padding: var(--base-space-px-12); }\n' }, { tierZero: null });
+  assert.equal(report.namesNotReachingTier0, null);
+  assert.match(report.tierZeroUnavailable, /tierZero\.css/);
 });
 
 test('tier-zero owner: gate always publishes used names whose alias chain stops above tier 0', () => {
@@ -125,9 +159,229 @@ test('tier-zero owner: gate always publishes used names whose alias chain stops 
   });
   assert.equal(code, 1);
   assert.deepEqual(report.namesNotReachingTier0, [
-    { name: '--local-space', file: 'src/a.css', line: 2, stopsAt: '7px' },
+    { name: '--local-space', file: 'src/a.css', line: 2, stopsAt: '7px', stopsAtFile: 'src/a.css' },
     { name: '--missing-space', file: 'src/a.css', line: 2, stopsAt: null },
   ]);
+});
+
+// A used name reaches tier 0 only if every declaration of it does: every CSS rule in every file, and every value set from script.
+const KIT_ALIAS = { 'kit.css': ':root { --sys-space-gap: var(--base-space-px-12); }\n' };
+const KIT_CONFIG = { tokens: { css: ['kit.css'] }, tierZero: { css: ['tokens.css'] } };
+const RAW_RULE = '.a { --sys-space-gap: 13px; padding: var(--sys-space-gap); }\n';
+const ALIAS_RULE = '.b { --sys-space-gap: var(--base-space-px-12); }\n';
+
+test('every declaration: a raw redeclaration is listed although a later rule aliases the name to tier 0', () => {
+  const { report } = run({ ...KIT_ALIAS, 'src/one.css': RAW_RULE + ALIAS_RULE }, KIT_CONFIG);
+  assert.deepEqual(report.namesNotReachingTier0, [{
+    name: '--sys-space-gap', file: 'src/one.css', line: 1, stopsAt: '13px', stopsAtFile: 'src/one.css',
+  }]);
+});
+
+for (const [rawFile, aliasFile] of [['src/a-raw.css', 'src/b-ok.css'], ['src/b-raw.css', 'src/a-ok.css']]) {
+  test(`every declaration: the result does not depend on file order (${rawFile} with ${aliasFile})`, () => {
+    const { report } = run({ ...KIT_ALIAS, [rawFile]: RAW_RULE, [aliasFile]: ALIAS_RULE }, KIT_CONFIG);
+    assert.deepEqual(report.namesNotReachingTier0, [{
+      name: '--sys-space-gap', file: rawFile, line: 1, stopsAt: '13px', stopsAtFile: rawFile,
+    }]);
+  });
+}
+
+test('every declaration: a raw value set from script is listed', () => {
+  const { report } = run({
+    ...KIT_ALIAS,
+    'src/c.tsx': 'export const C = () => <div style={{ "--sys-space-gap": "13px", padding: "var(--sys-space-gap)" }} />;\n',
+  }, KIT_CONFIG);
+  assert.deepEqual(report.namesNotReachingTier0, [{
+    name: '--sys-space-gap', file: 'src/c.tsx', line: 1, stopsAt: '13px', stopsAtFile: 'src/c.tsx',
+  }]);
+});
+
+test('every declaration: a value set from script that is not a plain string cannot be traced and is listed', () => {
+  const { report } = run({
+    ...KIT_ALIAS,
+    'src/d.tsx': 'export const D = ({ gap }) => <div style={{ "--sys-space-gap": gap, padding: "var(--sys-space-gap)" }} />;\n',
+    'src/e.ts': 'export const set = (el, n) => el.style.setProperty("--sys-space-gap", `${n}px`);\n',
+  }, KIT_CONFIG);
+  assert.deepEqual(report.namesNotReachingTier0, [{
+    name: '--sys-space-gap', file: 'src/d.tsx', line: 1, stopsAt: 'gap', stopsAtFile: 'src/d.tsx', untraceable: true,
+  }]);
+  const template = run({
+    ...KIT_ALIAS,
+    'src/e.ts': 'export const set = (el, n) => el.style.setProperty("--sys-space-gap", `${n}px`);\n',
+    'src/use.css': '.a { padding: var(--sys-space-gap); }\n',
+  }, KIT_CONFIG).report;
+  assert.deepEqual(template.namesNotReachingTier0, [{
+    name: '--sys-space-gap', file: 'src/use.css', line: 1, stopsAt: '`${n}px`', stopsAtFile: 'src/e.ts', untraceable: true,
+  }]);
+});
+
+test('every declaration: a script value that is exactly a tier-0 alias reaches tier 0', () => {
+  const { report } = run({
+    'src/e.tsx': 'export const E = () => <div style={{ "--local-gap": "var(--base-space-px-12)", padding: "var(--local-gap)" }} />;\n',
+    'src/f.ts': 'export const set = (el) => el.style.setProperty("--local-pad", "var(--base-space-px-12)");\n',
+    'src/use.css': '.a { margin: var(--local-pad); }\n',
+  });
+  assert.deepEqual(report.namesNotReachingTier0, []);
+});
+
+test('every declaration: an alias target declared twice, once raw, makes the aliasing name fail', () => {
+  const { report } = run({
+    'kit.css': ':root { --sys-space-gap: var(--sys-space-mid); --sys-space-mid: 13px; }\n.theme { --sys-space-mid: var(--base-space-px-12); }\n',
+    'src/a.css': '.a { padding: var(--sys-space-gap); }\n',
+  }, KIT_CONFIG);
+  assert.deepEqual(report.namesNotReachingTier0, [{
+    name: '--sys-space-gap', file: 'src/a.css', line: 1, stopsAt: '13px', stopsAtFile: 'kit.css',
+  }]);
+});
+
+test('every declaration: a declaration inside a style string in markup counts', () => {
+  const { report } = run({
+    ...KIT_ALIAS,
+    'src/v.vue': '<template><div style="--sys-space-gap: 13px; padding: var(--sys-space-gap)"></div></template>\n',
+  }, KIT_CONFIG);
+  assert.deepEqual(report.namesNotReachingTier0, [{
+    name: '--sys-space-gap', file: 'src/v.vue', line: 1, stopsAt: '13px', stopsAtFile: 'src/v.vue',
+  }]);
+});
+
+test('every declaration: a raw value under a literal computed key is listed', () => {
+  const { report } = run({
+    ...KIT_ALIAS,
+    'src/k.tsx': 'export const K = () => <div style={{ ["--sys-space-gap"]: "13px", padding: "var(--sys-space-gap)" }} />;\n',
+  }, KIT_CONFIG);
+  assert.deepEqual(report.namesNotReachingTier0, [{
+    name: '--sys-space-gap', file: 'src/k.tsx', line: 1, stopsAt: '13px', stopsAtFile: 'src/k.tsx',
+  }]);
+});
+
+test('every declaration: an alias with a fallback is not exactly var(--other) and does not reach', () => {
+  const { report } = run({
+    'kit.css': ':root { --sys-space-gap: var(--base-space-px-12, 13px); }\n',
+    'src/a.css': '.a { padding: var(--sys-space-gap); }\n',
+  }, KIT_CONFIG);
+  assert.deepEqual(report.namesNotReachingTier0, [{
+    name: '--sys-space-gap', file: 'src/a.css', line: 1, stopsAt: 'var(--base-space-px-12, 13px)', stopsAtFile: 'kit.css',
+  }]);
+});
+
+test('every declaration: a tier-zero value built from var() is not a tier-0 literal', () => {
+  const { report } = run(
+    { 'src/a.css': '.a { padding: var(--base-space-wide); }\n' },
+    {},
+    [],
+    `${TOKENS}:root { --base-space-wide: calc(var(--base-space-px-12) * 2); }\n`,
+  );
+  assert.deepEqual(report.namesNotReachingTier0, [{
+    name: '--base-space-wide', file: 'src/a.css', line: 1, stopsAt: 'calc(var(--base-space-px-12) * 2)', stopsAtFile: 'tokens.css',
+  }]);
+});
+
+test('every declaration: a list of names in script is not a declaration', () => {
+  const { report } = run({
+    ...KIT_ALIAS,
+    'src/names.ts': 'export const names = ["--sys-space-gap", "--other-name"];\n',
+    'src/a.css': '.a { padding: var(--sys-space-gap); }\n',
+  }, KIT_CONFIG);
+  assert.deepEqual(report.namesNotReachingTier0, []);
+});
+
+test('every declaration: an alias cycle does not reach tier 0', () => {
+  const { report } = run({ 'src/a.css': ':root { --x-gap: var(--y-gap); --y-gap: var(--x-gap); }\n.a { padding: var(--x-gap); }\n' });
+  assert.deepEqual(report.namesNotReachingTier0.filter(({ line }) => line === 2), [
+    { name: '--x-gap', file: 'src/a.css', line: 2, stopsAt: '--x-gap' },
+  ]);
+});
+
+// The comment stripper removes only text that is certainly a comment: an opener inside a string is text.
+const USE_ALIAS = { 'src/use.css': '.u { padding: var(--sys-space-gap); }\n' };
+const listedNames = (files) => run({ ...KIT_ALIAS, ...USE_ALIAS, ...files }, KIT_CONFIG).report.namesNotReachingTier0.map(({ name }) => name);
+
+test('comments: a // inside a markup attribute string does not hide a later style key', () => {
+  assert.ok(listedNames({
+    'src/img.tsx': 'export const I = () => <img src="//cdn.test/a.png" style={{"--sys-space-gap": "13px"}} />;\n',
+  }).includes('--sys-space-gap'));
+});
+
+test('comments: a // inside a script string does not hide a later setProperty', () => {
+  assert.ok(listedNames({
+    'src/p.ts': 'export const set = (el) => { const p = "a//b"; el.style.setProperty("--sys-space-gap", "13px"); };\n',
+  }).includes('--sys-space-gap'));
+});
+
+test('comments: a /* inside a script string does not hide a later setProperty', () => {
+  assert.ok(listedNames({
+    'src/q.ts': 'export const set = (el) => { const a = "a/*b"; el.style.setProperty("--sys-space-gap", "13px"); const z = "*/"; };\n',
+  }).includes('--sys-space-gap'));
+});
+
+test('comments: a /* inside a CSS string does not hide a later declaration, in app CSS and in the kit', () => {
+  assert.ok(listedNames({
+    'src/c.css': '.a { content: "/*"; --sys-space-gap: 13px; } .b { content: "*/"; }\n',
+  }).includes('--sys-space-gap'));
+  assert.ok(listedNames({
+    'kit.css': ':root { --sys-space-gap: var(--base-space-px-12); }\n.k { content: "/*"; --sys-space-gap: 13px; } .l { content: "*/"; }\n',
+  }).includes('--sys-space-gap'));
+});
+
+test('comments: a // inside a template literal does not hide a later setProperty', () => {
+  assert.ok(listedNames({
+    'src/t.ts': 'export const set = (el) => { const u = `//cdn.test`; el.style.setProperty("--sys-space-gap", "13px"); };\n',
+  }).includes('--sys-space-gap'));
+});
+
+test('comments: an escaped quote does not end the string before its //', () => {
+  assert.ok(listedNames({
+    'src/e.ts': 'export const set = (el) => { const s = "say \\"hi\\" //"; el.style.setProperty("--sys-space-gap", "13px"); };\n',
+  }).includes('--sys-space-gap'));
+});
+
+test('comments: an unterminated string keeps the rest of its line, and a real comment on the next line is still ignored', () => {
+  const names = listedNames({
+    'kit.css': ':root { --sys-space-gap: var(--base-space-px-12); --other-gap: var(--base-space-px-12); }\n',
+    'src/other.css': '.o { margin: var(--other-gap); }\n',
+    'src/u.ts': 'export const s = \'unclosed // el.style.setProperty("--sys-space-gap", "13px");\n// el.style.setProperty("--other-gap", "14px");\n',
+  });
+  assert.ok(names.includes('--sys-space-gap'), JSON.stringify(names));
+  assert.ok(!names.includes('--other-gap'), JSON.stringify(names));
+  assert.ok(listedNames({
+    'src/j.tsx': 'export const J = () => <><p>Don\'t // worry</p><div style={{"--sys-space-gap": "13px"}} /></>;\n',
+  }).includes('--sys-space-gap'));
+});
+
+test('comments: a // in markup text after a tag does not hide a later style key', () => {
+  assert.ok(listedNames({
+    'src/jsx.tsx': 'export const X = () => <><p>see // here</p><div style={{"--sys-space-gap": "13px"}} /></>;\n',
+  }).includes('--sys-space-gap'));
+});
+
+test('comments: a declaration inside a real comment is still ignored', () => {
+  assert.deepEqual(listedNames({
+    'src/f1.ts': '// el.style.setProperty("--sys-space-gap", "13px");\nexport const x = 1;\n',
+    'src/f2.ts': '/* el.style.setProperty("--sys-space-gap", "13px"); */\nexport const y = 1;\n',
+    'src/f3.tsx': 'export const F = () => <div>{/* <i style={{"--sys-space-gap": "13px"}} /> */}</div>;\n',
+    'src/f4.css': '/* .a { --sys-space-gap: 13px; } */\n.b { color: inherit; }\n',
+    'src/f5.ts': 'export const u = "https://x.test"; // el.style.setProperty("--sys-space-gap", "13px");\n',
+  }), []);
+});
+
+test('comments: a finding after a multi-line block comment keeps its line number', () => {
+  const { report } = run({
+    'src/lines.css': '/* a "quoted\n   it\'s // still a comment\n */\n.a { padding: 13px; }\n',
+    'src/lines.tsx': '/* one\n   two */\nexport const A = () => <div style={{ padding: "13px" }} />;\n',
+  }, { missing: { gap: { severity: 'off' }, typography: { severity: 'off' }, motion: { severity: 'off' } } });
+  assert.deepEqual(
+    report.findings.filter(({ rule }) => rule === 'spacing').map(({ file, line }) => [file, line]),
+    [['src/lines.css', 4], ['src/lines.tsx', 3]],
+  );
+});
+
+test('comments: stripping keeps every offset and newline', () => {
+  const sample = 'a = "//x"; /* one\n two */ b = `/*${c}*/`; // end\nurl(//cdn) \'it\\\'s\' /re\\/"/;\n';
+  for (const line of [true, false]) {
+    const out = stripComments(sample, { line });
+    assert.equal(out.length, sample.length);
+    assert.deepEqual([...out].map((c, i) => c === '\n' ? i : -1).filter((i) => i >= 0), [...sample].map((c, i) => c === '\n' ? i : -1).filter((i) => i >= 0));
+  }
 });
 
 test('(b) clean materialized fixture exits 0', () => {
