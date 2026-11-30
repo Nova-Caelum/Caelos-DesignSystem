@@ -8,9 +8,9 @@
 // Zero dependencies. See README.md.
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { resolve, join, relative, dirname, isAbsolute } from "node:path";
-import { walk, matcher, globToRegExp, lineIndex, stripComments } from "./lib/util.mjs";
+import { walk, matcher, globToRegExp, lineIndex } from "./lib/util.mjs";
 import { loadConfig, expandHome } from "./lib/config.mjs";
-import { parseCssTokens, parseCssDeclarations, parseDtcgTokens, parseScriptDeclarations, mergeDeclarations, buildTokenIndex, traceTokenToTierZero } from "./lib/tokens.mjs";
+import { parseCssTokens, parseDtcgTokens, readDeclarations, TIER0_READERS, buildTokenIndex, traceTokenToTierZero } from "./lib/tokens.mjs";
 import { parseCss, buildClassIndex } from "./lib/css.mjs";
 import { createEngine } from "./lib/scan.mjs";
 
@@ -59,21 +59,21 @@ const kitDtcgFiles = expand(cfg.tokens.dtcg);
 const tierZeroSet = new Set(tierZeroFiles);
 const tokenFiles = [...new Set([...tierZeroFiles, ...kitCssFiles, ...kitDtcgFiles])];
 const tokenSet = new Set(tokenFiles);
-// `entries` (the token index for the value rules) are read with comments removed. `declarations` (the tier-0 trace) are read
-// from the raw text as well, so a misread comment cannot hide one: a declaration inside a comment counts, and can only fail.
-// The tier-0 literals themselves come only from the comment-free read of the tier-zero source.
+// `entries` (the token index for the value rules) are read with comments removed. `declarations` (the tier-0 trace) keep every
+// reading of every reader in TIER0_READERS side by side; see readDeclarations. The tier-0 literals come only from the
+// comment-free read of the tier-zero source: a reading there is tier 0 only when that read found the same value at the same place.
 const entries = [], declarations = [];
 try {
   for (const f of tierZeroFiles) {
     const strict = parseCssTokens(f).map((entry) => ({ ...entry, tierZero: true }));
+    const literal = new Set(strict.map((e) => `${e.offset}\0${e.raw}`));
     entries.push(...strict);
-    declarations.push(...mergeDeclarations(strict, parseCssDeclarations(readFileSync(f, "utf8"), f)));
+    declarations.push(...readDeclarations(readFileSync(f, "utf8"), f, "tokens").map((d) => ({ ...d, tierZero: literal.has(`${d.offset}\0${d.raw}`) })));
   }
   for (const f of kitCssFiles) {
     if (tierZeroSet.has(f)) continue;
-    const strict = parseCssTokens(f).map((entry) => ({ ...entry, tierZero: false }));
-    entries.push(...strict);
-    declarations.push(...mergeDeclarations(parseCssDeclarations(readFileSync(f, "utf8"), f), strict));
+    entries.push(...parseCssTokens(f).map((entry) => ({ ...entry, tierZero: false })));
+    declarations.push(...readDeclarations(readFileSync(f, "utf8"), f, "tokens"));
   }
   for (const f of kitDtcgFiles) {
     const dtcg = parseDtcgTokens(f).map((entry) => ({ ...entry, tierZero: false }));
@@ -102,18 +102,16 @@ for (const f of cssTargets) {
   const lineAt = lineIndex(text);
   if (/\.module\.(css|scss)$/.test(f.rel)) moduleIdx.set(f.rel, buildClassIndex(parsed, new Map()));
   else buildClassIndex(parsed, classGlobal);
-  const own = parsed.decls.filter((d) => d.prop.startsWith("--")).map((d) => ({ name: d.prop, raw: d.value, source: f.abs, line: lineAt(d.idx), offset: d.idx, app: true }));
-  appEntries.push(...own);
-  declarations.push(...mergeDeclarations(parseCssDeclarations(text, f.abs).map((d) => ({ ...d, app: true })), own));
+  for (const d of parsed.decls) if (d.prop.startsWith("--")) appEntries.push({ name: d.prop, raw: d.value, source: f.abs, line: lineAt(d.idx), offset: d.idx, app: true });
+  declarations.push(...readDeclarations(text, f.abs, "css"));
 }
 for (const [abs, text] of texts) {
   if (abs.endsWith(".css")) continue;
   for (const m of text.matchAll(/["'](--[\w-]+)["']\s*[:,]/g)) defined.add(m[1]); // set from JS: style={{"--x": v}}, setProperty("--x", v)
   for (const m of text.matchAll(/(?:^|[\s;{])(--[\w-]+)\s*:/g)) defined.add(m[1]);
-  // every value set from script, for the tier-0 trace: from the raw text, plus any the comment-free read finds besides
-  declarations.push(...mergeDeclarations(parseScriptDeclarations(text, abs), parseScriptDeclarations(stripComments(text), abs)));
+  declarations.push(...readDeclarations(text, abs, "script")); // every value set from script, for the tier-0 trace
 }
-const index = buildTokenIndex([...entries, ...appEntries], declarations);
+const index = buildTokenIndex([...entries, ...appEntries], declarations, TIER0_READERS);
 for (const n of index.defined) defined.add(n);
 for (const e of appEntries) defined.add(e.name);
 

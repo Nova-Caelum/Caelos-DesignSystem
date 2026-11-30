@@ -445,6 +445,48 @@ test('comments: a declaration straight after a comment\'s */ in a template is re
   }).includes('--sys-space-gap'));
 });
 
+// A `*/` inside a value is not always a comment closing: `*` then `/*` is a multiplication followed by a comment. No reading
+// replaces another, so the reading that runs on past it still fails the name.
+for (const [shape, value] of [['multiplication then a comment', 'var(--base-space-px-12)*/* x */2'], ['star slash then a length', 'var(--base-space-px-12)*/13px']]) {
+  for (const [where, files] of Object.entries({
+    'app CSS': { 'src/m.css': `.a { --sys-space-gap: ${value}; }\n` },
+    'kit CSS': { 'kit.css': `:root { --sys-space-gap: ${value}; }\n` },
+    'styled template': { 'src/s.tsx': `export const S = styled.div\`--sys-space-gap: ${value};\`;\n` },
+    'Vue style block': { 'src/p.vue': `<template><p>x</p></template>\n<style>.a { --sys-space-gap: ${value}; }</style>\n` },
+  })) {
+    test(`readings: a value with ${shape} is listed (${where})`, () => {
+      assert.ok(listedNames(files).includes('--sys-space-gap'));
+    });
+  }
+}
+
+test('readings: a commented declaration does not hide the next one when the comment-free read keeps it as text (app and kit CSS)', () => {
+  assert.ok(listedNames({
+    'src/c.css': '.a { content: "unclosed; /* --old: 1px */ --sys-space-gap: 13px; }\n',
+  }).includes('--sys-space-gap'), 'app CSS');
+  assert.ok(listedNames({
+    'kit.css': ':root { --sys-space-gap: var(--base-space-px-12); }\n.k { content: "unclosed; /* --old: 1px */ --sys-space-gap: 13px; }\n',
+  }).includes('--sys-space-gap'), 'kit CSS');
+});
+
+test('readings: a misread markup comment that closes inside a value does not hide the value', () => {
+  assert.ok(listedNames({
+    'src/h.tsx': 'export const H = () => <p>src/*</p>;\nexport const S = styled.div`--sys-space-gap: var(--base-space-px-12)*/2;`;\n',
+  }).includes('--sys-space-gap'));
+});
+
+// A name declared only inside a comment is read by the raw readers but not by the comment-free one. Every reader must read a
+// declaration of the name, so a commented alias cannot make a name reach that no reader-independent declaration supports.
+for (const [where, files] of Object.entries({
+  'app CSS': { 'src/c.css': '/* .a { --x-gap: var(--base-space-px-12); } */\n.b { padding: var(--x-gap); }\n' },
+  'kit CSS': { 'kit.css': ':root { --sys-space-gap: var(--base-space-px-12); }\n/* :root { --x-gap: var(--base-space-px-12); } */\n', 'src/c.css': '.b { padding: var(--x-gap); }\n' },
+  script: { 'src/c.ts': '// el.style.setProperty("--x-gap", "var(--base-space-px-12)");\nexport const s = "var(--x-gap)";\n' },
+})) {
+  test(`readings: a name declared only inside a comment is listed (${where})`, () => {
+    assert.ok(listedNames(files).includes('--x-gap'));
+  });
+}
+
 test('tier-zero set: a literal that appears only inside a comment in the tier-zero source is not tier 0', () => {
   const { report } = run(
     { 'src/a.css': '.a { padding: var(--base-space-px-13); }\n' },
