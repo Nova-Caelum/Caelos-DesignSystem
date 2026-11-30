@@ -163,6 +163,102 @@ test('tier-zero owner: gate always publishes used names whose alias chain stops 
   ]);
 });
 
+// A used name reaches tier 0 only if every declaration of it does: every CSS rule in every file, and every value set from script.
+const KIT_ALIAS = { 'kit.css': ':root { --sys-space-gap: var(--base-space-px-12); }\n' };
+const KIT_CONFIG = { tokens: { css: ['kit.css'] }, tierZero: { css: ['tokens.css'] } };
+const RAW_RULE = '.a { --sys-space-gap: 13px; padding: var(--sys-space-gap); }\n';
+const ALIAS_RULE = '.b { --sys-space-gap: var(--base-space-px-12); }\n';
+
+test('every declaration: a raw redeclaration is listed although a later rule aliases the name to tier 0', () => {
+  const { report } = run({ ...KIT_ALIAS, 'src/one.css': RAW_RULE + ALIAS_RULE }, KIT_CONFIG);
+  assert.deepEqual(report.namesNotReachingTier0, [{
+    name: '--sys-space-gap', file: 'src/one.css', line: 1, stopsAt: '13px', stopsAtFile: 'src/one.css',
+  }]);
+});
+
+for (const [rawFile, aliasFile] of [['src/a-raw.css', 'src/b-ok.css'], ['src/b-raw.css', 'src/a-ok.css']]) {
+  test(`every declaration: the result does not depend on file order (${rawFile} with ${aliasFile})`, () => {
+    const { report } = run({ ...KIT_ALIAS, [rawFile]: RAW_RULE, [aliasFile]: ALIAS_RULE }, KIT_CONFIG);
+    assert.deepEqual(report.namesNotReachingTier0, [{
+      name: '--sys-space-gap', file: rawFile, line: 1, stopsAt: '13px', stopsAtFile: rawFile,
+    }]);
+  });
+}
+
+test('every declaration: a raw value set from script is listed', () => {
+  const { report } = run({
+    ...KIT_ALIAS,
+    'src/c.tsx': 'export const C = () => <div style={{ "--sys-space-gap": "13px", padding: "var(--sys-space-gap)" }} />;\n',
+  }, KIT_CONFIG);
+  assert.deepEqual(report.namesNotReachingTier0, [{
+    name: '--sys-space-gap', file: 'src/c.tsx', line: 1, stopsAt: '13px', stopsAtFile: 'src/c.tsx',
+  }]);
+});
+
+test('every declaration: a value set from script that is not a plain string cannot be traced and is listed', () => {
+  const { report } = run({
+    ...KIT_ALIAS,
+    'src/d.tsx': 'export const D = ({ gap }) => <div style={{ "--sys-space-gap": gap, padding: "var(--sys-space-gap)" }} />;\n',
+    'src/e.ts': 'export const set = (el, n) => el.style.setProperty("--sys-space-gap", `${n}px`);\n',
+  }, KIT_CONFIG);
+  assert.deepEqual(report.namesNotReachingTier0, [{
+    name: '--sys-space-gap', file: 'src/d.tsx', line: 1, stopsAt: 'gap', stopsAtFile: 'src/d.tsx', untraceable: true,
+  }]);
+  const template = run({
+    ...KIT_ALIAS,
+    'src/e.ts': 'export const set = (el, n) => el.style.setProperty("--sys-space-gap", `${n}px`);\n',
+    'src/use.css': '.a { padding: var(--sys-space-gap); }\n',
+  }, KIT_CONFIG).report;
+  assert.deepEqual(template.namesNotReachingTier0, [{
+    name: '--sys-space-gap', file: 'src/use.css', line: 1, stopsAt: '`${n}px`', stopsAtFile: 'src/e.ts', untraceable: true,
+  }]);
+});
+
+test('every declaration: a script value that is exactly a tier-0 alias reaches tier 0', () => {
+  const { report } = run({
+    'src/e.tsx': 'export const E = () => <div style={{ "--local-gap": "var(--base-space-px-12)", padding: "var(--local-gap)" }} />;\n',
+    'src/f.ts': 'export const set = (el) => el.style.setProperty("--local-pad", "var(--base-space-px-12)");\n',
+    'src/use.css': '.a { margin: var(--local-pad); }\n',
+  });
+  assert.deepEqual(report.namesNotReachingTier0, []);
+});
+
+test('every declaration: an alias target declared twice, once raw, makes the aliasing name fail', () => {
+  const { report } = run({
+    'kit.css': ':root { --sys-space-gap: var(--sys-space-mid); --sys-space-mid: 13px; }\n.theme { --sys-space-mid: var(--base-space-px-12); }\n',
+    'src/a.css': '.a { padding: var(--sys-space-gap); }\n',
+  }, KIT_CONFIG);
+  assert.deepEqual(report.namesNotReachingTier0, [{
+    name: '--sys-space-gap', file: 'src/a.css', line: 1, stopsAt: '13px', stopsAtFile: 'kit.css',
+  }]);
+});
+
+test('every declaration: a declaration inside a style string in markup counts', () => {
+  const { report } = run({
+    ...KIT_ALIAS,
+    'src/v.vue': '<template><div style="--sys-space-gap: 13px; padding: var(--sys-space-gap)"></div></template>\n',
+  }, KIT_CONFIG);
+  assert.deepEqual(report.namesNotReachingTier0, [{
+    name: '--sys-space-gap', file: 'src/v.vue', line: 1, stopsAt: '13px', stopsAtFile: 'src/v.vue',
+  }]);
+});
+
+test('every declaration: a list of names in script is not a declaration', () => {
+  const { report } = run({
+    ...KIT_ALIAS,
+    'src/names.ts': 'export const names = ["--sys-space-gap", "--other-name"];\n',
+    'src/a.css': '.a { padding: var(--sys-space-gap); }\n',
+  }, KIT_CONFIG);
+  assert.deepEqual(report.namesNotReachingTier0, []);
+});
+
+test('every declaration: an alias cycle does not reach tier 0', () => {
+  const { report } = run({ 'src/a.css': ':root { --x-gap: var(--y-gap); --y-gap: var(--x-gap); }\n.a { padding: var(--x-gap); }\n' });
+  assert.deepEqual(report.namesNotReachingTier0.filter(({ line }) => line === 2), [
+    { name: '--x-gap', file: 'src/a.css', line: 2, stopsAt: '--x-gap' },
+  ]);
+});
+
 test('(b) clean materialized fixture exits 0', () => {
   const root = materializeFixture();
   writeFileSync(path.join(root, 'src', 'raw.css'), `.raw { padding: var(--base-space-px-12); }

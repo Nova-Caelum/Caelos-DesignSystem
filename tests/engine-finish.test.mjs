@@ -628,6 +628,36 @@ test('system-faithful uses filtered per-job shares instead of raw gate output', 
   assert.deepEqual(report.names_not_reaching_tier_0_entries, []);
 });
 
+for (const [label, count, entries] of [
+  ['count 0 with one entry', 0, [{ name: '--local', file: 'app/page.tsx', line: 1, stopsAt: '7px' }]],
+  ['count 1 with no entries', 1, []],
+]) {
+  test(`system-faithful refuses job evidence whose count disagrees with its entries (${label})`, async (t) => {
+    const work = makeWork(t);
+    writeFileSync(path.join(work.evidenceFolder, work.job.finish.evidenceFile), `${JSON.stringify({
+      names_not_reaching_tier_0: count,
+      names_not_reaching_tier_0_entries: entries,
+    }, null, 2)}\n`);
+    await assert.rejects(
+      recomputeCrossJobEvidence({ jobFolders: [work.jobFolder], evidenceFolder: work.evidenceFolder }),
+      /job-apply evidence job-apply\.json tier-zero count does not match its entries/,
+    );
+    assert.equal(existsSync(path.join(work.evidenceFolder, 'system-faithful.json')), false);
+  });
+}
+
+test('system-faithful refuses a signed-off job whose evidence is not written yet, naming the job and the file', async (t) => {
+  const work = makeWork(t);
+  await assert.rejects(
+    recomputeCrossJobEvidence({ jobFolders: [work.jobFolder], evidenceFolder: work.evidenceFolder }),
+    (error) => {
+      assert.match(error.message, /job-apply.*job-apply\.json.*not been written yet/);
+      assert.doesNotMatch(error.message, /ENOENT/);
+      return true;
+    },
+  );
+});
+
 test('tier-zero owner: an entry in an unchanged app file has an empty job share', async (t) => {
   const work = makeWork(t);
   writeFileSync(path.join(work.jobFolder, 'gate-results.json'), JSON.stringify({

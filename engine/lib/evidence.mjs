@@ -386,8 +386,11 @@ function readNamesNotReachingTierZero(signedOffJobs, evidenceFolder, jobEvidence
   const sources = [];
   for (const { job, jobFolder, records } of signedOffJobs) {
     const result = readTierZeroOwner(jobFolder, job, null, records);
-    const report = jobEvidenceOverrides.get(job.id)
-      ?? readJson(path.join(evidenceFolder, job.finish.evidenceFile), `job ${job.id} evidence ${job.finish.evidenceFile}`);
+    const evidenceFile = path.join(evidenceFolder, job.finish.evidenceFile);
+    if (!jobEvidenceOverrides.has(job.id) && !existsSync(evidenceFile)) {
+      throw new Error(`job ${job.id} evidence ${job.finish.evidenceFile} has not been written yet: finish job ${job.id} first, then recompute the cross-job evidence`);
+    }
+    const report = jobEvidenceOverrides.get(job.id) ?? readJson(evidenceFile, `job ${job.id} evidence ${job.finish.evidenceFile}`);
     if (!Number.isInteger(report.names_not_reaching_tier_0)) {
       throw new Error(`job ${job.id} evidence ${job.finish.evidenceFile} has no integer names_not_reaching_tier_0 count`);
     }

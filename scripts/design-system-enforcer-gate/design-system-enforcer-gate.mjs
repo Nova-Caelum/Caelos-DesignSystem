@@ -8,9 +8,9 @@
 // Zero dependencies. See README.md.
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { resolve, join, relative, dirname, isAbsolute } from "node:path";
-import { walk, matcher, globToRegExp } from "./lib/util.mjs";
+import { walk, matcher, globToRegExp, lineIndex } from "./lib/util.mjs";
 import { loadConfig, expandHome } from "./lib/config.mjs";
-import { parseCssTokens, parseDtcgTokens, buildTokenIndex, traceTokenToTierZero } from "./lib/tokens.mjs";
+import { parseCssTokens, parseDtcgTokens, parseScriptDeclarations, buildTokenIndex, traceTokenToTierZero } from "./lib/tokens.mjs";
 import { parseCss, buildClassIndex } from "./lib/css.mjs";
 import { createEngine } from "./lib/scan.mjs";
 
@@ -79,22 +79,24 @@ const classIndexFiles = expand(cfg.classIndex).filter((p) => p.endsWith(".css"))
 
 // Prepass: class index, module css, defined custom properties, app custom properties (for alias resolution).
 const classGlobal = new Map(), moduleIdx = new Map(), defined = new Set(), texts = new Map();
-const appEntries = [];
+const appEntries = [], scriptDeclarations = [];
 for (const f of files) texts.set(f.abs, readFileSync(f.abs, "utf8"));
 const cssTargets = [...files.filter((f) => f.type === "css"), ...classIndexFiles];
 for (const f of cssTargets) {
   const text = texts.get(f.abs) ?? readFileSync(f.abs, "utf8");
   const parsed = parseCss(text);
+  const lineAt = lineIndex(text);
   if (/\.module\.(css|scss)$/.test(f.rel)) moduleIdx.set(f.rel, buildClassIndex(parsed, new Map()));
   else buildClassIndex(parsed, classGlobal);
-  for (const d of parsed.decls) if (d.prop.startsWith("--")) appEntries.push({ name: d.prop, raw: d.value, source: f.abs, app: true });
+  for (const d of parsed.decls) if (d.prop.startsWith("--")) appEntries.push({ name: d.prop, raw: d.value, source: f.abs, line: lineAt(d.idx), offset: d.idx, app: true });
 }
 for (const [abs, text] of texts) {
   if (abs.endsWith(".css")) continue;
   for (const m of text.matchAll(/["'](--[\w-]+)["']\s*[:,]/g)) defined.add(m[1]); // set from JS: style={{"--x": v}}, setProperty("--x", v)
   for (const m of text.matchAll(/(?:^|[\s;{])(--[\w-]+)\s*:/g)) defined.add(m[1]);
+  scriptDeclarations.push(...parseScriptDeclarations(text, abs)); // every value set from script, for the tier-0 trace
 }
-const index = buildTokenIndex([...entries, ...appEntries]);
+const index = buildTokenIndex([...entries, ...appEntries], scriptDeclarations);
 for (const n of index.defined) defined.add(n);
 for (const e of appEntries) defined.add(e.name);
 
