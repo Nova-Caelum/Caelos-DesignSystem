@@ -4,6 +4,7 @@ import {
   cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +16,11 @@ const REPO = path.join(HERE, '..');
 const CHECK_CONTRACT = path.join(REPO, 'scripts', 'check-contract.mjs');
 const COPY_STEP = path.join(REPO, 'engine', 'steps', 'copy-contract-kit.mjs');
 const KIT = path.join(REPO, 'engine', 'contract-kit');
-const TSC = path.join(REPO, 'node_modules', 'typescript', 'bin', 'tsc');
+// Resolved the way the suite finds its dependencies: through NODE_PATH too, which the commit hook
+// sets when it runs the suite in a snapshot with no node_modules of its own.
+const require = createRequire(import.meta.url);
+const TSC = require.resolve('typescript/bin/tsc');
+const ESBUILD = require.resolve('esbuild/bin/esbuild');
 const FIXTURE_APP = path.join(HERE, 'fixtures', 'contract-app');
 const GATE_FIXTURE = path.join(HERE, 'fixtures', 'gate-app');
 const KIT_FILES = ['recorded.ts', 'index.ts'];
@@ -116,9 +121,8 @@ test('an answer with a field of the wrong type fails the fixture app type check'
 test('the recorded client answers normal by default, and the chosen case when told', async () => {
   const { folder } = fixtureApp();
   const out = temp('recorded-run-');
-  const esbuild = path.join(REPO, 'node_modules', 'esbuild', 'bin', 'esbuild');
   for (const [entry, name] of [[path.join(folder, 'recorded.ts'), 'recorded'], [path.join(folder, 'answers', 'index.ts'), 'answers']]) {
-    const built = spawnSync(process.execPath, [esbuild, entry, '--bundle', '--format=esm', `--outfile=${out}/${name}.mjs`], { encoding: 'utf8' });
+    const built = spawnSync(process.execPath, [ESBUILD, entry, '--bundle', '--format=esm', `--outfile=${out}/${name}.mjs`], { encoding: 'utf8' });
     assert.equal(built.status, 0, built.stderr);
   }
   const { createRecordedClient } = await import(path.join(out, 'recorded.mjs'));
