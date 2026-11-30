@@ -1,4 +1,5 @@
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -22,36 +23,54 @@ function contractFolders(root) {
   return found.sort();
 }
 
-// The call names are the members of `interface Calls`, read as text.
-function callNames(source) {
-  const text = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-  const start = text.search(/\binterface\s+Calls\b[^{]*\{/);
-  if (start < 0) return null;
-  let depth = 0, begin = -1, end = -1;
-  for (let i = text.indexOf('{', start); i < text.length; i++) {
-    if (text[i] === '{') { if (depth++ === 0) begin = i + 1; }
-    else if (text[i] === '}' && --depth === 0) { end = i; break; }
+// typescript is the checker's only parser. Loaded when first needed so that a checker without it
+// fails with a message instead of passing.
+const require = createRequire(import.meta.url);
+function loadTypescript() {
+  try {
+    return require('typescript');
+  } catch (error) {
+    throw new CannotCheck(`cannot load typescript (${error.code ?? error.message}); run npm ci in the design-system checkout so its development dependencies are installed, then run the check again`);
   }
-  if (end < 0) return null;
-  const names = [];
-  let member = '';
-  depth = 0;
-  const flush = () => {
-    const name = member.trim().match(/^(?:readonly\s+)?(\w+)\s*\??\s*[(:<]/)?.[1];
-    if (name) names.push(name);
-    member = '';
-  };
-  for (const char of text.slice(begin, end)) {
-    if ('({['.includes(char)) depth++;
-    else if (')}]'.includes(char)) depth--;
-    if ((char === ';' || char === '\n') && depth === 0) flush();
-    else member += char;
-  }
-  flush();
-  return names;
 }
 
-function checkFolder(folder, root) {
+class CannotCheck extends Error {}
+
+const parse = (ts, file) => ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+
+// The calls are the members of every `interface Calls` declaration in types.ts (declarations merge),
+// read from the syntax tree. A form the check cannot read is refused, never skipped.
+function callNames(ts, file, label) {
+  const calls = [];
+  let declarations = 0;
+  for (const statement of parse(ts, file).statements) {
+    if (!ts.isInterfaceDeclaration(statement) || statement.name.text !== 'Calls') continue;
+    declarations++;
+    if (statement.heritageClauses?.length) {
+      return { error: `${label}/types.ts: interface Calls has an extends clause, which the check cannot follow; list every call in Calls itself` };
+    }
+    for (const member of statement.members) {
+      const named = (ts.isMethodSignature(member) || ts.isPropertySignature(member))
+        && (ts.isIdentifier(member.name) || ts.isStringLiteral(member.name));
+      if (!named) {
+        return { error: `${label}/types.ts: interface Calls has a member the check cannot name (${ts.SyntaxKind[member.kind]}); write each call as a method with a plain name` };
+      }
+      calls.push(member.name.text);
+    }
+  }
+  if (!declarations) return { error: `${label}/types.ts: no \`interface Calls\` found; export the calls as \`interface Calls\`` };
+  if (!calls.length) return { error: `${label}/types.ts: interface Calls has no calls` };
+  return { calls: [...new Set(calls)] };
+}
+
+// What the manifest imports, from its import declarations. A mention in a comment does not count.
+function manifestImports(ts, file) {
+  return parse(ts, file).statements
+    .filter((statement) => ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier))
+    .map((statement) => statement.moduleSpecifier.text);
+}
+
+function checkFolder(ts, folder, root) {
   const label = relative(root, folder) || folder;
   const problems = [];
   const types = join(folder, 'types.ts');
@@ -61,18 +80,25 @@ function checkFolder(folder, root) {
     problems.push(`${label}: cannot read ${label}/answers; every contract folder needs it`);
   }
   if (problems.length) return problems;
-  const calls = callNames(readFileSync(types, 'utf8'));
-  if (!calls?.length) return [`${label}: types.ts has no calls; export them as \`interface Calls\``];
-  const manifest = join(answers, 'index.ts');
-  const manifestText = existsSync(manifest) ? readFileSync(manifest, 'utf8') : null;
-  if (manifestText === null) problems.push(`${label}: answers/index.ts is missing; it imports every answer file`);
-  for (const call of calls) {
+  const read = callNames(ts, types, label);
+  if (read.error) return [read.error];
+  const manifest = join(folder, 'answers.ts');
+  const imports = existsSync(manifest) ? manifestImports(ts, manifest) : null;
+  if (imports === null) problems.push(`${label}: ${label}/answers.ts is missing; it imports every answer file`);
+  else {
+    for (const kitFile of ['recorded', 'index']) {
+      if (imports.some((specifier) => new RegExp(`^\\./${kitFile}(\\.ts)?$`).test(specifier))) {
+        problems.push(`${label}: answers.ts must not import ${kitFile}.ts; it has to type-check before the kit is copied in`);
+      }
+    }
+  }
+  for (const call of read.calls) {
     for (const kase of cases) {
       const file = `${call}.${kase}.json`;
       if (!existsSync(join(answers, file))) {
         problems.push(`${label}: call ${call} is missing its ${kase} answer (answers/${file})`);
-      } else if (manifestText !== null && !manifestText.includes(`./${file}`)) {
-        problems.push(`${label}: answers/index.ts does not import answers/${file} (call ${call}, ${kase} case)`);
+      } else if (imports !== null && !imports.includes(`./answers/${file}`)) {
+        problems.push(`${label}: answers.ts does not import answers/${file} (call ${call}, ${kase} case)`);
       }
     }
   }
@@ -81,12 +107,22 @@ function checkFolder(folder, root) {
 
 export function checkContract(root) {
   const folders = contractFolders(root);
-  return { folders, problems: folders.flatMap((folder) => checkFolder(folder, root)) };
+  if (!folders.length) return { folders, problems: [] };
+  const ts = loadTypescript();
+  return { folders, problems: folders.flatMap((folder) => checkFolder(ts, folder, root)) };
 }
 
 // Prints the result and returns the exit status.
 export function reportContract(root) {
-  const { folders, problems } = checkContract(root);
+  let result;
+  try {
+    result = checkContract(root);
+  } catch (error) {
+    if (!(error instanceof CannotCheck)) throw error;
+    console.error(`check-contract: ${error.message}`);
+    return 2;
+  }
+  const { folders, problems } = result;
   if (!folders.length) {
     console.log(`check-contract: no contract folders found in ${root}; nothing to check`);
     return 0;
@@ -99,6 +135,6 @@ export function reportContract(root) {
   return 0;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   process.exitCode = reportContract(resolve(process.argv[2] ?? process.cwd()));
 }
