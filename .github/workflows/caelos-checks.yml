@@ -1,0 +1,105 @@
+name: Caelos checks
+# Called by an app repository on its pull requests. It runs this repository's main-branch copy of
+# the app checks against the pull request, so a pull request cannot weaken its own checker:
+#   - the checker is always this repository's main, never a ref the caller chooses;
+#   - the pull request's files are read as data; none of its code or package scripts run;
+#   - the gate config and the baseline comparison come from the pull request's base commit;
+#   - a check that cannot run fails the job.
+# The caller is a job of its own whose `uses:` names this file; the check it produces is named
+# `<caller job id> / checks`.
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Require a pull request
+        run: |
+          set -euo pipefail
+          if [ -z "$BASE_SHA" ] || [ -z "$HEAD_SHA" ]; then
+            echo "::error::Caelos checks run only on pull_request events; no base or head commit was given"
+            exit 1
+          fi
+
+      - name: Check out the design system's main as the checker
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Nova-Caelum/Caelos-DesignSystem
+          ref: main
+          path: checker
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Install the checker's dependencies
+        working-directory: checker
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Check out the pull request as data
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: app
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The gate config decides what is scanned and how strictly, so it is taken from the base
+      # commit. A pull request that edits it (excluding files, lowering a severity, dropping a
+      # rule) is judged by the base's copy. The baseline must exist on the base, or a pull
+      # request could write its own first baseline.
+      - name: Use the base commit's gate config
+        working-directory: app
+        run: |
+          set -euo pipefail
+          if ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+            echo "::error::cannot resolve the base commit ${BASE_SHA}"
+            exit 1
+          fi
+          for file in design-system-enforcer-gate.config.json gate-baseline.json; do
+            if ! git cat-file -e "${BASE_SHA}:${file}" 2>/dev/null; then
+              echo "::error::${file} is missing on the base commit ${BASE_SHA}; add it to the base branch first"
+              exit 1
+            fi
+          done
+          config=design-system-enforcer-gate.config.json
+          git show "${BASE_SHA}:${config}" > "$RUNNER_TEMP/base-gate-config.json"
+          if ! cmp -s "$RUNNER_TEMP/base-gate-config.json" "$config"; then
+            echo "::notice::this pull request changes ${config}; the base commit's copy is used"
+          fi
+          rm -f "$config"
+          cp "$RUNNER_TEMP/base-gate-config.json" "$config"
+
+      - name: Gate, page paint and baseline (check:app)
+        run: |
+          set -euo pipefail
+          npm --prefix "$GITHUB_WORKSPACE/checker" run check:app -- --base "$BASE_SHA" "$GITHUB_WORKSPACE/app"
+
+      # Behaviour lists run in a browser against a built copy of the app. Building the app would
+      # run the pull request's code, which this workflow never does, so when lists exist on the
+      # head or the base the check is invoked without a built app and its refusal fails the job.
+      - name: Behaviour check
+        working-directory: app
+        run: |
+          set -euo pipefail
+          if [ ! -e behaviours ] && ! git cat-file -e "${BASE_SHA}:behaviours" 2>/dev/null; then
+            echo "no behaviour lists"
+            exit 0
+          fi
+          echo "::error::behaviour lists found; they need a built copy of the app, which this workflow does not build"
+          npm --prefix "$GITHUB_WORKSPACE/checker" run check:behaviour -- \
+            --app "$RUNNER_TEMP/no-built-app" \
+            --behaviours "$GITHUB_WORKSPACE/app/behaviours" \
+            --out "$RUNNER_TEMP/behaviour-results.json" \
+            --unsteady "$RUNNER_TEMP/unsteady-lines.json"
