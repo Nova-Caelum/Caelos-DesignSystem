@@ -74,7 +74,7 @@ export function readDeclarations(text, source, kind, readers = TIER0_READERS) {
         : parseScriptDeclarations(stripComments(text), source);
     } else if (reader === "raw" || reader === "raw-to-comment-close") {
       const toCommentClose = reader === "raw-to-comment-close";
-      readings = kind === "script" ? parseScriptDeclarations(text, source, { toCommentClose }) : parseCssDeclarations(text, source, { toCommentClose });
+      readings = kind === "script" ? parseScriptDeclarations(text, source, { rawText: true, toCommentClose }) : parseCssDeclarations(text, source, { toCommentClose });
     } else throw new Error(`unknown tier-0 reader: ${reader}`);
     return readings.map((d) => ({ ...d, reader, ...(kind === "tokens" ? {} : { app: true }) }));
   });
@@ -124,9 +124,10 @@ export function parseDtcgTokens(file) {
  * Custom properties given a value from script or from CSS text inside a non-CSS file:
  * `{ "--x": v }`, `{ ["--x"]: v }`, `setProperty("--x", v)`, and `--x: v` in a style string, `<style>` block or template.
  * A value that is not a plain string literal cannot be traced and is marked `untraceable` (it never reaches tier 0).
- * The text is read as given: comments are not removed here. With `toCommentClose`, a `--x: v` value stops before a star-slash.
+ * The text is read as given: comments are not removed here. `rawText` marks text that still holds its comments; with
+ * `toCommentClose`, a `--x: v` value stops before a star-slash.
  */
-export function parseScriptDeclarations(src, source, { toCommentClose = false } = {}) {
+export function parseScriptDeclarations(src, source, { rawText = false, toCommentClose = false } = {}) {
   const lineAt = lineIndex(src);
   const out = [];
   const add = (name, at, value) => out.push({ name, source, line: lineAt(at), offset: at, app: true, ...value });
@@ -134,7 +135,11 @@ export function parseScriptDeclarations(src, source, { toCommentClose = false } 
     add(m[2] ?? m[4], m.index + m[0].indexOf("--"), scriptValue(src, m.index + m[0].length));
   }
   for (const m of src.matchAll(/setProperty\(\s*(["'`])(--[\w-]+)\1\s*,/g)) add(m[2], m.index + m[0].indexOf("--"), scriptValue(src, m.index + m[0].length));
-  const declaration = toCommentClose ? /(^|[\s;{"'`*/])(--[\w-]+)\s*:\s*((?:[$#]\{[^}]*\}|(?!\*\/)[^;{}"'`<>\n])*)/g : /(^|[\s;{"'`*/])(--[\w-]+)\s*:\s*((?:[$#]\{[^}]*\}|[^;{}"'`<>\n])*)/g;
+  // In raw text a declaration may also start straight after `*` or `/` (`/* a */--x: v`); with comments removed it starts only
+  // where it always has, so a name written after `/` or `*` cannot swallow the declaration that follows it in every reading.
+  const start = rawText ? /(^|[\s;{"'`*/])/ : /(^|[\s;{"'`])/;
+  const value = toCommentClose ? /((?:[$#]\{[^}]*\}|(?!\*\/)[^;{}"'`<>\n])*)/ : /((?:[$#]\{[^}]*\}|[^;{}"'`<>\n])*)/;
+  const declaration = new RegExp(start.source + /(--[\w-]+)\s*:\s*/.source + value.source, "g");
   for (const m of src.matchAll(declaration)) {
     const raw = m[3].trim();
     add(m[2], m.index + m[1].length, /[$#]\{/.test(raw) ? { raw, untraceable: true } : { raw });

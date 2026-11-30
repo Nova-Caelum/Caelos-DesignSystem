@@ -487,6 +487,29 @@ for (const [where, files] of Object.entries({
   });
 }
 
+// The comment-free reader starts a declaration only where main does. A name written straight after `/` or `*` must not let
+// the raw readers' wider start swallow the declaration that follows it in every reading.
+for (const [sep, where, files] of [['/', '*'], ['*', '/']].flatMap(([sep]) => Object.entries({
+  'markup text': { 'src/h.tsx': `export const H = () => <p>path${sep}--sys-tmp: x --sys-space-gap: 13px</p>;\n` },
+  'a string message': { 'src/m.ts': `export const msg = "see a${sep}--sys-tmp: x --sys-space-gap: 13px";\n` },
+  'a styled template': { 'src/s.tsx': `export const S = styled.div\`a${sep}--sys-tmp: x --sys-space-gap: 13px;\`;\n` },
+  'a style attribute': { 'src/a.vue': `<template><div style="a${sep}--sys-tmp: x --sys-space-gap: 13px"></div></template>\n` },
+  'a Vue style block': { 'src/b.vue': `<template><p>x</p></template>\n<style>.a { a${sep}--sys-tmp: x --sys-space-gap: 13px; }</style>\n` },
+}).map(([where, files]) => [sep, where, files]))) {
+  test(`readings: a declaration after a name written straight after ${sep} is listed (${where})`, () => {
+    assert.ok(listedNames(files).includes('--sys-space-gap'));
+  });
+}
+
+// Token-file (DTCG) declarations are structured, not read from text: each one counts as read by every reader.
+test('readings: a name declared only by a token-file alias to tier 0 reaches tier 0', () => {
+  const { report } = run({
+    't.json': JSON.stringify({ x: { gap: { $type: 'dimension', $value: 'var(--base-space-px-12)' } } }),
+    'src/use.css': '.u { margin: var(--x-gap); }\n',
+  }, { tokens: { css: [], dtcg: ['t.json'] }, tierZero: { css: ['tokens.css'] } });
+  assert.ok(!report.namesNotReachingTier0.some(({ name }) => name === '--x-gap'), JSON.stringify(report.namesNotReachingTier0));
+});
+
 test('tier-zero set: a literal that appears only inside a comment in the tier-zero source is not tier 0', () => {
   const { report } = run(
     { 'src/a.css': '.a { padding: var(--base-space-px-13); }\n' },
