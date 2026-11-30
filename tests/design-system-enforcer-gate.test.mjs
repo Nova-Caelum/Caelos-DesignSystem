@@ -292,7 +292,7 @@ test('every declaration: an alias cycle does not reach tier 0', () => {
   ]);
 });
 
-// The comment stripper removes only text that is certainly a comment: an opener inside a string is text.
+// Hiding repros: declarations are read from the raw text, so text a comment stripper misreads cannot hide one.
 const USE_ALIAS = { 'src/use.css': '.u { padding: var(--sys-space-gap); }\n' };
 const listedNames = (files) => run({ ...KIT_ALIAS, ...USE_ALIAS, ...files }, KIT_CONFIG).report.namesNotReachingTier0.map(({ name }) => name);
 
@@ -354,14 +354,94 @@ test('comments: a // in markup text after a tag does not hide a later style key'
   }).includes('--sys-space-gap'));
 });
 
-test('comments: a declaration inside a real comment is still ignored', () => {
-  assert.deepEqual(listedNames({
+test('comments: markup text with /* before a style key, closed by a later JSDoc block, does not hide the key', () => {
+  assert.ok(listedNames({
+    'src/help.tsx': [
+      'export function Help() {',
+      '  return (',
+      '    <section>',
+      '      <p>Pick a folder such as src/*</p>',
+      '      <div style={{ "--sys-space-gap": "13px", padding: "var(--sys-space-gap)" }} />',
+      '    </section>',
+      '  );',
+      '}',
+      '',
+      '/** Shown on the settings screen. */',
+      'export const label = "Help";',
+      '',
+    ].join('\n'),
+  }).includes('--sys-space-gap'));
+});
+
+test('comments: a // in markup text after an expression does not hide a later style key', () => {
+  assert.ok(listedNames({
+    'src/n.tsx': 'export const N = ({ n }) => <><p>{n} a // b</p><i style={{"--sys-space-gap": "13px"}} /></>;\n',
+  }).includes('--sys-space-gap'));
+});
+
+test('comments: a division read as a regular expression does not hide a later setProperty', () => {
+  assert.ok(listedNames({
+    'src/div.ts': 'export const set = (el, a) => { const x = a++ / 2; const s = "a/b // c"; el.style.setProperty("--sys-space-gap", "13px"); };\n',
+  }).includes('--sys-space-gap'));
+});
+
+test('comments: an unquoted url() or a regular expression holding an opener does not hide a later declaration', () => {
+  assert.ok(listedNames({
+    'src/url.css': '.a { background: url(a/*b.png); --sys-space-gap: 13px; } .b { background: url(c*/d.png); }\n',
+  }).includes('--sys-space-gap'));
+  assert.ok(listedNames({
+    'src/re.ts': 'export const set = (el, s) => { s.replace(/"/g, "a//b"); el.style.setProperty("--sys-space-gap", "13px"); };\n',
+  }).includes('--sys-space-gap'));
+});
+
+// Rule change: declarations are now read from the raw text, so a declaration inside a real comment counts. This test used to
+// assert the opposite. Reading a commented declaration can only add a name to the list; it can never let a raw value through.
+test('comments: a declaration inside a real comment now counts', () => {
+  for (const [file, body] of Object.entries({
     'src/f1.ts': '// el.style.setProperty("--sys-space-gap", "13px");\nexport const x = 1;\n',
     'src/f2.ts': '/* el.style.setProperty("--sys-space-gap", "13px"); */\nexport const y = 1;\n',
     'src/f3.tsx': 'export const F = () => <div>{/* <i style={{"--sys-space-gap": "13px"}} /> */}</div>;\n',
     'src/f4.css': '/* .a { --sys-space-gap: 13px; } */\n.b { color: inherit; }\n',
     'src/f5.ts': 'export const u = "https://x.test"; // el.style.setProperty("--sys-space-gap", "13px");\n',
-  }), []);
+    'kit.css': ':root { --sys-space-gap: var(--base-space-px-12); }\n/* .k { --sys-space-gap: 13px; } */\n',
+  })) {
+    assert.ok(listedNames({ [file]: body }).includes('--sys-space-gap'), file);
+  }
+});
+
+test('comments: a comment between a name and its value does not hide the declaration', () => {
+  for (const [file, body] of Object.entries({
+    'src/g1.css': '.a { --sys-space-gap/**/: 13px; }\n',
+    'src/g2.tsx': 'export const G = () => <div style={{ "--sys-space-gap" /**/: "13px" }} />;\n',
+    'src/g3.ts': 'export const set = (el) => el.style.setProperty("--sys-space-gap" /**/, "13px");\n',
+    'src/g4.ts': 'export const set = (el) => el.style.setProperty(/**/ "--sys-space-gap", "13px");\n',
+  })) {
+    assert.ok(listedNames({ [file]: body }).includes('--sys-space-gap'), file);
+  }
+});
+
+test('tier-zero set: a literal that appears only inside a comment in the tier-zero source is not tier 0', () => {
+  const { report } = run(
+    { 'src/a.css': '.a { padding: var(--base-space-px-13); }\n' },
+    {},
+    [],
+    `${TOKENS}/* :root { --base-space-px-13: 13px; } */\n`,
+  );
+  assert.deepEqual(report.namesNotReachingTier0, [{
+    name: '--base-space-px-13', file: 'src/a.css', line: 1, stopsAt: '13px', stopsAtFile: 'tokens.css',
+  }]);
+});
+
+test('comments: a declaration in a file with CRLF line endings is listed at the right line', () => {
+  const { report } = run({
+    ...KIT_ALIAS,
+    'src/crlf.tsx': 'export const A = () => (\r\n  // style={{"--sys-space-gap": "13px"}}\r\n  <div style={{ padding: "var(--sys-space-gap)" }} />\r\n);\r\n',
+    'src/crlf.css': '/* a */\r\n.a {\r\n  --sys-pad: 13px;\r\n  padding: var(--sys-pad);\r\n}\r\n',
+  }, KIT_CONFIG);
+  assert.deepEqual(report.namesNotReachingTier0, [
+    { name: '--sys-pad', file: 'src/crlf.css', line: 4, stopsAt: '13px', stopsAtFile: 'src/crlf.css' },
+    { name: '--sys-space-gap', file: 'src/crlf.tsx', line: 3, stopsAt: '13px', stopsAtFile: 'src/crlf.tsx' },
+  ]);
 });
 
 test('comments: a finding after a multi-line block comment keeps its line number', () => {

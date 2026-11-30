@@ -39,6 +39,17 @@ export function parseCssTokens(file) {
   return out;
 }
 
+/**
+ * Every `--name: value` in CSS text, read from the raw text: a declaration inside a comment counts too, so a misread comment
+ * cannot hide one. The value runs to the next `;`, `{` or `}`. Used only for the tier-0 trace, never for the token index.
+ */
+export function parseCssDeclarations(text, source) {
+  const lineAt = lineIndex(text);
+  const out = [];
+  for (const m of text.matchAll(/(?<![\w-])(--[\w-]+)\s*:\s*([^;{}]*)/g)) out.push({ name: m[1], raw: m[2].trim(), source, line: lineAt(m.index), offset: m.index });
+  return out;
+}
+
 const flattenDtcg = (node, path, out) => {
   for (const [k, v] of Object.entries(node)) {
     if (k.startsWith("$") || v === null || typeof v !== "object") continue;
@@ -77,9 +88,9 @@ export function parseDtcgTokens(file) {
  * Custom properties given a value from script or from CSS text inside a non-CSS file:
  * `{ "--x": v }`, `{ ["--x"]: v }`, `setProperty("--x", v)`, and `--x: v` in a style string, `<style>` block or template.
  * A value that is not a plain string literal cannot be traced and is marked `untraceable` (it never reaches tier 0).
+ * The text is read as given: comments are not removed here.
  */
-export function parseScriptDeclarations(text, source) {
-  const src = stripComments(text);
+export function parseScriptDeclarations(src, source) {
   const lineAt = lineIndex(src);
   const out = [];
   const add = (name, at, value) => out.push({ name, source, line: lineAt(at), offset: at, app: true, ...value });
@@ -87,7 +98,7 @@ export function parseScriptDeclarations(text, source) {
     add(m[2] ?? m[4], m.index + m[0].indexOf("--"), scriptValue(src, m.index + m[0].length));
   }
   for (const m of src.matchAll(/setProperty\(\s*(["'`])(--[\w-]+)\1\s*,/g)) add(m[2], m.index + m[0].indexOf("--"), scriptValue(src, m.index + m[0].length));
-  for (const m of src.matchAll(/(^|[\s;{"'`])(--[\w-]+)\s*:\s*((?:[$#]\{[^}]*\}|[^;{}"'`<>\n])*)/g)) {
+  for (const m of src.matchAll(/(^|[\s;{"'`*/])(--[\w-]+)\s*:\s*((?:[$#]\{[^}]*\}|[^;{}"'`<>\n])*)/g)) {
     const raw = m[3].trim();
     add(m[2], m.index + m[1].length, /[$#]\{/.test(raw) ? { raw, untraceable: true } : { raw });
   }
@@ -113,6 +124,12 @@ function scriptValue(text, start) {
 const compareDeclarations = (a, b) =>
   (a.source ?? "") < (b.source ?? "") ? -1 : (a.source ?? "") > (b.source ?? "") ? 1 : (a.line ?? 0) - (b.line ?? 0) || (a.offset ?? 0) - (b.offset ?? 0);
 
+/** Every declaration in `first`, plus each one in `second` at a source and offset `first` does not have. */
+export function mergeDeclarations(first, second) {
+  const seen = new Set(first.map((d) => `${d.source}\0${d.offset}`));
+  return [...first, ...second.filter((d) => !seen.has(`${d.source}\0${d.offset}`))];
+}
+
 /** Every declaration of every name, sorted by file, then line, then offset, so no trace depends on input order. */
 export function buildDeclarationIndex(declarations) {
   const byName = new Map();
@@ -127,10 +144,10 @@ export function buildDeclarationIndex(declarations) {
 
 /**
  * Build the index. `defined` is every known custom-property name; `resolved` holds literal values where they can be resolved;
- * `byName` keeps one token per name (the last), for the value rules. `declarations` keeps every declaration of every name,
- * including `scriptDeclarations` (values set from script), for the tier-0 trace.
+ * `byName` keeps one token per name (the last), for the value rules. `declarations` keeps every declaration of every name that
+ * the tier-0 trace reads (by default the entries themselves).
  */
-export function buildTokenIndex(entries, scriptDeclarations = []) {
+export function buildTokenIndex(entries, declarations = entries) {
   const map = new Map(entries.map((e) => [e.name, e.raw]));
   const tokens = [];
   for (const e of entries) {
@@ -144,7 +161,7 @@ export function buildTokenIndex(entries, scriptDeclarations = []) {
     defined: new Set(entries.map((e) => e.name)),
     tokens,
     byName: new Map(tokens.map((t) => [t.name, t])),
-    declarations: buildDeclarationIndex([...entries, ...scriptDeclarations]),
+    declarations: buildDeclarationIndex(declarations),
   };
 }
 
