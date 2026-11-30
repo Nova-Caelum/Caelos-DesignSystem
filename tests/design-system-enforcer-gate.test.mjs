@@ -243,6 +243,38 @@ test('every declaration: a declaration inside a style string in markup counts', 
   }]);
 });
 
+test('every declaration: a raw value under a literal computed key is listed', () => {
+  const { report } = run({
+    ...KIT_ALIAS,
+    'src/k.tsx': 'export const K = () => <div style={{ ["--sys-space-gap"]: "13px", padding: "var(--sys-space-gap)" }} />;\n',
+  }, KIT_CONFIG);
+  assert.deepEqual(report.namesNotReachingTier0, [{
+    name: '--sys-space-gap', file: 'src/k.tsx', line: 1, stopsAt: '13px', stopsAtFile: 'src/k.tsx',
+  }]);
+});
+
+test('every declaration: an alias with a fallback is not exactly var(--other) and does not reach', () => {
+  const { report } = run({
+    'kit.css': ':root { --sys-space-gap: var(--base-space-px-12, 13px); }\n',
+    'src/a.css': '.a { padding: var(--sys-space-gap); }\n',
+  }, KIT_CONFIG);
+  assert.deepEqual(report.namesNotReachingTier0, [{
+    name: '--sys-space-gap', file: 'src/a.css', line: 1, stopsAt: 'var(--base-space-px-12, 13px)', stopsAtFile: 'kit.css',
+  }]);
+});
+
+test('every declaration: a tier-zero value built from var() is not a tier-0 literal', () => {
+  const { report } = run(
+    { 'src/a.css': '.a { padding: var(--base-space-wide); }\n' },
+    {},
+    [],
+    `${TOKENS}:root { --base-space-wide: calc(var(--base-space-px-12) * 2); }\n`,
+  );
+  assert.deepEqual(report.namesNotReachingTier0, [{
+    name: '--base-space-wide', file: 'src/a.css', line: 1, stopsAt: 'calc(var(--base-space-px-12) * 2)', stopsAtFile: 'tokens.css',
+  }]);
+});
+
 test('every declaration: a list of names in script is not a declaration', () => {
   const { report } = run({
     ...KIT_ALIAS,

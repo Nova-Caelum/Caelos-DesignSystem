@@ -75,7 +75,7 @@ export function parseDtcgTokens(file) {
 
 /**
  * Custom properties given a value from script or from CSS text inside a non-CSS file:
- * `{ "--x": v }`, `setProperty("--x", v)`, and `--x: v` in a style string, `<style>` block or template.
+ * `{ "--x": v }`, `{ ["--x"]: v }`, `setProperty("--x", v)`, and `--x: v` in a style string, `<style>` block or template.
  * A value that is not a plain string literal cannot be traced and is marked `untraceable` (it never reaches tier 0).
  */
 export function parseScriptDeclarations(text, source) {
@@ -83,7 +83,9 @@ export function parseScriptDeclarations(text, source) {
   const lineAt = lineIndex(src);
   const out = [];
   const add = (name, at, value) => out.push({ name, source, line: lineAt(at), offset: at, app: true, ...value });
-  for (const m of src.matchAll(/(["'])(--[\w-]+)\1\s*:/g)) add(m[2], m.index + 1, scriptValue(src, m.index + m[0].length));
+  for (const m of src.matchAll(/(?:\[\s*(["'`])(--[\w-]+)\1\s*\]|(["'])(--[\w-]+)\3)\s*:/g)) {
+    add(m[2] ?? m[4], m.index + m[0].indexOf("--"), scriptValue(src, m.index + m[0].length));
+  }
   for (const m of src.matchAll(/setProperty\(\s*(["'`])(--[\w-]+)\1\s*,/g)) add(m[2], m.index + m[0].indexOf("--"), scriptValue(src, m.index + m[0].length));
   for (const m of src.matchAll(/(^|[\s;{"'`])(--[\w-]+)\s*:\s*((?:[$#]\{[^}]*\}|[^;{}"'`<>\n])*)/g)) {
     const raw = m[3].trim();
@@ -180,9 +182,9 @@ function traceName(declarations, name, memo, active) {
 function traceDeclaration(declarations, decl, memo, active) {
   const raw = decl.raw == null ? null : String(decl.raw).trim();
   if (decl.untraceable) return { trace: { reachesTierZero: false, stopsAt: raw, stopsAtFile: decl.source ?? null, untraceable: true }, provisional: false };
-  const alias = raw == null ? null : varAlias(raw);
+  const alias = raw?.match(/^var\(\s*(--[\w-]+)\s*\)$/)?.[1] ?? null; // exactly var(--other): a fallback is a second, untraced value
   if (!alias) {
-    return { trace: decl.tierZero ? { reachesTierZero: true } : { reachesTierZero: false, stopsAt: raw, stopsAtFile: decl.source ?? null }, provisional: false };
+    return { trace: decl.tierZero && !/\bvar\(/i.test(raw ?? "") ? { reachesTierZero: true } : { reachesTierZero: false, stopsAt: raw, stopsAtFile: decl.source ?? null }, provisional: false };
   }
   if (!declarations.get(alias)?.length) return { trace: { reachesTierZero: false, stopsAt: alias }, provisional: false };
   return traceName(declarations, alias, memo, active);
