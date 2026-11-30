@@ -10,7 +10,7 @@ import { readFileSync, existsSync, statSync } from "node:fs";
 import { resolve, join, relative, dirname, isAbsolute } from "node:path";
 import { walk, matcher, globToRegExp, lineIndex } from "./lib/util.mjs";
 import { loadConfig, expandHome } from "./lib/config.mjs";
-import { parseCssTokens, parseDtcgTokens, parseScriptDeclarations, buildTokenIndex, traceTokenToTierZero } from "./lib/tokens.mjs";
+import { parseCssTokens, parseDtcgTokens, readDeclarations, TIER0_READERS, buildTokenIndex, traceTokenToTierZero } from "./lib/tokens.mjs";
 import { parseCss, buildClassIndex } from "./lib/css.mjs";
 import { createEngine } from "./lib/scan.mjs";
 
@@ -59,13 +59,27 @@ const kitDtcgFiles = expand(cfg.tokens.dtcg);
 const tierZeroSet = new Set(tierZeroFiles);
 const tokenFiles = [...new Set([...tierZeroFiles, ...kitCssFiles, ...kitDtcgFiles])];
 const tokenSet = new Set(tokenFiles);
-const entries = [];
+// `entries` (the token index for the value rules) are read with comments removed. `declarations` (the tier-0 trace) keep every
+// reading of every reader in TIER0_READERS side by side; see readDeclarations. The tier-0 literals come only from the
+// comment-free read of the tier-zero source: a reading there is tier 0 only when that read found the same value at the same place.
+const entries = [], declarations = [];
 try {
-  for (const f of tierZeroFiles) entries.push(...parseCssTokens(f).map((entry) => ({ ...entry, tierZero: true })));
-  for (const f of kitCssFiles) {
-    if (!tierZeroSet.has(f)) entries.push(...parseCssTokens(f).map((entry) => ({ ...entry, tierZero: false })));
+  for (const f of tierZeroFiles) {
+    const strict = parseCssTokens(f).map((entry) => ({ ...entry, tierZero: true }));
+    const literal = new Set(strict.map((e) => `${e.offset}\0${e.raw}`));
+    entries.push(...strict);
+    declarations.push(...readDeclarations(readFileSync(f, "utf8"), f, "tokens").map((d) => ({ ...d, tierZero: literal.has(`${d.offset}\0${d.raw}`) })));
   }
-  for (const f of kitDtcgFiles) entries.push(...parseDtcgTokens(f).map((entry) => ({ ...entry, tierZero: false })));
+  for (const f of kitCssFiles) {
+    if (tierZeroSet.has(f)) continue;
+    entries.push(...parseCssTokens(f).map((entry) => ({ ...entry, tierZero: false })));
+    declarations.push(...readDeclarations(readFileSync(f, "utf8"), f, "tokens"));
+  }
+  for (const f of kitDtcgFiles) {
+    const dtcg = parseDtcgTokens(f).map((entry) => ({ ...entry, tierZero: false }));
+    entries.push(...dtcg);
+    declarations.push(...dtcg);
+  }
 } catch (e) { console.error(`design-system-enforcer-gate: cannot read token sources: ${e.message}`); process.exit(2); }
 if (!entries.length) console.error("design-system-enforcer-gate: warning — no tokens found; check tokens.css / tokens.dtcg in the config");
 
@@ -79,7 +93,7 @@ const classIndexFiles = expand(cfg.classIndex).filter((p) => p.endsWith(".css"))
 
 // Prepass: class index, module css, defined custom properties, app custom properties (for alias resolution).
 const classGlobal = new Map(), moduleIdx = new Map(), defined = new Set(), texts = new Map();
-const appEntries = [], scriptDeclarations = [];
+const appEntries = [];
 for (const f of files) texts.set(f.abs, readFileSync(f.abs, "utf8"));
 const cssTargets = [...files.filter((f) => f.type === "css"), ...classIndexFiles];
 for (const f of cssTargets) {
@@ -89,14 +103,15 @@ for (const f of cssTargets) {
   if (/\.module\.(css|scss)$/.test(f.rel)) moduleIdx.set(f.rel, buildClassIndex(parsed, new Map()));
   else buildClassIndex(parsed, classGlobal);
   for (const d of parsed.decls) if (d.prop.startsWith("--")) appEntries.push({ name: d.prop, raw: d.value, source: f.abs, line: lineAt(d.idx), offset: d.idx, app: true });
+  declarations.push(...readDeclarations(text, f.abs, "css"));
 }
 for (const [abs, text] of texts) {
   if (abs.endsWith(".css")) continue;
   for (const m of text.matchAll(/["'](--[\w-]+)["']\s*[:,]/g)) defined.add(m[1]); // set from JS: style={{"--x": v}}, setProperty("--x", v)
   for (const m of text.matchAll(/(?:^|[\s;{])(--[\w-]+)\s*:/g)) defined.add(m[1]);
-  scriptDeclarations.push(...parseScriptDeclarations(text, abs)); // every value set from script, for the tier-0 trace
+  declarations.push(...readDeclarations(text, abs, "script")); // every value set from script, for the tier-0 trace
 }
-const index = buildTokenIndex([...entries, ...appEntries], scriptDeclarations);
+const index = buildTokenIndex([...entries, ...appEntries], declarations, TIER0_READERS);
 for (const n of index.defined) defined.add(n);
 for (const e of appEntries) defined.add(e.name);
 
