@@ -225,6 +225,26 @@ test("replacing the native dialog inside a backdrop-filter ancestor makes viewpo
   await page.keyboard.press("Escape");
 });
 
+test("a pointer-down on the sheet's own padding keeps it open while a backdrop pointer-down closes it", async () => {
+  const sheet = page.getByTestId("sheet");
+  const trigger = sheet.getByRole("button", { name: "Sheet" });
+  await trigger.click();
+  const dialog = sheet.getByRole("dialog");
+  await dialog.waitFor();
+  const box = await dialog.boundingBox();
+  assert.ok(box);
+  const padding = await dialog.evaluate((node) => Math.min(parseFloat(getComputedStyle(node).paddingLeft), parseFloat(getComputedStyle(node).paddingTop)));
+  assert.ok(padding > 1);
+  const inside = { x: box.x + padding / 2, y: box.y + padding / 2 };
+  assert.equal(await dialog.evaluate((node, point) => document.elementFromPoint(point.x, point.y) === node, inside), true);
+  await page.mouse.click(inside.x, inside.y);
+  assert.equal(await sheet.getByRole("dialog").count(), 1);
+  assert.ok(box.x > 4 && box.y > 4);
+  await page.mouse.click(2, 2);
+  assert.equal(await sheet.getByRole("dialog").count(), 0);
+  await page.waitForFunction(() => document.activeElement?.textContent === 'Sheet');
+});
+
 test("disclosure hears Escape on document and returns focus to its trigger", async () => {
   const disclosure = page.getByTestId("disclosure");
   const trigger = disclosure.getByRole("button", { name: "Details" });
