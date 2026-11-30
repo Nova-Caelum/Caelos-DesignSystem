@@ -110,6 +110,7 @@ test('a Craft run with no arrangement score is not passing', (t) => {
   const { report } = score(ws, ['--capabilities', 'craft', '--arrangement-scores', arrangement]);
   const entry = report.models['model-a'].craft;
   assert.equal(entry.runs[2].arrangement_passed, null);
+  assert.equal(entry.runs[2].passed, false);
   assert.equal(entry.status, 'incomplete');
   assert.equal(entry.all_three_passed, false);
   assert.equal(report.every_capability_has_non_opus_3_of_3, false);
@@ -121,6 +122,16 @@ test('a Craft run whose machine-checked share failed fails whatever its arrangem
   const arrangement = arrangementFile(ws.dir, names.map((name) => [name, true]));
   const { report } = score(ws, ['--capabilities', 'craft', '--arrangement-scores', arrangement]);
   assert.equal(report.models['model-a'].craft.status, 'failed');
+});
+
+test('only the first three measured runs count, so later passes cannot rescue an early failure', (t) => {
+  const ws = workspace(t);
+  addRuns(ws.runs, 'model-a', 'match', [0, 1, 1, 1]);
+  const { report } = score(ws, ['--capabilities', 'match']);
+  const entry = report.models['model-a'].match;
+  assert.equal(entry.runs_available, 4);
+  assert.deepEqual(entry.runs.map((run) => run.reward), [0, 1, 1]);
+  assert.equal(entry.status, 'failed');
 });
 
 test('excluded models are reported but never decide the field', (t) => {
