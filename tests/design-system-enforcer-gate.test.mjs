@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { stripComments } from '../scripts/design-system-enforcer-gate/lib/util.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.join(HERE, '..');
@@ -289,6 +290,98 @@ test('every declaration: an alias cycle does not reach tier 0', () => {
   assert.deepEqual(report.namesNotReachingTier0.filter(({ line }) => line === 2), [
     { name: '--x-gap', file: 'src/a.css', line: 2, stopsAt: '--x-gap' },
   ]);
+});
+
+// The comment stripper removes only text that is certainly a comment: an opener inside a string is text.
+const USE_ALIAS = { 'src/use.css': '.u { padding: var(--sys-space-gap); }\n' };
+const listedNames = (files) => run({ ...KIT_ALIAS, ...USE_ALIAS, ...files }, KIT_CONFIG).report.namesNotReachingTier0.map(({ name }) => name);
+
+test('comments: a // inside a markup attribute string does not hide a later style key', () => {
+  assert.ok(listedNames({
+    'src/img.tsx': 'export const I = () => <img src="//cdn.test/a.png" style={{"--sys-space-gap": "13px"}} />;\n',
+  }).includes('--sys-space-gap'));
+});
+
+test('comments: a // inside a script string does not hide a later setProperty', () => {
+  assert.ok(listedNames({
+    'src/p.ts': 'export const set = (el) => { const p = "a//b"; el.style.setProperty("--sys-space-gap", "13px"); };\n',
+  }).includes('--sys-space-gap'));
+});
+
+test('comments: a /* inside a script string does not hide a later setProperty', () => {
+  assert.ok(listedNames({
+    'src/q.ts': 'export const set = (el) => { const a = "a/*b"; el.style.setProperty("--sys-space-gap", "13px"); const z = "*/"; };\n',
+  }).includes('--sys-space-gap'));
+});
+
+test('comments: a /* inside a CSS string does not hide a later declaration, in app CSS and in the kit', () => {
+  assert.ok(listedNames({
+    'src/c.css': '.a { content: "/*"; --sys-space-gap: 13px; } .b { content: "*/"; }\n',
+  }).includes('--sys-space-gap'));
+  assert.ok(listedNames({
+    'kit.css': ':root { --sys-space-gap: var(--base-space-px-12); }\n.k { content: "/*"; --sys-space-gap: 13px; } .l { content: "*/"; }\n',
+  }).includes('--sys-space-gap'));
+});
+
+test('comments: a // inside a template literal does not hide a later setProperty', () => {
+  assert.ok(listedNames({
+    'src/t.ts': 'export const set = (el) => { const u = `//cdn.test`; el.style.setProperty("--sys-space-gap", "13px"); };\n',
+  }).includes('--sys-space-gap'));
+});
+
+test('comments: an escaped quote does not end the string before its //', () => {
+  assert.ok(listedNames({
+    'src/e.ts': 'export const set = (el) => { const s = "say \\"hi\\" //"; el.style.setProperty("--sys-space-gap", "13px"); };\n',
+  }).includes('--sys-space-gap'));
+});
+
+test('comments: an unterminated string keeps the rest of its line, and a real comment on the next line is still ignored', () => {
+  const names = listedNames({
+    'kit.css': ':root { --sys-space-gap: var(--base-space-px-12); --other-gap: var(--base-space-px-12); }\n',
+    'src/other.css': '.o { margin: var(--other-gap); }\n',
+    'src/u.ts': 'export const s = \'unclosed // el.style.setProperty("--sys-space-gap", "13px");\n// el.style.setProperty("--other-gap", "14px");\n',
+  });
+  assert.ok(names.includes('--sys-space-gap'), JSON.stringify(names));
+  assert.ok(!names.includes('--other-gap'), JSON.stringify(names));
+  assert.ok(listedNames({
+    'src/j.tsx': 'export const J = () => <><p>Don\'t // worry</p><div style={{"--sys-space-gap": "13px"}} /></>;\n',
+  }).includes('--sys-space-gap'));
+});
+
+test('comments: a // in markup text after a tag does not hide a later style key', () => {
+  assert.ok(listedNames({
+    'src/jsx.tsx': 'export const X = () => <><p>see // here</p><div style={{"--sys-space-gap": "13px"}} /></>;\n',
+  }).includes('--sys-space-gap'));
+});
+
+test('comments: a declaration inside a real comment is still ignored', () => {
+  assert.deepEqual(listedNames({
+    'src/f1.ts': '// el.style.setProperty("--sys-space-gap", "13px");\nexport const x = 1;\n',
+    'src/f2.ts': '/* el.style.setProperty("--sys-space-gap", "13px"); */\nexport const y = 1;\n',
+    'src/f3.tsx': 'export const F = () => <div>{/* <i style={{"--sys-space-gap": "13px"}} /> */}</div>;\n',
+    'src/f4.css': '/* .a { --sys-space-gap: 13px; } */\n.b { color: inherit; }\n',
+    'src/f5.ts': 'export const u = "https://x.test"; // el.style.setProperty("--sys-space-gap", "13px");\n',
+  }), []);
+});
+
+test('comments: a finding after a multi-line block comment keeps its line number', () => {
+  const { report } = run({
+    'src/lines.css': '/* a "quoted\n   it\'s // still a comment\n */\n.a { padding: 13px; }\n',
+    'src/lines.tsx': '/* one\n   two */\nexport const A = () => <div style={{ padding: "13px" }} />;\n',
+  }, { missing: { gap: { severity: 'off' }, typography: { severity: 'off' }, motion: { severity: 'off' } } });
+  assert.deepEqual(
+    report.findings.filter(({ rule }) => rule === 'spacing').map(({ file, line }) => [file, line]),
+    [['src/lines.css', 4], ['src/lines.tsx', 3]],
+  );
+});
+
+test('comments: stripping keeps every offset and newline', () => {
+  const sample = 'a = "//x"; /* one\n two */ b = `/*${c}*/`; // end\nurl(//cdn) \'it\\\'s\' /re\\/"/;\n';
+  for (const line of [true, false]) {
+    const out = stripComments(sample, { line });
+    assert.equal(out.length, sample.length);
+    assert.deepEqual([...out].map((c, i) => c === '\n' ? i : -1).filter((i) => i >= 0), [...sample].map((c, i) => c === '\n' ? i : -1).filter((i) => i >= 0));
+  }
 });
 
 test('(b) clean materialized fixture exits 0', () => {

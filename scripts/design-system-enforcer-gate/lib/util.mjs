@@ -79,11 +79,120 @@ export function lineIndex(text) {
 /** Replace the characters of a span with spaces, keeping newlines so offsets and line numbers hold. */
 export const blank = (s) => s.replace(/[^\n]/g, " ");
 
-/** Blank block comments (and, when `line` is set, // comments, except after a colon as in URLs). Offsets and lines hold. */
+/**
+ * Blank comments, keeping offsets and newlines. Only text that is certainly a comment is blanked: an opener inside a quoted
+ * string, an unquoted url(...), or (in script) a template literal with its ${} expressions or a regular expression is text.
+ * When the lexer cannot be sure, the text stays: an unterminated string or regular expression, a quote straight after a
+ * word (prose such as "Don't"), or a // that may be markup text (`<p>a // b</p>`) keeps the rest of its line; an unterminated template or block comment keeps the rest of the file.
+ * `line` selects script (// comments, templates, regular expressions); without it the text is CSS. In script, a // right after
+ * ":" or "\" outside a string (a bare URL) is kept.
+ */
 export function stripComments(text, { line = true } = {}) {
-  let out = text.replace(/\/\*[\s\S]*?\*\//g, blank);
-  if (line) out = out.replace(/(^|[^:\\])\/\/[^\n]*/g, (m, p) => p + " ".repeat(m.length - p.length));
-  return out;
+  const out = text.split("");
+  const eol = (k) => { const n = text.indexOf("\n", k); return n < 0 ? text.length : n; };
+  const blankTo = (from, to) => { for (let k = from; k < to; k++) if (out[k] !== "\n") out[k] = " "; };
+  let i = 0, prev = "";
+  while (i < text.length) {
+    const c = text[i], next = text[i + 1];
+    let end;
+    if (c === "/" && next === "*") {
+      end = text.indexOf("*/", i + 2);
+      if (end < 0) break;
+      blankTo(i, end + 2);
+      i = end + 2;
+      continue;
+    }
+    if (line && c === "/" && next === "/") {
+      if (text[i - 1] === ":" || text[i - 1] === "\\") { i += 2; continue; }
+      if (inMarkupText(text, i)) { i = eol(i); prev = ""; continue; } // `<p>a // b</p>`: text, not a comment
+      end = eol(i);
+      blankTo(i, end);
+      i = end;
+      continue;
+    }
+    if (c === '"' || c === "'") end = line && /[\w$]/.test(text[i - 1] ?? "") ? -1 : closeString(text, i);
+    else if (line && c === "`") { end = closeTemplate(text, i); if (end < 0) break; }
+    else if (line && c === "/" && regexMayStart(text, i, prev)) end = closeRegex(text, i);
+    else if ((c === "u" || c === "U") && /^url\([^"'\s]/i.test(text.slice(i, i + 5)) && !/[\w-]/.test(text[i - 1] ?? "")) end = closeUrl(text, i);
+    else {
+      if (!/\s/.test(c)) prev = c;
+      i++;
+      continue;
+    }
+    if (end < 0) { i = eol(i); prev = ""; continue; } // uncertain: keep the rest of the line
+    prev = c;
+    i = end;
+  }
+  return out.join("");
+}
+
+/** Whether the // at `i` may sit in markup text: on its line it follows a tag's `>` with no code punctuation in between. */
+function inMarkupText(text, i) {
+  const before = text.slice(text.lastIndexOf("\n", i - 1) + 1, i);
+  const gt = before.lastIndexOf(">");
+  return gt > 0 && /[\w"'}/]/.test(before[gt - 1]) && !/[;(){}=]/.test(before.slice(gt + 1));
+}
+
+/** Index after the closing quote of the string opening at `i`, or -1 when it does not close on its line. */
+function closeString(text, i) {
+  for (let j = i + 1; j < text.length; j++) {
+    if (text[j] === "\\") j++;
+    else if (text[j] === text[i]) return j + 1;
+    else if (text[j] === "\n") return -1;
+  }
+  return -1;
+}
+
+/** Index after the closing backtick of the template opening at `i`, skipping ${} expressions; -1 when it does not close. */
+function closeTemplate(text, i) {
+  for (let j = i + 1; j < text.length; j++) {
+    if (text[j] === "\\") j++;
+    else if (text[j] === "`") return j + 1;
+    else if (text[j] === "$" && text[j + 1] === "{") {
+      let depth = 0, k = j + 2;
+      for (; k < text.length; k++) {
+        const c = text[k];
+        if (c === '"' || c === "'" || c === "`") {
+          const end = c === "`" ? closeTemplate(text, k) : closeString(text, k);
+          if (end < 0) return -1;
+          k = end - 1;
+        } else if (c === "{") depth++;
+        else if (c === "}" && depth-- === 0) break;
+      }
+      if (k >= text.length) return -1;
+      j = k;
+    }
+  }
+  return -1;
+}
+
+/** A `/` starts a regular expression where an operand is expected: at the start, after an operator or punctuator, or after a keyword. */
+function regexMayStart(text, i, prev) {
+  if (prev === "" || "(,=:[!&|?{};+-*%<>~^".includes(prev)) return true;
+  return /(?:^|[^\w$])(?:return|typeof|instanceof|in|of|new|delete|void|throw|case|do|else|yield|await)\s*$/.test(text.slice(Math.max(0, i - 16), i));
+}
+
+/** Index after the regular expression opening at `i`, or -1 when it does not close on its line. */
+function closeRegex(text, i) {
+  let inClass = false;
+  for (let j = i + 1; j < text.length; j++) {
+    const c = text[j];
+    if (c === "\\") j++;
+    else if (c === "\n") return -1;
+    else if (c === "[") inClass = true;
+    else if (c === "]") inClass = false;
+    else if (c === "/" && !inClass) return j + 1;
+  }
+  return -1;
+}
+
+/** Index after the `)` of the unquoted url( opening at `i`, or -1 when it does not close on its line. */
+function closeUrl(text, i) {
+  for (let j = i + 4; j < text.length; j++) {
+    if (text[j] === ")") return j + 1;
+    if (text[j] === "\n") return -1;
+  }
+  return -1;
 }
 
 /** Index of the matching close for the opener at `open` (one of ( [ {), skipping strings. -1 when unbalanced. */
