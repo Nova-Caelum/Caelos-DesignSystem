@@ -63,12 +63,22 @@ Exemptions: `data-ui-exempt="<reason>"` on the element (old `data-kit-exempt` ac
 
 The JSON report's `namesNotReachingTier0` lists each used custom property that does not reach tier 0. A name reaches tier 0 only if every place that gives it a value does: every CSS rule in every scanned or token file, and every value set from script (`{"--x": v}`, `{["--x"]: v}`, `setProperty("--x", v)`, and `--x: v` inside a style string, a `<style>` block or a template). Each of those values must be a tier-0 literal or exactly `var(--other)` where `--other` reaches tier 0 by the same rule.
 
-Comments are removed before anything is read, and only when they are certainly comments. A `//` or `/*` inside a quoted string, a template literal, a regular expression or an unquoted `url(...)` is text. When the reader is unsure, it keeps the text: after an unterminated string or regular expression, after a quote that directly follows a word (`Don't`), or after a `//` that may be markup text (`<p>a // b</p>`), the rest of that line is kept; after an unterminated template or block comment, the rest of the file is kept. Kept text can only add findings. Telling a regular expression from a division is a guess based on the character before the `/`.
+Every declaration is read three ways, and every reading is kept: with comments removed (as the other rules read the file), from the raw text with the value running on to the next `;`, `{` or `}`, and from the raw text with the value stopping before the first `*/`. Outside CSS a raw value also ends at a quote, `<`, `>` or the end of the line. No reading replaces another. A name reaches tier 0 only if every reading of it reaches tier 0 and each of the three readers read at least one declaration of it. A declaration in a DTCG token file is structured, not read from text, so it counts as read by every reader. Adding a reader can therefore only add names to the list, never remove one.
+
+The raw readings include comments, so a comment the gate misreads does not hide a declaration, and a declaration inside a real comment counts: commenting out a raw value still lists its name, and a name declared only inside a comment is listed. A name can also be listed because of a reading that is not how a browser reads the value, and that is deliberate: `--x: var(--a)*/* note */2` is cut at the `*/` by one reader and runs on in another, and a name whose only declaration is `--x/**/: var(--a)` is seen only by the comment-free reader, so both names are listed.
+
+The tier-0 literals themselves are read strictly: only from the configured tier-zero source, with its comments removed. A literal that appears only inside a comment there is not tier 0.
 
 Not traced, so a raw value set this way is not listed:
-- a name held in a variable or built at run time: `const k = "--x"; el.style.setProperty(k, "13px")`, `"--" + name`, `[name]: v`.
+- a name held in a variable or built at run time: `const k = "--x"; el.style.setProperty(k, "13px")`, `"--" + name`, `[name]: v`;
+- a value continued on the next line: `"--x": "var(--a)"` followed by `.replace(…)` on a new line is read as `var(--a)` alone;
+- a declaration written straight after a template substitution: `${mixin}--x: 13px`;
+- an escaped name: `--x\-y: 13px` is not read as `--x-y`.
 
 Listed because the gate cannot follow the value, even when the value would be fine. These err toward failing the job:
 - a value set from script that is not a plain string: a variable, an expression, or a template with `${…}`;
+- a comment inside or straight after a value (`--x: var(--a) /* note */;`, `"--x": "var(--a)" // note` as the last key), because the value read from the raw text is no longer exactly `var(--other)`;
 - a quoted name followed by `:` outside a style object, which reads as a value it cannot follow: a ternary `c ? "--x" : "y"`, `case "--x":`, or a type member `"--x": string`;
-- a string that only mentions a declaration, such as a message that says `--x: 13px`.
+- text that only mentions a declaration: a commented-out rule, or a string such as a message that says `--x: 13px`.
+
+Known limit, older than this list and true of every gate rule: the uses this list starts from, and every other rule's findings, are read after comments are removed. The stripper treats a `//` or `/*` inside a quoted string, a template literal, a regular expression or an unquoted `url(...)` as text, and keeps the rest of the line when it is unsure. It can still misread ordinary source: a `/*` in markup text (`<p>src/*</p>`) is read as a comment that runs to the next `*/`, and telling a regular expression from a division is a guess. A use or a finding inside a span it misreads is missed.
