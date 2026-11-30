@@ -63,12 +63,17 @@ Exemptions: `data-ui-exempt="<reason>"` on the element (old `data-kit-exempt` ac
 
 The JSON report's `namesNotReachingTier0` lists each used custom property that does not reach tier 0. A name reaches tier 0 only if every place that gives it a value does: every CSS rule in every scanned or token file, and every value set from script (`{"--x": v}`, `{["--x"]: v}`, `setProperty("--x", v)`, and `--x: v` inside a style string, a `<style>` block or a template). Each of those values must be a tier-0 literal or exactly `var(--other)` where `--other` reaches tier 0 by the same rule.
 
-Comments are removed before anything is read, and only when they are certainly comments. A `//` or `/*` inside a quoted string, a template literal, a regular expression or an unquoted `url(...)` is text. When the reader is unsure, it keeps the text: after an unterminated string or regular expression, after a quote that directly follows a word (`Don't`), or after a `//` that may be markup text (`<p>a // b</p>`), the rest of that line is kept; after an unterminated template or block comment, the rest of the file is kept. Kept text can only add findings. Telling a regular expression from a division is a guess based on the character before the `/`.
+Declarations are read from the raw text, before any comment is removed, so a comment the gate misreads cannot hide one. The price is that a declaration inside a real comment counts too: commenting out a raw value still lists its name. The gate also keeps any declaration that the comment-free text shows and the raw text does not, such as one with a comment between the name and its `:`. Reading more declarations can only add names to the list.
+
+The tier-0 literals themselves are read strictly: only from the configured tier-zero source, with its comments removed. A literal that appears only inside a comment there is not tier 0.
 
 Not traced, so a raw value set this way is not listed:
 - a name held in a variable or built at run time: `const k = "--x"; el.style.setProperty(k, "13px")`, `"--" + name`, `[name]: v`.
 
 Listed because the gate cannot follow the value, even when the value would be fine. These err toward failing the job:
 - a value set from script that is not a plain string: a variable, an expression, or a template with `${…}`;
+- a comment inside or straight after a value (`--x: var(--a) /* note */;`, `"--x": "var(--a)" // note` as the last key), because the value read from the raw text is no longer exactly `var(--other)`;
 - a quoted name followed by `:` outside a style object, which reads as a value it cannot follow: a ternary `c ? "--x" : "y"`, `case "--x":`, or a type member `"--x": string`;
-- a string that only mentions a declaration, such as a message that says `--x: 13px`.
+- text that only mentions a declaration: a commented-out rule, or a string such as a message that says `--x: 13px`.
+
+Known limit, older than this list and true of every gate rule: the uses this list starts from, and every other rule's findings, are read after a simple comment stripper that does not know about strings or markup text. A `//` or `/*` inside a string or markup text can make it remove real code up to the end of the line or the next `*/`, and a use or a finding in that span is missed.
