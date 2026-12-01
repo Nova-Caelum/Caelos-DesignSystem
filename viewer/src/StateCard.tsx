@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { CatalogFamily, ComponentCatalog } from './catalog';
+import { tokenCssVariable } from './tokenVar';
 
 export function StateCard({ family, state, components }: {
   family: CatalogFamily;
@@ -10,6 +11,7 @@ export function StateCard({ family, state, components }: {
   const [size, setSize] = useState('Measuring');
   const [events, setEvents] = useState({ click: 0, key: 0 });
   const Component = family.componentName ? components[family.componentName] : undefined;
+  const colorTokens = family.tokens.filter((token) => token.type === 'color');
   const disabled = state === 'disabled';
 
   function handleClick() {
@@ -46,6 +48,22 @@ export function StateCard({ family, state, components }: {
           >
             {family.title}
           </Component>
+        ) : colorTokens.length > 0 ? (
+          <>
+            <ul className="swatch-list">
+              {colorTokens.map((token) => (
+                <li
+                  key={token.path}
+                  className="swatch"
+                  data-swatch=""
+                  data-token-path={token.path}
+                  aria-label={token.path}
+                  style={{ background: `var(${tokenCssVariable(token.path)})` }}
+                />
+              ))}
+            </ul>
+            {family.incomplete && <p className="unavailable">incomplete record</p>}
+          </>
         ) : (
           <p className="unavailable">{family.incomplete ? 'incomplete record' : `not generated: ${family.skipReason ?? 'no generated component'}`}</p>
         )}

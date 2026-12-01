@@ -138,6 +138,20 @@ h1 {
 }
 
 .unavailable { color: var(--sys-color-peach-gold); }
+.swatch-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sys-space-inline-cluster);
+  list-style: none;
+  margin: var(--base-space-px-0);
+  padding: var(--base-space-px-0);
+}
+.swatch {
+  block-size: var(--base-size-px-44);
+  border: var(--base-border-px-1) solid var(--sys-color-structural-violet);
+  border-radius: var(--base-radius-sm);
+  inline-size: var(--base-size-px-44);
+}
 .token-list {
   list-style: none;
   margin: var(--base-space-px-0);

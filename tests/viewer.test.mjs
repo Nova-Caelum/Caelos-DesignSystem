@@ -266,6 +266,38 @@ test('(g) skipped live entries are named with generator reasons', () => {
   assert.match(html, /not generated: no template for kind &quot;viewer-fixture-unknown&quot;/u);
 });
 
+test('(swatches a) a colour-token family without a component shows swatches instead of not generated', () => {
+  assertBuildPassed();
+  const family = html.match(/<section[^>]+data-family="base\.color\.ink"[\s\S]*?<\/section>/u)?.[0] ?? '';
+  const swatches = family.match(/<[^>]+\bdata-swatch(?:="[^"]*")?[^>]*>/gu) ?? [];
+  assert.equal(swatches.length, 1);
+  assert.doesNotMatch(family, /not generated/u);
+});
+
+test('(swatches b) every swatch uses a generated token custom property', () => {
+  assert.equal(liveResult.status, 0, liveResult.stderr || liveResult.stdout);
+  const customProperties = new Set(
+    [...readFileSync(path.join(root, 'generated/tokens.css'), 'utf8').matchAll(/^\s*(--[\w-]+)\s*:/gmu)]
+      .map((match) => match[1]),
+  );
+  const swatches = liveHtml.match(/<[^>]+\bdata-swatch(?:="[^"]*")?[^>]*>/gu) ?? [];
+  assert.ok(swatches.length > 0);
+  for (const swatch of swatches) {
+    const tokenPath = /\bdata-token-path="([^"]+)"/u.exec(swatch)?.[1];
+    const customProperty = /\bstyle="[^"]*background:\s*var\((--[\w-]+)\)[^"]*"/u.exec(swatch)?.[1];
+    assert.ok(tokenPath, `swatch is missing its token path: ${swatch}`);
+    assert.ok(customProperty, `swatch for ${tokenPath} does not use background: var(--NAME)`);
+    assert.ok(customProperties.has(customProperty), `${customProperty} for ${tokenPath} is not declared in generated/tokens.css`);
+  }
+});
+
+test('(swatches c) a non-colour-token family without a component still shows not generated', () => {
+  assertBuildPassed();
+  const family = html.match(/<section[^>]+data-family="base\.space\.repeat"[\s\S]*?<\/section>/u)?.[0] ?? '';
+  assert.match(family, /not generated: no generated component/u);
+  assert.doesNotMatch(family, /data-swatch/u);
+});
+
 test('(attack) a tier > 0 record without $extensions is labelled incomplete', () => {
   assertBuildPassed();
   assert.match(html, /data-family="overlays\.shared\.IncompleteRecord"[\s\S]*?incomplete record/u);
@@ -328,7 +360,7 @@ test('catalog tokens carry string DTCG types and omit missing types', () => {
   materializeFixtures(fixtureRoot, catalog);
   const tierFile = path.join(catalog, '00-foundations.tokens.json');
   const tier = JSON.parse(readFileSync(tierFile, 'utf8'));
-  tier.base.color.untyped = { $value: '#ffffff' };
+  tier.base.color.untyped = { $value: 'none' };
   writeFileSync(tierFile, `${JSON.stringify(tier, null, 2)}\n`);
   const generation = run(process.execPath, [
     path.join(root, 'scripts/generate-components.mjs'),
