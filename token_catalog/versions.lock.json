@@ -1240,16 +1240,16 @@
     },
     "controls.shared.button": {
       "contentFingerprint": "791e87be75306d4221feb54048218b91dac0b14353626b20a27631307669b297",
-      "fingerprint": "9a98f6b7103a88c8cdeb99e66cc3fea6be56ff11da29961db27b59e918f943bd",
+      "fingerprint": "d764f47ea3f5719aa99e0e9bdd13a1029916db4a40713d1b1f13f5bfb74f913b",
       "variantContentFingerprints": {
         "variant=primary": "16a83e90f3eb1f690d1e35b5ee75c414af3199ba79d272ea8e1665d7f2b5f973",
         "variant=text": "331009fd074e6bc8d9a0e04121d9cffff9112dd51565a90782d569e88ab2cff0",
         "variant=tonal": "381fba9f3954491e7718d211df28d5a68aa382affed212adfef99f1fe3560130"
       },
       "variants": {
-        "variant=primary": "24d12f270d683d75a3d497f0930089d0a7b71c09e97770aab901e53bbe89d17d",
-        "variant=text": "ac4feb81fc306133205afcf8f2214f03fcf7873188c73a3c41ea4f3a2314c787",
-        "variant=tonal": "334fc5470727f6f06f7c092aa4de67491016fb2b5b842e0b46ecd2982d24ec9a"
+        "variant=primary": "3db7339cc4ec5a01f825b839eeddac01a55c41dc127c8594b175283ba21dfebc",
+        "variant=text": "1eb48cb7e29803469455e540d5f3e177e1f9066f4702d375dccd1a5d2f8866f5",
+        "variant=tonal": "7aa72cf6f040f4d3775ecf50ee4d044ecd316690eed8cb5e1397f5189f7a9a9a"
       }
     },
     "controls.shared.button.bed": {

@@ -379,6 +379,10 @@
             "status": "partial",
             "inventoryName": "button",
             "recipeInStaging": true,
+            "kind": "button",
+            "layerOrder": [
+              "root"
+            ],
             "variants": {
               "variant": [
                 "primary",
