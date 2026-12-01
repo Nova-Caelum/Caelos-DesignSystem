@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 
-export type CatalogToken = { path: string; value: string; tier: number; source: string; href: string };
+export type CatalogToken = { path: string; value: string; tier: number; source: string; href: string; type?: string };
 export type CatalogFamily = {
   path: string;
   title: string;
