@@ -266,6 +266,38 @@ test('(g) skipped live entries are named with generator reasons', () => {
   assert.match(html, /not generated: no template for kind &quot;viewer-fixture-unknown&quot;/u);
 });
 
+test('(swatches a) a colour-token family without a component shows swatches instead of not generated', () => {
+  assertBuildPassed();
+  const family = html.match(/<section[^>]+data-family="base\.color\.ink"[\s\S]*?<\/section>/u)?.[0] ?? '';
+  const swatches = family.match(/<[^>]+\bdata-swatch(?:="[^"]*")?[^>]*>/gu) ?? [];
+  assert.equal(swatches.length, 1);
+  assert.doesNotMatch(family, /not generated/u);
+});
+
+test('(swatches b) every swatch uses a generated token custom property', () => {
+  assert.equal(liveResult.status, 0, liveResult.stderr || liveResult.stdout);
+  const customProperties = new Set(
+    [...readFileSync(path.join(root, 'generated/tokens.css'), 'utf8').matchAll(/^\s*(--[\w-]+)\s*:/gmu)]
+      .map((match) => match[1]),
+  );
+  const swatches = liveHtml.match(/<[^>]+\bdata-swatch(?:="[^"]*")?[^>]*>/gu) ?? [];
+  assert.ok(swatches.length > 0);
+  for (const swatch of swatches) {
+    const tokenPath = /\bdata-token-path="([^"]+)"/u.exec(swatch)?.[1];
+    const customProperty = /\bstyle="[^"]*background:\s*var\((--[\w-]+)\)[^"]*"/u.exec(swatch)?.[1];
+    assert.ok(tokenPath, `swatch is missing its token path: ${swatch}`);
+    assert.ok(customProperty, `swatch for ${tokenPath} does not use background: var(--NAME)`);
+    assert.ok(customProperties.has(customProperty), `${customProperty} for ${tokenPath} is not declared in generated/tokens.css`);
+  }
+});
+
+test('(swatches c) a non-colour-token family without a component still shows not generated', () => {
+  assertBuildPassed();
+  const family = html.match(/<section[^>]+data-family="base\.space\.repeat"[\s\S]*?<\/section>/u)?.[0] ?? '';
+  assert.match(family, /not generated: no generated component/u);
+  assert.doesNotMatch(family, /data-swatch/u);
+});
+
 test('(attack) a tier > 0 record without $extensions is labelled incomplete', () => {
   assertBuildPassed();
   assert.match(html, /data-family="overlays\.shared\.IncompleteRecord"[\s\S]*?incomplete record/u);
@@ -318,6 +350,41 @@ test('the repository live catalog builds in temporary folders with resolved sour
   for (const { familyPath, link } of familySourceLinks(liveHtml)) {
     assert.deepEqual(assertLinkResolves(link, catalog), familyPath.split('.'));
   }
+});
+
+test('catalog tokens carry string DTCG types and omit missing types', () => {
+  const folder = path.join(workspace, 'token-type-catalog');
+  const catalog = path.join(folder, 'token_catalog');
+  const generated = path.join(folder, 'generated');
+  const out = path.join(folder, 'dist');
+  materializeFixtures(fixtureRoot, catalog);
+  const tierFile = path.join(catalog, '00-foundations.tokens.json');
+  const tier = JSON.parse(readFileSync(tierFile, 'utf8'));
+  tier.base.color.untyped = { $value: 'none' };
+  writeFileSync(tierFile, `${JSON.stringify(tier, null, 2)}\n`);
+  const generation = run(process.execPath, [
+    path.join(root, 'scripts/generate-components.mjs'),
+    '--catalog', catalog,
+    '--templates', path.join(root, 'templates'),
+    '--out', generated,
+  ]);
+  assert.equal(generation.status, 0, generation.stderr || generation.stdout);
+  const build = run(process.execPath, [
+    path.join(root, 'viewer/build.mjs'),
+    '--catalog', catalog,
+    '--generated', generated,
+    '--out', out,
+  ], catalogOptions());
+  assert.equal(build.status, 0, build.stderr || build.stdout);
+  const bundle = readFileSync(path.join(out, 'app.js'), 'utf8');
+  const tokens = new Map([...bundle.matchAll(/\{\s*(?:"path"|path):\s*"([^"]+)",(?<fields>[^{}]*)\}/gu)].map((match) => {
+    const type = /(?:"type"|type):\s*"([^"]+)"/u.exec(match.groups.fields)?.[1];
+    return [match[1], { type }];
+  }));
+  assert.ok(tokens.has('base.color.ink'));
+  assert.equal(tokens.get('base.color.ink').type, 'color');
+  assert.ok(tokens.has('base.color.untyped'));
+  assert.equal(tokens.get('base.color.untyped').type, undefined);
 });
 
 test('a scratch catalog with a tabs entry builds the viewer without passing a tabs prop', () => {

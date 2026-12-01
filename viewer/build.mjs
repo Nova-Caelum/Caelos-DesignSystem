@@ -176,6 +176,7 @@ function tokensIn(node, prefix, tier, file, pathLines, sourceUrl) {
         tier,
         source: `${file}:L${line}`,
         href: `${sourceUrl}#L${line}`,
+        ...(typeof value.$type === 'string' ? { type: value.$type } : {}),
       });
       return;
     }
