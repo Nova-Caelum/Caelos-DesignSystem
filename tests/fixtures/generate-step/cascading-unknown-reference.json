@@ -1,0 +1,38 @@
+{
+  "jobId": "try-gen",
+  "drafts": [
+    {
+      "need": "unknown-reference-source",
+      "entry": "controls.shared.tryGenSource",
+      "tier": 2,
+      "case": "new-entry",
+      "recipe": {
+        "lifecycle": "draft",
+        "draftedBy": "try-gen",
+        "kind": "try-gen-source",
+        "statePaints": {
+          "default": {
+            "foreground": "{primitives.shared.typography.tone.supporting}"
+          }
+        },
+        "gapFill": "reference"
+      }
+    },
+    {
+      "need": "dependent-entry",
+      "entry": "controls.shared.tryGenDependent",
+      "tier": 2,
+      "case": "new-entry",
+      "recipe": {
+        "lifecycle": "draft",
+        "draftedBy": "try-gen",
+        "kind": "try-gen-dependent",
+        "madeOf": [
+          "controls.shared.tryGenSource"
+        ],
+        "gapFill": "reference"
+      }
+    }
+  ],
+  "gaps": []
+}

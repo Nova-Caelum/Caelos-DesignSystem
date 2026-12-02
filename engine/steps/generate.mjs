@@ -4,10 +4,12 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildLockContext } from '../../scripts/build-lock.mjs';
 
 const appExtension = 'app.caelos';
 const repositoryRoot = realpathSync(fileURLToPath(new URL('../..', import.meta.url)));
 const catalogDirectory = path.join(repositoryRoot, 'token_catalog');
+const catalogSchema = path.join(catalogDirectory, 'recipe.schema.json');
 const tierFilePattern = /^0[0-5]-.*\.tokens\.json$/u;
 
 function fail(message) {
@@ -195,10 +197,32 @@ function restoreLanding(landing) {
   landing.input.dirty = true;
 }
 
-function checkAndRestoreDrafts(catalog, drafts, landings) {
+async function checkAndRestoreDrafts(catalog, drafts, landings) {
   const refusedEntries = new Set();
   const reasonsByEntry = new Map();
   const refusalLine = /^tier ([0-5]) entry (.+?): .+$/u;
+  const unknownReference = /^Unknown token reference: (.+)$/u;
+
+  while (true) {
+    const { changeResolver } = await buildLockContext(catalogDirectory, catalogSchema);
+    const refusedThisPass = new Map();
+    for (const draft of drafts.filter(({ entry }) => !refusedEntries.has(entry))) {
+      try {
+        changeResolver.resolveEntry(draft.entry);
+      } catch (error) {
+        const match = unknownReference.exec(error.message);
+        if (!match) throw error;
+        refusedThisPass.set(draft.entry, `unknown token reference {${match[1]}}`);
+      }
+    }
+    if (!refusedThisPass.size) break;
+    for (const [entry, reason] of refusedThisPass) {
+      refusedEntries.add(entry);
+      reasonsByEntry.set(entry, [reason]);
+      restoreLanding(landings.get(entry));
+    }
+    writeCatalog(catalog);
+  }
 
   function runRefusalCheck({ args, label, causes }) {
     for (let pass = 1; pass <= 3; pass += 1) {
@@ -347,7 +371,7 @@ function generatedFiles(drafts) {
   }).sort();
 }
 
-function runAsStep(args) {
+async function runAsStep(args) {
   const flag = args.indexOf('--job');
   const jobFolder = flag < 0 ? null : args[flag + 1];
   if (args[0] !== 'generate' || !jobFolder) {
@@ -362,39 +386,49 @@ function runAsStep(args) {
   if (!Array.isArray(integrate.drafts)) fail('integrate.json drafts is not an array; fix Integrate output and run generate again');
 
   const catalog = catalogFiles();
-  const landings = applyDrafts(catalog, integrate.drafts, job.id);
-  writeCatalog(catalog);
-  const { landedDrafts, refusedDrafts } = checkAndRestoreDrafts(catalog, integrate.drafts, landings);
-
-  run('npm', ['run', 'build:all'], 'npm run build:all', 'fix the catalog draft or the unrelated build failure, then run generate again');
-  const generated = run(
-    process.execPath,
-    [path.join(repositoryRoot, 'scripts', 'generate-components.mjs'), '--job', job.id],
-    'component generator job mode',
-    'fix the generator diagnostic in Integrate output, then run generate again',
-  );
-  let generatorResult;
+  const catalogBeforeLanding = new Map(catalog.map(({ file }) => [file, readFileSync(file, 'utf8')]));
+  let landed = false;
   try {
-    generatorResult = JSON.parse(generated.stdout.trim());
-  } catch {
-    fail('component generator job mode did not return one JSON object; fix the generator output and run generate again');
+    const landings = applyDrafts(catalog, integrate.drafts, job.id);
+    landed = true;
+    writeCatalog(catalog);
+    const { landedDrafts, refusedDrafts } = await checkAndRestoreDrafts(catalog, integrate.drafts, landings);
+
+    run('npm', ['run', 'build:all'], 'npm run build:all', 'fix the catalog draft or the unrelated build failure, then run generate again');
+    const generated = run(
+      process.execPath,
+      [path.join(repositoryRoot, 'scripts', 'generate-components.mjs'), '--job', job.id],
+      'component generator job mode',
+      'fix the generator diagnostic in Integrate output, then run generate again',
+    );
+    let generatorResult;
+    try {
+      generatorResult = JSON.parse(generated.stdout.trim());
+    } catch {
+      fail('component generator job mode did not return one JSON object; fix the generator output and run generate again');
+    }
+    if (!Array.isArray(generatorResult.gaps) || !Array.isArray(generatorResult.generated)) {
+      fail('component generator job mode returned JSON without generated and gaps arrays; fix the generator output and run generate again');
+    }
+    const result = {
+      jobId: job.id,
+      generated: generatedFiles(landedDrafts),
+      gaps: generatorResult.gaps,
+      refusedDrafts,
+    };
+    if (landedDrafts.length) commitGeneratedOutput(job.id);
+    writeFileSync(path.join(jobFolder, 'generated-components.json'), `${JSON.stringify(result, null, 2)}\n`);
+  } catch (error) {
+    if (landed) {
+      for (const [file, content] of catalogBeforeLanding) writeFileSync(file, content);
+    }
+    throw error;
   }
-  if (!Array.isArray(generatorResult.gaps) || !Array.isArray(generatorResult.generated)) {
-    fail('component generator job mode returned JSON without generated and gaps arrays; fix the generator output and run generate again');
-  }
-  const result = {
-    jobId: job.id,
-    generated: generatedFiles(landedDrafts),
-    gaps: generatorResult.gaps,
-    refusedDrafts,
-  };
-  if (landedDrafts.length) commitGeneratedOutput(job.id);
-  writeFileSync(path.join(jobFolder, 'generated-components.json'), `${JSON.stringify(result, null, 2)}\n`);
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   try {
-    runAsStep(process.argv.slice(2));
+    await runAsStep(process.argv.slice(2));
   } catch (error) {
     console.error(`generate: ${error.message}`);
     console.error('Fix the named cause, then run generate again.');

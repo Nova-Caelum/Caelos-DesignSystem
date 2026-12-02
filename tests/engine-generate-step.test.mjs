@@ -139,7 +139,7 @@ test('generate step with no drafts preserves the catalog and still records gaps'
   const record = JSON.parse(readFileSync(path.join(work.job, 'generated-components.json'), 'utf8'));
   assert.equal(record.jobId, 'try-gen');
   assert.deepEqual(record.generated, []);
-  assert.ok(record.gaps.some((gap) => gap.entry === 'controls.shared.input'));
+  assert.ok(record.gaps.some((gap) => gap.entry === 'controls.shared.badge'));
 });
 
 test('generate step commit passes the real generated-output catalog check', (t) => {
@@ -235,6 +235,48 @@ test('generate step records every refused draft without changing the catalog or 
   ]);
 });
 
+test('generate step refuses an unknown draft token reference and lands valid drafts', (t) => {
+  let badgeBefore;
+  const work = createWork(t, 'unknown-reference.json', ({ clone }) => {
+    removeButtonKind(clone);
+    const controls = JSON.parse(readFileSync(path.join(clone, 'token_catalog', '02-controls.tokens.json'), 'utf8'));
+    badgeBefore = controls.controls.shared.badge;
+  });
+
+  const beforeHead = run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim();
+  const result = runGenerate(work);
+  requireSuccess(result, 'unknown-reference generate step');
+
+  assert.equal(Number(run('git', ['rev-list', '--count', `${beforeHead}..HEAD`], work.clone).stdout.trim()), 1);
+  const controls = JSON.parse(readFileSync(path.join(work.clone, 'token_catalog', '02-controls.tokens.json'), 'utf8'));
+  assert.equal(controls.controls.shared.button.$extensions['app.caelos'].kind, 'button');
+  assert.deepEqual(controls.controls.shared.badge, badgeBefore);
+  const record = JSON.parse(readFileSync(path.join(work.job, 'generated-components.json'), 'utf8'));
+  assert.deepEqual(record.refusedDrafts, [{
+    entry: 'controls.shared.badge',
+    tier: 2,
+    case: 'complete-existing',
+    reasons: ['unknown token reference {primitives.shared.typography.tone.supporting}'],
+  }]);
+});
+
+test('generate step cascades refusal from an unknown-reference draft to its dependent', (t) => {
+  const work = createWork(t, 'cascading-unknown-reference.json');
+  const before = catalogSnapshot(work.clone);
+  const beforeHead = run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim();
+  const result = runGenerate(work);
+  requireSuccess(result, 'cascading unknown-reference generate step');
+
+  assert.deepEqual(catalogSnapshot(work.clone), before);
+  assert.equal(run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim(), beforeHead);
+  const record = JSON.parse(readFileSync(path.join(work.job, 'generated-components.json'), 'utf8'));
+  assert.deepEqual(record.refusedDrafts.map(({ entry }) => entry), [
+    'controls.shared.tryGenSource',
+    'controls.shared.tryGenDependent',
+  ]);
+  assert.ok(record.refusedDrafts.every(({ reasons }) => reasons.length > 0));
+});
+
 test('generate step fails when the recipe check refusal names no drafted entry', (t) => {
   const work = createWork(t, 'complete-existing.json', ({ clone }) => {
     removeButtonKind(clone);
@@ -244,10 +286,14 @@ test('generate step fails when the recipe check refusal names no drafted entry',
     writeFileSync(catalogFile, `${JSON.stringify(catalog, null, 2)}\n`);
   });
 
+  const before = catalogSnapshot(work.clone);
+  const beforeStatus = run('git', ['status', '--porcelain', '--', 'token_catalog'], work.clone).stdout;
   const result = runGenerate(work);
   assert.notEqual(result.status, 0);
   const output = `${result.stdout}${result.stderr}`;
   assert.match(output, /tier 3 entry overlays\.shared\.contextMenu: template requires layerOrder/iu);
   assert.match(output, /recipe check/iu);
   assert.match(output, /fix the unrelated catalog refusal/iu);
+  assert.deepEqual(catalogSnapshot(work.clone), before);
+  assert.equal(run('git', ['status', '--porcelain', '--', 'token_catalog'], work.clone).stdout, beforeStatus);
 });
