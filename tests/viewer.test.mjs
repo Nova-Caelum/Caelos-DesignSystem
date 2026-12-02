@@ -253,13 +253,27 @@ test('(e) the first screen shows the oldest age and all generator gaps', () => {
   assert.match(html, /data-gap-count="2"/u);
 });
 
-test('(f) state cards use a token-based grid of five shrinking columns without horizontal clipping', () => {
+test('(f) state cards wrap at their token minimum with a token-only five-column cap', () => {
   assertBuildPassed();
   const rule = css.match(/\.state-cards\s*\{([^}]*)\}/su)?.[1] ?? '';
-  // Exactly five tracks that may shrink to zero, so a row wraps at five and never scrolls sideways.
-  const tracks = rule.match(/grid-template-columns:([^;]*);/u)?.[1].match(/minmax\(var\(--base-space-px-0\), auto\)/gu) ?? [];
-  assert.equal(tracks.length, 5);
+  const columns = rule.match(/grid-template-columns:\s*([^;]+);/u)?.[1].trim() ?? '';
+  assert.equal(columns, 'repeat(auto-fill, minmax(var(--sys-space-grid-column-min), auto))');
+
+  const maxWidth = rule.match(/max-width:\s*([^;]+);/u)?.[1].trim() ?? '';
+  assert.match(maxWidth, /^calc\([\s\S]+\)$/u);
+  const terms = maxWidth.slice('calc('.length, -1).split(/\s*\+\s*/u);
+  assert.equal(terms.length, 10);
+  assert.equal(terms.filter((term) => term === 'var(--sys-space-grid-column-min)').length, 5);
+  assert.equal(terms.filter((term) => term === 'var(--sys-space-inline-cluster)').length, 5);
+  assert.ok(terms.every((term) => [
+    'var(--sys-space-grid-column-min)',
+    'var(--sys-space-inline-cluster)',
+  ].includes(term)));
   assert.doesNotMatch(rule, /overflow-x/u);
+
+  const cardRule = css.match(/\.state-card\s*\{([^}]*)\}/su)?.[1] ?? '';
+  const minWidths = [...cardRule.matchAll(/min-width:\s*([^;]+);/gu)].map((match) => match[1].trim());
+  assert.deepEqual(minWidths, ['var(--sys-space-grid-column-min)']);
 });
 
 test('(g) skipped live entries are named with generator reasons', () => {
