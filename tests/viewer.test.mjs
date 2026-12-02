@@ -253,10 +253,12 @@ test('(e) the first screen shows the oldest age and all generator gaps', () => {
   assert.match(html, /data-gap-count="2"/u);
 });
 
-test('(f) state cards use a token-based responsive grid without horizontal clipping', () => {
+test('(f) state cards use a token-based grid of five shrinking columns without horizontal clipping', () => {
   assertBuildPassed();
   const rule = css.match(/\.state-cards\s*\{([^}]*)\}/su)?.[1] ?? '';
-  assert.match(rule, /repeat\(auto-fit, minmax\(var\(--sys-space-grid-column-min\), auto\)\)/u);
+  // Exactly five tracks that may shrink to zero, so a row wraps at five and never scrolls sideways.
+  const tracks = rule.match(/grid-template-columns:([^;]*);/u)?.[1].match(/minmax\(var\(--base-space-px-0\), auto\)/gu) ?? [];
+  assert.equal(tracks.length, 5);
   assert.doesNotMatch(rule, /overflow-x/u);
 });
 
