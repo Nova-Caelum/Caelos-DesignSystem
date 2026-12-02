@@ -38,7 +38,8 @@
             "enum": ["reference", "nearest", "placeholder"]
           },
           "flagged": { "type": "boolean" },
-          "detail": { "type": "string", "minLength": 1 }
+          "detail": { "type": "string", "minLength": 1 },
+          "neededKind": { "type": "string", "minLength": 1 }
         }
       }
     }

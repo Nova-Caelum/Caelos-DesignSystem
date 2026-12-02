@@ -50,3 +50,31 @@ test('all model contract schemas reject wrong output with its file and field pat
     });
   }
 });
+
+test('integrate gaps accept a named needed kind and reject an empty one', () => {
+  const temporary = mkdtempSync(path.join(tmpdir(), 'integrate-needed-kind-'));
+  const outputFile = path.join(temporary, 'integrate-needed-kind.json');
+  const value = JSON.parse(readFileSync(path.join(fixtures, 'integrate.json'), 'utf8'));
+  value.gaps = [{
+    need: 'identity-mark',
+    entry: 'components.shared.avatar',
+    gapFill: 'placeholder',
+    flagged: true,
+    detail: 'No avatar template exists.',
+    neededKind: 'avatar',
+  }];
+
+  try {
+    writeFileSync(outputFile, `${JSON.stringify(value, null, 2)}\n`);
+    assert.doesNotThrow(() => validateJsonOutput(outputFile, loadValidator('integrate')));
+
+    value.gaps[0].neededKind = '';
+    writeFileSync(outputFile, `${JSON.stringify(value, null, 2)}\n`);
+    assert.throws(
+      () => validateJsonOutput(outputFile, loadValidator('integrate')),
+      (error) => error.message.includes('gaps.0.neededKind'),
+    );
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
+});
