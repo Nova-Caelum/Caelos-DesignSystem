@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["drafts"],
+  "properties": {
+    "drafts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "action", "file", "source", "sample"],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+          },
+          "action": {
+            "enum": ["new", "extend"]
+          },
+          "file": {
+            "type": "string",
+            "pattern": "^templates/[A-Za-z][A-Za-z0-9_-]*\\.mjs$"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sample": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}

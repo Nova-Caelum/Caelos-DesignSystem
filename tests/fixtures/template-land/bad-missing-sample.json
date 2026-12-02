@@ -1,0 +1,10 @@
+{
+  "drafts": [
+    {
+      "kind": "fixture",
+      "action": "new",
+      "file": "templates/fixture.mjs",
+      "source": "export const requiredFields = ['kind'];\n"
+    }
+  ]
+}

@@ -4,6 +4,13 @@ import {
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+const repositoryRoot = realpathSync(fileURLToPath(new URL('../..', import.meta.url)));
+const templateDirectory = path.join(repositoryRoot, 'templates');
+const templates = existsSync(templateDirectory)
+  ? await import('../../scripts/generate-components.mjs')
+    .then(({ loadTemplates }) => loadTemplates(templateDirectory))
+  : new Map();
+
 const confirmationHeader = 'INTEGRATE STEP: RUN PAUSED — CONFIRM NEW TEMPLATE ADDITION';
 const proposalOutcomes = new Set(['extend', 'new', 'confirm-tie']);
 const kindNamePattern = /^[A-Za-z0-9][A-Za-z0-9_-]*$/u;
@@ -125,14 +132,17 @@ function proposedKind(need) {
   return kindNamePattern.test(normalized) ? normalized : 'new-kind';
 }
 
-function candidateReason(candidate) {
+function candidateReason(candidate, role) {
   if (candidate.failedGate === undefined) return `${candidate.kind}: all gates pass (tie)`;
-  if (candidate.failedGate === 'role') return `${candidate.kind}: role differs`;
+  if (candidate.failedGate === 'role') {
+    const templateRole = templates.get(candidate.kind)?.contract?.role ?? 'unknown';
+    return `${candidate.kind}: role differs (${role} ≠ ${templateRole})`;
+  }
   if (candidate.failedGate === 'states') {
-    return `${candidate.kind}: states missing (${(candidate.missingStates ?? []).join(', ')})`;
+    return `${candidate.kind}: states: missing ${(candidate.missingStates ?? []).join(', ')}`;
   }
   if (candidate.failedGate === 'parts') {
-    return `${candidate.kind}: parts missing (${(candidate.missingParts ?? []).join(', ')})`;
+    return `${candidate.kind}: parts: missing ${(candidate.missingParts ?? []).join(', ')}`;
   }
   return `${candidate.kind}: ${candidate.failedGate} failed`;
 }
@@ -192,7 +202,7 @@ function confirmationMessage(jobFolder, job, needs, proposals, now) {
   for (const proposal of proposals) {
     const reference = referenceFor(images, proposal.match.need);
     lines.push(proposalTitle(proposal));
-    lines.push(`   Why no reuse: ${proposal.match.candidates.map(candidateReason).join('; ')}`);
+    lines.push(`   Why no reuse: ${proposal.match.candidates.map((candidate) => candidateReason(candidate, proposal.match.role)).join('; ')}`);
     if (reference) lines.push(`   Reference: ${reference}`);
     lines.push(`   Answer: ${answerChoices(proposal)}`, '');
   }

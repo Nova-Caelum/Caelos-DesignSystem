@@ -1,0 +1,267 @@
+import { spawnSync } from 'node:child_process';
+import {
+  existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { safePath } from '../lib/clean-run.mjs';
+
+const repositoryRoot = realpathSync(fileURLToPath(new URL('../..', import.meta.url)));
+const checker = path.join(repositoryRoot, 'scripts', 'check-template.mjs');
+const generatedRoot = path.join(repositoryRoot, 'generated');
+const kindPattern = /^[A-Za-z][A-Za-z0-9_-]*$/u;
+const tierPattern = /^0[0-5]-.*\.tokens\.json$/u;
+const maxBuffer = 16 * 1024 * 1024;
+
+function object(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function fail(message) {
+  throw new Error(message);
+}
+
+function readJson(file, label) {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8'));
+  } catch (error) {
+    fail(`${label} could not be read as JSON: ${error.message}`);
+  }
+}
+
+function resultText(result) {
+  return String(result.stderr || result.stdout || '').trim();
+}
+
+function spawn(command, args) {
+  return spawnSync(command, args, {
+    cwd: repositoryRoot,
+    encoding: 'utf8',
+    env: process.env,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    maxBuffer,
+  });
+}
+
+function operationalResult(result, label) {
+  if (result.error) fail(`${label} could not start: ${result.error.message}`);
+  if (result.signal) fail(`${label} stopped by ${result.signal}`);
+}
+
+function failureLines(result, fallback) {
+  const detail = resultText(result);
+  return detail ? detail.split('\n').filter(Boolean) : [fallback];
+}
+
+function restoreFile(file, original) {
+  if (original === undefined) rmSync(file, { force: true });
+  else writeFileSync(file, original);
+}
+
+function snapshotFiles(root) {
+  const files = new Map();
+  if (!existsSync(root)) return files;
+  function visit(folder, relative = '') {
+    for (const entry of readdirSync(folder, { withFileTypes: true })) {
+      const next = path.join(relative, entry.name);
+      if (entry.isDirectory()) visit(path.join(folder, entry.name), next);
+      else if (entry.isFile()) files.set(next.split(path.sep).join('/'), readFileSync(path.join(folder, entry.name)));
+    }
+  }
+  visit(root);
+  return files;
+}
+
+function restoreSnapshot(root, snapshot) {
+  const current = snapshotFiles(root);
+  for (const relative of current.keys()) {
+    if (!snapshot.has(relative)) rmSync(path.join(root, relative), { force: true });
+  }
+  for (const [relative, content] of snapshot) {
+    const file = path.join(root, relative);
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, content);
+  }
+}
+
+function changedFiles(before, after) {
+  const names = new Set([...before.keys(), ...after.keys()]);
+  return [...names].filter((name) => {
+    const left = before.get(name);
+    const right = after.get(name);
+    return left === undefined || right === undefined || !left.equals(right);
+  }).sort();
+}
+
+function identifier(value) {
+  const words = value
+    .replace(/([a-z0-9])([A-Z])/gu, '$1 $2')
+    .split(/[^A-Za-z0-9]+/u)
+    .filter(Boolean);
+  const name = words.map((word) => word[0].toUpperCase() + word.slice(1)).join('');
+  return /^\d/u.test(name) ? `Component${name}` : name;
+}
+
+function generatedFilesForKind(kind) {
+  const allowed = new Set();
+  const catalog = path.join(repositoryRoot, 'token_catalog');
+  function visit(value, segments = []) {
+    if (!object(value)) return;
+    if (segments.length === 3 && value.$extensions?.['app.caelos']?.kind === kind) {
+      const base = identifier(segments.at(-1));
+      allowed.add(`components/${base}.tsx`);
+      allowed.add(`components/${base}.css`);
+      return;
+    }
+    for (const [key, child] of Object.entries(value)) {
+      if (!key.startsWith('$')) visit(child, [...segments, key]);
+    }
+  }
+  for (const name of readdirSync(catalog).filter((name) => tierPattern.test(name)).sort()) {
+    visit(readJson(path.join(catalog, name), name));
+  }
+  return allowed;
+}
+
+function draftIdentity(draft) {
+  return {
+    kind: typeof draft?.kind === 'string' ? draft.kind : '(invalid)',
+    action: typeof draft?.action === 'string' ? draft.action : '(invalid)',
+  };
+}
+
+function draftTarget(draft) {
+  if (!object(draft)) throw new Error('draft must be an object');
+  if (!kindPattern.test(draft.kind ?? '')) throw new Error('kind must be a safe template kind name');
+  if (draft.action !== 'new' && draft.action !== 'extend') throw new Error('action must be new or extend');
+  if (typeof draft.file !== 'string') throw new Error('file must be a safe template path');
+  let target;
+  try {
+    target = safePath(repositoryRoot, draft.file, 'draft file');
+  } catch (error) {
+    throw new Error(`file must be a safe template path: ${error.message}`);
+  }
+  const expected = path.join(repositoryRoot, 'templates', `${draft.kind}.mjs`);
+  if (draft.file !== `templates/${draft.kind}.mjs` || target !== expected) {
+    throw new Error(`file must be the safe template path templates/${draft.kind}.mjs`);
+  }
+  if (typeof draft.source !== 'string' || !draft.source) throw new Error('source must be a non-empty string');
+  if (!object(draft.sample)) throw new Error('sample must be an object');
+  if (draft.action === 'new' && existsSync(target)) throw new Error(`new template ${draft.kind} already exists`);
+  if (draft.action === 'extend' && !existsSync(target)) throw new Error(`extended template ${draft.kind} does not exist`);
+  return target;
+}
+
+function checkDraft(target, sample) {
+  const folder = mkdtempSync(path.join(tmpdir(), 'caelos-template-sample-'));
+  try {
+    const sampleFile = path.join(folder, 'sample.json');
+    writeFileSync(sampleFile, `${JSON.stringify(sample, null, 2)}\n`);
+    const result = spawn(process.execPath, [checker, target, '--sample', sampleFile]);
+    operationalResult(result, 'template checker');
+    return result.status === 0 ? [] : failureLines(result, `template checker exited ${result.status}`);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+function processDraft(draft) {
+  let target;
+  try {
+    target = draftTarget(draft);
+  } catch (error) {
+    return { failures: [error.message] };
+  }
+
+  const original = existsSync(target) ? readFileSync(target) : undefined;
+  let accepted = false;
+  let generatedBefore;
+  try {
+    writeFileSync(target, draft.source);
+    const checkerFailures = checkDraft(target, draft.sample);
+    if (checkerFailures.length) return { failures: checkerFailures };
+
+    if (draft.action === 'extend') {
+      generatedBefore = snapshotFiles(generatedRoot);
+      const build = spawn('npm', ['run', 'build:components']);
+      operationalResult(build, 'npm run build:components');
+      if (build.status !== 0) {
+        return { failures: failureLines(build, `npm run build:components exited ${build.status}`) };
+      }
+      const generatedAfter = snapshotFiles(generatedRoot);
+      const allowed = generatedFilesForKind(draft.kind);
+      const unrelated = changedFiles(generatedBefore, generatedAfter).filter((file) => !allowed.has(file));
+      if (unrelated.length) {
+        return { failures: unrelated.map((file) => `generated/${file} changed for another kind`) };
+      }
+    }
+
+    accepted = true;
+    return { failures: [] };
+  } finally {
+    if (generatedBefore) restoreSnapshot(generatedRoot, generatedBefore);
+    if (!accepted) restoreFile(target, original);
+  }
+}
+
+function configuredIdentity() {
+  for (const field of ['user.name', 'user.email']) {
+    const result = spawn('git', ['config', '--get', field]);
+    operationalResult(result, `git config ${field}`);
+    if (result.status !== 0 || !result.stdout.trim()) fail('git commit identity is not configured');
+  }
+}
+
+function commitLanded(jobId, landed) {
+  if (!landed.length) return;
+  const files = [...new Set(landed.map(({ file }) => file))].sort();
+  let result = spawn('git', ['add', '--', ...files]);
+  operationalResult(result, 'git add templates');
+  if (result.status !== 0) fail(`git add templates failed: ${resultText(result)}`);
+  result = spawn('git', ['diff', '--cached', '--quiet', '--', ...files]);
+  operationalResult(result, 'git staged template check');
+  if (result.status === 0) return;
+  if (result.status !== 1) fail(`git staged template check failed: ${resultText(result)}`);
+  configuredIdentity();
+  const kinds = [...new Set(landed.map(({ kind }) => kind))].sort().join(',');
+  result = spawn('git', ['commit', '--only', '-m', `engine: ${jobId} templates ${kinds}`, '--', ...files]);
+  operationalResult(result, 'git commit templates');
+  if (result.status !== 0) fail(`git commit templates failed: ${resultText(result)}`);
+}
+
+export function templateLand(jobFolder) {
+  const job = readJson(path.join(jobFolder, 'job.json'), 'job.json');
+  const input = readJson(path.join(jobFolder, 'template-drafts.json'), 'template-drafts.json');
+  if (typeof job.id !== 'string' || !job.id) fail('job.json has no id');
+  if (!object(input) || !Array.isArray(input.drafts)) fail('template-drafts.json must contain a drafts array');
+
+  const result = { landed: [], refused: [] };
+  for (const draft of input.drafts) {
+    const identity = draftIdentity(draft);
+    const outcome = processDraft(draft);
+    if (outcome.failures.length) result.refused.push({ ...identity, failures: outcome.failures });
+    else result.landed.push({ ...identity, file: draft.file });
+  }
+  commitLanded(job.id, result.landed);
+  writeFileSync(path.join(jobFolder, 'template-land.json'), `${JSON.stringify(result, null, 2)}\n`);
+  return result;
+}
+
+function runAsStep(args) {
+  const flag = args.indexOf('--job');
+  const jobFolder = flag < 0 ? null : args[flag + 1];
+  if (args[0] !== 'template-land' || !jobFolder) {
+    fail('usage: template-land.mjs template-land --job <folder>');
+  }
+  templateLand(jobFolder);
+}
+
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
+  try {
+    runAsStep(process.argv.slice(2));
+  } catch (error) {
+    console.error(`template-land: ${error.message}`);
+    process.exitCode = 1;
+  }
+}

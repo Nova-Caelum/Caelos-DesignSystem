@@ -104,7 +104,7 @@ test('(b) one NEW pauses the run, pins the header, and records run.pause', (t) =
   assert.equal(message.split('\n')[0], header);
   assert.equal(direct.stdout, message);
   assert.match(message, /1\. switch-control — proposed NEW kind "switch-control" \(ARIA role: switch\)/u);
-  assert.match(message, /Why no reuse: button: role differs; input: role differs/u);
+  assert.match(message, /Why no reuse: button: role differs \(switch ≠ button\); input: role differs \(switch ≠ textbox\)/u);
   assert.match(message, /Reference: reference\/switch\.png/u);
   assert.match(message, /deferred-document — REFUSED/u);
   assert.match(message, /Nothing is built until you answer\.\n$/u);
@@ -173,10 +173,25 @@ test('(e) a TIE lists both passing candidates', (t) => {
 
   assert.equal(result.status, 75, result.stderr);
   assert.match(message, /proposed TIE between "button", "disclosure"/u);
-  assert.match(message, /Why no reuse: button: all gates pass \(tie\); disclosure: all gates pass \(tie\); input: role differs/u);
+  assert.match(message, /Why no reuse: button: all gates pass \(tie\); disclosure: all gates pass \(tie\); input: role differs \(button ≠ textbox\)/u);
 });
 
-test('(f) the pinned header lives in exactly one place under engine', () => {
+test('(f) missing states and parts use the fixed reason format', (t) => {
+  const folder = makeJob(t, [
+    match('pressed-image', 'button', 'extend', [
+      candidate('button', 'states', { missingStates: ['aria-pressed'] }),
+      candidate('disclosure', 'parts', { missingParts: ['image'] }),
+    ]),
+  ]);
+
+  const result = runGate(folder);
+  const message = readFileSync(path.join(folder, 'kind-confirm.md'), 'utf8');
+
+  assert.equal(result.status, 75, result.stderr);
+  assert.match(message, /Why no reuse: button: states: missing aria-pressed; disclosure: parts: missing image/u);
+});
+
+test('(g) the pinned header lives in exactly one place under engine', () => {
   const result = spawnSync('rg', ['-F', '-o', header, 'engine'], {
     cwd: repository, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
   });

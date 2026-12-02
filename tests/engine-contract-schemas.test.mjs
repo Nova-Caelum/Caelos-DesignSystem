@@ -10,12 +10,21 @@ import { parseJsonSchema, validateJsonOutput } from '../engine/lib/clean-run.mjs
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const contracts = path.join(repository, 'engine', 'contracts');
 const fixtures = path.join(repository, 'tests', 'fixtures', 'apply-wiring');
+const templateFixtures = path.join(repository, 'tests', 'fixtures', 'template-land');
 const cases = [
   { name: 'craft', fixture: 'wireframe.json', field: 'arrangement.0.region', invalidate: (value) => { value.arrangement[0].region = ''; } },
   { name: 'match', fixture: 'match.json', field: 'matches.0.match', invalidate: (value) => { value.matches[0].match = 42; } },
   { name: 'integrate', fixture: 'integrate.json', field: 'jobId', invalidate: (value) => { value.jobId = ''; } },
   { name: 'assemble', fixture: 'assemble.json', field: 'source', invalidate: (value) => { value.source = ''; } },
+  {
+    name: 'template', fixture: path.join(templateFixtures, 'good.json'), field: 'drafts.0.source',
+    invalidate: (value) => { value.drafts[0].source = ''; },
+  },
 ];
+
+function fixturePath(fixture) {
+  return path.isAbsolute(fixture) ? fixture : path.join(fixtures, fixture);
+}
 
 function loadValidator(name) {
   const schemaName = `${name}.schema.json`;
@@ -27,7 +36,7 @@ test('all model contract schemas compile and accept their canned fixtures', asyn
     await t.test(name, () => {
       let validator;
       assert.doesNotThrow(() => { validator = loadValidator(name); });
-      assert.doesNotThrow(() => validateJsonOutput(path.join(fixtures, fixture), validator));
+      assert.doesNotThrow(() => validateJsonOutput(fixturePath(fixture), validator));
     });
   }
 });
@@ -38,7 +47,7 @@ test('all model contract schemas reject wrong output with its file and field pat
 
   for (const { name, fixture, field, invalidate } of cases) {
     await t.test(name, () => {
-      const value = JSON.parse(readFileSync(path.join(fixtures, fixture), 'utf8'));
+      const value = JSON.parse(readFileSync(fixturePath(fixture), 'utf8'));
       invalidate(value);
       const outputFile = path.join(temporary, `${name}-invalid.json`);
       writeFileSync(outputFile, `${JSON.stringify(value, null, 2)}\n`);
@@ -49,6 +58,13 @@ test('all model contract schemas reject wrong output with its file and field pat
       );
     });
   }
+});
+
+test('template rejects a draft without a sample', () => {
+  assert.throws(
+    () => validateJsonOutput(path.join(templateFixtures, 'bad-missing-sample.json'), loadValidator('template')),
+    (error) => error.message.includes('drafts.0') && error.message.includes("'sample'"),
+  );
 });
 
 test('integrate gaps accept a named needed kind and reject an empty one', () => {
