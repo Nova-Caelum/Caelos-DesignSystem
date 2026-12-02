@@ -1,0 +1,30 @@
+#!/usr/bin/env node
+
+import { copyFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+if (process.argv[2] === '--version') {
+  process.stdout.write('apply-wiring-fake-codex 1.0\n');
+  process.exit(0);
+}
+
+const checkoutIndex = process.argv.indexOf('--cd');
+const messageIndex = process.argv.indexOf('--output-last-message');
+if (process.argv[2] !== 'exec' || checkoutIndex < 0 || messageIndex < 0) process.exit(64);
+
+const prompt = process.argv.at(-1);
+const outputLine = /^Write only these outputs in the checkout: (.+)\.$/mu.exec(prompt);
+if (!outputLine) {
+  process.stderr.write('missing declared output line\n');
+  process.exit(65);
+}
+
+const fixtures = path.dirname(fileURLToPath(import.meta.url));
+const checkout = process.argv[checkoutIndex + 1];
+for (const output of outputLine[1].split(', ')) {
+  copyFileSync(path.join(fixtures, output), path.join(checkout, output));
+}
+writeFileSync(process.argv[messageIndex + 1], 'fixture outputs written\n');
+process.stdout.write(`${JSON.stringify({ type: 'thread.started', thread_id: 'apply-wiring-fixture' })}\n`);
+process.stdout.write(`${JSON.stringify({ type: 'turn.completed', usage: { input_tokens: 1, output_tokens: 1 } })}\n`);

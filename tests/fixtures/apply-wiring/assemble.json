@@ -1,0 +1,6 @@
+{
+  "path": "app/apply-wiring/page.tsx",
+  "source": "import { Button } from '@nova-caelum/ui';\n\nexport default function Page() {\n  function handlePrimaryAction() {}\n  return <Button onClick={handlePrimaryAction}>Run</Button>;\n}\n",
+  "importedEntries": ["controls.shared.button"],
+  "handlers": ["handlePrimaryAction"]
+}

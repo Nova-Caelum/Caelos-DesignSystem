@@ -1,0 +1,8 @@
+{
+  "matches": [
+    {
+      "need": "primary-action",
+      "match": "controls.shared.button"
+    }
+  ]
+}

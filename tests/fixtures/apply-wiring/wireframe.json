@@ -1,0 +1,18 @@
+{
+  "container": "plain",
+  "arrangement": [
+    {
+      "region": "main",
+      "needs": ["primary-action"]
+    }
+  ],
+  "needs": [
+    {
+      "id": "primary-action",
+      "what": "A control that runs the primary action",
+      "purpose": "Run the primary action",
+      "states": ["ready", "pressed"],
+      "triggers": ["run-primary-action"]
+    }
+  ]
+}

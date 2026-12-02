@@ -214,6 +214,7 @@ test("integrate instructions preserve gap and draft rules", () => {
 
 const chainOrders = {
   apply: ["craft", "match", "integrate", "generate", "assemble", "count-handlers", "finish"],
+  "apply-try": ["craft", "match", "integrate", "generate", "assemble", "count-handlers"],
   expand: ["craft", "match", "integrate", "generate", "finish"],
   assemble: ["match", "integrate", "generate", "copy-contract-kit", "assemble", "count-handlers", "finish"],
   creative: ["craft", "match", "integrate", "generate", "assemble", "count-handlers", "finish"],
@@ -265,7 +266,7 @@ test("every model step is bound to its contract", () => {
       );
     }
   }
-  assert.equal(count, 14);
+  assert.equal(count, 18);
 });
 
 test("job-specific chain boundaries are explicit", () => {
