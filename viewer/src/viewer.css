@@ -109,7 +109,12 @@ h1 {
 .state-cards {
   display: grid;
   gap: var(--sys-space-inline-cluster);
-  grid-template-columns: repeat(auto-fit, minmax(var(--sys-space-grid-column-min), auto));
+  grid-template-columns:
+    minmax(var(--base-space-px-0), auto)
+    minmax(var(--base-space-px-0), auto)
+    minmax(var(--base-space-px-0), auto)
+    minmax(var(--base-space-px-0), auto)
+    minmax(var(--base-space-px-0), auto);
 }
 
 .state-card {

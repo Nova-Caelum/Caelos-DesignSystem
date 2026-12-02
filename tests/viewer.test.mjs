@@ -253,10 +253,12 @@ test('(e) the first screen shows the oldest age and all generator gaps', () => {
   assert.match(html, /data-gap-count="2"/u);
 });
 
-test('(f) state cards use a token-based responsive grid without horizontal clipping', () => {
+test('(f) state cards use a token-based grid of five shrinking columns without horizontal clipping', () => {
   assertBuildPassed();
   const rule = css.match(/\.state-cards\s*\{([^}]*)\}/su)?.[1] ?? '';
-  assert.match(rule, /repeat\(auto-fit, minmax\(var\(--sys-space-grid-column-min\), auto\)\)/u);
+  // Exactly five tracks that may shrink to zero, so a row wraps at five and never scrolls sideways.
+  const tracks = rule.match(/grid-template-columns:([^;]*);/u)?.[1].match(/minmax\(var\(--base-space-px-0\), auto\)/gu) ?? [];
+  assert.equal(tracks.length, 5);
   assert.doesNotMatch(rule, /overflow-x/u);
 });
 
@@ -303,11 +305,31 @@ test('(attack) a tier > 0 record without $extensions is labelled incomplete', ()
   assert.match(html, /data-family="overlays\.shared\.IncompleteRecord"[\s\S]*?incomplete record/u);
 });
 
-test('tier 0 groups without recipe extensions have no lifecycle or incomplete label', () => {
+test('a real tier 0 family carries its promoted lifecycle onto its state card', () => {
+  assert.equal(liveResult.status, 0, liveResult.stderr || liveResult.stdout);
+  const family = liveHtml.match(/<section[^>]+data-family="base\.color\.chrome"[\s\S]*?<\/section>/u)?.[0] ?? '';
+  const card = family.match(/<article[^>]+data-state-card="[^"]+"[\s\S]*?<\/article>/u)?.[0] ?? '';
+  assert.match(card, /data-lifecycle="promoted"/u);
+  assert.match(card, /Lifecycle: promoted/u);
+});
+
+test('every real-catalog state card has exactly one lifecycle label', () => {
+  assert.equal(liveResult.status, 0, liveResult.stderr || liveResult.stdout);
+  const cards = liveHtml.match(/<article[^>]+data-state-card="[^"]+"[\s\S]*?<\/article>/gu) ?? [];
+  assert.ok(cards.length > 0);
+  for (const card of cards) {
+    assert.equal((card.match(/data-lifecycle="[^"]+"/gu) ?? []).length, 1, card.slice(0, 200));
+  }
+});
+
+test('a scratch-catalog family with no lifecycle is labelled not recorded', () => {
   assertBuildPassed();
   const family = html.match(/<section[^>]+data-family="base\.grouped\.scale"[\s\S]*?<\/section>/u)?.[0] ?? '';
   assert.ok(family);
-  assert.doesNotMatch(family, /Lifecycle:|data-lifecycle=|incomplete record/u);
+  const card = family.match(/<article[^>]+data-state-card="[^"]+"[\s\S]*?<\/article>/u)?.[0] ?? '';
+  assert.match(card, /data-lifecycle="not-recorded"/u);
+  assert.match(card, /Lifecycle: not recorded/u);
+  assert.doesNotMatch(family, /incomplete record/u);
 });
 
 test('duplicate leaf keys resolve to their exact JSON paths', () => {

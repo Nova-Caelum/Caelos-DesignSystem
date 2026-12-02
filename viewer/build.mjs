@@ -194,6 +194,28 @@ function lifecycleEvidence(value, drafts = []) {
   return drafts;
 }
 
+function familyLifecycle(familyNode) {
+  const ownLifecycle = familyNode.$extensions?.['app.caelos']?.lifecycle;
+  if (typeof ownLifecycle === 'string' && ownLifecycle.length > 0) return ownLifecycle;
+
+  const tokenLifecycles = new Set();
+  function visit(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return;
+    if (Object.hasOwn(value, '$value')) {
+      const lifecycle = value.$extensions?.['app.caelos']?.lifecycle;
+      if (typeof lifecycle === 'string' && lifecycle.length > 0) tokenLifecycles.add(lifecycle);
+      return;
+    }
+    for (const [key, child] of Object.entries(value)) {
+      if (!key.startsWith('$')) visit(child);
+    }
+  }
+  visit(familyNode);
+
+  if (tokenLifecycles.size === 1) return tokenLifecycles.values().next().value;
+  return tokenLifecycles.size > 1 ? 'mixed' : 'not-recorded';
+}
+
 async function generatorResult(options) {
   const run = spawnSync(process.execPath, [
     path.join(root, 'scripts/generate-components.mjs'),
@@ -245,7 +267,7 @@ async function catalogData(options, generation, files) {
           families.push({
             path: familyPath,
             title: familyName,
-            lifecycle: tier > 0 && isRecipeRecord ? extension?.lifecycle ?? '' : '',
+            lifecycle: familyLifecycle(familyNode),
             states: Array.isArray(extension?.states) && extension.states.length > 0 ? extension.states : ['default'],
             tokens: tokensIn(familyNode, familySegments, tier, file, pathLines, sourceUrl),
             source: `${file}:L${line}`,
