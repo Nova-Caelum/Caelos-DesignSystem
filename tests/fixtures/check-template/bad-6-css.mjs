@@ -1,0 +1,19 @@
+export const requiredFields = ['kind'];
+export const contract = {
+  role: 'button',
+  roleAt: 'root',
+  layers: 'record',
+  states: [],
+  parts: [],
+};
+
+export function validate() {
+  return null;
+}
+
+export function render({ className, name }) {
+  return {
+    tsx: `<button className="${className}" data-entry="${name}" />`,
+    css: `.${className} { color: red; }`,
+  };
+}

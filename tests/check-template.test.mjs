@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { checkTemplate } from '../scripts/check-template.mjs';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const fixtures = path.join(root, 'tests/fixtures/check-template');
+const sample = path.join(fixtures, 'sample.json');
+const checker = path.join(root, 'scripts/check-template.mjs');
+
+test('a conforming template passes every check', async () => {
+  assert.deepEqual(await checkTemplate(path.join(fixtures, 'good.mjs'), sample), []);
+  const result = spawnSync(process.execPath, [checker, path.join(fixtures, 'good.mjs'), '--sample', sample], {
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^PASS /u);
+});
+
+for (const [number, fixture, expected] of [
+  [1, 'bad-1-exports.mjs', ['requiredFields', 'validate']],
+  [2, 'bad-2-contract.mjs', ['abstract', 'roleAt', 'layers', 'not-a-state', 'parts']],
+  [3, 'bad-3-sample.mjs', ['missingField', 'fixture validator rejected']],
+  [4, 'bad-4-role.mjs', ['role-bearing element']],
+  [5, 'bad-5-focus.mjs', ['outline: none']],
+  [6, 'bad-6-css.mjs', ['var\\(--…\\)']],
+]) {
+  test(`check ${number} reports its failure and fix`, async () => {
+    const failures = await checkTemplate(path.join(fixtures, fixture), sample);
+    assert.ok(failures.length > 0);
+    assert.ok(failures.every((failure) => failure.check === number));
+    assert.ok(failures.every((failure) => typeof failure.fix === 'string' && failure.fix.length > 0));
+    const output = failures.map((failure) => `${failure.message}\n${failure.fix}`).join('\n');
+    for (const text of expected) assert.match(output, new RegExp(text, 'u'));
+  });
+}
+
+test('the CLI prints every failure with a fix and exits non-zero', () => {
+  const result = spawnSync(process.execPath, [checker, path.join(fixtures, 'bad-2-contract.mjs'), '--sample', sample], {
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 1);
+  assert.equal((result.stderr.match(/^FAIL check 2:/gmu) ?? []).length, 5);
+  assert.equal((result.stderr.match(/^Fix:/gmu) ?? []).length, 5);
+});

@@ -4,14 +4,14 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { checkTemplate, renderedContractRole } from '../scripts/check-template.mjs';
 import { loadTemplates } from '../scripts/generate-components.mjs';
 import { isWidget, partsVocabulary, roles, statesFor } from '../engine/lib/kind-vocabulary.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const templates = await loadTemplates(path.join(root, 'templates'));
 const require = createRequire(import.meta.url);
-const { aria, elementRoles } = require('aria-query');
-const ts = require('typescript');
+const { aria } = require('aria-query');
 const recipes = JSON.parse(readFileSync(path.join(root, 'tests/fixtures/templates/recipes.json.fixture'), 'utf8'));
 const stateTypes = new Set(['boolean', 'tristate', 'token', 'integer', 'number']);
 const cssUserActionStates = new Set(['hover', 'focus-visible', 'active']);
@@ -27,58 +27,6 @@ function sampleModel(kind) {
     }],
     variable: (reference) => `var(--fixture-${reference.slice(1, -1).replaceAll('.', '-')})`,
   };
-}
-
-function attribute(opening, name) {
-  const found = opening.attributes.properties.find((property) =>
-    ts.isJsxAttribute(property) && property.name.text === name);
-  return found && ts.isStringLiteral(found.initializer) ? found.initializer.text : undefined;
-}
-
-function tagName(opening) {
-  return opening.tagName.getText();
-}
-
-function implicitRole(elementName) {
-  for (const [concept, roleSet] of elementRoles) {
-    if (concept.name !== elementName || concept.attributes?.length) continue;
-    const role = [...roleSet][0];
-    if (role !== 'generic') return role;
-  }
-  return undefined;
-}
-
-function roleOf(opening, model) {
-  const explicit = attribute(opening, 'role');
-  if (explicit) return explicit;
-  const elementName = tagName(opening);
-  if (elementName === 'Control') return implicitRole(model.parts[0].interactiveElement);
-  return implicitRole(elementName);
-}
-
-function openingsBelow(node) {
-  const found = [];
-  function visit(child) {
-    if (ts.isJsxElement(child)) found.push(child.openingElement);
-    else if (ts.isJsxSelfClosingElement(child)) found.push(child);
-    ts.forEachChild(child, visit);
-  }
-  visit(node);
-  return found;
-}
-
-function contractOpening(source, contract, model) {
-  const parsed = ts.createSourceFile('fixture.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const openings = openingsBelow(parsed);
-  if (contract.roleAt === 'root') {
-    return openings.find((opening) => attribute(opening, 'data-entry') && attribute(opening, 'data-layer') === undefined);
-  }
-  const layer = model.record.layerOrder[contract.roleAt];
-  const layerOpening = openings.find((opening) => attribute(opening, 'data-layer') === layer);
-  if (!layerOpening) return undefined;
-  if (roleOf(layerOpening, model)) return layerOpening;
-  const layerNode = layerOpening.parent;
-  return openingsBelow(layerNode).find((opening) => opening !== layerOpening && roleOf(opening, model));
 }
 
 test('(a) every loaded template exports a kind contract', () => {
@@ -121,10 +69,19 @@ test('(d) every contract role matches the rendered role at roleAt', () => {
   for (const [kind, template] of templates) {
     const model = sampleModel(kind);
     const output = template.render(model);
-    const opening = contractOpening(output.tsx, template.contract, model);
-    assert.ok(opening, `${kind}: no role-bearing element at ${template.contract.roleAt}`);
-    assert.equal(roleOf(opening, model), template.contract.role, kind);
+    assert.equal(renderedContractRole(output.tsx, template.contract, model), template.contract.role, kind);
   }
+});
+
+test('all templates pass the shared checker except the named fix/focus-outline pending assertion', async () => {
+  const pending = [];
+  for (const [kind, template] of templates) {
+    const failures = await checkTemplate(path.join(root, 'templates', template.file), recipes[kind]);
+    assert.deepEqual(failures.filter((failure) => failure.check !== 5), [], kind);
+    for (const failure of failures.filter((item) => item.check === 5)) pending.push({ kind, failure });
+  }
+  assert.deepEqual([...new Set(pending.map(({ kind }) => kind))], ['button', 'input']);
+  assert.ok(pending.every(({ failure }) => /outline: none/u.test(failure.message)));
 });
 
 test('(e) role vocabulary is read from aria-query, not copied', () => {
