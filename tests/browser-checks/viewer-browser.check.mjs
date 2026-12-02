@@ -146,7 +146,18 @@ test('the real built catalog viewer wraps state cards at five per line', async (
           const rowBounds = node.getBoundingClientRect();
           const cards = [...node.querySelectorAll(':scope > .state-card')].map((card) => {
             const bounds = card.getBoundingClientRect();
-            return { right: bounds.right, top: Math.round(bounds.top), width: bounds.width };
+            const descendants = [...card.querySelectorAll('*')].map((element) => ({
+              className: element.getAttribute('class') ?? '',
+              right: element.getBoundingClientRect().right,
+              tag: element.tagName.toLowerCase(),
+            }));
+            return {
+              descendants,
+              right: bounds.right,
+              state: card.getAttribute('data-state-card') ?? 'unknown state',
+              top: Math.round(bounds.top),
+              width: bounds.width,
+            };
           });
           const cardsPerLine = new Map();
           for (const card of cards) {
@@ -171,6 +182,12 @@ test('the real built catalog viewer wraps state cards at five per line', async (
       );
       for (const row of layout.rows) {
         for (const card of row.cards) {
+          for (const descendant of card.descendants) {
+            assert.ok(
+              descendant.right <= card.right + 0.5,
+              `${width}px / ${row.family} / ${card.state}: ${descendant.tag}${descendant.className ? `.${descendant.className.replaceAll(' ', '.')}` : ' (no class)'} right edge ${descendant.right}px exceeds card right edge ${card.right}px`,
+            );
+          }
           assert.ok(
             card.right <= row.rowRight + 1,
             `${width}px / ${row.family}: card right edge ${card.right}px exceeds row right edge ${row.rowRight}px`,

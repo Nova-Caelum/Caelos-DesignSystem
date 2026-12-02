@@ -129,6 +129,7 @@ h1 {
   display: grid;
   gap: var(--sys-space-stack);
   min-width: var(--sys-space-grid-column-min);
+  overflow-wrap: anywhere;
 }
 
 .card-heading {
