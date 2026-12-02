@@ -1,0 +1,21 @@
+{
+  "controls": {
+    "shared": {
+      "button": {
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "kind": "button"
+          }
+        }
+      },
+      "notice": {
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted"
+          }
+        }
+      }
+    }
+  }
+}
