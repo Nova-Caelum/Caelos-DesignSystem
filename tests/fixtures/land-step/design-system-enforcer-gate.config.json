@@ -1,0 +1,16 @@
+{
+  "scan": {
+    "include": ["app/**"],
+    "types": ["tsx"]
+  },
+  "tokens": {
+    "css": ["tokens.css"]
+  },
+  "pages": ["app/**"],
+  "icons": { "enabled": false },
+  "missing": {
+    "gap": { "severity": "off" },
+    "typography": { "severity": "off" },
+    "motion": { "severity": "off", "required": false }
+  }
+}

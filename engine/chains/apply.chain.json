@@ -54,6 +54,14 @@
       "check": "npm run check:catalog"
     },
     {
+      "step": "land",
+      "kind": "script",
+      "script": "engine/steps/land.mjs",
+      "inputs": ["job.json", "assemble.json", "handler-count.json"],
+      "outputs": ["land.json"],
+      "check": "npm run check:catalog"
+    },
+    {
       "step": "finish",
       "kind": "script",
       "script": "engine/lib/finish.mjs",

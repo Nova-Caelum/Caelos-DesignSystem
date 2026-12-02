@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
   copyFileSync, cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync,
+  writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -12,6 +13,8 @@ import { parseJsonSchema, validateJsonOutput } from '../engine/lib/clean-run.mjs
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const fixtures = path.join(repository, 'tests', 'fixtures', 'apply-wiring');
+const appFixture = path.join(repository, 'tests', 'fixtures', 'engine-finish', 'app');
+const landFixture = path.join(repository, 'tests', 'fixtures', 'land-step');
 const contractNames = ['craft', 'match', 'integrate', 'assemble'];
 
 function run(command, args, cwd, env = process.env) {
@@ -38,6 +41,7 @@ test('apply-try runs the real Apply script steps end to end', async (t) => {
   t.after(() => rmSync(temporary, { recursive: true, force: true }));
   const clone = path.join(temporary, 'repo');
   const job = path.join(temporary, 'job');
+  const app = path.join(temporary, 'app');
   // Build a throwaway repository from the files on disk. This works in a normal checkout,
   // in CI, and in the pre-commit hook's snapshot, which is not a git repository.
   cpSync(repository, clone, {
@@ -56,10 +60,25 @@ test('apply-try runs the real Apply script steps end to end', async (t) => {
   assert.ok(modules, 'no node_modules found next to the repository or in NODE_PATH');
   symlinkSync(modules, path.join(clone, 'node_modules'), 'dir');
 
+  cpSync(appFixture, app, { recursive: true });
+  for (const name of ['design-system-enforcer-gate.config.json', 'tokens.css']) {
+    copyFileSync(path.join(landFixture, name), path.join(app, name));
+  }
+  writeFileSync(path.join(app, 'gate-baseline.json'), '{}\n');
+  requireSuccess(run('git', ['init', '--quiet'], app, gitEnv), 'app git init');
+  requireSuccess(run('git', ['config', 'user.name', 'wiring-test'], app, gitEnv), 'app git config user.name');
+  requireSuccess(run('git', ['config', 'user.email', 'wiring-test@example.invalid'], app, gitEnv), 'app git config user.email');
+  requireSuccess(run('git', ['add', '--all'], app, gitEnv), 'app git add');
+  requireSuccess(run('git', ['commit', '--quiet', '-m', 'app fixture'], app, gitEnv), 'app git commit');
+  const appBase = run('git', ['rev-parse', 'HEAD'], app, gitEnv).stdout.trim();
+
   mkdirSync(job);
   for (const name of ['job.json', 'source-screen', 'behaviours.json', 'reference']) {
     copyFileSync(path.join(fixtures, name), path.join(job, name));
   }
+  const jobConfig = JSON.parse(readFileSync(path.join(job, 'job.json'), 'utf8'));
+  jobConfig.app = { folder: app };
+  writeFileSync(path.join(job, 'job.json'), `${JSON.stringify(jobConfig, null, 2)}\n`);
 
   const { runJob } = await import(pathToFileURL(path.join(clone, 'engine', 'lib', 'run.mjs')).href);
   const previousCodexCommand = process.env.CAELOS_CODEX_COMMAND;
@@ -84,6 +103,16 @@ test('apply-try runs the real Apply script steps end to end', async (t) => {
   const generateCommit = run('git', ['rev-parse', 'HEAD'], clone).stdout.trim();
   const assembleEnter = events.find((event) => event.kind === 'node.enter' && event.node === 'assemble');
   assert.equal(assembleEnter.base, generateCommit);
+  const landed = JSON.parse(readFileSync(path.join(job, 'land.json'), 'utf8'));
+  assert.equal(landed.baseCommit, appBase);
+  assert.equal(landed.checkApp.exitCode, 0);
+  assert.equal(readFileSync(path.join(app, 'app', 'apply-wiring', 'page.tsx'), 'utf8'), JSON.parse(readFileSync(path.join(fixtures, 'assemble.json'), 'utf8')).source);
+  assert.equal(run('git', ['rev-parse', 'HEAD'], app, gitEnv).stdout.trim(), landed.commit);
+  assert.deepEqual(
+    run('git', ['show', '--format=', '--name-only', landed.commit], app, gitEnv).stdout.trim().split('\n'),
+    ['app/apply-wiring/page.tsx'],
+  );
+  assert.equal(run('git', ['status', '--porcelain'], app, gitEnv).stdout.trim(), '');
   const chain = JSON.parse(readFileSync(path.join(clone, 'engine', 'chains', 'apply-try.chain.json'), 'utf8'));
   for (const step of chain.steps) {
     for (const output of step.outputs) {

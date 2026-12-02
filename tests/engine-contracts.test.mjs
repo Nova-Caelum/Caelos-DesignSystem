@@ -213,8 +213,8 @@ test("integrate instructions preserve gap and draft rules", () => {
 });
 
 const chainOrders = {
-  apply: ["craft", "match", "integrate", "generate", "assemble", "count-handlers", "finish"],
-  "apply-try": ["craft", "match", "integrate", "generate", "assemble", "count-handlers"],
+  apply: ["craft", "match", "integrate", "generate", "assemble", "count-handlers", "land", "finish"],
+  "apply-try": ["craft", "match", "integrate", "generate", "assemble", "count-handlers", "land"],
   expand: ["craft", "match", "integrate", "generate", "finish"],
   assemble: ["match", "integrate", "generate", "copy-contract-kit", "assemble", "count-handlers", "finish"],
   creative: ["craft", "match", "integrate", "generate", "assemble", "count-handlers", "finish"],
