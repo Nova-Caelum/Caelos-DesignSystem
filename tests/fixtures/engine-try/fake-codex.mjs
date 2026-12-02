@@ -44,6 +44,11 @@ const values = {
 };
 
 if (outputs.includes('integrate.json')) {
+  const kindMatchesFile = inputs.find((input) => path.basename(input) === 'kind-matches.json');
+  if (!kindMatchesFile || !existsSync(kindMatchesFile)) {
+    process.stderr.write('integrate input is missing kind-matches.json\n');
+    process.exit(67);
+  }
   const jobFile = inputs.find((input) => path.basename(input) === 'job.json');
   const job = JSON.parse(readFileSync(jobFile, 'utf8'));
   values['integrate.json'] = {

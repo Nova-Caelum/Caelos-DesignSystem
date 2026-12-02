@@ -4,7 +4,7 @@ Read the job id, `wireframe.json`, `match.json`, the reference, the recipe schem
 
 Read `recipe-requirements.json` and fill every missing required field for each recipe using the gap rule: reference first, then the nearest entry, then a marked placeholder. Set `kind` only when every required field for that kind is filled; otherwise leave `kind` out and record the gap.
 
-An entry with `needsKind: true` has no kind yet. Set `kind` only to a template whose component is the same kind of thing the need is (a button template renders a button). If no template is, never borrow one: leave `kind` out and record a gap with `neededKind` naming the honest kind, for example `avatar`.
+Take every `kind` from `kind-matches.json`. Set `kind` only for a need whose outcome is `reuse`, to that kind. For any other outcome, leave `kind` out and record a gap with `neededKind` set to the match's role or kind. Never choose a kind yourself.
 
 An empty Match result means Integrate writes `integrate.json` with no entries and stops. The Apply chain needs no conditional for this case.
 

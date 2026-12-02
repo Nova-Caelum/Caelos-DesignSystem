@@ -24,11 +24,16 @@ if (!inputLine || !outputLine) {
 const fixtures = path.dirname(fileURLToPath(import.meta.url));
 const checkout = process.argv[checkoutIndex + 1];
 if (outputLine[1].split(', ').includes('integrate.json')) {
-  const requirements = inputLine[1].split(', ')
-    .find((input) => path.basename(input) === 'recipe-requirements.json');
+  const inputs = inputLine[1].split(', ');
+  const requirements = inputs.find((input) => path.basename(input) === 'recipe-requirements.json');
   if (!requirements || !existsSync(requirements)) {
     process.stderr.write('integrate input is missing recipe-requirements.json\n');
     process.exit(67);
+  }
+  const kindMatches = inputs.find((input) => path.basename(input) === 'kind-matches.json');
+  if (!kindMatches || !existsSync(kindMatches)) {
+    process.stderr.write('integrate input is missing kind-matches.json\n');
+    process.exit(68);
   }
 }
 if (outputLine[1].split(', ').includes('assemble.json')) {
