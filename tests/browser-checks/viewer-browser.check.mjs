@@ -122,6 +122,7 @@ test('the real built fixture viewer names an entry with no cards', async () => {
 
 test('the real built catalog viewer wraps state cards at five per line', async () => {
   const folder = await mkdtemp(path.join(tmpdir(), 'viewer-browser-layout-'));
+  const viewportHeight = 900;
   let browser;
   let server;
   try {
@@ -130,47 +131,75 @@ test('the real built catalog viewer wraps state cards at five per line', async (
     browser = await chromium.launch({ headless: true });
     const page = await browser.newPage();
     await page.goto(server.url, { waitUntil: 'load' });
-    const wideViewport = await page.locator('.state-cards').evaluateAll((nodes) => {
-      const widestRow = nodes.reduce((widest, node) => (
-        node.children.length > widest.children.length ? node : widest
-      ));
-      const bounds = widestRow.getBoundingClientRect();
-      const style = getComputedStyle(widestRow);
-      const minimumColumn = Number.parseFloat(
-        getComputedStyle(document.documentElement).getPropertyValue('--sys-space-grid-column-min'),
-      );
-      const gap = Number.parseFloat(style.columnGap);
-      const rightInset = window.innerWidth - bounds.right;
-      return {
-        width: Math.ceil(bounds.left + rightInset + (minimumColumn * widestRow.children.length) + (gap * widestRow.children.length)),
-        height: window.innerHeight,
-      };
-    });
-    await page.setViewportSize(wideViewport);
-    const rows = await page.locator('.state-cards').evaluateAll((nodes) => nodes.map((node) => {
-      const cards = [...node.querySelectorAll(':scope > .state-card')];
-      const cardsPerLine = new Map();
-      for (const card of cards) {
-        const top = card.getBoundingClientRect().top;
-        cardsPerLine.set(top, (cardsPerLine.get(top) ?? 0) + 1);
-      }
-      return {
-        family: node.closest('[data-family]')?.getAttribute('data-family') ?? 'unknown family',
-        cardCount: cards.length,
-        lineCounts: [...cardsPerLine.values()],
-      };
-    }).filter((row) => row.cardCount > 5));
+    for (const width of [1024, 1280, 1440, 1920]) {
+      await page.setViewportSize(Object.fromEntries([
+        ['width', width],
+        ['height', viewportHeight],
+      ]));
+      const layout = await page.locator('.state-cards').evaluateAll((nodes) => ({
+        documentScrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+        minimumColumn: Number.parseFloat(
+          getComputedStyle(document.documentElement).getPropertyValue('--sys-space-grid-column-min'),
+        ),
+        rows: nodes.map((node) => {
+          const rowBounds = node.getBoundingClientRect();
+          const cards = [...node.querySelectorAll(':scope > .state-card')].map((card) => {
+            const bounds = card.getBoundingClientRect();
+            return { right: bounds.right, top: Math.round(bounds.top), width: bounds.width };
+          });
+          const cardsPerLine = new Map();
+          for (const card of cards) {
+            cardsPerLine.set(card.top, (cardsPerLine.get(card.top) ?? 0) + 1);
+          }
+          return {
+            family: node.closest('[data-family]')?.getAttribute('data-family') ?? 'unknown family',
+            rowRight: rowBounds.right,
+            cards,
+            lineCounts: [...cardsPerLine.values()],
+          };
+        }),
+      }));
 
-    assert.ok(rows.length > 0, 'the real catalog must include a family with more than five state cards');
-    for (const row of rows) {
       assert.ok(
-        Math.max(...row.lineCounts) <= 5,
-        `${row.family}: expected at most five state cards per line, found ${Math.max(...row.lineCounts)}`,
+        layout.documentScrollWidth <= layout.innerWidth,
+        `${width}px / all families: document scrollWidth ${layout.documentScrollWidth}px exceeds innerWidth ${layout.innerWidth}px`,
       );
       assert.ok(
-        row.lineCounts.length >= 2,
-        `${row.family}: expected ${row.cardCount} state cards to span at least two lines`,
+        layout.rows.some((row) => row.cards.length >= 6),
+        `${width}px / all families: the real catalog must include a family with six or more state cards`,
       );
+      for (const row of layout.rows) {
+        for (const card of row.cards) {
+          assert.ok(
+            card.right <= row.rowRight + 1,
+            `${width}px / ${row.family}: card right edge ${card.right}px exceeds row right edge ${row.rowRight}px`,
+          );
+          assert.ok(
+            card.width >= layout.minimumColumn - 1,
+            `${width}px / ${row.family}: card width ${card.width}px is below minimum column ${layout.minimumColumn}px`,
+          );
+        }
+        assert.ok(
+          Math.max(...row.lineCounts) <= 5,
+          `${width}px / ${row.family}: expected at most five state cards per line, found ${Math.max(...row.lineCounts)}`,
+        );
+        if (row.cards.length >= 6) {
+          assert.ok(
+            row.lineCounts.length >= 2,
+            `${width}px / ${row.family}: expected ${row.cards.length} state cards to span at least two lines`,
+          );
+        }
+        if (width === 1920) {
+          for (const lineCount of row.lineCounts.slice(0, -1)) {
+            assert.equal(
+              lineCount,
+              5,
+              `${width}px / ${row.family}: expected each non-final line to hold five state cards, found ${lineCount}`,
+            );
+          }
+        }
+      }
     }
   } finally {
     await browser?.close();

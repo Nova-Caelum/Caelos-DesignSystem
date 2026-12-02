@@ -109,12 +109,19 @@ h1 {
 .state-cards {
   display: grid;
   gap: var(--sys-space-inline-cluster);
-  grid-template-columns:
-    minmax(var(--base-space-px-0), auto)
-    minmax(var(--base-space-px-0), auto)
-    minmax(var(--base-space-px-0), auto)
-    minmax(var(--base-space-px-0), auto)
-    minmax(var(--base-space-px-0), auto);
+  grid-template-columns: repeat(auto-fill, minmax(var(--sys-space-grid-column-min), auto));
+  max-width: calc(
+    var(--sys-space-grid-column-min) +
+    var(--sys-space-grid-column-min) +
+    var(--sys-space-grid-column-min) +
+    var(--sys-space-grid-column-min) +
+    var(--sys-space-grid-column-min) +
+    var(--sys-space-inline-cluster) +
+    var(--sys-space-inline-cluster) +
+    var(--sys-space-inline-cluster) +
+    var(--sys-space-inline-cluster) +
+    var(--sys-space-inline-cluster)
+  );
 }
 
 .state-card {
