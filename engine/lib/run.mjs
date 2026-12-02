@@ -33,6 +33,10 @@ function runProcess(command, args, label) {
   return result;
 }
 
+function currentHead() {
+  return runProcess('git', ['rev-parse', 'HEAD'], 'current repository HEAD').stdout.trim();
+}
+
 function jobFile(folder, name) {
   return path.join(folder, name);
 }
@@ -67,7 +71,7 @@ export function executeStep(name, folder, options = {}) {
     const model = requireAllowedModel(selectedModel(options.model));
     const reply = runCodexStep({
       gitRoot: repositoryRoot,
-      baseCommit: chain.commit,
+      baseCommit: currentHead(),
       jobFolder,
       step: row,
       model,
@@ -148,7 +152,7 @@ export function runJob(folder, options = {}) {
   for (const row of chain.steps.slice(start)) {
     if (row.step === 'finish' && job.finish) storeEngineOutputHashes(jobFolder, job.finish);
     events.emit('node.enter', row.step, row.kind === 'model' ? {
-      step: row.step, model, model_source: 'run-setting',
+      step: row.step, model, model_source: 'run-setting', base: currentHead(),
     } : {});
     try {
       stepRunner({ jobFolder, row, model });

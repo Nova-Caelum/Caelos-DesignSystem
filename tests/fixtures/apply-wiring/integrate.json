@@ -1,5 +1,19 @@
 {
   "jobId": "apply-wiring-fixture",
-  "drafts": [],
+  "drafts": [
+    {
+      "need": "primary-action",
+      "entry": "controls.shared.button",
+      "tier": 2,
+      "case": "complete-existing",
+      "recipe": {
+        "lifecycle": "draft",
+        "draftedBy": "apply-wiring-fixture",
+        "kind": "button",
+        "gapFill": "reference",
+        "layerOrder": ["fixture-root"]
+      }
+    }
+  ],
   "gaps": []
 }

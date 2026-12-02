@@ -44,9 +44,12 @@ test('apply-try runs the real Apply script steps end to end', async (t) => {
     recursive: true,
     filter: (source) => !['node_modules', '.git'].includes(path.basename(source)),
   });
+  rmSync(path.join(clone, 'generated', 'components', 'Button.tsx'));
   const gitEnv = { ...process.env, GIT_AUTHOR_NAME: 'wiring-test', GIT_AUTHOR_EMAIL: 'wiring-test@example.invalid', GIT_COMMITTER_NAME: 'wiring-test', GIT_COMMITTER_EMAIL: 'wiring-test@example.invalid' };
   for (const key of Object.keys(gitEnv)) if (key.startsWith('GIT_') && !key.startsWith('GIT_AUTHOR_') && !key.startsWith('GIT_COMMITTER_')) delete gitEnv[key];
   requireSuccess(run('git', ['init', '--quiet'], clone, gitEnv), 'git init');
+  requireSuccess(run('git', ['config', 'user.name', 'wiring-test'], clone, gitEnv), 'git config user.name');
+  requireSuccess(run('git', ['config', 'user.email', 'wiring-test@example.invalid'], clone, gitEnv), 'git config user.email');
   requireSuccess(run('git', ['add', '--all'], clone, gitEnv), 'git add');
   requireSuccess(run('git', ['commit', '--quiet', '--no-verify', '-m', 'wiring fixture'], clone, gitEnv), 'git commit');
   const modules = [path.join(repository, 'node_modules'), process.env.NODE_PATH].find((folder) => folder && existsSync(folder));
@@ -60,13 +63,17 @@ test('apply-try runs the real Apply script steps end to end', async (t) => {
 
   const { runJob } = await import(pathToFileURL(path.join(clone, 'engine', 'lib', 'run.mjs')).href);
   const previousCodexCommand = process.env.CAELOS_CODEX_COMMAND;
+  const previousExpectedComponent = process.env.CAELOS_EXPECTED_GENERATED_COMPONENT;
   let result;
   process.env.CAELOS_CODEX_COMMAND = path.join(fixtures, 'fake-codex.mjs');
+  process.env.CAELOS_EXPECTED_GENERATED_COMPONENT = 'generated/components/Button.tsx';
   try {
     result = runJob(job, { model: 'gpt-5.6-sol', catalogCheck: () => {} });
   } finally {
     if (previousCodexCommand === undefined) delete process.env.CAELOS_CODEX_COMMAND;
     else process.env.CAELOS_CODEX_COMMAND = previousCodexCommand;
+    if (previousExpectedComponent === undefined) delete process.env.CAELOS_EXPECTED_GENERATED_COMPONENT;
+    else process.env.CAELOS_EXPECTED_GENERATED_COMPONENT = previousExpectedComponent;
   }
 
   assert.equal(result.complete, true);
@@ -74,6 +81,9 @@ test('apply-try runs the real Apply script steps end to end', async (t) => {
   const events = readFileSync(path.join(job, 'events.jsonl'), 'utf8')
     .trim().split('\n').map((line) => JSON.parse(line));
   assert.ok(events.some((event) => event.kind === 'run.end' && event.status === 'ok'));
+  const generateCommit = run('git', ['rev-parse', 'HEAD'], clone).stdout.trim();
+  const assembleEnter = events.find((event) => event.kind === 'node.enter' && event.node === 'assemble');
+  assert.equal(assembleEnter.base, generateCommit);
   const chain = JSON.parse(readFileSync(path.join(clone, 'engine', 'chains', 'apply-try.chain.json'), 'utf8'));
   for (const step of chain.steps) {
     for (const output of step.outputs) {

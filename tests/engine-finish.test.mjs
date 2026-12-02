@@ -42,6 +42,17 @@ function makeRepository(source, target) {
   return commit(target, 'fixture base');
 }
 
+async function makeRunnerRepository(root) {
+  const runnerRoot = path.join(root, 'runner');
+  mkdirSync(runnerRoot);
+  cpSync(path.join(repository, 'engine'), path.join(runnerRoot, 'engine'), { recursive: true });
+  command(runnerRoot, 'git', 'init', '-q');
+  const head = commit(runnerRoot, 'runner fixture base');
+  symlinkSync(path.join(repository, 'node_modules'), path.join(runnerRoot, 'node_modules'), 'dir');
+  const module = await import(pathToFileURL(path.join(runnerRoot, 'engine', 'lib', 'run.mjs')).href);
+  return { runJob: module.runJob, head };
+}
+
 function promoteRecord(signedAt = '2026-11-26T10:00:00.000Z', jobId = 'job-apply') {
   return {
     jobId, status: 'promoted', signedAt, signerWords: 'approved',
@@ -863,7 +874,7 @@ test('attack: a promote record dated after the app merge yields job_passed false
   assert.equal(report.job_passed, false);
 });
 
-test('model record: the run setting is written before the model step and ignores stream content', (t) => {
+test('model record: the run setting is written before the model step and ignores stream content', async (t) => {
   const root = mkdtempSync(path.join(tmpdir(), 'engine-model-record-'));
   const source = path.join(root, 'source');
   const jobFolder = path.join(root, 'job');
@@ -877,6 +888,7 @@ test('model record: the run setting is written before the model step and ignores
   command(source, 'git', 'init', '-q');
   const base = commit(source, 'model fixture base');
   const expectedModel = 'fixture-run-model';
+  const runner = await makeRunnerRepository(root);
   let observedBeforeStep = false;
   writeFileSync(path.join(jobFolder, 'input.json'), '{}\n');
   writeFileSync(path.join(jobFolder, 'job.json'), '{"chain":"fixture-model-record"}\n');
@@ -888,7 +900,7 @@ test('model record: the run setting is written before the model step and ignores
     }],
   }, null, 2)}\n`);
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const result = runJob(jobFolder, {
+  const result = runner.runJob(jobFolder, {
     model: expectedModel,
     harnessCheck() {},
     stepRunner({ row }) {
@@ -908,8 +920,8 @@ test('model record: the run setting is written before the model step and ignores
   const events = readFileSync(path.join(jobFolder, 'events.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
   const record = events.find(({ kind }) => kind === 'node.enter');
   assert.deepEqual(
-    { step: record.step, model: record.model, model_source: record.model_source },
-    { step: 'model', model: expectedModel, model_source: 'run-setting' },
+    { step: record.step, model: record.model, model_source: record.model_source, base: record.base },
+    { step: 'model', model: expectedModel, model_source: 'run-setting', base: runner.head },
   );
 });
 
@@ -923,8 +935,9 @@ test('runner refuses a model chain with no run setting before writing events', (
   assert.equal(existsSync(path.join(work.jobFolder, 'events.jsonl')), false);
 });
 
-test('runner uses CAELOS_STEP_MODEL when the CLI run setting is absent', (t) => {
+test('runner uses CAELOS_STEP_MODEL when the CLI run setting is absent', async (t) => {
   const work = makeWork(t);
+  const runner = await makeRunnerRepository(work.root);
   rmSync(path.join(work.jobFolder, 'events.jsonl'));
   const previous = process.env.CAELOS_STEP_MODEL;
   process.env.CAELOS_STEP_MODEL = 'fixture-env-model';
@@ -932,11 +945,13 @@ test('runner uses CAELOS_STEP_MODEL when the CLI run setting is absent', (t) => 
     if (previous === undefined) delete process.env.CAELOS_STEP_MODEL;
     else process.env.CAELOS_STEP_MODEL = previous;
   });
-  assert.equal(runJob(work.jobFolder, {
+  assert.equal(runner.runJob(work.jobFolder, {
     harnessCheck() {}, catalogCheck() {}, stepRunner() {},
   }).complete, true);
   const events = readFileSync(path.join(work.jobFolder, 'events.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
-  assert.equal(events.find(({ kind }) => kind === 'node.enter').model, 'fixture-env-model');
+  const record = events.find(({ kind }) => kind === 'node.enter');
+  assert.equal(record.model, 'fixture-env-model');
+  assert.equal(record.base, runner.head);
 });
 
 test('runner refuses a refused run setting before the harness or step can run', (t) => {

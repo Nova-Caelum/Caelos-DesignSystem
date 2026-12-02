@@ -46,6 +46,8 @@ function createWork(t, integrateFixture, prepare) {
     if (key.startsWith('GIT_') && !key.startsWith('GIT_AUTHOR_') && !key.startsWith('GIT_COMMITTER_')) delete gitEnv[key];
   }
   requireSuccess(run('git', ['init', '--quiet'], clone, gitEnv), 'git init');
+  requireSuccess(run('git', ['config', 'user.name', 'generate-step-test'], clone, gitEnv), 'git config user.name');
+  requireSuccess(run('git', ['config', 'user.email', 'generate-step-test@example.invalid'], clone, gitEnv), 'git config user.email');
   requireSuccess(run('git', ['add', '--all'], clone, gitEnv), 'git add');
   requireSuccess(run('git', ['commit', '--quiet', '--no-verify', '-m', 'generate-step fixture'], clone, gitEnv), 'git commit');
   const modules = [path.join(repository, 'node_modules'), process.env.NODE_PATH]
@@ -71,8 +73,19 @@ test('generate step lands Integrate drafts, builds, and records generated compon
     writeFileSync(catalogFile, `${JSON.stringify(catalog, null, 2)}\n`);
   });
 
+  const beforeHead = run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim();
   const result = runGenerate(work);
   requireSuccess(result, 'generate step');
+
+  assert.equal(run('git', ['status', '--porcelain'], work.clone).stdout, '');
+  assert.equal(
+    Number(run('git', ['rev-list', '--count', `${beforeHead}..HEAD`], work.clone).stdout.trim()),
+    1,
+  );
+  assert.match(
+    run('git', ['log', '-1', '--format=%s'], work.clone).stdout.trim(),
+    /^engine: try-gen drafts and generated components/u,
+  );
 
   const catalog = JSON.parse(readFileSync(path.join(work.clone, 'token_catalog', '02-controls.tokens.json'), 'utf8'));
   const button = catalog.controls.shared.button;
@@ -100,13 +113,36 @@ test('generate step lands Integrate drafts, builds, and records generated compon
 test('generate step with no drafts preserves the catalog and still records gaps', (t) => {
   const work = createWork(t, 'empty.json');
   const before = catalogSnapshot(work.clone);
+  const beforeHead = run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim();
   const result = runGenerate(work);
   requireSuccess(result, 'empty generate step');
   assert.deepEqual(catalogSnapshot(work.clone), before);
+  assert.equal(run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim(), beforeHead);
+  assert.equal(run('git', ['status', '--porcelain'], work.clone).stdout, '');
   const record = JSON.parse(readFileSync(path.join(work.job, 'generated-components.json'), 'utf8'));
   assert.equal(record.jobId, 'try-gen');
   assert.deepEqual(record.generated, []);
   assert.ok(record.gaps.some((gap) => gap.entry === 'controls.shared.input'));
+});
+
+test('generate step commit passes the real generated-output catalog check', (t) => {
+  const work = createWork(t, 'complete-existing.json', ({ clone }) => {
+    const catalogFile = path.join(clone, 'token_catalog', '02-controls.tokens.json');
+    const catalog = JSON.parse(readFileSync(catalogFile, 'utf8'));
+    delete catalog.controls.shared.button.$extensions['app.caelos'].kind;
+    writeFileSync(catalogFile, `${JSON.stringify(catalog, null, 2)}\n`);
+  });
+
+  requireSuccess(runGenerate(work), 'generate step');
+  const checkEnvironment = { ...process.env };
+  delete checkEnvironment.CAELOS_CATALOG_GIT_ROOT;
+  const check = run(
+    process.execPath,
+    ['scripts/check-generated.mjs', '--base', 'HEAD'],
+    work.clone,
+    checkEnvironment,
+  );
+  requireSuccess(check, 'real generated-output catalog check');
 });
 
 test('generate step refuses a missing complete-existing target with an Integrate fix', (t) => {

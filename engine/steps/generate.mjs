@@ -163,6 +163,41 @@ function run(command, args, label, fix) {
   return result;
 }
 
+function configuredIdentity() {
+  for (const field of ['user.name', 'user.email']) {
+    const result = spawnSync('git', ['config', '--get', field], {
+      cwd: repositoryRoot,
+      encoding: 'utf8',
+      env: process.env,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    if (result.status !== 0 || !result.stdout.trim()) {
+      fail('git commit identity is not configured; set user.name and user.email, then run generate again');
+    }
+  }
+}
+
+function commitGeneratedOutput(jobId) {
+  const paths = ['token_catalog', 'generated'];
+  run('git', ['add', '--', ...paths], 'git add generated output', 'fix the repository index, then run generate again');
+  const staged = spawnSync('git', ['diff', '--cached', '--quiet', '--', ...paths], {
+    cwd: repositoryRoot,
+    encoding: 'utf8',
+    env: process.env,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  if (staged.status === 0) return;
+  if (staged.status !== 1) {
+    fail(processFailure(staged, 'git staged output check', 'fix the repository index, then run generate again'));
+  }
+  configuredIdentity();
+  run(
+    'git', ['commit', '--only', '-m', `engine: ${jobId} drafts and generated components`, '--', ...paths],
+    'git commit generated output',
+    'fix the hook failure or configure user.name and user.email, then run generate again',
+  );
+}
+
 function identifier(value) {
   const words = value
     .replace(/([a-z0-9])([A-Z])/gu, '$1 $2')
@@ -222,6 +257,7 @@ function runAsStep(args) {
     generated: generatedFiles(integrate.drafts),
     gaps: generatorResult.gaps,
   };
+  commitGeneratedOutput(job.id);
   writeFileSync(path.join(jobFolder, 'generated-components.json'), `${JSON.stringify(result, null, 2)}\n`);
 }
 

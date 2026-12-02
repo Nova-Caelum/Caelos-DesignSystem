@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { copyFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -22,6 +22,13 @@ if (!outputLine) {
 
 const fixtures = path.dirname(fileURLToPath(import.meta.url));
 const checkout = process.argv[checkoutIndex + 1];
+if (outputLine[1].split(', ').includes('assemble.json')) {
+  const expected = process.env.CAELOS_EXPECTED_GENERATED_COMPONENT;
+  if (!expected || !existsSync(path.join(checkout, expected))) {
+    process.stderr.write(`assemble checkout is missing generated component ${expected || '<unset>'}\n`);
+    process.exit(66);
+  }
+}
 for (const output of outputLine[1].split(', ')) {
   copyFileSync(path.join(fixtures, output), path.join(checkout, output));
 }
