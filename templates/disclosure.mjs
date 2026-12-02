@@ -1,4 +1,10 @@
 export const requiredFields = ["kind", "contents", "madeOf", "layerOrder", "variants.variant", "defaultVariants.variant", "states"];
+export const contract = {
+  role: 'button',
+  roleAt: 0,
+  states: ['aria-disabled', 'aria-expanded', 'aria-controls'],
+  parts: ['trigger', 'panel', 'content'],
+};
 
 const quote = (value) => JSON.stringify(value);
 const union = (values) => values.map(quote).join(" | ");

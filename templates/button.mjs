@@ -1,5 +1,11 @@
 export const requiredFields = ["kind", "layerOrder", "variants.variant", "defaultVariants.variant", "states", "statePaints"];
 export const interactiveElement = 'button';
+export const contract = {
+  role: 'button',
+  roleAt: 'root',
+  states: ['hover', 'focus-visible', 'active', 'aria-disabled'],
+  parts: ['children', 'layers'],
+};
 
 const quote = (value) => JSON.stringify(value);
 const compareCodeUnits = (left, right) => left < right ? -1 : left > right ? 1 : 0;
