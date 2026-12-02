@@ -44,10 +44,9 @@ function empty(value) {
   return value === undefined || value === null;
 }
 
-export async function diagnose({ jobFolder }) {
+export async function diagnose({ jobFolder, catalog = catalogFiles() }) {
   const matches = readMatch(jobFolder);
   const templates = await loadTemplates(path.join(repositoryRoot, 'templates'));
-  const catalog = catalogFiles();
   const entries = [];
   const seen = new Set();
 
@@ -68,15 +67,18 @@ export async function diagnose({ jobFolder }) {
       ? structuredClone(entry.$extensions[appExtension])
       : {};
     const kind = typeof currentRecipe.kind === 'string' ? currentRecipe.kind : null;
-    const requiredFields = kind && templates.has(kind)
-      ? [...templates.get(kind).requiredFields]
-      : [];
+    const template = kind === null ? null : templates.get(kind);
+    const requiredFields = template ? [...template.requiredFields] : null;
+    const needsKind = kind === null;
+    const unknownKind = kind !== null && !template;
     entries.push({
       entry: row.match,
       tier: input.tier,
       kind,
       requiredFields,
-      missingFields: requiredFields.filter((field) => empty(fieldValue(currentRecipe, field))),
+      missingFields: requiredFields?.filter((field) => empty(fieldValue(currentRecipe, field))) ?? null,
+      needsKind,
+      ...(unknownKind ? { unknownKind: true } : {}),
       currentRecipe,
     });
   }
