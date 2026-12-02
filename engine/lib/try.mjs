@@ -1,0 +1,297 @@
+import { spawnSync } from 'node:child_process';
+import {
+  copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync,
+} from 'node:fs';
+import { homedir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const repositoryRoot = realpathSync(fileURLToPath(new URL('../..', import.meta.url)));
+const catalogPackage = 'caelos-design-system-catalog';
+const maxBuffer = 64 * 1024 * 1024;
+
+function output(result) {
+  return [result.stdout, result.stderr]
+    .map((part) => String(part || '').trim())
+    .filter(Boolean)
+    .join('\n');
+}
+
+function processResult(command, args, cwd) {
+  return spawnSync(command, args, {
+    cwd, encoding: 'utf8', env: process.env, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer,
+  });
+}
+
+function requireSuccess(command, args, cwd, label, fix) {
+  const result = processResult(command, args, cwd);
+  if (result.status !== 0) {
+    const detail = result.error?.message || (result.signal ? `stopped by ${result.signal}` : output(result));
+    throw new Error(`${label} failed${detail ? `: ${detail}` : ''}; ${fix}`);
+  }
+  return result.stdout.trim();
+}
+
+function requireDirectory(folder, label, fix) {
+  try {
+    if (!statSync(folder).isDirectory()) throw new Error('path is not a directory');
+  } catch (error) {
+    throw new Error(`${label} is unavailable at ${folder}: ${error.message}; ${fix}`);
+  }
+}
+
+function requireFile(file, label, fix) {
+  try {
+    if (!statSync(file).isFile()) throw new Error('path is not a regular file');
+  } catch (error) {
+    throw new Error(`${label} is unavailable at ${file}: ${error.message}; ${fix}`);
+  }
+}
+
+function safeRelative(value, label) {
+  if (typeof value !== 'string' || !value.trim() || path.isAbsolute(value) || path.win32.isAbsolute(value)) {
+    throw new Error(`${label} must be a non-empty app-relative path; fix ${label} and try again`);
+  }
+  const normalized = path.normalize(value);
+  if (normalized === '..' || normalized.startsWith(`..${path.sep}`)) {
+    throw new Error(`${label} must stay inside the app repository; fix ${label} and try again`);
+  }
+  return normalized.split(path.sep).join('/');
+}
+
+function copyDirectory(source, destination) {
+  const cloned = processResult('cp', ['-Rc', source, destination], repositoryRoot);
+  if (cloned.status === 0) return 'cp -Rc';
+  const copied = processResult('cp', ['-R', source, destination], repositoryRoot);
+  if (copied.status !== 0) {
+    const detail = copied.error?.message || output(copied) || output(cloned);
+    throw new Error(`recursive copy from ${source} to ${destination} failed${detail ? `: ${detail}` : ''}; fix the paths and try again`);
+  }
+  return 'cp -R';
+}
+
+function git(repository, args, label, fix) {
+  return requireSuccess('git', ['-C', repository, ...args], repositoryRoot, label, fix);
+}
+
+function branchAvailable(repository, branch) {
+  const result = processResult('git', ['-C', repository, 'show-ref', '--verify', '--quiet', `refs/heads/${branch}`], repositoryRoot);
+  if (result.status === 1) return;
+  if (result.status === 0) {
+    throw new Error(`branch ${branch} already exists in ${repository}; choose a new --id and try again`);
+  }
+  throw new Error(`could not check branch ${branch} in ${repository}: ${output(result)}; fix the repository and try again`);
+}
+
+function configSupportsGeneratedComponents(appRepository, commit) {
+  const names = git(
+    appRepository,
+    ['ls-tree', '--name-only', commit],
+    'reading the app next config names',
+    'fix the app commit and try again',
+  ).split(/\r?\n/u).filter((name) => /^next\.config\.[^/]+$/u.test(name));
+  const packagePattern = /transpilePackages\s*:\s*\[[\s\S]*?['"]caelos-design-system-catalog['"][\s\S]*?\]/u;
+  return names.some((name) => {
+    const source = git(
+      appRepository,
+      ['show', `${commit}:${name}`],
+      `reading ${name} at --app-commit`,
+      'fix the next config and try again',
+    );
+    return packagePattern.test(source);
+  });
+}
+
+function failedStep(jobFolder) {
+  const eventsFile = path.join(jobFolder, 'events.jsonl');
+  if (!existsSync(eventsFile)) return null;
+  const events = readFileSync(eventsFile, 'utf8').split(/\r?\n/u).filter(Boolean).flatMap((line) => {
+    try {
+      return [JSON.parse(line)];
+    } catch {
+      return [];
+    }
+  });
+  return events.findLast(({ kind }) => kind === 'node.fail')?.node ?? null;
+}
+
+function preflight(options) {
+  requireSuccess('git', ['--version'], repositoryRoot, 'git availability check', 'install git and try again');
+  if (typeof options.id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/u.test(options.id)) {
+    throw new Error('--id must use letters, numbers, dots, dashes, or underscores; fix --id and try again');
+  }
+  const hasScreen = options.screen !== undefined;
+  const hasBrief = options.brief !== undefined;
+  if (hasScreen === hasBrief) {
+    throw new Error('choose exactly one of --screen or --brief; fix the command and try again');
+  }
+
+  const jobsRoot = path.resolve(options.jobsRoot);
+  const runsRoot = path.resolve(options.runsRoot ?? path.join(homedir(), 'NovaCaelum_code', '_runs'));
+  const jobFolder = path.join(jobsRoot, options.id);
+  const runFolder = path.join(runsRoot, options.id);
+  if (existsSync(jobFolder)) throw new Error(`job folder ${jobFolder} already exists; choose a new --id and try again`);
+  if (existsSync(runFolder)) throw new Error(`run folder ${runFolder} already exists; choose a new --id and try again`);
+
+  requireDirectory(repositoryRoot, 'design-system repository', 'run engine try from the design-system checkout');
+  git(repositoryRoot, ['rev-parse', '--is-inside-work-tree'], 'design-system repository check', 'run engine try from a Git checkout');
+  const designCommit = git(repositoryRoot, ['rev-parse', 'HEAD'], 'reading design-system HEAD', 'restore the design-system Git checkout');
+  const designModules = path.join(repositoryRoot, 'node_modules');
+  requireDirectory(designModules, 'design-system node_modules', 'install dependencies in the design-system repository and try again');
+
+  const appRepository = path.resolve(options.appRepository);
+  requireDirectory(appRepository, 'app repository', 'pass --app-repo with the app Git checkout');
+  git(appRepository, ['rev-parse', '--is-inside-work-tree'], 'app repository check', 'fix --app-repo and try again');
+  const appModules = path.join(appRepository, 'node_modules');
+  requireDirectory(appModules, 'app node_modules', 'install node_modules in the app repo and try again');
+  requireDirectory(
+    path.join(appModules, catalogPackage),
+    `app ${catalogPackage} package`,
+    `install ${catalogPackage} in the app repo and try again`,
+  );
+  const appCommit = git(
+    appRepository,
+    ['rev-parse', '--verify', '--end-of-options', `${options.appCommit}^{commit}`],
+    'app commit check',
+    'fix --app-commit and try again',
+  );
+  if (!configSupportsGeneratedComponents(appRepository, appCommit)) {
+    throw new Error(`the app next.config.* at --app-commit must name ${catalogPackage} in transpilePackages; fix it because the preview cannot compile generated components`);
+  }
+
+  let screenSource = null;
+  let screen = null;
+  let brief = null;
+  if (hasScreen) {
+    screen = safeRelative(options.screen, '--screen');
+    const result = processResult('git', ['-C', appRepository, 'show', `${appCommit}:${screen}`], repositoryRoot);
+    if (result.status !== 0) {
+      throw new Error(`screen ${screen} is missing at --app-commit ${appCommit}; fix --screen or --app-commit and try again`);
+    }
+    screenSource = result.stdout;
+  } else {
+    brief = path.resolve(options.brief);
+    requireFile(brief, 'brief', 'fix --brief and try again');
+  }
+
+  let behaviours = null;
+  if (options.behaviours !== undefined) {
+    behaviours = path.resolve(options.behaviours);
+    requireFile(behaviours, 'behaviours file', 'fix --behaviours and try again');
+  }
+  let reference = null;
+  if (options.reference !== undefined) {
+    reference = path.resolve(options.reference);
+    requireDirectory(reference, 'reference folder', 'fix --reference and try again');
+  }
+
+  const branch = `run/${options.id}`;
+  branchAvailable(repositoryRoot, branch);
+  branchAvailable(appRepository, branch);
+  return {
+    appCommit,
+    appModules,
+    appRepository,
+    behaviours,
+    branch,
+    brief,
+    chain: hasScreen ? 'apply-try' : 'creative-try',
+    designCommit,
+    designModules,
+    jobFolder,
+    jobsRoot,
+    reference,
+    runFolder,
+    runsRoot,
+    screen,
+    screenSource,
+  };
+}
+
+function baseSummary(prepared, worktrees, copyMethods, behaviourVerified) {
+  return {
+    chain: prepared.chain,
+    jobFolder: prepared.jobFolder,
+    runFolder: prepared.runFolder,
+    designSystemWorktree: worktrees.designSystem,
+    appWorktree: worktrees.app,
+    behaviourVerified,
+    behaviour: behaviourVerified ? 'behaviour verified' : 'behaviour not verified',
+    copyMethods,
+    previewCommand: `npm run dev --prefix ${worktrees.app}`,
+  };
+}
+
+export class TryRunError extends Error {
+  constructor(message, summary) {
+    super(message);
+    this.summary = summary;
+  }
+}
+
+export function tryJob(options) {
+  const prepared = preflight(options);
+  const worktrees = {
+    designSystem: path.join(prepared.runFolder, 'ds'),
+    app: path.join(prepared.runFolder, 'app'),
+  };
+  const behaviourVerified = prepared.behaviours !== null;
+  const copyMethods = {};
+
+  mkdirSync(prepared.jobsRoot, { recursive: true });
+  mkdirSync(prepared.jobFolder);
+  mkdirSync(prepared.runFolder, { recursive: true });
+  writeFileSync(path.join(prepared.jobFolder, 'job.json'), `${JSON.stringify({
+    id: options.id,
+    chain: prepared.chain,
+    behaviourVerified,
+    app: { folder: worktrees.app },
+  }, null, 2)}\n`);
+  if (prepared.screenSource !== null) writeFileSync(path.join(prepared.jobFolder, 'source-screen'), prepared.screenSource);
+  else copyFileSync(prepared.brief, path.join(prepared.jobFolder, 'brief.md'));
+  if (prepared.behaviours) copyFileSync(prepared.behaviours, path.join(prepared.jobFolder, 'behaviours.json'));
+  else writeFileSync(path.join(prepared.jobFolder, 'behaviours.json'), `${JSON.stringify({ screen: 'source-screen', lines: [] }, null, 2)}\n`);
+  if (prepared.reference) cpSync(prepared.reference, path.join(prepared.jobFolder, 'reference'), { recursive: true });
+  else {
+    mkdirSync(path.join(prepared.jobFolder, 'reference'));
+    writeFileSync(path.join(prepared.jobFolder, 'reference', 'NONE.md'), 'No reference was supplied for this scratch job.\n');
+  }
+
+  git(
+    repositoryRoot,
+    ['worktree', 'add', '-b', prepared.branch, worktrees.designSystem, prepared.designCommit],
+    'creating the design-system run worktree',
+    'fix the Git worktree error and retry with a new --id',
+  );
+  git(
+    prepared.appRepository,
+    ['worktree', 'add', '-b', prepared.branch, worktrees.app, prepared.appCommit],
+    'creating the app run worktree',
+    'fix the Git worktree error and retry with a new --id',
+  );
+  copyMethods.designSystemNodeModules = copyDirectory(prepared.designModules, path.join(worktrees.designSystem, 'node_modules'));
+  copyMethods.appNodeModules = copyDirectory(prepared.appModules, path.join(worktrees.app, 'node_modules'));
+
+  const runArgs = [path.join(worktrees.designSystem, 'engine', 'cli.mjs'), 'run', '--job', prepared.jobFolder];
+  if (options.model !== undefined) runArgs.push('--model', options.model);
+  const run = processResult(process.execPath, runArgs, worktrees.designSystem);
+  if (run.status !== 0) {
+    const summary = {
+      ...baseSummary(prepared, worktrees, copyMethods, behaviourVerified),
+      status: 'failed',
+      failedStep: failedStep(prepared.jobFolder),
+      error: output(run),
+    };
+    throw new TryRunError(`engine try failed${summary.failedStep ? ` at step ${summary.failedStep}` : ''}; inspect the kept worktrees`, summary);
+  }
+
+  const installedPackage = path.join(worktrees.app, 'node_modules', catalogPackage);
+  copyMethods.generated = copyDirectory(
+    path.join(worktrees.designSystem, 'generated'),
+    installedPackage,
+  );
+  return {
+    ...baseSummary(prepared, worktrees, copyMethods, behaviourVerified),
+    status: 'ok',
+  };
+}

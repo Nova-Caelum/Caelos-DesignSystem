@@ -1,0 +1,239 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import {
+  copyFileSync, cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const repository = fileURLToPath(new URL('..', import.meta.url));
+const fixtures = path.join(repository, 'tests', 'fixtures', 'engine-try');
+const appFixture = path.join(repository, 'tests', 'fixtures', 'engine-finish', 'app');
+const landFixture = path.join(repository, 'tests', 'fixtures', 'land-step');
+const gitIdentity = {
+  GIT_AUTHOR_NAME: 'engine-try-test',
+  GIT_AUTHOR_EMAIL: 'engine-try@example.invalid',
+  GIT_COMMITTER_NAME: 'engine-try-test',
+  GIT_COMMITTER_EMAIL: 'engine-try@example.invalid',
+};
+
+function cleanGitEnvironment(extra = {}) {
+  const env = { ...process.env, ...gitIdentity, ...extra };
+  for (const key of Object.keys(env)) {
+    if (key.startsWith('GIT_') && !Object.hasOwn(gitIdentity, key)) delete env[key];
+  }
+  return env;
+}
+
+function run(command, args, cwd, env = cleanGitEnvironment()) {
+  return spawnSync(command, args, {
+    cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+  });
+}
+
+function success(command, args, cwd, env, label = command) {
+  const result = run(command, args, cwd, env);
+  assert.equal(result.status, 0, `${label} failed:\n${result.stdout}${result.stderr}`);
+  return result;
+}
+
+function initialiseRepository(folder, env) {
+  success('git', ['init', '--quiet'], folder, env, 'git init');
+  success('git', ['config', 'user.name', 'engine-try-test'], folder, env, 'git user.name');
+  success('git', ['config', 'user.email', 'engine-try@example.invalid'], folder, env, 'git user.email');
+  success('git', ['add', '--all'], folder, env, 'git add');
+  success('git', ['commit', '--quiet', '-m', 'fixture'], folder, env, 'git commit');
+  return success('git', ['rev-parse', 'HEAD'], folder, env, 'git rev-parse').stdout.trim();
+}
+
+function setup(t, options = {}) {
+  const temporary = mkdtempSync(path.join(tmpdir(), 'engine-try-'));
+  t.after(() => rmSync(temporary, { recursive: true, force: true }));
+  const designSystem = path.join(temporary, 'design-system');
+  const app = path.join(temporary, 'app');
+  const jobsRoot = path.join(temporary, 'jobs');
+  const runsRoot = path.join(temporary, 'runs');
+  cpSync(repository, designSystem, {
+    recursive: true,
+    filter: (source) => !['node_modules', '.git'].includes(path.basename(source)),
+  });
+  const modules = [path.join(repository, 'node_modules'), process.env.NODE_PATH]
+    .find((folder) => folder && existsSync(folder));
+  assert.ok(modules, 'test needs the repository node_modules or NODE_PATH');
+  symlinkSync(modules, path.join(designSystem, 'node_modules'), 'dir');
+  const env = cleanGitEnvironment({
+    CAELOS_CODEX_COMMAND: path.join(fixtures, 'fake-codex.mjs'),
+    PATH: `${path.join(fixtures, 'bin')}${path.delimiter}${process.env.PATH}`,
+  });
+  const designCommit = initialiseRepository(designSystem, env);
+
+  cpSync(appFixture, app, { recursive: true });
+  for (const name of ['design-system-enforcer-gate.config.json', 'tokens.css']) {
+    copyFileSync(path.join(landFixture, name), path.join(app, name));
+  }
+  mkdirSync(path.join(app, 'app', 'start'), { recursive: true });
+  copyFileSync(path.join(fixtures, 'app-screen.tsx'), path.join(app, 'app', 'start', 'page.tsx'));
+  if (options.validNextConfig !== false) {
+    copyFileSync(path.join(fixtures, 'next.config.mjs'), path.join(app, 'next.config.mjs'));
+  } else {
+    writeFileSync(path.join(app, 'next.config.mjs'), 'export default { transpilePackages: [] };\n');
+  }
+  writeFileSync(path.join(app, 'gate-baseline.json'), '{}\n');
+  const appCommit = initialiseRepository(app, env);
+  if (options.appNodeModules !== false) {
+    mkdirSync(path.join(app, 'node_modules', 'caelos-design-system-catalog'), { recursive: true });
+    writeFileSync(path.join(app, 'node_modules', 'caelos-design-system-catalog', 'package.json'), '{}\n');
+  }
+  return {
+    app, appCommit, designCommit, designSystem, env, jobsRoot, runsRoot, temporary,
+  };
+}
+
+function tryCommand(context, id, modeArgs, extra = {}) {
+  return run(process.execPath, [
+    path.join(context.designSystem, 'engine', 'cli.mjs'), 'try',
+    ...modeArgs,
+    '--id', id,
+    '--jobs-root', context.jobsRoot,
+    '--app-repo', context.app,
+    '--app-commit', context.appCommit,
+    '--runs-root', context.runsRoot,
+    '--model', 'fixture-model',
+    ...(extra.args ?? []),
+  ], context.designSystem, { ...context.env, ...(extra.env ?? {}) });
+}
+
+function jsonOutput(result) {
+  return JSON.parse(result.stdout.trim());
+}
+
+test('engine try lays out and runs a screen job in isolated worktrees', (t) => {
+  const context = setup(t);
+  const result = tryCommand(context, 'screen-job', ['--screen', 'app/start/page.tsx'], {
+    args: ['--behaviours', path.join(fixtures, 'behaviours.json'), '--reference', path.join(fixtures, 'reference')],
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const summary = jsonOutput(result);
+  assert.equal(summary.status, 'ok');
+  assert.equal(summary.jobFolder, path.join(context.jobsRoot, 'screen-job'));
+  assert.equal(summary.designSystemWorktree, path.join(context.runsRoot, 'screen-job', 'ds'));
+  assert.equal(summary.appWorktree, path.join(context.runsRoot, 'screen-job', 'app'));
+  assert.equal(summary.behaviourVerified, true);
+  assert.equal(summary.previewCommand, `npm run dev --prefix ${summary.appWorktree}`);
+  assert.match(summary.copyMethods.designSystemNodeModules, /^cp -R(?:c)?$/u);
+  assert.match(summary.copyMethods.appNodeModules, /^cp -R(?:c)?$/u);
+  assert.equal(readFileSync(path.join(summary.jobFolder, 'source-screen'), 'utf8'), readFileSync(path.join(fixtures, 'app-screen.tsx'), 'utf8'));
+  assert.equal(readFileSync(path.join(summary.jobFolder, 'behaviours.json'), 'utf8'), readFileSync(path.join(fixtures, 'behaviours.json'), 'utf8'));
+  assert.equal(existsSync(path.join(summary.jobFolder, 'reference', 'NOTE.md')), true);
+  assert.equal(success('git', ['branch', '--show-current'], summary.designSystemWorktree, context.env).stdout.trim(), 'run/screen-job');
+  assert.equal(success('git', ['branch', '--show-current'], summary.appWorktree, context.env).stdout.trim(), 'run/screen-job');
+  const events = readFileSync(path.join(summary.jobFolder, 'events.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+  assert.ok(events.some((event) => event.kind === 'run.end' && event.status === 'ok'));
+  const landed = JSON.parse(readFileSync(path.join(summary.jobFolder, 'land.json'), 'utf8'));
+  assert.equal(success('git', ['rev-parse', 'HEAD'], summary.appWorktree, context.env).stdout.trim(), landed.commit);
+  assert.equal(existsSync(path.join(summary.appWorktree, 'app', 'engine-try', 'page.tsx')), true);
+  assert.equal(
+    readFileSync(path.join(summary.appWorktree, 'node_modules', 'caelos-design-system-catalog', 'generated', 'components', 'Button.tsx'), 'utf8'),
+    readFileSync(path.join(summary.designSystemWorktree, 'generated', 'components', 'Button.tsx'), 'utf8'),
+  );
+  assert.equal(existsSync(path.join(summary.appWorktree, '.next')), false, 'engine try must not start the preview');
+});
+
+test('engine try runs a brief job with the unverified zero-line behaviour fallback', (t) => {
+  const context = setup(t);
+  const result = tryCommand(context, 'brief-job', ['--brief', path.join(fixtures, 'brief.md')]);
+  assert.equal(result.status, 0, result.stderr);
+  const summary = jsonOutput(result);
+  assert.equal(summary.status, 'ok');
+  assert.equal(summary.chain, 'creative-try');
+  assert.equal(summary.behaviourVerified, false);
+  assert.equal(summary.behaviour, 'behaviour not verified');
+  assert.deepEqual(JSON.parse(readFileSync(path.join(summary.jobFolder, 'behaviours.json'), 'utf8')), {
+    screen: 'source-screen', lines: [],
+  });
+  assert.match(readFileSync(path.join(summary.jobFolder, 'reference', 'NONE.md'), 'utf8'), /no reference was supplied/iu);
+  const job = JSON.parse(readFileSync(path.join(summary.jobFolder, 'job.json'), 'utf8'));
+  assert.equal(job.chain, 'creative-try');
+  assert.equal(job.behaviourVerified, false);
+});
+
+test('engine try refuses invalid or missing prerequisites before creating job or run folders', async (t) => {
+  const cases = [
+    {
+      name: 'both screen and brief',
+      prepare: (context) => ({ context, mode: ['--screen', 'app/start/page.tsx', '--brief', path.join(fixtures, 'brief.md')] }),
+      message: /choose exactly one.*--screen.*--brief/iu,
+    },
+    {
+      name: 'neither screen nor brief',
+      prepare: (context) => ({ context, mode: [] }),
+      message: /choose exactly one.*--screen.*--brief/iu,
+    },
+    {
+      name: 'missing screen at commit',
+      prepare: (context) => ({ context, mode: ['--screen', 'app/missing/page.tsx'] }),
+      message: /screen.*app-commit.*fix/iu,
+    },
+    {
+      name: 'app has no node_modules',
+      setup: { appNodeModules: false },
+      prepare: (context) => ({ context, mode: ['--brief', path.join(fixtures, 'brief.md')] }),
+      message: /install.*node_modules.*app repo/iu,
+    },
+    {
+      name: 'next config does not transpile the catalog',
+      setup: { validNextConfig: false },
+      prepare: (context) => ({ context, mode: ['--brief', path.join(fixtures, 'brief.md')] }),
+      message: /preview cannot compile generated components/iu,
+    },
+    {
+      name: 'job folder exists',
+      prepare(context) {
+        mkdirSync(path.join(context.jobsRoot, 'refusal'), { recursive: true });
+        return { context, mode: ['--brief', path.join(fixtures, 'brief.md')] };
+      },
+      message: /job folder.*already exists.*new --id/iu,
+      expected: (context) => [path.join(context.jobsRoot, 'refusal')],
+    },
+    {
+      name: 'run folder exists',
+      prepare(context) {
+        mkdirSync(path.join(context.runsRoot, 'refusal'), { recursive: true });
+        return { context, mode: ['--brief', path.join(fixtures, 'brief.md')] };
+      },
+      message: /run folder.*already exists.*new --id/iu,
+      expected: (context) => [path.join(context.runsRoot, 'refusal')],
+    },
+  ];
+  for (const refusal of cases) {
+    await t.test(refusal.name, (subtest) => {
+      const context = setup(subtest, refusal.setup);
+      const prepared = refusal.prepare(context);
+      const result = tryCommand(prepared.context, 'refusal', prepared.mode);
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, refusal.message);
+      const expected = new Set(refusal.expected?.(context) ?? []);
+      for (const folder of [path.join(context.jobsRoot, 'refusal'), path.join(context.runsRoot, 'refusal')]) {
+        assert.equal(existsSync(folder), expected.has(folder), `${refusal.name} unexpectedly changed ${folder}`);
+      }
+    });
+  }
+});
+
+test('engine try reports a failed step and keeps both worktrees', (t) => {
+  const context = setup(t);
+  const result = tryCommand(context, 'failed-job', ['--brief', path.join(fixtures, 'brief.md')], {
+    env: { CAELOS_FAKE_FAIL_STEP: 'match' },
+  });
+  assert.notEqual(result.status, 0);
+  const summary = JSON.parse(result.stderr.trim().split('\n').at(-1));
+  assert.equal(summary.status, 'failed');
+  assert.equal(summary.failedStep, 'match');
+  assert.equal(existsSync(summary.designSystemWorktree), true);
+  assert.equal(existsSync(summary.appWorktree), true);
+  assert.equal(success('git', ['branch', '--show-current'], summary.designSystemWorktree, context.env).stdout.trim(), 'run/failed-job');
+  assert.equal(success('git', ['branch', '--show-current'], summary.appWorktree, context.env).stdout.trim(), 'run/failed-job');
+});

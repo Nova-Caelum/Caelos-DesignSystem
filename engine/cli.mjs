@@ -4,9 +4,39 @@ import path from 'node:path';
 
 import { jobFoldersUnder, recomputeCrossJobEvidence } from './lib/evidence.mjs';
 import { executeStep, runJob } from './lib/run.mjs';
+import { tryJob } from './lib/try.mjs';
 
 function usage() {
-  return 'usage: engine run --job <folder> [--model <id>] | engine step <name> --job <folder> [--model <id>] | engine evidence (--job <folder> ... | --jobs-root <folder>) --evidence <folder>';
+  return 'usage: engine run --job <folder> [--model <id>] | engine try (--screen <app-relative path> | --brief <file>) --id <job id> --jobs-root <folder> --app-repo <folder> --app-commit <sha> [--behaviours <file>] [--reference <folder>] [--model <id>] [--runs-root <folder>] | engine step <name> --job <folder> [--model <id>] | engine evidence (--job <folder> ... | --jobs-root <folder>) --evidence <folder>';
+}
+
+function trySettings(args) {
+  const allowed = new Map([
+    ['--screen', 'screen'],
+    ['--brief', 'brief'],
+    ['--id', 'id'],
+    ['--jobs-root', 'jobsRoot'],
+    ['--app-repo', 'appRepository'],
+    ['--app-commit', 'appCommit'],
+    ['--behaviours', 'behaviours'],
+    ['--reference', 'reference'],
+    ['--model', 'model'],
+    ['--runs-root', 'runsRoot'],
+  ]);
+  const settings = {};
+  for (let index = 0; index < args.length; index += 2) {
+    const flag = args[index];
+    const value = args[index + 1];
+    const field = allowed.get(flag);
+    if (!field || !value || value.startsWith('--') || Object.hasOwn(settings, field)) {
+      throw Object.assign(new Error(usage()), { exitCode: 2 });
+    }
+    settings[field] = value;
+  }
+  if (!settings.id || !settings.jobsRoot || !settings.appRepository || !settings.appCommit) {
+    throw Object.assign(new Error(usage()), { exitCode: 2 });
+  }
+  return settings;
 }
 
 function runSettings(args) {
@@ -60,6 +90,8 @@ try {
   if (command === 'run') {
     const { folder, model } = runSettings(args);
     console.log(JSON.stringify(runJob(folder, { model })));
+  } else if (command === 'try') {
+    console.log(JSON.stringify(tryJob(trySettings(args))));
   } else if (command === 'step') {
     const [name, ...rest] = args;
     if (!name) {
@@ -78,5 +110,6 @@ try {
   }
 } catch (error) {
   console.error(error.message);
+  if (error.summary) console.error(JSON.stringify(error.summary));
   process.exitCode = error.exitCode ?? 1;
 }
