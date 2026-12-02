@@ -346,6 +346,88 @@ test('a scratch-catalog family with no lifecycle is labelled not recorded', () =
   assert.doesNotMatch(family, /incomplete record/u);
 });
 
+test('a scratch-catalog family whose token lifecycles disagree renders mixed on every card', () => {
+  const folder = path.join(workspace, 'mixed-lifecycle-catalog');
+  const catalog = path.join(folder, 'token_catalog');
+  const generated = path.join(folder, 'generated');
+  const out = path.join(folder, 'dist');
+  materializeFixtures(fixtureRoot, catalog);
+  const tierFile = path.join(catalog, '00-foundations.tokens.json');
+  const tier = JSON.parse(readFileSync(tierFile, 'utf8'));
+  tier.base.grouped.scale.$extensions = { 'app.caelos': { states: ['default', 'hover'] } };
+  tier.base.grouped.scale.compact.$extensions = { 'app.caelos': { lifecycle: 'promoted' } };
+  tier.base.grouped.scale.roomy = {
+    $type: 'dimension',
+    $value: { value: 4, unit: 'px' },
+    $extensions: { 'app.caelos': { lifecycle: 'proposed' } },
+  };
+  writeFileSync(tierFile, `${JSON.stringify(tier, null, 2)}\n`);
+  const generation = run(process.execPath, [
+    path.join(root, 'scripts/generate-components.mjs'),
+    '--catalog', catalog,
+    '--templates', path.join(root, 'templates'),
+    '--out', generated,
+  ]);
+  assert.equal(generation.status, 0, generation.stderr || generation.stdout);
+  const build = run(process.execPath, [
+    path.join(root, 'viewer/build.mjs'),
+    '--catalog', catalog,
+    '--generated', generated,
+    '--out', out,
+  ], catalogOptions());
+  assert.equal(build.status, 0, build.stderr || build.stdout);
+  const document = readFileSync(path.join(out, 'index.html'), 'utf8');
+  const family = document.match(/<section[^>]+data-family="base\.grouped\.scale"[\s\S]*?<\/section>/u)?.[0] ?? '';
+  const cards = family.match(/<article[^>]+data-state-card="[^"]+"[\s\S]*?<\/article>/gu) ?? [];
+  assert.equal(cards.length, 2);
+  for (const card of cards) {
+    assert.match(card, /data-lifecycle="mixed"/u);
+    assert.match(card, /Lifecycle: mixed/u);
+  }
+});
+
+test('a scratch-catalog family lifecycle overrides its token lifecycles', () => {
+  const folder = path.join(workspace, 'family-lifecycle-catalog');
+  const catalog = path.join(folder, 'token_catalog');
+  const generated = path.join(folder, 'generated');
+  const out = path.join(folder, 'dist');
+  materializeFixtures(fixtureRoot, catalog);
+  const tierFile = path.join(catalog, '00-foundations.tokens.json');
+  const tier = JSON.parse(readFileSync(tierFile, 'utf8'));
+  tier.base.grouped.scale.$extensions = {
+    'app.caelos': { lifecycle: 'promoted', states: ['default', 'hover'] },
+  };
+  tier.base.grouped.scale.compact.$extensions = { 'app.caelos': { lifecycle: 'proposed' } };
+  tier.base.grouped.scale.roomy = {
+    $type: 'dimension',
+    $value: { value: 4, unit: 'px' },
+    $extensions: { 'app.caelos': { lifecycle: 'proposed' } },
+  };
+  writeFileSync(tierFile, `${JSON.stringify(tier, null, 2)}\n`);
+  const generation = run(process.execPath, [
+    path.join(root, 'scripts/generate-components.mjs'),
+    '--catalog', catalog,
+    '--templates', path.join(root, 'templates'),
+    '--out', generated,
+  ]);
+  assert.equal(generation.status, 0, generation.stderr || generation.stdout);
+  const build = run(process.execPath, [
+    path.join(root, 'viewer/build.mjs'),
+    '--catalog', catalog,
+    '--generated', generated,
+    '--out', out,
+  ], catalogOptions());
+  assert.equal(build.status, 0, build.stderr || build.stdout);
+  const document = readFileSync(path.join(out, 'index.html'), 'utf8');
+  const family = document.match(/<section[^>]+data-family="base\.grouped\.scale"[\s\S]*?<\/section>/u)?.[0] ?? '';
+  const cards = family.match(/<article[^>]+data-state-card="[^"]+"[\s\S]*?<\/article>/gu) ?? [];
+  assert.equal(cards.length, 2);
+  for (const card of cards) {
+    assert.match(card, /data-lifecycle="promoted"/u);
+    assert.match(card, /Lifecycle: promoted/u);
+  }
+});
+
 test('duplicate leaf keys resolve to their exact JSON paths', () => {
   assertBuildPassed();
   const space = html.match(/href="([^"]+#L16)"[^>]+data-token-path="base\.space\.repeat"/u)?.[1];
