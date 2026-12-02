@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { cssDeclarationFailures } from '../scripts/check-template.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const generator = path.join(root, 'scripts/generate-components.mjs');
@@ -148,7 +149,7 @@ test('renders every variant and state of the complete Button recipe', (t) => {
   assert.match(source, new RegExp(`variant\\?: ${variants.map((variant) => JSON.stringify(variant)).join(' \\| ')}`, 'u'));
   const values = declarations(css);
   assert.ok(values.length > 0, 'fixture should exercise at least one CSS declaration');
-  for (const value of values) assert.match(value, /^var\(--[a-z0-9-]+\)$/u);
+  assert.deepEqual(cssDeclarationFailures(css), []);
   const elements = [...source.matchAll(/<(?:button|span)\b[^>]*>/gu)].map((match) => match[0]);
   assert.ok(elements.length > 0, 'fixture should emit elements');
   for (const element of elements) {

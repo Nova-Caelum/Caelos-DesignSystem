@@ -1,0 +1,16 @@
+{
+  "kind": "button",
+  "layerOrder": ["label"],
+  "variants": { "variant": ["primary"] },
+  "defaultVariants": { "variant": "primary" },
+  "states": ["hover", "pressed", "focus", "disabled"],
+  "statePaints": {
+    "primary": {
+      "default": { "foreground": "fixture-tone-default-foreground", "fill": "fixture-tone-default-fill" },
+      "hover": { "foreground": "fixture-tone-hover-foreground", "fill": "fixture-tone-hover-fill" },
+      "pressed": { "foreground": "fixture-tone-pressed-foreground", "fill": "fixture-tone-pressed-fill" },
+      "focus": { "foreground": "fixture-tone-focus-foreground", "fill": "fixture-tone-focus-fill" },
+      "disabled": { "foreground": "fixture-tone-disabled-foreground", "fill": "fixture-tone-disabled-fill" }
+    }
+  }
+}
