@@ -1,0 +1,6 @@
+{
+  "path": "app/example/page.tsx",
+  "source": "export function Page() {\n  function handleSave() {}\n  function handleCancel() {}\n  return <main><button onClick={handleSave}>Save</button><button onClick={handleCancel}>Cancel</button></main>;\n}\n",
+  "importedEntries": ["controls.shared.button"],
+  "handlers": ["handleSave", "handleCancel"]
+}

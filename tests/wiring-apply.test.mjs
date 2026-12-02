@@ -61,25 +61,12 @@ test('apply-try runs the real Apply script steps end to end', async (t) => {
   const { runJob } = await import(pathToFileURL(path.join(clone, 'engine', 'lib', 'run.mjs')).href);
   const previousCodexCommand = process.env.CAELOS_CODEX_COMMAND;
   let result;
-  let failure;
   process.env.CAELOS_CODEX_COMMAND = path.join(fixtures, 'fake-codex.mjs');
   try {
     result = runJob(job, { model: 'gpt-5.6-sol', catalogCheck: () => {} });
-  } catch (error) {
-    failure = error;
   } finally {
     if (previousCodexCommand === undefined) delete process.env.CAELOS_CODEX_COMMAND;
     else process.env.CAELOS_CODEX_COMMAND = previousCodexCommand;
-  }
-
-  if (failure) {
-    assert.match(
-      failure.message,
-      /step count-handlers failed:.*Handler check could not run: arguments are invalid/s,
-    );
-    t.diagnostic(failure.message);
-    t.todo('W2: count-handlers does not accept the runner call shape');
-    return;
   }
 
   assert.equal(result.complete, true);

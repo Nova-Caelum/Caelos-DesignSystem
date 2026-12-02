@@ -1,5 +1,6 @@
 {
   "screen": "source-screen",
+  "componentRoles": { "Button": "button" },
   "lines": [
     {
       "id": "run-primary-action",
