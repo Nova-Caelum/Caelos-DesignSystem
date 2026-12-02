@@ -2,12 +2,14 @@ import { spawnSync } from 'node:child_process';
 import {
   existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync,
 } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { isDeepStrictEqual } from 'node:util';
-import { validateSchema } from '../../scripts/check-recipes.mjs';
 
 const maxBuffer = 16 * 1024 * 1024;
+const require = createRequire(import.meta.url);
+const Ajv2020 = require('ajv/dist/2020.js').default;
+const ajv = new Ajv2020({ strict: false, allErrors: true, validateFormats: false });
 
 function resultText(result) {
   return String(result.stderr || result.stdout || '').trim();
@@ -176,68 +178,6 @@ export function assertNoUnexpectedJobFiles({ before, after, outputs }) {
   if (forged) throw new Error(`model step wrote undeclared file ${forged} into the job folder`);
 }
 
-function valueType(value) {
-  if (value === null) return 'null';
-  if (Array.isArray(value)) return 'array';
-  if (Number.isInteger(value)) return 'integer';
-  return typeof value;
-}
-
-function matchesType(value, expected) {
-  if (expected === 'object') return value !== null && typeof value === 'object' && !Array.isArray(value);
-  if (expected === 'array') return Array.isArray(value);
-  if (expected === 'number') return typeof value === 'number' && Number.isFinite(value);
-  if (expected === 'integer') return Number.isInteger(value);
-  if (expected === 'null') return value === null;
-  return typeof value === expected;
-}
-
-function fieldLabel(file, segments) {
-  return segments.length ? `${file} field ${segments.join('.')}` : file;
-}
-
-function validateNode(value, rule, file, segments, errors) {
-  if (!rule || typeof rule !== 'object' || Array.isArray(rule)) {
-    errors.push(`${fieldLabel(file, segments)} has an invalid schema rule`);
-    return;
-  }
-  if (!matchesType(value, rule.type)) {
-    errors.push(`${fieldLabel(file, segments)} violates its schema; expected ${rule.type}, got ${valueType(value)}`);
-    return;
-  }
-  if (rule.enum && !rule.enum.some((choice) => isDeepStrictEqual(value, choice))) {
-    errors.push(`${fieldLabel(file, segments)} violates its schema; use an allowed value`);
-  }
-  if (typeof value === 'string') {
-    if (rule.minLength !== undefined && value.trim().length < rule.minLength) errors.push(`${fieldLabel(file, segments)} violates its schema; supply at least ${rule.minLength} character(s)`);
-    if (rule.pattern && !new RegExp(rule.pattern).test(value)) errors.push(`${fieldLabel(file, segments)} violates its schema; match ${rule.pattern}`);
-    if (rule.format === 'date-time') {
-      const match = /^(\d{4})-(\d\d)-(\d\d)T\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/i.exec(value);
-      const parsed = match && new Date(value);
-      if (!match || Number.isNaN(parsed.getTime()) || parsed.getUTCFullYear() !== Number(match[1]) ||
-          parsed.getUTCMonth() + 1 !== Number(match[2]) || parsed.getUTCDate() !== Number(match[3])) {
-        errors.push(`${fieldLabel(file, segments)} violates its schema; supply a real date and time with a timezone`);
-      }
-    }
-  }
-  if (Array.isArray(value)) {
-    if (rule.minItems !== undefined && value.length < rule.minItems) errors.push(`${fieldLabel(file, segments)} violates its schema; list at least ${rule.minItems} item(s)`);
-    if (rule.uniqueItems && value.some((item, index) => value.slice(0, index).some((prior) => isDeepStrictEqual(prior, item)))) {
-      errors.push(`${fieldLabel(file, segments)} violates its schema; remove duplicate items`);
-    }
-    if (rule.items) value.forEach((item, index) => validateNode(item, rule.items, file, [...segments, String(index)], errors));
-  }
-  if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
-    if (rule.minProperties !== undefined && Object.keys(value).length < rule.minProperties) errors.push(`${fieldLabel(file, segments)} violates its schema; supply at least ${rule.minProperties} field(s)`);
-    for (const name of rule.required || []) {
-      if (!Object.hasOwn(value, name)) errors.push(`${file} requires field ${[...segments, name].join('.')}`);
-    }
-    for (const [name, child] of Object.entries(value)) {
-      if (Object.hasOwn(rule.properties || {}, name)) validateNode(child, rule.properties[name], file, [...segments, name], errors);
-    }
-  }
-}
-
 export function parseJsonSchema(schemaText, schemaName) {
   let schema;
   try {
@@ -245,21 +185,33 @@ export function parseJsonSchema(schemaText, schemaName) {
   } catch (error) {
     throw new Error(`${schemaName} is not a valid JSON schema: ${error.message}`);
   }
-  validateSchema(schema, schemaName);
-  return schema;
+  try {
+    return ajv.compile(schema);
+  } catch (error) {
+    throw new Error(`${schemaName} is not a valid JSON schema: ${error.message}`);
+  }
 }
 
-export function validateJsonOutput(outputFile, schema, schemaName = 'output schema') {
+function dotPath(instancePath) {
+  return instancePath.split('/').slice(1)
+    .map((segment) => segment.replaceAll('~1', '/').replaceAll('~0', '~'))
+    .join('.');
+}
+
+export function validateJsonOutput(outputFile, validate) {
   let value;
   try {
     value = JSON.parse(readFileSync(outputFile, 'utf8'));
   } catch (error) {
     throw new Error(`${path.basename(outputFile)} is not valid JSON: ${error.message}`);
   }
-  validateSchema(schema, schemaName);
-  const errors = [];
-  validateNode(value, schema, path.basename(outputFile), [], errors);
-  if (errors.length) throw new Error(errors.join('; '));
+  if (!validate(value)) {
+    const errors = [
+      path.basename(outputFile),
+      ...validate.errors.map((error) => `field ${dotPath(error.instancePath)} ${error.message}`),
+    ];
+    throw new Error(errors.join('; '));
+  }
   return value;
 }
 
