@@ -76,9 +76,34 @@ function makeJob(root, {
 }
 
 function runLand(jobFolder) {
-  return spawnSync(process.execPath, [landStep, 'land', '--job', jobFolder], {
-    cwd: repository, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+  return runLandFrom(repository, jobFolder);
+}
+
+function runLandFrom(designSystem, jobFolder) {
+  return spawnSync(process.execPath, [path.join(designSystem, 'engine', 'steps', 'land.mjs'), 'land', '--job', jobFolder], {
+    cwd: designSystem, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
   });
+}
+
+function makePackageFixture(root, files) {
+  const designSystem = path.join(root, 'design-system');
+  cpSync(repository, designSystem, {
+    recursive: true,
+    filter: (source) => !['node_modules', '.git'].includes(path.basename(source)),
+  });
+  const modules = [path.join(repository, 'node_modules'), process.env.NODE_PATH]
+    .find((folder) => folder && existsSync(folder));
+  assert.ok(modules, 'test needs the repository node_modules or NODE_PATH');
+  symlinkSync(modules, path.join(designSystem, 'node_modules'), 'dir');
+  const packageJson = JSON.parse(readFileSync(path.join(designSystem, 'package.json'), 'utf8'));
+  packageJson.files = files;
+  writeFileSync(path.join(designSystem, 'package.json'), `${JSON.stringify(packageJson, null, 2)}\n`);
+  mkdirSync(path.join(designSystem, 'src', 'extra'), { recursive: true });
+  copyFileSync(
+    path.join(fixtureRoot, 'extra-package-file.ts'),
+    path.join(designSystem, 'src', 'extra', 'index.ts'),
+  );
+  return designSystem;
 }
 
 function directorySnapshot(root, relative = '') {
@@ -203,19 +228,40 @@ test('a brief job records that there is no original export surface', (t) => {
   assert.equal(record.exports, 'no original');
 });
 
-test('a successful land replaces the app package generated directory', (t) => {
+test('land syncs every package files path and package.json into the app package', (t) => {
   const root = mkdtempSync(path.join(tmpdir(), 'engine-land-generated-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
+  const designSystem = makePackageFixture(root, ['generated/', 'src/extra/']);
   const app = makeApp(root);
   const jobFolder = makeJob(root, { app });
 
-  const result = runLand(jobFolder);
+  const result = runLandFrom(designSystem, jobFolder);
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  const installedGenerated = path.join(
-    app, 'node_modules', 'caelos-design-system-catalog', 'generated',
-  );
-  assert.deepEqual(directorySnapshot(installedGenerated), directorySnapshot(path.join(repository, 'generated')));
+  const installedPackage = path.join(app, 'node_modules', 'caelos-design-system-catalog');
+  const installedGenerated = path.join(installedPackage, 'generated');
+  assert.deepEqual(directorySnapshot(installedGenerated), directorySnapshot(path.join(designSystem, 'generated')));
   assert.equal(existsSync(path.join(installedGenerated, 'stale.ts')), false);
+  assert.deepEqual(
+    directorySnapshot(path.join(installedPackage, 'src', 'extra')),
+    directorySnapshot(path.join(designSystem, 'src', 'extra')),
+  );
+  assert.equal(
+    readFileSync(path.join(installedPackage, 'package.json'), 'utf8'),
+    readFileSync(path.join(designSystem, 'package.json'), 'utf8'),
+  );
+});
+
+test('land refuses a missing package files path and names the fix', (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'engine-land-missing-package-file-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const designSystem = makePackageFixture(root, ['generated/', 'src/missing/']);
+  const app = makeApp(root);
+  const jobFolder = makeJob(root, { app });
+
+  const result = runLandFrom(designSystem, jobFolder);
+  assert.notEqual(result.status, 0, 'missing package files path unexpectedly passed');
+  assert.match(result.stderr, /src\/missing\//u);
+  assert.match(result.stderr, /fix package\.json files/iu);
 });
 
 test('unsafe assemble.path values are refused without writing outside the app', async (t) => {

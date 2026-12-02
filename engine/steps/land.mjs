@@ -92,33 +92,85 @@ function requireDirectory(folder, label) {
   }
 }
 
-function syncGenerated(appFolder) {
-  const source = path.join(repositoryRoot, 'generated');
+function packageFilePath(value, index) {
+  const label = `package.json files[${index}]`;
+  if (typeof value !== 'string' || !value.trim()) {
+    fail(`${label} must be a non-empty relative path; fix package.json files and try again`);
+  }
+  if (path.isAbsolute(value) || path.win32.isAbsolute(value)) {
+    fail(`${label} must be relative; fix package.json files and try again`);
+  }
+  const normalized = path.normalize(value);
+  if (normalized === '.' || normalized === '..' || normalized.startsWith(`..${path.sep}`)) {
+    fail(`${label} must stay inside the package; fix package.json files and try again`);
+  }
+  return normalized.replace(/[\\/]+$/u, '').split(path.sep).join('/');
+}
+
+export function syncPackageFiles(appFolder, packageRoot = repositoryRoot) {
+  const packageFile = path.join(packageRoot, 'package.json');
+  const packageJson = readJson(packageFile, 'repository package.json');
+  if (!Array.isArray(packageJson.files)) {
+    fail('repository package.json files must be an array; fix package.json files and try again');
+  }
+  const declared = packageJson.files.map(packageFilePath);
+  const entries = [...new Set([...declared, 'package.json'])];
+  const sources = entries.map((entry) => {
+    const source = path.join(packageRoot, entry);
+    try {
+      statSync(source);
+    } catch (error) {
+      const display = packageJson.files[declared.indexOf(entry)] ?? entry;
+      fail(`package.json files entry "${display}" is unavailable at ${source}: ${error.message}; create that path or fix package.json files and try again`);
+    }
+    return { entry, source };
+  });
   const installedPackage = path.join(appFolder, 'node_modules', catalogPackage);
-  const destination = path.join(installedPackage, 'generated');
   const installedPackageExisted = existsSync(installedPackage);
-  const destinationExisted = existsSync(destination);
-  const backup = path.join(installedPackage, `.generated-land-backup-${process.pid}-${Date.now()}`);
-  requireDirectory(source, 'repository generated directory');
+  const backupRoot = path.join(
+    path.dirname(installedPackage),
+    `.${catalogPackage}-land-backup-${process.pid}-${Date.now()}`,
+  );
+  const synced = [];
   mkdirSync(installedPackage, { recursive: true });
-  if (destinationExisted) renameSync(destination, backup);
   try {
-    cpSync(source, destination, { recursive: true });
+    for (const [index, { entry, source }] of sources.entries()) {
+      const destination = path.join(installedPackage, entry);
+      const backup = path.join(backupRoot, String(index));
+      const destinationExisted = existsSync(destination);
+      if (destinationExisted) {
+        mkdirSync(backupRoot, { recursive: true });
+        renameSync(destination, backup);
+      }
+      synced.push({ backup, destination, destinationExisted });
+      mkdirSync(path.dirname(destination), { recursive: true });
+      cpSync(source, destination, { recursive: true });
+    }
   } catch (error) {
-    rmSync(destination, { recursive: true, force: true });
-    if (destinationExisted) renameSync(backup, destination);
+    for (const { backup, destination, destinationExisted } of synced.reverse()) {
+      rmSync(destination, { recursive: true, force: true });
+      if (destinationExisted) renameSync(backup, destination);
+    }
+    rmSync(backupRoot, { recursive: true, force: true });
     if (!installedPackageExisted) rmSync(installedPackage, { recursive: true, force: true });
     throw error;
   }
+  let finished = false;
   return {
+    entries,
     installedPackageExisted,
     finish({ keep }) {
+      if (finished) return;
+      finished = true;
       if (keep) {
-        rmSync(backup, { recursive: true, force: true });
+        rmSync(backupRoot, { recursive: true, force: true });
         return;
       }
-      rmSync(destination, { recursive: true, force: true });
-      if (destinationExisted) renameSync(backup, destination);
+      for (const { backup, destination, destinationExisted } of synced.reverse()) {
+        rmSync(destination, { recursive: true, force: true });
+        if (destinationExisted) renameSync(backup, destination);
+      }
+      rmSync(backupRoot, { recursive: true, force: true });
       if (!installedPackageExisted) rmSync(installedPackage, { recursive: true, force: true });
     },
   };
@@ -285,9 +337,9 @@ export function land({ jobFolder }) {
   const hadDestination = existsSync(destination);
   const previousSource = hadDestination ? readFileSync(destination) : null;
   let wroteDestination = false;
-  let keepGenerated = false;
+  let keepPackageFiles = false;
 
-  const generatedSync = syncGenerated(appFolder);
+  const packageFilesSync = syncPackageFiles(appFolder);
 
   try {
     const before = runTypecheck(appFolder);
@@ -339,14 +391,14 @@ export function land({ jobFolder }) {
     record.commit = commitScreen({ appFolder, jobId: job.id, relativePath });
     writeFileSync(path.join(jobFolder, 'land.json'), `${JSON.stringify(record, null, 2)}\n`);
     wroteDestination = false;
-    keepGenerated = generatedSync.installedPackageExisted;
+    keepPackageFiles = packageFilesSync.installedPackageExisted;
     return record;
   } finally {
     if (wroteDestination) {
       if (hadDestination) writeFileSync(destination, previousSource);
       else rmSync(destination, { force: true });
     }
-    generatedSync.finish({ keep: keepGenerated });
+    packageFilesSync.finish({ keep: keepPackageFiles });
   }
 }
 

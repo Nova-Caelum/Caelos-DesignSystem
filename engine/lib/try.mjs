@@ -6,6 +6,8 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { syncPackageFiles } from '../steps/land.mjs';
+
 const repositoryRoot = realpathSync(fileURLToPath(new URL('../..', import.meta.url)));
 const catalogPackage = 'caelos-design-system-catalog';
 const maxBuffer = 64 * 1024 * 1024;
@@ -285,11 +287,9 @@ export function tryJob(options) {
     throw new TryRunError(`engine try failed${summary.failedStep ? ` at step ${summary.failedStep}` : ''}; inspect the kept worktrees`, summary);
   }
 
-  const installedPackage = path.join(worktrees.app, 'node_modules', catalogPackage);
-  copyMethods.generated = copyDirectory(
-    path.join(worktrees.designSystem, 'generated'),
-    installedPackage,
-  );
+  const packageFilesSync = syncPackageFiles(worktrees.app, worktrees.designSystem);
+  packageFilesSync.finish({ keep: true });
+  copyMethods.packageFiles = packageFilesSync.entries;
   return {
     ...baseSummary(prepared, worktrees, copyMethods, behaviourVerified),
     status: 'ok',

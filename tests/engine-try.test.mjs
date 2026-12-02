@@ -60,6 +60,16 @@ function setup(t, options = {}) {
     recursive: true,
     filter: (source) => !['node_modules', '.git'].includes(path.basename(source)),
   });
+  if (options.extraPackagePath) {
+    const packageJson = JSON.parse(readFileSync(path.join(designSystem, 'package.json'), 'utf8'));
+    packageJson.files = ['generated/', 'src/extra/'];
+    writeFileSync(path.join(designSystem, 'package.json'), `${JSON.stringify(packageJson, null, 2)}\n`);
+    mkdirSync(path.join(designSystem, 'src', 'extra'), { recursive: true });
+    copyFileSync(
+      path.join(landFixture, 'extra-package-file.ts'),
+      path.join(designSystem, 'src', 'extra', 'index.ts'),
+    );
+  }
   const modules = [path.join(repository, 'node_modules'), process.env.NODE_PATH]
     .find((folder) => folder && existsSync(folder));
   assert.ok(modules, 'test needs the repository node_modules or NODE_PATH');
@@ -111,7 +121,7 @@ function jsonOutput(result) {
 }
 
 test('engine try lays out and runs a screen job in isolated worktrees', (t) => {
-  const context = setup(t);
+  const context = setup(t, { extraPackagePath: true });
   const result = tryCommand(context, 'screen-job', ['--screen', 'app/start/page.tsx'], {
     args: ['--behaviours', path.join(fixtures, 'behaviours.json'), '--reference', path.join(fixtures, 'reference')],
   });
@@ -138,6 +148,10 @@ test('engine try lays out and runs a screen job in isolated worktrees', (t) => {
   assert.equal(
     readFileSync(path.join(summary.appWorktree, 'node_modules', 'caelos-design-system-catalog', 'generated', 'components', 'Button.tsx'), 'utf8'),
     readFileSync(path.join(summary.designSystemWorktree, 'generated', 'components', 'Button.tsx'), 'utf8'),
+  );
+  assert.equal(
+    readFileSync(path.join(summary.appWorktree, 'node_modules', 'caelos-design-system-catalog', 'src', 'extra', 'index.ts'), 'utf8'),
+    readFileSync(path.join(summary.designSystemWorktree, 'src', 'extra', 'index.ts'), 'utf8'),
   );
   assert.equal(existsSync(path.join(summary.appWorktree, '.next')), false, 'engine try must not start the preview');
 });
