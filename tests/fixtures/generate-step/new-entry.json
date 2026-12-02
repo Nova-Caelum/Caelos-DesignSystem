@@ -9,6 +9,7 @@
       "recipe": {
         "lifecycle": "draft",
         "draftedBy": "try-gen",
+        "kind": "try-gen-control",
         "gapFill": "reference"
       }
     }

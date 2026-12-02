@@ -92,7 +92,24 @@ function installRecipe(entry, recipe) {
   entry.$extensions[appExtension] = { ...(current ?? {}), ...recipe };
 }
 
+function copyJson(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function rememberLanding(landings, input, segments, entry) {
+  const name = segments.join('.');
+  if (!landings.has(name)) {
+    landings.set(name, {
+      input,
+      segments,
+      existed: entry !== undefined,
+      original: entry === undefined ? undefined : copyJson(entry),
+    });
+  }
+}
+
 function applyDrafts(catalog, drafts, jobId) {
+  const landings = new Map();
   for (const draft of drafts) {
     const segments = validateDraft(draft, jobId);
     const matches = entryMatches(catalog, segments);
@@ -107,6 +124,7 @@ function applyDrafts(catalog, drafts, jobId) {
       if (matches[0].input.tier !== draft.tier) {
         fail(`complete-existing draft ${draft.entry} says tier ${draft.tier}, but the entry is in tier ${matches[0].input.tier}; fix Integrate's output`);
       }
+      rememberLanding(landings, matches[0].input, segments, matches[0].entry);
       installRecipe(matches[0].entry, draft.recipe);
       matches[0].input.dirty = true;
       continue;
@@ -122,6 +140,7 @@ function applyDrafts(catalog, drafts, jobId) {
       if (matches[0].input.tier !== draft.tier) {
         fail(`paint-support draft ${draft.entry} says tier ${draft.tier}, but the entry is in tier ${matches[0].input.tier}; fix Integrate's output`);
       }
+      rememberLanding(landings, matches[0].input, segments, matches[0].entry);
       installRecipe(matches[0].entry, draft.recipe);
       matches[0].input.dirty = true;
       continue;
@@ -132,11 +151,13 @@ function applyDrafts(catalog, drafts, jobId) {
     if (!object(parent)) {
       fail(`new draft ${draft.entry} has no existing parent ${segments.slice(0, -1).join('.')} in ${input.name}; fix Integrate output and run generate again`);
     }
+    rememberLanding(landings, input, segments, undefined);
     const entry = {};
     installRecipe(entry, draft.recipe);
     parent[segments.at(-1)] = entry;
     input.dirty = true;
   }
+  return landings;
 }
 
 function writeCatalog(catalog) {
@@ -161,6 +182,114 @@ function run(command, args, label, fix) {
   });
   if (result.status !== 0) fail(processFailure(result, label, fix));
   return result;
+}
+
+function restoreLanding(landing) {
+  const parent = entryAt(landing.input.value, landing.segments.slice(0, -1));
+  if (!object(parent)) {
+    fail(`cannot restore refused draft ${landing.segments.join('.')} because its catalog parent changed; restore the catalog entry and run generate again`);
+  }
+  const leaf = landing.segments.at(-1);
+  if (landing.existed) parent[leaf] = copyJson(landing.original);
+  else delete parent[leaf];
+  landing.input.dirty = true;
+}
+
+function checkAndRestoreDrafts(catalog, drafts, landings) {
+  const refusedEntries = new Set();
+  const reasonsByEntry = new Map();
+  const refusalLine = /^tier ([0-5]) entry (.+?): .+$/u;
+
+  function runRefusalCheck({ args, label, causes }) {
+    for (let pass = 1; pass <= 3; pass += 1) {
+      const result = spawnSync(process.execPath, args, {
+        cwd: repositoryRoot,
+        encoding: 'utf8',
+        env: process.env,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      if (result.status === 0) return;
+      if (result.error || result.signal) {
+        fail(processFailure(result, label, 'fix the checker execution failure, then run generate again'));
+      }
+
+      const output = String(result.stderr || result.stdout || '').trim();
+      const found = causes(output);
+      const unrelated = found.filter(({ entries }) => !entries.some((entry) => landings.has(entry)));
+      const drafted = new Map();
+      for (const cause of found) {
+        for (const entry of cause.entries.filter((name) => landings.has(name) && !refusedEntries.has(name))) {
+          drafted.set(entry, [...(drafted.get(entry) ?? []), cause.line]);
+        }
+      }
+      if (result.status !== 1 || unrelated.length || !drafted.size) {
+        fail(processFailure(result, label, `fix the unrelated catalog refusal, then run generate again`));
+      }
+      if (pass === 3) {
+        fail(processFailure(result, `${label} after 3 passes`, 'fix the repeated catalog refusal, then run generate again'));
+      }
+      for (const [entry, reasons] of drafted) {
+        refusedEntries.add(entry);
+        reasonsByEntry.set(entry, reasons);
+        restoreLanding(landings.get(entry));
+      }
+      writeCatalog(catalog);
+    }
+    fail(`${label} did not complete within 3 passes; fix the catalog refusal and run generate again`);
+  }
+
+  runRefusalCheck({
+    args: [
+      path.join(repositoryRoot, 'scripts', 'check-recipes.mjs'),
+      '--base', 'HEAD',
+      '--candidate', repositoryRoot,
+      '--git-root', repositoryRoot,
+    ],
+    label: 'recipe check',
+    causes(output) {
+      return output.split(/\r?\n/u).filter(Boolean).map((line) => {
+        const match = refusalLine.exec(line);
+        return { line, entries: match ? [match[2]] : [] };
+      });
+    },
+  });
+
+  runRefusalCheck({
+    args: [
+      path.join(repositoryRoot, 'scripts', 'check-duplicates.mjs'),
+      '--base', 'HEAD',
+      '--candidate', repositoryRoot,
+      '--git-root', repositoryRoot,
+    ],
+    label: 'duplicate check',
+    causes(output) {
+      const causesFound = [];
+      for (const line of output.split(/\r?\n/u).filter(Boolean)) {
+        const empty = /^(?:Added empty|Newly emptied) (?:entry|variant): (.+)$/u.exec(line);
+        const duplicate = /^Duplicate (?:entries|variants): (.+)$/u.exec(line);
+        const names = empty ? [empty[1]] : duplicate ? duplicate[1].split(' and ') : [];
+        if (names.length) {
+          causesFound.push({
+            line,
+            entries: names.map((name) => name.split('#')[0]),
+          });
+        }
+      }
+      return causesFound;
+    },
+  });
+
+  return {
+    landedDrafts: drafts.filter(({ entry }) => !refusedEntries.has(entry)),
+    refusedDrafts: drafts
+      .filter(({ entry }) => refusedEntries.has(entry))
+      .map((draft) => ({
+        entry: draft.entry,
+        tier: draft.tier,
+        case: draft.case,
+        reasons: reasonsByEntry.get(draft.entry),
+      })),
+  };
 }
 
 function configuredIdentity() {
@@ -233,8 +362,9 @@ function runAsStep(args) {
   if (!Array.isArray(integrate.drafts)) fail('integrate.json drafts is not an array; fix Integrate output and run generate again');
 
   const catalog = catalogFiles();
-  applyDrafts(catalog, integrate.drafts, job.id);
+  const landings = applyDrafts(catalog, integrate.drafts, job.id);
   writeCatalog(catalog);
+  const { landedDrafts, refusedDrafts } = checkAndRestoreDrafts(catalog, integrate.drafts, landings);
 
   run('npm', ['run', 'build:all'], 'npm run build:all', 'fix the catalog draft or the unrelated build failure, then run generate again');
   const generated = run(
@@ -254,10 +384,11 @@ function runAsStep(args) {
   }
   const result = {
     jobId: job.id,
-    generated: generatedFiles(integrate.drafts),
+    generated: generatedFiles(landedDrafts),
     gaps: generatorResult.gaps,
+    refusedDrafts,
   };
-  commitGeneratedOutput(job.id);
+  if (landedDrafts.length) commitGeneratedOutput(job.id);
   writeFileSync(path.join(jobFolder, 'generated-components.json'), `${JSON.stringify(result, null, 2)}\n`);
 }
 

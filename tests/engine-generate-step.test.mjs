@@ -65,13 +65,30 @@ function runGenerate({ clone, job }) {
   return run(process.execPath, [path.join(clone, 'engine', 'steps', 'generate.mjs'), 'generate', '--job', job], clone);
 }
 
+function removeButtonKind(clone) {
+  const catalogFile = path.join(clone, 'token_catalog', '02-controls.tokens.json');
+  const catalog = JSON.parse(readFileSync(catalogFile, 'utf8'));
+  delete catalog.controls.shared.button.$extensions['app.caelos'].kind;
+  writeFileSync(catalogFile, `${JSON.stringify(catalog, null, 2)}\n`);
+}
+
+const menuRefusalReasons = [
+  'tier 3 entry overlays.shared.menu: template requires contents; supply the structured recipe field',
+  'tier 3 entry overlays.shared.menu: template requires layerOrder; supply the structured recipe field',
+  'tier 3 entry overlays.shared.menu: template requires variants.variant; supply the structured recipe field',
+  'tier 3 entry overlays.shared.menu: template requires defaultVariants.variant; supply the structured recipe field',
+];
+
+const contextMenuRefusalReasons = [
+  'tier 3 entry overlays.shared.contextMenu: template requires contents; supply the structured recipe field',
+  'tier 3 entry overlays.shared.contextMenu: template requires layerOrder; supply the structured recipe field',
+  'tier 3 entry overlays.shared.contextMenu: template requires variants.variant; supply the structured recipe field',
+  'tier 3 entry overlays.shared.contextMenu: template requires defaultVariants.variant; supply the structured recipe field',
+  'tier 3 entry overlays.shared.contextMenu: template requires states; supply the structured recipe field',
+];
+
 test('generate step lands Integrate drafts, builds, and records generated components', (t) => {
-  const work = createWork(t, 'complete-existing.json', ({ clone }) => {
-    const catalogFile = path.join(clone, 'token_catalog', '02-controls.tokens.json');
-    const catalog = JSON.parse(readFileSync(catalogFile, 'utf8'));
-    delete catalog.controls.shared.button.$extensions['app.caelos'].kind;
-    writeFileSync(catalogFile, `${JSON.stringify(catalog, null, 2)}\n`);
-  });
+  const work = createWork(t, 'complete-existing.json', ({ clone }) => removeButtonKind(clone));
 
   const beforeHead = run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim();
   const result = runGenerate(work);
@@ -126,12 +143,7 @@ test('generate step with no drafts preserves the catalog and still records gaps'
 });
 
 test('generate step commit passes the real generated-output catalog check', (t) => {
-  const work = createWork(t, 'complete-existing.json', ({ clone }) => {
-    const catalogFile = path.join(clone, 'token_catalog', '02-controls.tokens.json');
-    const catalog = JSON.parse(readFileSync(catalogFile, 'utf8'));
-    delete catalog.controls.shared.button.$extensions['app.caelos'].kind;
-    writeFileSync(catalogFile, `${JSON.stringify(catalog, null, 2)}\n`);
-  });
+  const work = createWork(t, 'complete-existing.json', ({ clone }) => removeButtonKind(clone));
 
   requireSuccess(runGenerate(work), 'generate step');
   const checkEnvironment = { ...process.env };
@@ -153,20 +165,89 @@ test('generate step refuses a missing complete-existing target with an Integrate
   assert.match(`${result.stdout}${result.stderr}`, /fix Integrate(?:'s)? output/iu);
 });
 
-test('generate step places a new entry in the matching tier and first-segment file', (t) => {
+test('generate step records a recipe-valid new entry refused as empty by the catalog', (t) => {
   const work = createWork(t, 'new-entry.json');
+  const before = catalogSnapshot(work.clone);
+  const beforeHead = run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim();
   const result = runGenerate(work);
-  requireSuccess(result, 'new-entry generate step');
+  requireSuccess(result, 'catalog-refused new-entry generate step');
   const controls = JSON.parse(readFileSync(path.join(work.clone, 'token_catalog', '02-controls.tokens.json'), 'utf8'));
-  assert.deepEqual(controls.controls.shared.tryGenControl, {
-    $extensions: {
-      'app.caelos': {
-        lifecycle: 'draft', draftedBy: 'try-gen', gapFill: 'reference',
-      },
-    },
+  assert.equal(controls.controls.shared.tryGenControl, undefined);
+  assert.deepEqual(catalogSnapshot(work.clone), before);
+  assert.equal(run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim(), beforeHead);
+  const record = JSON.parse(readFileSync(path.join(work.job, 'generated-components.json'), 'utf8'));
+  assert.deepEqual(record.refusedDrafts, [{
+    entry: 'controls.shared.tryGenControl',
+    tier: 2,
+    case: 'new-entry',
+    reasons: ['Added empty entry: controls.shared.tryGenControl'],
+  }]);
+});
+
+test('generate step lands accepted drafts and records catalog-refused drafts as gaps', (t) => {
+  let menuBefore;
+  const work = createWork(t, 'mixed-refused.json', ({ clone }) => {
+    removeButtonKind(clone);
+    const overlays = JSON.parse(readFileSync(path.join(clone, 'token_catalog', '03-overlays.tokens.json'), 'utf8'));
+    menuBefore = overlays.overlays.shared.menu.$extensions['app.caelos'];
   });
-  for (const [name, source] of Object.entries(catalogSnapshot(work.clone))) {
-    if (name === '02-controls.tokens.json') continue;
-    assert.equal(source.includes('tryGenControl'), false, `${name} received the new controls entry`);
-  }
+
+  const beforeHead = run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim();
+  const result = runGenerate(work);
+  requireSuccess(result, 'mixed accepted/refused generate step');
+
+  assert.equal(Number(run('git', ['rev-list', '--count', `${beforeHead}..HEAD`], work.clone).stdout.trim()), 1);
+  const controls = JSON.parse(readFileSync(path.join(work.clone, 'token_catalog', '02-controls.tokens.json'), 'utf8'));
+  assert.equal(controls.controls.shared.button.$extensions['app.caelos'].kind, 'button');
+  assert.equal(existsSync(path.join(work.clone, 'generated', 'components', 'Button.tsx')), true);
+  const overlays = JSON.parse(readFileSync(path.join(work.clone, 'token_catalog', '03-overlays.tokens.json'), 'utf8'));
+  assert.deepEqual(overlays.overlays.shared.menu.$extensions['app.caelos'], menuBefore);
+  const record = JSON.parse(readFileSync(path.join(work.job, 'generated-components.json'), 'utf8'));
+  assert.deepEqual(record.refusedDrafts, [{
+    entry: 'overlays.shared.menu',
+    tier: 3,
+    case: 'complete-existing',
+    reasons: menuRefusalReasons,
+  }]);
+  assert.ok(record.generated.includes('generated/components/Button.tsx'));
+  assert.equal(record.generated.some((file) => file.endsWith('/Menu.tsx')), false);
+});
+
+test('generate step records every refused draft without changing the catalog or committing', (t) => {
+  const work = createWork(t, 'all-refused.json');
+  const before = catalogSnapshot(work.clone);
+  const beforeHead = run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim();
+  const result = runGenerate(work);
+  requireSuccess(result, 'all-refused generate step');
+
+  assert.deepEqual(catalogSnapshot(work.clone), before);
+  assert.equal(run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim(), beforeHead);
+  assert.equal(run('git', ['status', '--porcelain'], work.clone).stdout, '');
+  const record = JSON.parse(readFileSync(path.join(work.job, 'generated-components.json'), 'utf8'));
+  assert.deepEqual(record.generated, []);
+  assert.deepEqual(record.refusedDrafts, [
+    {
+      entry: 'overlays.shared.menu', tier: 3, case: 'complete-existing', reasons: menuRefusalReasons,
+    },
+    {
+      entry: 'overlays.shared.contextMenu', tier: 3, case: 'complete-existing', reasons: contextMenuRefusalReasons,
+    },
+  ]);
+});
+
+test('generate step fails when the recipe check refusal names no drafted entry', (t) => {
+  const work = createWork(t, 'complete-existing.json', ({ clone }) => {
+    removeButtonKind(clone);
+    const catalogFile = path.join(clone, 'token_catalog', '03-overlays.tokens.json');
+    const catalog = JSON.parse(readFileSync(catalogFile, 'utf8'));
+    catalog.overlays.shared.contextMenu.$extensions['app.caelos'].kind = 'menu';
+    writeFileSync(catalogFile, `${JSON.stringify(catalog, null, 2)}\n`);
+  });
+
+  const result = runGenerate(work);
+  assert.notEqual(result.status, 0);
+  const output = `${result.stdout}${result.stderr}`;
+  assert.match(output, /tier 3 entry overlays\.shared\.contextMenu: template requires layerOrder/iu);
+  assert.match(output, /recipe check/iu);
+  assert.match(output, /fix the unrelated catalog refusal/iu);
 });
