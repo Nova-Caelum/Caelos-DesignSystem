@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { validateChain } from "../engine/lib/chain.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -183,8 +183,8 @@ test("integrate recipe fields and named constraints match the recipe schema", ()
   const recipe = readJson("token_catalog/recipe.schema.json");
   const integrateProperties = integrate.$defs.recipe.properties;
   assert.deepEqual(
-    Object.keys(integrateProperties).sort(),
-    Object.keys(recipe.properties).sort(),
+    Object.keys(recipe.properties).filter((name) => !Object.hasOwn(integrateProperties, name)),
+    [],
   );
   for (const [name, propertySchema] of Object.entries(recipe.properties)) {
     if (name === "lifecycle") continue;
@@ -195,6 +195,23 @@ test("integrate recipe fields and named constraints match the recipe schema", ()
     );
   }
   assert.deepEqual(integrateProperties.lifecycle, { const: "draft" });
+});
+
+test("integrate recipe schema accepts every template required field", async () => {
+  const integrate = readJson("engine/contracts/integrate.schema.json");
+  const recipeFields = new Set(Object.keys(integrate.$defs.recipe.properties));
+  const templateFiles = readdirSync(path.join(root, "templates"))
+    .filter((name) => name.endsWith(".mjs"))
+    .sort();
+  for (const file of templateFiles) {
+    const template = await import(pathToFileURL(path.join(root, "templates", file)).href);
+    for (const requiredField of template.requiredFields) {
+      assert.ok(
+        recipeFields.has(requiredField.split(".")[0]),
+        `${file} requires ${requiredField}, but Integrate's recipe schema cannot supply it`,
+      );
+    }
+  }
 });
 
 test("integrate instructions preserve gap and draft rules", () => {
@@ -210,14 +227,18 @@ test("integrate instructions preserve gap and draft rules", () => {
   assert.match(instructions, /gapFill/iu);
   assert.match(instructions, /do not (?:write|create)[^\n]*template/iu);
   assert.match(instructions, /empty Match result[^\n]*no entries[^\n]*stops/iu);
+  assert.match(instructions, /recipe-requirements\.json/iu);
+  assert.match(instructions, /every missing required field/iu);
+  assert.match(instructions, /Set `kind` only when every required field/iu);
+  assert.match(instructions, /leave `kind` out[^\n]*record the gap/iu);
 });
 
 const chainOrders = {
-  apply: ["craft", "match", "integrate", "generate", "assemble", "count-handlers", "land", "finish"],
-  "apply-try": ["craft", "match", "integrate", "generate", "assemble", "count-handlers", "land"],
-  expand: ["craft", "match", "integrate", "generate", "finish"],
-  assemble: ["match", "integrate", "generate", "copy-contract-kit", "assemble", "count-handlers", "finish"],
-  creative: ["craft", "match", "integrate", "generate", "assemble", "count-handlers", "finish"],
+  apply: ["craft", "match", "diagnose", "integrate", "generate", "assemble", "count-handlers", "land", "finish"],
+  "apply-try": ["craft", "match", "diagnose", "integrate", "generate", "assemble", "count-handlers", "land"],
+  expand: ["craft", "match", "diagnose", "integrate", "generate", "finish"],
+  assemble: ["match", "diagnose", "integrate", "generate", "copy-contract-kit", "assemble", "count-handlers", "finish"],
+  creative: ["craft", "match", "diagnose", "integrate", "generate", "assemble", "count-handlers", "finish"],
 };
 
 test("every chain validates and each job chain has its required order", async (t) => {

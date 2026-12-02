@@ -60,6 +60,10 @@
           "items": { "type": "string", "minLength": 1 }
         },
         "contents": { "type": "object", "minProperties": 1 },
+        "variants": { "type": "object" },
+        "defaultVariants": { "type": "object" },
+        "states": { "type": "array" },
+        "statePaints": { "type": "object" },
         "layerOrder": {
           "type": "array",
           "uniqueItems": true,

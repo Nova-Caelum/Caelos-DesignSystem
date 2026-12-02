@@ -14,14 +14,23 @@ const messageIndex = process.argv.indexOf('--output-last-message');
 if (process.argv[2] !== 'exec' || checkoutIndex < 0 || messageIndex < 0) process.exit(64);
 
 const prompt = process.argv.at(-1);
+const inputLine = /^Read these inputs: (.+)\.$/mu.exec(prompt);
 const outputLine = /^Write only these outputs in the checkout: (.+)\.$/mu.exec(prompt);
-if (!outputLine) {
-  process.stderr.write('missing declared output line\n');
+if (!inputLine || !outputLine) {
+  process.stderr.write('missing declared input or output line\n');
   process.exit(65);
 }
 
 const fixtures = path.dirname(fileURLToPath(import.meta.url));
 const checkout = process.argv[checkoutIndex + 1];
+if (outputLine[1].split(', ').includes('integrate.json')) {
+  const requirements = inputLine[1].split(', ')
+    .find((input) => path.basename(input) === 'recipe-requirements.json');
+  if (!requirements || !existsSync(requirements)) {
+    process.stderr.write('integrate input is missing recipe-requirements.json\n');
+    process.exit(67);
+  }
+}
 if (outputLine[1].split(', ').includes('assemble.json')) {
   const expected = process.env.CAELOS_EXPECTED_GENERATED_COMPONENT;
   if (!expected || !existsSync(path.join(checkout, expected))) {

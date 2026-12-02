@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const generator = path.join(root, 'scripts/generate-components.mjs');
@@ -99,6 +99,18 @@ function declarations(css) {
 function snapshot(directory) {
   return readdirSync(directory).sort().map((file) => [file, readFileSync(path.join(directory, file), 'utf8')]);
 }
+
+test('importing the generator module performs no generation', (t) => {
+  const work = workspace(t);
+  const output = path.join(work.cwd, 'generated');
+  const result = spawnSync(process.execPath, [
+    '--input-type=module',
+    '--eval',
+    `await import(${JSON.stringify(pathToFileURL(generator).href)})`,
+  ], { cwd: work.cwd, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(existsSync(output), false);
+});
 
 test('renders every variant and state of the complete Button recipe', (t) => {
   const work = workspace(t);

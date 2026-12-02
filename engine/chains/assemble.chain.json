@@ -11,11 +11,19 @@
       "check": "npm run check:catalog"
     },
     {
+      "step": "diagnose",
+      "kind": "script",
+      "script": "engine/steps/diagnose.mjs",
+      "inputs": ["match.json"],
+      "outputs": ["recipe-requirements.json"],
+      "check": "npm run check:catalog"
+    },
+    {
       "step": "integrate",
       "kind": "model",
       "instructions": "engine/contracts/integrate.instructions.md",
       "schema": "engine/contracts/integrate.schema.json",
-      "inputs": ["job.json", "wireframe.json", "match.json", "reference"],
+      "inputs": ["job.json", "wireframe.json", "match.json", "recipe-requirements.json", "reference"],
       "outputs": ["integrate.json"],
       "check": "npm run check:catalog"
     },

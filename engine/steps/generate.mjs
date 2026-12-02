@@ -26,7 +26,7 @@ function object(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function catalogFiles() {
+export function catalogFiles() {
   const names = readdirSync(catalogDirectory).filter((name) => tierFilePattern.test(name)).sort();
   if (!names.length) fail('the catalog has no tier files; restore token_catalog and run generate again');
   return names.map((name) => {
@@ -44,7 +44,7 @@ function entryAt(root, segments) {
   return current;
 }
 
-function entryMatches(catalog, segments) {
+export function entryMatches(catalog, segments) {
   return catalog
     .map((input) => ({ input, entry: entryAt(input.value, segments) }))
     .filter(({ entry }) => entry !== undefined);

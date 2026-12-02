@@ -119,7 +119,7 @@ function tokenVariables(node, entrySegments) {
   return variables;
 }
 
-async function loadTemplates(directory) {
+export async function loadTemplates(directory) {
   const templates = new Map();
   async function filesBelow(current, relative = '') {
     const found = [];
@@ -363,17 +363,19 @@ async function generate(options) {
   return { gaps, generated: [...generated.keys()].sort(compareCodeUnits) };
 }
 
-try {
-  const options = parseArguments(process.argv.slice(2));
-  const result = await generate(options);
-  if (options.job !== undefined) {
-    process.stdout.write(`${JSON.stringify({ job: options.job, ...result })}\n`);
-  } else {
-    process.stdout.write(`Generated components: ${result.generated.length}\n`);
-    process.stdout.write(`Skipped components (${result.gaps.length}):\n`);
-    for (const item of result.gaps) process.stdout.write(`- ${item.entry}: ${item.reason}\n`);
+if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
+  try {
+    const options = parseArguments(process.argv.slice(2));
+    const result = await generate(options);
+    if (options.job !== undefined) {
+      process.stdout.write(`${JSON.stringify({ job: options.job, ...result })}\n`);
+    } else {
+      process.stdout.write(`Generated components: ${result.generated.length}\n`);
+      process.stdout.write(`Skipped components (${result.gaps.length}):\n`);
+      for (const item of result.gaps) process.stdout.write(`- ${item.entry}: ${item.reason}\n`);
+    }
+  } catch (error) {
+    process.stderr.write(`Component generation failed: ${error.message}\n`);
+    process.exitCode = 1;
   }
-} catch (error) {
-  process.stderr.write(`Component generation failed: ${error.message}\n`);
-  process.exitCode = 1;
 }
