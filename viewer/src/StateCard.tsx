@@ -71,7 +71,9 @@ export function StateCard({ family, state, components }: {
       <small data-event-readout>
         click {events.click} · key {events.key}
       </small>
-      {family.lifecycle && <p className="lifecycle" data-lifecycle={family.lifecycle}>Lifecycle: {family.lifecycle}</p>}
+      <p className="lifecycle" data-lifecycle={family.lifecycle}>
+        {`Lifecycle: ${family.lifecycle === 'not-recorded' ? 'not recorded' : family.lifecycle}`}
+      </p>
       <p className="source-line">Source: <a href={family.sourceHref}>{family.source}</a></p>
       <ul className="token-list">
         {family.tokens.map((token) => (
