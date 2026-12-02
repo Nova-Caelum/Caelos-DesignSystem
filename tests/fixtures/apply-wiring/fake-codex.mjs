@@ -35,6 +35,11 @@ if (outputLine[1].split(', ').includes('integrate.json')) {
     process.stderr.write('integrate input is missing kind-matches.json\n');
     process.exit(68);
   }
+  const kindDecisions = inputs.find((input) => path.basename(input) === 'kind-decisions.json');
+  if (!kindDecisions || !existsSync(kindDecisions)) {
+    process.stderr.write('integrate input is missing kind-decisions.json\n');
+    process.exit(69);
+  }
 }
 if (outputLine[1].split(', ').includes('assemble.json')) {
   const expected = process.env.CAELOS_EXPECTED_GENERATED_COMPONENT;

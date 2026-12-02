@@ -1,13 +1,23 @@
 #!/usr/bin/env node
 
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { jobFoldersUnder, recomputeCrossJobEvidence } from './lib/evidence.mjs';
+import { readEvents } from './lib/events.mjs';
 import { executeStep, runJob } from './lib/run.mjs';
+import { confirmKindAnswers } from './steps/kind-gate.mjs';
 import { tryJob } from './lib/try.mjs';
 
 function usage() {
-  return 'usage: engine run --job <folder> [--model <id>] | engine try (--screen <app-relative path> | --brief <file>) --id <job id> --jobs-root <folder> --app-repo <folder> --app-commit <sha> [--behaviours <file>] [--reference <folder>] [--model <id>] [--runs-root <folder>] | engine step <name> --job <folder> [--model <id>] | engine evidence (--job <folder> ... | --jobs-root <folder>) --evidence <folder>';
+  return 'usage: engine run --job <folder> [--model <id>] | engine confirm --job <folder> <n>=<answer> ... | engine try (--screen <app-relative path> | --brief <file>) --id <job id> --jobs-root <folder> --app-repo <folder> --app-commit <sha> [--behaviours <file>] [--reference <folder>] [--model <id>] [--runs-root <folder>] | engine step <name> --job <folder> [--model <id>] | engine evidence (--job <folder> ... | --jobs-root <folder>) --evidence <folder>';
+}
+
+function confirmSettings(args) {
+  if (args[0] !== '--job' || !args[1] || args[1].startsWith('--') || args.length < 3) {
+    throw Object.assign(new Error(usage()), { exitCode: 2 });
+  }
+  return { folder: args[1], assignments: args.slice(2) };
 }
 
 function trySettings(args) {
@@ -89,7 +99,15 @@ try {
   const [command, ...args] = process.argv.slice(2);
   if (command === 'run') {
     const { folder, model } = runSettings(args);
-    console.log(JSON.stringify(runJob(folder, { model })));
+    const result = runJob(folder, { model });
+    const confirmation = path.join(path.resolve(folder), 'kind-confirm.md');
+    const pause = readEvents(path.resolve(folder)).filter(({ kind }) => kind === 'run.pause').at(-1);
+    if (!result.complete && pause?.step === 'kind-gate' && existsSync(confirmation)) {
+      process.stdout.write(readFileSync(confirmation, 'utf8'));
+    } else console.log(JSON.stringify(result));
+  } else if (command === 'confirm') {
+    const { folder, assignments } = confirmSettings(args);
+    process.stdout.write(confirmKindAnswers(folder, assignments));
   } else if (command === 'try') {
     console.log(JSON.stringify(tryJob(trySettings(args))));
   } else if (command === 'step') {

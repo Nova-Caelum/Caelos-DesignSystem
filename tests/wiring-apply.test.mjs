@@ -115,11 +115,15 @@ test('apply-try runs the real Apply script steps end to end', async (t) => {
   assert.equal(run('git', ['status', '--porcelain'], app, gitEnv).stdout.trim(), '');
   const chain = JSON.parse(readFileSync(path.join(clone, 'engine', 'chains', 'apply-try.chain.json'), 'utf8'));
   const diagnose = chain.steps.find((step) => step.step === 'diagnose');
+  const kindGate = chain.steps.find((step) => step.step === 'kind-gate');
   const integrate = chain.steps.find((step) => step.step === 'integrate');
   assert.deepEqual(diagnose.inputs, ['wireframe.json', 'match.json', 'behaviours.json']);
   assert.deepEqual(diagnose.outputs, ['recipe-requirements.json', 'kind-matches.json']);
+  assert.deepEqual(kindGate.inputs, ['kind-matches.json']);
+  assert.deepEqual(kindGate.outputs, ['kind-decisions.json', 'kind-confirm.md', 'kind-confirm.json']);
   assert.ok(integrate.inputs.includes('recipe-requirements.json'));
   assert.ok(integrate.inputs.includes('kind-matches.json'));
+  assert.ok(integrate.inputs.includes('kind-decisions.json'));
   for (const step of chain.steps) {
     for (const output of step.outputs) {
       assert.equal(existsSync(path.join(job, output)), true, `${step.step} did not write ${output}`);

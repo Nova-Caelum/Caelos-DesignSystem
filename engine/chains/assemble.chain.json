@@ -19,11 +19,19 @@
       "check": "npm run check:catalog"
     },
     {
+      "step": "kind-gate",
+      "kind": "script",
+      "script": "engine/steps/kind-gate.mjs",
+      "inputs": ["kind-matches.json"],
+      "outputs": ["kind-decisions.json", "kind-confirm.md", "kind-confirm.json"],
+      "check": "npm run check:catalog"
+    },
+    {
       "step": "integrate",
       "kind": "model",
       "instructions": "engine/contracts/integrate.instructions.md",
       "schema": "engine/contracts/integrate.schema.json",
-      "inputs": ["job.json", "wireframe.json", "match.json", "recipe-requirements.json", "kind-matches.json", "reference"],
+      "inputs": ["job.json", "wireframe.json", "match.json", "recipe-requirements.json", "kind-matches.json", "kind-decisions.json", "reference"],
       "outputs": ["integrate.json"],
       "check": "npm run check:catalog"
     },

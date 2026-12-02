@@ -1,0 +1,185 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import {
+  mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+import { runJob } from '../engine/lib/run.mjs';
+
+const repository = fileURLToPath(new URL('..', import.meta.url));
+const cli = path.join(repository, 'engine', 'cli.mjs');
+const gate = path.join(repository, 'engine', 'steps', 'kind-gate.mjs');
+const header = 'INTEGRATE STEP: RUN PAUSED — CONFIRM NEW TEMPLATE ADDITION';
+const fixtureCommit = '1234567890abcdef1234567890abcdef12345678';
+
+function writeJson(folder, name, value) {
+  writeFileSync(path.join(folder, name), `${JSON.stringify(value, null, 2)}\n`);
+}
+
+function candidate(kind, failedGate, extra = {}) {
+  return { kind, ...(failedGate ? { failedGate } : {}), ...extra };
+}
+
+function match(need, role, outcome, candidates, extra = {}) {
+  return {
+    need, role, outcome, candidates, roleStatus: 'open', ...extra,
+  };
+}
+
+function makeJob(t, needs, { reference = false } = {}) {
+  const folder = mkdtempSync(path.join(tmpdir(), 'kind-gate-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  writeJson(folder, 'job.json', { id: 'kind-gate-fixture', chain: 'fixture-kind-gate' });
+  writeJson(folder, 'kind-matches.json', {
+    needs,
+    counts: {
+      reuse: needs.filter(({ outcome }) => outcome === 'reuse').length,
+      extend: needs.filter(({ outcome }) => outcome === 'extend').length,
+      new: needs.filter(({ outcome }) => outcome === 'new').length,
+      tie: needs.filter(({ outcome }) => outcome === 'confirm-tie').length,
+      refused: needs.filter(({ outcome }) => outcome === 'refused').length,
+    },
+  });
+  writeJson(folder, 'chain.json', {
+    chain: 'fixture-kind-gate',
+    commit: fixtureCommit,
+    steps: [{
+      step: 'kind-gate',
+      kind: 'script',
+      script: 'engine/steps/kind-gate.mjs',
+      inputs: ['kind-matches.json'],
+      outputs: ['kind-decisions.json', 'kind-confirm.md', 'kind-confirm.json'],
+      check: 'npm run check:catalog',
+    }],
+  });
+  if (reference) {
+    mkdirSync(path.join(folder, 'reference'));
+    writeFileSync(path.join(folder, 'reference', 'switch.png'), 'fixture image\n');
+  }
+  return folder;
+}
+
+function runGate(folder) {
+  return spawnSync(process.execPath, [gate, 'kind-gate', '--job', folder], {
+    cwd: repository,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+}
+
+function decisions(folder) {
+  return JSON.parse(readFileSync(path.join(folder, 'kind-decisions.json'), 'utf8'));
+}
+
+test('(a) all reuse writes decisions, exits zero, and prints no message', (t) => {
+  const folder = makeJob(t, [
+    match('primary-action', 'button', 'reuse', [candidate('button')], { kind: 'button' }),
+  ]);
+
+  const result = runGate(folder);
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, '');
+  assert.deepEqual(decisions(folder), {
+    needs: [{ need: 'primary-action', decision: 'reuse button' }],
+  });
+});
+
+test('(b) one NEW pauses the run, pins the header, and records run.pause', (t) => {
+  const folder = makeJob(t, [
+    match('switch-control', 'switch', 'new', [
+      candidate('button', 'role'),
+      candidate('input', 'role'),
+    ]),
+    match('deferred-document', 'graphics-document', 'refused', [], { roleStatus: 'deferred' }),
+  ], { reference: true });
+
+  const direct = runGate(folder);
+  const message = readFileSync(path.join(folder, 'kind-confirm.md'), 'utf8');
+  assert.equal(direct.status, 75, direct.stderr);
+  assert.equal(message.split('\n')[0], header);
+  assert.equal(direct.stdout, message);
+  assert.match(message, /1\. switch-control — proposed NEW kind "switch-control" \(ARIA role: switch\)/u);
+  assert.match(message, /Why no reuse: button: role differs; input: role differs/u);
+  assert.match(message, /Reference: reference\/switch\.png/u);
+  assert.match(message, /deferred-document — REFUSED/u);
+  assert.match(message, /Nothing is built until you answer\.\n$/u);
+
+  const run = spawnSync(process.execPath, [cli, 'run', '--job', folder], {
+    cwd: repository, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  const rendered = readFileSync(path.join(folder, 'kind-confirm.md'), 'utf8');
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(run.stdout, rendered);
+  const events = readFileSync(path.join(folder, 'events.jsonl'), 'utf8')
+    .trim().split('\n').map(JSON.parse);
+  assert.ok(events.some(({ kind, status, step }) => kind === 'run.pause' && status === 'waiting' && step === 'kind-gate'));
+});
+
+test('(c) engine confirm records an answer and the next run resumes the gate', (t) => {
+  const folder = makeJob(t, [
+    match('switch-control', 'switch', 'new', [candidate('button', 'role')]),
+  ]);
+  const paused = runJob(folder, { catalogCheck: () => {} });
+  assert.equal(paused.complete, false);
+
+  const confirm = spawnSync(process.execPath, [cli, 'confirm', '--job', folder, '1=new:switch'], {
+    cwd: repository, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  assert.equal(confirm.status, 0, confirm.stderr);
+  assert.match(confirm.stdout, /All proposals answered\./u);
+
+  const resumed = runJob(folder, { catalogCheck: () => {} });
+  assert.deepEqual(resumed, { complete: true, resumed: true });
+  assert.deepEqual(decisions(folder), {
+    needs: [{ need: 'switch-control', decision: 'new switch' }],
+  });
+  const events = readFileSync(path.join(folder, 'events.jsonl'), 'utf8')
+    .trim().split('\n').map(JSON.parse);
+  assert.ok(events.some(({ kind }) => kind === 'run.resume'));
+  assert.ok(events.some(({ kind, node }) => kind === 'node.exit' && node === 'kind-gate'));
+  assert.equal(events.filter(({ kind, node }) => kind === 'node.enter' && node === 'kind-gate').length, 2);
+});
+
+test('(d) an invalid answer names the proposal and its allowed answers', (t) => {
+  const folder = makeJob(t, [
+    match('switch-control', 'switch', 'new', [candidate('button', 'role')]),
+  ]);
+
+  const result = spawnSync(process.execPath, [cli, 'confirm', '--job', folder, '1=extend'], {
+    cwd: repository, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+  });
+
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /proposal 1/u);
+  assert.match(result.stderr, /new:<kindName> \| reuse:<kind> \| not-now/u);
+});
+
+test('(e) a TIE lists both passing candidates', (t) => {
+  const folder = makeJob(t, [
+    match('button-control', 'button', 'confirm-tie', [
+      candidate('button'),
+      candidate('disclosure'),
+      candidate('input', 'role'),
+    ]),
+  ]);
+
+  const result = runGate(folder);
+  const message = readFileSync(path.join(folder, 'kind-confirm.md'), 'utf8');
+
+  assert.equal(result.status, 75, result.stderr);
+  assert.match(message, /proposed TIE between "button", "disclosure"/u);
+  assert.match(message, /Why no reuse: button: all gates pass \(tie\); disclosure: all gates pass \(tie\); input: role differs/u);
+});
+
+test('(f) the pinned header lives in exactly one place under engine', () => {
+  const result = spawnSync('rg', ['-F', '-o', header, 'engine'], {
+    cwd: repository, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.trim().split('\n').length, 1, result.stdout);
+});

@@ -234,12 +234,12 @@ test("integrate instructions preserve gap and draft rules", () => {
 });
 
 const chainOrders = {
-  apply: ["craft", "match", "diagnose", "integrate", "generate", "assemble", "count-handlers", "land", "finish"],
-  "apply-try": ["craft", "match", "diagnose", "integrate", "generate", "assemble", "count-handlers", "land"],
-  expand: ["craft", "match", "diagnose", "integrate", "generate", "finish"],
-  assemble: ["match", "diagnose", "integrate", "generate", "copy-contract-kit", "assemble", "count-handlers", "finish"],
-  creative: ["craft", "match", "diagnose", "integrate", "generate", "assemble", "count-handlers", "finish"],
-  "creative-try": ["craft", "match", "diagnose", "integrate", "generate", "assemble", "count-handlers", "land"],
+  apply: ["craft", "match", "diagnose", "kind-gate", "integrate", "generate", "assemble", "count-handlers", "land", "finish"],
+  "apply-try": ["craft", "match", "diagnose", "kind-gate", "integrate", "generate", "assemble", "count-handlers", "land"],
+  expand: ["craft", "match", "diagnose", "kind-gate", "integrate", "generate", "finish"],
+  assemble: ["match", "diagnose", "kind-gate", "integrate", "generate", "copy-contract-kit", "assemble", "count-handlers", "finish"],
+  creative: ["craft", "match", "diagnose", "kind-gate", "integrate", "generate", "assemble", "count-handlers", "finish"],
+  "creative-try": ["craft", "match", "diagnose", "kind-gate", "integrate", "generate", "assemble", "count-handlers", "land"],
 };
 
 test("every chain validates and each job chain has its required order", async (t) => {
