@@ -1,0 +1,17 @@
+{
+  "jobId": "try-gen",
+  "drafts": [
+    {
+      "need": "new-control",
+      "entry": "controls.shared.tryGenControl",
+      "tier": 2,
+      "case": "new-entry",
+      "recipe": {
+        "lifecycle": "draft",
+        "draftedBy": "try-gen",
+        "gapFill": "reference"
+      }
+    }
+  ],
+  "gaps": []
+}

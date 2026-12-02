@@ -31,7 +31,7 @@
     {
       "step": "generate",
       "kind": "script",
-      "script": "scripts/generate-components.mjs",
+      "script": "engine/steps/generate.mjs",
       "inputs": ["integrate.json"],
       "outputs": ["generated-components.json"],
       "check": "npm run check:catalog"

@@ -1,0 +1,18 @@
+{
+  "jobId": "try-gen",
+  "drafts": [
+    {
+      "need": "missing-control",
+      "entry": "controls.shared.notInTheCatalog",
+      "tier": 2,
+      "case": "complete-existing",
+      "recipe": {
+        "lifecycle": "draft",
+        "draftedBy": "try-gen",
+        "kind": "button",
+        "gapFill": "reference"
+      }
+    }
+  ],
+  "gaps": []
+}

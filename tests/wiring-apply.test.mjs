@@ -73,9 +73,12 @@ test('apply-try runs the real Apply script steps end to end', async (t) => {
   }
 
   if (failure) {
-    assert.match(failure.message, /step generate failed:.*Unknown or incomplete argument/s);
+    assert.match(
+      failure.message,
+      /step count-handlers failed:.*Handler check could not run: arguments are invalid/s,
+    );
     t.diagnostic(failure.message);
-    t.todo('W1/W2: script steps do not accept the runner call shape');
+    t.todo('W2: count-handlers does not accept the runner call shape');
     return;
   }
 

@@ -1,6 +1,6 @@
 # Integrate
 
-Read the job id, `wireframe.json`, `match.json`, the reference, the recipe schema, and the generator diagnostic. Write draft objects into the appropriate catalog tier files and return `integrate.json` matching the schema. `draftedBy` is the job id on every draft.
+Read the job id, `wireframe.json`, `match.json`, the reference, the recipe schema, and the generator diagnostic. Return draft objects only inside `integrate.json`; the generate step lands them in the appropriate catalog tier files. `integrate.json` must match the schema. `draftedBy` is the job id on every draft.
 
 An empty Match result means Integrate writes `integrate.json` with no entries and stops. The Apply chain needs no conditional for this case.
 
