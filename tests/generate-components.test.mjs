@@ -92,8 +92,14 @@ function updateJson(file, update) {
   writeFileSync(file, `${JSON.stringify(document, null, 2)}\n`);
 }
 
+// The one non-token declaration allowed: focus rules switch off the browser's default
+// outline, which removes paint rather than adding any (Daniel, 2026-12-02).
+const FOCUS_OUTLINE_RESET = 'outline: none';
+
 function declarations(css) {
-  return [...css.matchAll(/(?:^|[;{])\s*[a-z-]+\s*:\s*([^;{}]+);/gmu)].map((match) => match[1].trim());
+  return [...css.matchAll(/(?:^|[;{])\s*([a-z-]+)\s*:\s*([^;{}]+);/gmu)]
+    .filter((match) => `${match[1]}: ${match[2].trim()}` !== FOCUS_OUTLINE_RESET)
+    .map((match) => match[2].trim());
 }
 
 function snapshot(directory) {
