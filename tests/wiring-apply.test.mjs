@@ -116,7 +116,7 @@ test('apply-try runs the real Apply script steps end to end', async (t) => {
   const chain = JSON.parse(readFileSync(path.join(clone, 'engine', 'chains', 'apply-try.chain.json'), 'utf8'));
   const diagnose = chain.steps.find((step) => step.step === 'diagnose');
   const integrate = chain.steps.find((step) => step.step === 'integrate');
-  assert.deepEqual(diagnose.inputs, ['match.json']);
+  assert.deepEqual(diagnose.inputs, ['wireframe.json', 'match.json', 'behaviours.json']);
   assert.deepEqual(diagnose.outputs, ['recipe-requirements.json']);
   assert.ok(integrate.inputs.includes('recipe-requirements.json'));
   for (const step of chain.steps) {

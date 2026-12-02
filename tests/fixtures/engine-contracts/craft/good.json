@@ -11,14 +11,18 @@
       "id": "send-action",
       "what": "A control that submits the composed message",
       "purpose": "Send the current message",
-      "states": ["ready", "pressed", "unavailable"],
+      "role": "button",
+      "states": ["active", "aria-disabled"],
+      "parts": ["label"],
       "triggers": ["submit-message"]
     },
     {
       "id": "delivery-state",
       "what": "A passive status indicator",
       "purpose": "Show whether delivery completed",
-      "states": ["sending", "sent", "failed"],
+      "role": "status",
+      "states": ["aria-busy"],
+      "parts": ["indicator"],
       "triggers": ["none"]
     }
   ]

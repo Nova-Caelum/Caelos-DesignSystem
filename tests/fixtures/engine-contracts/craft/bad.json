@@ -11,7 +11,9 @@
       "id": "send-action",
       "what": "A control that submits the composed message",
       "purpose": "Send the current message",
-      "states": ["ready", "pressed"]
+      "role": "button",
+      "states": ["active"],
+      "parts": ["label"]
     }
   ]
 }

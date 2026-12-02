@@ -23,7 +23,7 @@
       "step": "diagnose",
       "kind": "script",
       "script": "engine/steps/diagnose.mjs",
-      "inputs": ["match.json"],
+      "inputs": ["wireframe.json", "match.json", "behaviours.json"],
       "outputs": ["recipe-requirements.json"],
       "check": "npm run check:catalog"
     },

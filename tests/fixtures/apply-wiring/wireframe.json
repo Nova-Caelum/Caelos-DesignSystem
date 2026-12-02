@@ -11,7 +11,10 @@
       "id": "primary-action",
       "what": "A control that runs the primary action",
       "purpose": "Run the primary action",
-      "states": ["ready", "pressed"],
+      "role": "button",
+      "states": ["active"],
+      "parts": ["label"],
+      "observedAs": { "role": "button", "name": "Run" },
       "triggers": ["run-primary-action"]
     }
   ]

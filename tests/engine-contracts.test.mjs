@@ -303,6 +303,18 @@ test("job-specific chain boundaries are explicit", () => {
   assert.ok(creative.steps[0].inputs.includes("brief.md"));
 });
 
+test("every diagnose step receives the need signatures and behaviour observations", () => {
+  for (const name of Object.keys(chainOrders)) {
+    const chain = readJson(`engine/chains/${name}.chain.json`);
+    const diagnose = chain.steps.find((step) => step.step === "diagnose");
+    assert.deepEqual(
+      diagnose.inputs,
+      ["wireframe.json", "match.json", "behaviours.json"],
+      `${name}:diagnose must receive its signature inputs`,
+    );
+  }
+});
+
 test("engine contains no internal workspace path", () => {
   const pattern = [
     ["Agent", "SecretBase"].join(""),

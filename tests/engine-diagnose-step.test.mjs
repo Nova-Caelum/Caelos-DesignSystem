@@ -11,10 +11,37 @@ import { diagnose } from '../engine/steps/diagnose.mjs';
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const diagnoseStep = path.join(repository, 'engine', 'steps', 'diagnose.mjs');
 
-function jobWithMatches(t, matches) {
+function jobWithMatches(t, matches, {
+  need = {
+    id: 'primary-action',
+    what: 'A control that runs the primary action',
+    purpose: 'Run the primary action',
+    role: 'button',
+    states: ['aria-pressed'],
+    parts: ['label'],
+    triggers: ['run-primary-action'],
+  },
+  behaviours = {
+    screen: 'source-screen',
+    lines: [{
+      id: 'run-primary-action',
+      kind: 'action',
+      handler: 'handlePrimaryAction',
+      steps: [{ do: 'click', role: 'button', name: 'Run' }],
+    }],
+  },
+} = {}) {
   const job = mkdtempSync(path.join(tmpdir(), 'engine-diagnose-step-'));
   t.after(() => rmSync(job, { recursive: true, force: true }));
   writeFileSync(path.join(job, 'match.json'), `${JSON.stringify({ matches }, null, 2)}\n`);
+  writeFileSync(path.join(job, 'wireframe.json'), `${JSON.stringify({
+    container: 'plain',
+    arrangement: [{ region: 'main', needs: [need.id] }],
+    needs: [need],
+  }, null, 2)}\n`);
+  if (behaviours !== null) {
+    writeFileSync(path.join(job, 'behaviours.json'), `${JSON.stringify(behaviours, null, 2)}\n`);
+  }
   return job;
 }
 
@@ -26,6 +53,105 @@ function runDiagnose(job) {
   assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
   return JSON.parse(readFileSync(path.join(job, 'recipe-requirements.json'), 'utf8'));
 }
+
+function diagnoseFailure(job) {
+  const result = spawnSync(process.execPath, [diagnoseStep, 'diagnose', '--job', job], {
+    cwd: repository,
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 2, `${result.stdout}${result.stderr}`);
+  return result.stderr;
+}
+
+test('diagnose accepts a valid need signature', (t) => {
+  const job = jobWithMatches(t, [
+    { need: 'primary-action', match: 'controls.shared.button' },
+  ], {
+    need: {
+      id: 'primary-action',
+      what: 'A control that runs the primary action',
+      purpose: 'Run the primary action',
+      role: 'button',
+      states: ['aria-pressed'],
+      parts: ['label'],
+      observedAs: { role: 'button', name: 'Run' },
+      triggers: ['run-primary-action'],
+    },
+  });
+
+  assert.doesNotThrow(() => runDiagnose(job));
+});
+
+test('diagnose refuses an unknown role and names the allowed values', (t) => {
+  const job = jobWithMatches(t, [], {
+    need: {
+      id: 'mystery-control', what: 'A mystery control', purpose: 'Test an unknown role',
+      role: 'not-an-aria-role', states: [], parts: [], triggers: ['none'],
+    },
+  });
+
+  const error = diagnoseFailure(job);
+  assert.match(error, /need "mystery-control" field "role"/u);
+  assert.match(error, /not-an-aria-role/u);
+  assert.match(error, /allowed values:/u);
+});
+
+test('diagnose refuses an abstract role and names the fix', (t) => {
+  const job = jobWithMatches(t, [], {
+    need: {
+      id: 'abstract-control', what: 'An abstract control', purpose: 'Test an abstract role',
+      role: 'widget', states: [], parts: [], triggers: ['none'],
+    },
+  });
+
+  const error = diagnoseFailure(job);
+  assert.match(error, /need "abstract-control" field "role"/u);
+  assert.match(error, /widget/u);
+  assert.match(error, /choose a concrete WAI-ARIA role/u);
+});
+
+test('diagnose refuses a state outside statesFor(role)', (t) => {
+  const job = jobWithMatches(t, [], {
+    need: {
+      id: 'primary-action', what: 'A button', purpose: 'Test an invalid state',
+      role: 'button', states: ['checked'], parts: ['label'], triggers: ['none'],
+    },
+  });
+
+  const error = diagnoseFailure(job);
+  assert.match(error, /need "primary-action" field "states"/u);
+  assert.match(error, /checked/u);
+  assert.match(error, /allowed values:/u);
+});
+
+test('diagnose refuses observedAs.role when it differs from role', (t) => {
+  const job = jobWithMatches(t, [], {
+    need: {
+      id: 'primary-action', what: 'A button', purpose: 'Test an observed role mismatch',
+      role: 'button', states: [], parts: ['label'],
+      observedAs: { role: 'link', name: 'Run' }, triggers: ['none'],
+    },
+  });
+
+  const error = diagnoseFailure(job);
+  assert.match(error, /need "primary-action" field "observedAs\.role"/u);
+  assert.match(error, /set observedAs\.role to "button"/u);
+});
+
+test('diagnose refuses observedAs absent from the behaviour list', (t) => {
+  const job = jobWithMatches(t, [], {
+    need: {
+      id: 'primary-action', what: 'A button', purpose: 'Test a missing observed element',
+      role: 'button', states: [], parts: ['label'],
+      observedAs: { role: 'button', name: 'Missing' }, triggers: ['none'],
+    },
+  });
+
+  const error = diagnoseFailure(job);
+  assert.match(error, /need "primary-action" field "observedAs"/u);
+  assert.match(error, /\(button, "Missing"\)/u);
+  assert.match(error, /use a pair present in behaviours\.json/u);
+});
 
 test('diagnose reports required fields for an entry with a known kind', async (t) => {
   const job = jobWithMatches(t, [

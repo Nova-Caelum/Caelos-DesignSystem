@@ -78,3 +78,20 @@ test('integrate gaps accept a named needed kind and reject an empty one', () => 
     rmSync(temporary, { recursive: true, force: true });
   }
 });
+
+test('craft rejects a need without a role', () => {
+  const temporary = mkdtempSync(path.join(tmpdir(), 'craft-missing-role-'));
+  const outputFile = path.join(temporary, 'wireframe.json');
+  const value = JSON.parse(readFileSync(path.join(fixtures, 'wireframe.json'), 'utf8'));
+  delete value.needs[0].role;
+
+  try {
+    writeFileSync(outputFile, `${JSON.stringify(value, null, 2)}\n`);
+    assert.throws(
+      () => validateJsonOutput(outputFile, loadValidator('craft')),
+      (error) => error.message.includes('needs.0') && error.message.includes("'role'"),
+    );
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
+});
