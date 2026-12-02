@@ -239,6 +239,7 @@ const chainOrders = {
   expand: ["craft", "match", "diagnose", "integrate", "generate", "finish"],
   assemble: ["match", "diagnose", "integrate", "generate", "copy-contract-kit", "assemble", "count-handlers", "finish"],
   creative: ["craft", "match", "diagnose", "integrate", "generate", "assemble", "count-handlers", "finish"],
+  "creative-try": ["craft", "match", "diagnose", "integrate", "generate", "assemble", "count-handlers", "land"],
 };
 
 test("every chain validates and each job chain has its required order", async (t) => {
@@ -287,7 +288,7 @@ test("every model step is bound to its contract", () => {
       );
     }
   }
-  assert.equal(count, 18);
+  assert.equal(count, 22);
 });
 
 test("job-specific chain boundaries are explicit", () => {

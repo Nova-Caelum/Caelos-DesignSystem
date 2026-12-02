@@ -1,0 +1,73 @@
+{
+  "chain": "creative-try",
+  "steps": [
+    {
+      "step": "craft",
+      "kind": "model",
+      "instructions": "engine/contracts/craft.instructions.md",
+      "schema": "engine/contracts/craft.schema.json",
+      "inputs": ["brief.md", "behaviours.json"],
+      "outputs": ["wireframe.json"],
+      "check": "npm run check:catalog"
+    },
+    {
+      "step": "match",
+      "kind": "model",
+      "instructions": "engine/contracts/match.instructions.md",
+      "schema": "engine/contracts/match.schema.json",
+      "inputs": ["wireframe.json"],
+      "outputs": ["match.json"],
+      "check": "npm run check:catalog"
+    },
+    {
+      "step": "diagnose",
+      "kind": "script",
+      "script": "engine/steps/diagnose.mjs",
+      "inputs": ["match.json"],
+      "outputs": ["recipe-requirements.json"],
+      "check": "npm run check:catalog"
+    },
+    {
+      "step": "integrate",
+      "kind": "model",
+      "instructions": "engine/contracts/integrate.instructions.md",
+      "schema": "engine/contracts/integrate.schema.json",
+      "inputs": ["job.json", "wireframe.json", "match.json", "recipe-requirements.json", "reference"],
+      "outputs": ["integrate.json"],
+      "check": "npm run check:catalog"
+    },
+    {
+      "step": "generate",
+      "kind": "script",
+      "script": "engine/steps/generate.mjs",
+      "inputs": ["integrate.json"],
+      "outputs": ["generated-components.json"],
+      "check": "npm run check:catalog"
+    },
+    {
+      "step": "assemble",
+      "kind": "model",
+      "instructions": "engine/contracts/assemble.instructions.md",
+      "schema": "engine/contracts/assemble.schema.json",
+      "inputs": ["wireframe.json", "match.json", "integrate.json", "generated-components.json", "behaviours.json"],
+      "outputs": ["assemble.json"],
+      "check": "npm run check:catalog"
+    },
+    {
+      "step": "count-handlers",
+      "kind": "script",
+      "script": "engine/steps/count-handlers.mjs",
+      "inputs": ["assemble.json", "behaviours.json"],
+      "outputs": ["handler-count.json"],
+      "check": "npm run check:catalog"
+    },
+    {
+      "step": "land",
+      "kind": "script",
+      "script": "engine/steps/land.mjs",
+      "inputs": ["job.json", "assemble.json", "handler-count.json"],
+      "outputs": ["land.json"],
+      "check": "npm run check:catalog"
+    }
+  ]
+}
