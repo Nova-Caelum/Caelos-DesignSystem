@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
-  chmodSync, cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync,
+  chmodSync, cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync,
+  writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -459,6 +460,7 @@ test('E4: the runner stores output hashes immediately before entering finish', a
   const work = makeWork(t);
   const runnerRepository = path.join(work.root, 'runner-repository');
   cpSync(path.join(repository, 'engine'), path.join(runnerRepository, 'engine'), { recursive: true });
+  symlinkSync(path.join(repository, 'node_modules'), path.join(runnerRepository, 'node_modules'), 'dir');
   mkdirSync(path.join(runnerRepository, 'scripts'));
   cpSync(
     path.join(repository, 'scripts', 'check-recipes.mjs'),
@@ -990,6 +992,7 @@ test('runner wiring: a paused finish step is resumed instead of recorded as comp
   const jobFolder = path.join(root, 'job');
   const bin = path.join(root, 'bin');
   cpSync(path.join(repository, 'engine'), path.join(runnerRepository, 'engine'), { recursive: true });
+  symlinkSync(path.join(repository, 'node_modules'), path.join(runnerRepository, 'node_modules'), 'dir');
   mkdirSync(path.join(runnerRepository, 'scripts'));
   cpSync(
     path.join(repository, 'scripts', 'check-recipes.mjs'),
