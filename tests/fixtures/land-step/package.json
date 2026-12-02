@@ -1,0 +1,7 @@
+{
+  "name": "land-step-fixture-app",
+  "private": true,
+  "scripts": {
+    "typecheck": "node node_modules/typescript/bin/tsc --noEmit --pretty false"
+  }
+}

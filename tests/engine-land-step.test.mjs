@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
   copyFileSync, cpSync, existsSync, lstatSync, mkdtempSync, mkdirSync, readFileSync,
-  realpathSync, rmSync, symlinkSync, writeFileSync,
+  readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -25,10 +25,23 @@ function command(cwd, commandName, ...args) {
 function makeApp(root) {
   const app = path.join(root, 'app-repository');
   cpSync(appFixture, app, { recursive: true });
-  for (const name of ['design-system-enforcer-gate.config.json', 'tokens.css']) {
+  for (const name of [
+    'design-system-enforcer-gate.config.json', 'package.json', 'tokens.css', 'tsconfig.json',
+  ]) {
     copyFileSync(path.join(fixtureRoot, name), path.join(app, name));
   }
   writeFileSync(path.join(app, 'gate-baseline.json'), '{}\n');
+  writeFileSync(path.join(app, '.gitignore'), 'node_modules/\n');
+  const appModules = path.join(app, 'node_modules');
+  mkdirSync(path.join(appModules, 'caelos-design-system-catalog', 'generated'), { recursive: true });
+  writeFileSync(path.join(appModules, 'caelos-design-system-catalog', 'generated', 'stale.ts'), 'stale\n');
+  const typescript = [
+    path.join(repository, 'node_modules', 'typescript'),
+    ...(process.env.NODE_PATH || '').split(path.delimiter).filter(Boolean)
+      .map((root) => path.join(root, 'typescript')),
+  ].find((folder) => existsSync(path.join(folder, 'package.json')));
+  assert.ok(typescript, 'no TypeScript installation found next to the repository or in NODE_PATH');
+  symlinkSync(typescript, path.join(appModules, 'typescript'), 'dir');
   command(app, 'git', 'init', '--quiet');
   command(app, 'git', 'config', 'user.name', 'land-step-test');
   command(app, 'git', 'config', 'user.email', 'land-step-test@example.invalid');
@@ -37,7 +50,13 @@ function makeApp(root) {
   return app;
 }
 
-function makeJob(root, { app, assemblePath = 'app/landed/page.tsx', source = 'safe-page.tsx', configure = true } = {}) {
+function makeJob(root, {
+  app,
+  assemblePath = 'app/landed/page.tsx',
+  source = 'safe-page.tsx',
+  original = null,
+  configure = true,
+} = {}) {
   const jobFolder = path.join(root, 'job');
   mkdirSync(jobFolder);
   const job = { id: 'land-step-fixture', chain: 'apply-try' };
@@ -52,12 +71,22 @@ function makeJob(root, { app, assemblePath = 'app/landed/page.tsx', source = 'sa
     handlers: [],
   }, null, 2)}\n`);
   writeFileSync(path.join(jobFolder, 'handler-count.json'), '{}\n');
+  if (original) copyFileSync(path.join(fixtureRoot, original), path.join(jobFolder, 'source-screen'));
   return jobFolder;
 }
 
 function runLand(jobFolder) {
   return spawnSync(process.execPath, [landStep, 'land', '--job', jobFolder], {
     cwd: repository, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+  });
+}
+
+function directorySnapshot(root, relative = '') {
+  return readdirSync(path.join(root, relative), { withFileTypes: true }).flatMap((entry) => {
+    const entryRelative = path.join(relative, entry.name);
+    if (entry.isDirectory()) return directorySnapshot(root, entryRelative);
+    assert.equal(entry.isFile(), true, `unexpected non-file in fixture snapshot: ${entryRelative}`);
+    return [[entryRelative.split(path.sep).join('/'), readFileSync(path.join(root, entryRelative), 'utf8')]];
   });
 }
 
@@ -91,9 +120,102 @@ test('a safe assemble.path is written, committed, checked, and recorded', (t) =>
       exitCode: 0,
       summary: record.checkApp.summary,
     },
+    exports: 'no original',
+    typecheck: {
+      before: 0,
+      after: 0,
+      new: [],
+    },
   });
   assert.match(record.checkApp.summary, /Shrink-only catalog ratchet passed/u);
   assert.equal(command(app, 'git', 'status', '--porcelain'), '');
+});
+
+test('land refuses a screen that drops an original named export without committing', (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'engine-land-export-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const app = makeApp(root);
+  const baseCommit = command(app, 'git', 'rev-parse', 'HEAD');
+  const jobFolder = makeJob(root, {
+    app,
+    source: 'default-chat-screen.tsx',
+    original: 'named-chat-screen.tsx',
+  });
+
+  const result = runLand(jobFolder);
+  assert.notEqual(result.status, 0, 'missing export unexpectedly passed');
+  assert.match(result.stderr, /missing exports?: ChatScreen/u);
+  assert.equal(command(app, 'git', 'rev-parse', 'HEAD'), baseCommit);
+  assert.equal(existsSync(path.join(app, 'app/landed/page.tsx')), false);
+  const record = JSON.parse(readFileSync(path.join(jobFolder, 'land.json'), 'utf8'));
+  assert.deepEqual(record.exports, {
+    original: ['ChatScreen', 'default'],
+    landed: ['default'],
+    missing: ['ChatScreen'],
+  });
+});
+
+test('land refuses a screen with a new type error without committing', (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'engine-land-type-error-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const app = makeApp(root);
+  const baseCommit = command(app, 'git', 'rev-parse', 'HEAD');
+  const jobFolder = makeJob(root, { app, source: 'type-error-page.tsx' });
+
+  const result = runLand(jobFolder);
+  assert.notEqual(result.status, 0, 'new type error unexpectedly passed');
+  assert.match(result.stderr, /Type 'string' is not assignable to type 'number'/u);
+  assert.equal(command(app, 'git', 'rev-parse', 'HEAD'), baseCommit);
+  assert.equal(existsSync(path.join(app, 'app/landed/page.tsx')), false);
+  const record = JSON.parse(readFileSync(path.join(jobFolder, 'land.json'), 'utf8'));
+  assert.equal(record.typecheck.before, 0);
+  assert.equal(record.typecheck.after, 1);
+  assert.equal(record.typecheck.new.length, 1);
+  assert.match(record.typecheck.new[0], /app\/landed\/page\.tsx: Type 'string'/u);
+});
+
+test('a pre-existing type error is reported but does not fail land', (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'engine-land-existing-type-error-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const app = makeApp(root);
+  copyFileSync(path.join(fixtureRoot, 'pre-existing-type-error.tsx'), path.join(app, 'app', 'broken.tsx'));
+  command(app, 'git', 'add', 'app/broken.tsx');
+  command(app, 'git', 'commit', '--quiet', '-m', 'add existing type error');
+  const jobFolder = makeJob(root, { app });
+
+  const result = runLand(jobFolder);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const record = JSON.parse(readFileSync(path.join(jobFolder, 'land.json'), 'utf8'));
+  assert.equal(record.typecheck.before, 1);
+  assert.equal(record.typecheck.after, 1);
+  assert.deepEqual(record.typecheck.new, []);
+});
+
+test('a brief job records that there is no original export surface', (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'engine-land-brief-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const app = makeApp(root);
+  const jobFolder = makeJob(root, { app });
+
+  const result = runLand(jobFolder);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const record = JSON.parse(readFileSync(path.join(jobFolder, 'land.json'), 'utf8'));
+  assert.equal(record.exports, 'no original');
+});
+
+test('a successful land replaces the app package generated directory', (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'engine-land-generated-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const app = makeApp(root);
+  const jobFolder = makeJob(root, { app });
+
+  const result = runLand(jobFolder);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const installedGenerated = path.join(
+    app, 'node_modules', 'caelos-design-system-catalog', 'generated',
+  );
+  assert.deepEqual(directorySnapshot(installedGenerated), directorySnapshot(path.join(repository, 'generated')));
+  assert.equal(existsSync(path.join(installedGenerated, 'stale.ts')), false);
 });
 
 test('unsafe assemble.path values are refused without writing outside the app', async (t) => {
@@ -147,6 +269,7 @@ test('a failing app check fails land and includes the gate output', (t) => {
   const root = mkdtempSync(path.join(tmpdir(), 'engine-land-check-fail-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const app = makeApp(root);
+  const baseCommit = command(app, 'git', 'rev-parse', 'HEAD');
   const jobFolder = makeJob(root, { app, source: 'raw-colour-page.tsx' });
 
   const result = runLand(jobFolder);
@@ -157,4 +280,6 @@ test('a failing app check fails land and includes the gate output', (t) => {
   assert.notEqual(record.checkApp.exitCode, 0);
   assert.match(record.checkApp.summary, /app\/landed\/page\.tsx/u);
   assert.match(result.stderr, new RegExp(record.checkApp.summary.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&'), 'u'));
+  assert.equal(command(app, 'git', 'rev-parse', 'HEAD'), baseCommit);
+  assert.equal(existsSync(path.join(app, 'app/landed/page.tsx')), false);
 });
