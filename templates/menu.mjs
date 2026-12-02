@@ -2,7 +2,8 @@ export const requiredFields = ["kind", "contents", "madeOf", "layerOrder", "vari
 export const contract = {
   role: 'menu',
   roleAt: 1,
-  states: ['aria-disabled', 'aria-label'],
+  layers: 'fixed',
+  states: ['aria-disabled'],
   parts: ['trigger', 'content', 'item', 'separator'],
 };
 

@@ -2,7 +2,8 @@ export const requiredFields = ["kind", "contents", "madeOf", "layerOrder", "vari
 export const contract = {
   role: 'dialog',
   roleAt: 1,
-  states: ['aria-labelledby', 'aria-label'],
+  layers: 'fixed',
+  states: [],
   parts: ['trigger', 'dialog', 'title', 'close', 'content'],
 };
 

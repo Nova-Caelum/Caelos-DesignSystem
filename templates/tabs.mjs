@@ -2,7 +2,8 @@ export const requiredFields = ["kind", "contents", "madeOf", "layerOrder", "vari
 export const contract = {
   role: 'tablist',
   roleAt: 0,
-  states: ['aria-disabled', 'aria-label', 'aria-controls', 'aria-labelledby'],
+  layers: 'fixed',
+  states: ['aria-disabled'],
   parts: ['tablist', 'tab', 'tabpanel'],
 };
 

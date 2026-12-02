@@ -3,6 +3,7 @@ export const interactiveElement = "textarea";
 export const contract = {
   role: 'textbox',
   roleAt: 'root',
+  layers: 'fixed',
   states: ['hover', 'focus-visible', 'active', 'aria-disabled', 'aria-invalid'],
   parts: [],
 };

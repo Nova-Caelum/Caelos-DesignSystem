@@ -3,8 +3,9 @@ export const interactiveElement = 'button';
 export const contract = {
   role: 'button',
   roleAt: 'root',
+  layers: 'record',
   states: ['hover', 'focus-visible', 'active', 'aria-disabled'],
-  parts: ['children', 'layers'],
+  parts: [],
 };
 
 const quote = (value) => JSON.stringify(value);

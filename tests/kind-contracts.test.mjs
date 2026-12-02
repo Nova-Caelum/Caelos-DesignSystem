@@ -10,9 +10,11 @@ import { isWidget, partsVocabulary, roles, statesFor } from '../engine/lib/kind-
 const root = fileURLToPath(new URL('..', import.meta.url));
 const templates = await loadTemplates(path.join(root, 'templates'));
 const require = createRequire(import.meta.url);
-const { elementRoles } = require('aria-query');
+const { aria, elementRoles } = require('aria-query');
 const ts = require('typescript');
 const recipes = JSON.parse(readFileSync(path.join(root, 'tests/fixtures/templates/recipes.json.fixture'), 'utf8'));
+const stateTypes = new Set(['boolean', 'tristate', 'token', 'integer', 'number']);
+const cssUserActionStates = new Set(['hover', 'focus-visible', 'active']);
 
 function sampleModel(kind) {
   const fixture = structuredClone(recipes[kind]);
@@ -84,8 +86,11 @@ test('(a) every loaded template exports a kind contract', () => {
   for (const [kind, template] of templates) {
     assert.ok(template.contract && typeof template.contract === 'object', kind);
     assert.ok(template.contract.roleAt === 'root' || Number.isInteger(template.contract.roleAt), `${kind} roleAt`);
+    assert.ok(template.contract.layers === 'record' || template.contract.layers === 'fixed', `${kind} layers`);
     assert.ok(Array.isArray(template.contract.states), `${kind} states`);
     assert.ok(Array.isArray(template.contract.parts), `${kind} parts`);
+    assert.equal(template.contract.parts.includes('children'), false, `${kind}: children is not a part`);
+    assert.equal(template.contract.parts.includes('layers'), false, `${kind}: layers is not a part`);
   }
 });
 
@@ -95,9 +100,16 @@ test('(b) every contract role comes from aria-query', () => {
 });
 
 test('(c) every contract state is supported by its declared role', () => {
+  assert.equal(statesFor('menu').includes('aria-label'), false);
   for (const [kind, template] of templates) {
     const vocabulary = new Set(statesFor(template.contract.role));
-    for (const state of template.contract.states) assert.ok(vocabulary.has(state), `${kind}: ${state}`);
+    for (const state of template.contract.states) {
+      assert.ok(vocabulary.has(state), `${kind}: ${state}`);
+      if (cssUserActionStates.has(state)) continue;
+      const definition = aria.get(state);
+      assert.ok(definition, `${kind}: ${state} has no aria-query definition`);
+      assert.ok(stateTypes.has(definition.type), `${kind}: ${state} has non-state type ${definition.type}`);
+    }
   }
   assert.equal(isWidget('button'), true);
   assert.equal(isWidget('dialog'), false);

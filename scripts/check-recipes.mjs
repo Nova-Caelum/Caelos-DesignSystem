@@ -343,7 +343,7 @@ export function guardBaseNone({ base, candidate, gitRoot }) {
   }
 }
 
-function readCatalog(context, tree) {
+export function readCatalog(context, tree) {
   let files;
   if (tree) {
     files = [...treeFiles(tree, directory, context)].map((file) => file.slice(directory.length + 1));

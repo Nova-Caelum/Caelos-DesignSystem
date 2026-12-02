@@ -12,6 +12,7 @@
   ],
   "scripts": {
     "hooks": "husky",
+    "roles:map": "node scripts/roles-map.mjs",
     "test": "node --test",
     "test:browser": "node --test tests/browser-checks/behaviour-browser.check.mjs tests/browser-checks/viewer-browser.check.mjs tests/browser-checks/templates-browser.check.mjs",
     "build:tokens": "node style-dictionary.config.mjs",
