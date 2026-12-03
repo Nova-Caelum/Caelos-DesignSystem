@@ -46,6 +46,8 @@ function createWork(t, drafts, prepare) {
     if (key.startsWith('GIT_') && !key.startsWith('GIT_AUTHOR_') && !key.startsWith('GIT_COMMITTER_')) delete gitEnv[key];
   }
   requireSuccess(run('git', ['init', '--quiet'], clone, gitEnv), 'git init');
+  requireSuccess(run('git', ['config', 'gc.auto', '0'], clone, gitEnv), 'git config gc.auto');
+  requireSuccess(run('git', ['config', 'maintenance.auto', 'false'], clone, gitEnv), 'git config maintenance.auto');
   requireSuccess(run('git', ['config', 'user.name', 'template-land-step-test'], clone, gitEnv), 'git config user.name');
   requireSuccess(run('git', ['config', 'user.email', 'template-land-step-test@example.invalid'], clone, gitEnv), 'git config user.email');
   const modules = [path.join(repository, 'node_modules'), process.env.NODE_PATH]

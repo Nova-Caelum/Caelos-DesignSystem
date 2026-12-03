@@ -65,6 +65,8 @@ function repositoryAt(directory, { remote = true } = {}) {
   mkdirSync(directory, { recursive: true });
   for (const arguments_ of [
     ['init', '-q'],
+    ['config', 'gc.auto', '0'],
+    ['config', 'maintenance.auto', 'false'],
     ['config', 'user.email', 'viewer@example.test'],
     ['config', 'user.name', 'Viewer Test'],
   ]) {

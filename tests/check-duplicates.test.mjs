@@ -43,6 +43,8 @@ function tree(cwd, directory = '.') {
 
 function snapshot(cwd) {
   git(cwd, ['init', '-q']);
+  git(cwd, ['config', 'gc.auto', '0']);
+  git(cwd, ['config', 'maintenance.auto', 'false']);
   const commit = git(cwd, [
     '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
     'commit-tree', tree(cwd), '-m', 'fixture base',
@@ -138,6 +140,8 @@ function materializedLockCatalog(t, name, { commit = true } = {}) {
   }
   else {
     git(cwd, ['init', '-q']);
+    git(cwd, ['config', 'gc.auto', '0']);
+    git(cwd, ['config', 'maintenance.auto', 'false']);
   }
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   return { cwd, lock: path.join(catalog, 'versions.lock.json') };
@@ -454,6 +458,8 @@ test('(5) no --base fails closed with exit 2 and an instruction', (t) => {
 test('(5) --base none skips empty-record comparison but still refuses content duplicates', (t) => {
   const passing = materializedReuseCatalog(t);
   git(passing.cwd, ['init', '-q']);
+  git(passing.cwd, ['config', 'gc.auto', '0']);
+  git(passing.cwd, ['config', 'maintenance.auto', 'false']);
   assert.equal(buildReuse(passing).status, 0);
   const skipped = run(['--base', 'none'], passing.cwd, { CAELOS_CATALOG_GIT_ROOT: passing.cwd });
   assert.equal(skipped.status, 0, skipped.stderr);

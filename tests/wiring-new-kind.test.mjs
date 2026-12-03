@@ -53,6 +53,8 @@ async function prepare(t, id) {
   writeFileSync(controlsFile, `${JSON.stringify(controls, null, 2)}\n`);
   for (const key of Object.keys(gitEnv)) if (key.startsWith('GIT_') && !key.startsWith('GIT_AUTHOR_') && !key.startsWith('GIT_COMMITTER_')) delete gitEnv[key];
   requireSuccess(run('git', ['init', '--quiet'], clone, gitEnv), 'git init');
+  requireSuccess(run('git', ['config', 'gc.auto', '0'], clone, gitEnv), 'git config gc.auto');
+  requireSuccess(run('git', ['config', 'maintenance.auto', 'false'], clone, gitEnv), 'git config maintenance.auto');
   requireSuccess(run('git', ['config', 'user.name', 'new-kind-test'], clone, gitEnv), 'git config name');
   requireSuccess(run('git', ['config', 'user.email', 'new-kind@example.invalid'], clone, gitEnv), 'git config email');
   requireSuccess(run('git', ['add', '--all'], clone, gitEnv), 'git add');
@@ -65,6 +67,8 @@ async function prepare(t, id) {
   for (const name of ['design-system-enforcer-gate.config.json', 'tokens.css']) copyFileSync(path.join(landFixture, name), path.join(app, name));
   writeFileSync(path.join(app, 'gate-baseline.json'), '{}\n');
   requireSuccess(run('git', ['init', '--quiet'], app, gitEnv), 'app git init');
+  requireSuccess(run('git', ['config', 'gc.auto', '0'], app, gitEnv), 'app git config gc.auto');
+  requireSuccess(run('git', ['config', 'maintenance.auto', 'false'], app, gitEnv), 'app git config maintenance.auto');
   requireSuccess(run('git', ['config', 'user.name', 'new-kind-test'], app, gitEnv), 'app git config name');
   requireSuccess(run('git', ['config', 'user.email', 'new-kind@example.invalid'], app, gitEnv), 'app git config email');
   requireSuccess(run('git', ['add', '--all'], app, gitEnv), 'app git add');

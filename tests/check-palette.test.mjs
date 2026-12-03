@@ -101,7 +101,11 @@ const PAL = parsePalette(JSON.stringify(palette()));
 // ---- helpers --------------------------------------------------------------------------------------
 const makeRepo = (files, { initialise = true } = {}) => {
   const dir = mkdtempSync(path.join(tmpdir(), 'palette-test-'));
-  if (initialise) execFileSync('git', ['init', '-q', dir]);
+  if (initialise) {
+    execFileSync('git', ['init', '-q', dir]);
+    execFileSync('git', ['-C', dir, 'config', 'gc.auto', '0']);
+    execFileSync('git', ['-C', dir, 'config', 'maintenance.auto', 'false']);
+  }
   for (const [name, content] of Object.entries(files)) {
     mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
     writeFileSync(path.join(dir, name), content);
