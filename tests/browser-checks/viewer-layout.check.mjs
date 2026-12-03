@@ -149,7 +149,9 @@ test('FC-4 every tab has uniform rows, aligned drawings and sections, and unbrok
                 // and applied to every descendant.
                 // Respect existing specimen viewports (e.g. a deliberately clipped
                 // size sample); never use the card itself to conceal overflow.
+                // Content a closed <details> hides is not rendered, so it cannot overflow.
                 const overflow = [...card.querySelectorAll('*')].flatMap((node) => {
+                  if (!node.checkVisibility({ contentVisibilityAuto: true })) return [];
                   const rect = node.getBoundingClientRect();
                   if (!rect.width || !rect.height) return [];
                   let { left, right, top, bottom } = rect;

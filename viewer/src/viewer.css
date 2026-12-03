@@ -158,7 +158,7 @@ h1 {
 }
 
 .gap-list { margin-block-start: var(--sys-space-stack); }
-.gap-list ul, .token-list {
+.gap-list ul, .state-card > details[open] .token-list {
   display: grid;
   gap: var(--base-space-px-6);
 }
@@ -236,11 +236,21 @@ h1 {
   background: var(--sys-color-elevated-2);
   display: grid;
   grid-template-columns: minmax(var(--base-space-px-0), auto);
+  grid-template-rows: subgrid;
+  grid-row: span 5;
   gap: var(--sys-space-stack);
   min-width: calc(var(--sys-space-grid-column-min) + var(--base-space-px-20));
   align-content: start;
   overflow-wrap: normal;
 }
+
+.state-card > details { min-width: var(--base-space-px-0); }
+.state-card > details > summary {
+  color: var(--sys-color-text-supporting);
+  font-size: var(--primitives-shared-typography-size-micro);
+  line-height: var(--primitives-shared-typography-line-body);
+}
+.state-card > details[open] > summary { margin-block-end: var(--sys-space-stack); }
 
 .card-heading {
   align-items: start;

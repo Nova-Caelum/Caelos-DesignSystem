@@ -75,33 +75,36 @@ export function StateCard({ family, state, components }: {
           </div>
         ) : null}
       </div>
-      {card.title && <p className="card-title">{card.title}</p>}
-      {card.assembled && <p data-recipe={card.assembled.recipe} data-forced-selector={card.assembled.selector}>
-        {identifierText(card.assembled.recipe)} · {identifierText(card.assembled.variant)}
-      </p>}
+      <p className="card-title">{card.title ?? ''}</p>
       <small data-event-readout>
         click {events.click} · key {events.key}
       </small>
-      <p className="lifecycle" data-lifecycle={card.lifecycle}>
-        {`Lifecycle: ${card.lifecycle === 'not-recorded' ? 'not recorded' : card.lifecycle}`}
-      </p>
-      <p className="source-line">Source: <a href={card.sourceHref} data-source-path={card.sourcePath}>{identifierText(card.source)}</a>
-        {card.glyph?.profiles.slice(1).map((profile) => <span key={profile.profile}> · <a href={profile.sourceHref} data-source-path={card.sourcePath}>{identifierText(profile.source)}</a></span>)}
-      </p>
-      {card.assembled ? <div>
-        <p>Reads</p>
-        <ul className="token-list" aria-label="Reads">
-          {card.assembled.reads.map((variable) => <li key={variable}><code>{identifierText(variable)}</code></li>)}
-        </ul>
-      </div> : <ul className="token-list">
-        {card.tokens.map((token) => (
-          <li key={token.path}>
-            <a href={token.href} data-token-path={token.path} data-token-value={token.value} data-token-tier={token.tier}>
-              <code>{identifierText(token.path)}</code><span>{identifierText(formatTokenValue(token.value, token.type))}</span><span>Tier {token.tier}</span>
-            </a>
-          </li>
-        ))}
-      </ul>}
+      <details data-block="details">
+        <summary>{card.assembled ? 'Lifecycle, source and reads' : 'Lifecycle, source and tokens'}</summary>
+        {card.assembled && <p data-recipe={card.assembled.recipe} data-forced-selector={card.assembled.selector}>
+          {identifierText(card.assembled.recipe)} · {identifierText(card.assembled.variant)}
+        </p>}
+        <p className="lifecycle" data-lifecycle={card.lifecycle}>
+          {`Lifecycle: ${card.lifecycle === 'not-recorded' ? 'not recorded' : card.lifecycle}`}
+        </p>
+        <p className="source-line">Source: <a href={card.sourceHref} data-source-path={card.sourcePath}>{identifierText(card.source)}</a>
+          {card.glyph?.profiles.slice(1).map((profile) => <span key={profile.profile}> · <a href={profile.sourceHref} data-source-path={card.sourcePath}>{identifierText(profile.source)}</a></span>)}
+        </p>
+        {card.assembled ? <div>
+          <p>Reads</p>
+          <ul className="token-list" aria-label="Reads">
+            {card.assembled.reads.map((variable) => <li key={variable}><code>{identifierText(variable)}</code></li>)}
+          </ul>
+        </div> : <ul className="token-list">
+          {card.tokens.map((token) => (
+            <li key={token.path}>
+              <a href={token.href} data-token-path={token.path} data-token-value={token.value} data-token-tier={token.tier}>
+                <code>{identifierText(token.path)}</code><span>{identifierText(formatTokenValue(token.value, token.type))}</span><span>Tier {token.tier}</span>
+              </a>
+            </li>
+          ))}
+        </ul>}
+      </details>
     </article>
   );
 }
