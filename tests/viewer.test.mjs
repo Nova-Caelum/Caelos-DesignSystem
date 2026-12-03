@@ -997,6 +997,70 @@ async function kindFunction() {
   return (await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`)).specimenKind;
 }
 
+function resolvedCatalogToken(token, index) {
+  const seen = new Set();
+  while (typeof token.node.$value === 'string' && /^\{[^{}]+\}$/u.test(token.node.$value)) {
+    const target = token.node.$value.slice(1, -1);
+    assert.ok(!seen.has(target), `cyclic alias: ${token.path} → ${target}`);
+    seen.add(target);
+    assert.ok(index.has(target), `unresolved alias: ${token.path} → ${target}`);
+    token = index.get(target);
+  }
+  return token;
+}
+
+function liveSpecimens() {
+  assert.equal(liveResult.status, 0, liveResult.stderr || liveResult.stdout);
+  return liveDocuments.flatMap(({ file, document }) => {
+    const index = new Map([...liveDocuments.flatMap((d) => catalogTokens(d.document)), ...catalogTokens(document)]
+      .map((token) => [token.path, token]));
+    const own = new Map(catalogTokens(document).map((token) => [token.path, token]));
+    return rowsIn(tierMarkup(file)).flatMap((row) => row.cards.flatMap((card) => {
+      if (!card.includes('data-preview="specimen"')) return [];
+      const [, kind, tokenPath] = /data-specimen="([^"]+)" data-token-path="([^"]+)"/u.exec(card);
+      const token = own.get(tokenPath);
+      assert.ok(token, tokenPath);
+      return [{ token, base: resolvedCatalogToken(token, index), family: row.path, kind, card, file }];
+    }));
+  });
+}
+
+test('FC-1d (a) live value tiles are limited to unresolved kinds, currently none', async () => {
+  const kind = await kindFunction();
+  const specimens = liveSpecimens();
+  assert.ok(specimens.length > 0);
+  const exceptions = specimens.filter(({ base }) => kind({ path: base.path, type: base.node.$type }) === 'value');
+  assert.deepEqual(exceptions.map(({ token }) => token.path), [], 'current catalog has no base value kinds');
+  const allowed = new Set(exceptions.map(({ token }) => token.path));
+  assert.deepEqual(specimens.filter((specimen) => specimen.kind === 'value' && !allowed.has(specimen.token.path))
+    .map(({ token }) => token.path), []);
+});
+
+test('FC-1d (b) all 17 unmatched aliases draw the kind of their resolved foundation', async () => {
+  const kind = await kindFunction();
+  const specimens = liveSpecimens();
+  const foundations = new Map(specimens.filter(({ file }) => file === '00-foundations.tokens.json')
+    .map((specimen) => [specimen.token.path, specimen]));
+  const aliases = specimens.filter(({ token, base, family, file }) => !file.startsWith('00-') && token.path !== base.path
+    && kind({ path: token.path, type: token.node.$type }, family) === 'value');
+  assert.equal(aliases.length, 17);
+  assert.deepEqual(aliases.map(({ token, base, kind: actual }) => {
+    const foundation = foundations.get(base.path);
+    assert.ok(foundation, base.path);
+    assert.equal(foundation.kind, kind({ path: base.path, type: base.node.$type }), base.path);
+    return { path: token.path, actual, expected: foundation.kind };
+  }).filter(({ actual, expected }) => actual !== expected), []);
+});
+
+test('FC-1d own family and path rules precede the resolved kind, with value as the final fallback', async () => {
+  const kind = await kindFunction();
+  const base = { path: 'base.opacity.fraction', type: 'number' };
+  assert.equal(kind({ path: 'primitives.shared.glass.falloff-strength', type: 'number' }, '', base), 'fraction');
+  assert.equal(kind({ path: 'sample', type: 'number' }, 'scale', base), 'scale');
+  assert.equal(kind({ path: 'sample', type: 'number' }, '', base), kind(base));
+  assert.equal(kind({ path: 'sample', type: 'number' }, '', { path: 'base.unknown', type: 'number' }), 'value');
+});
+
 test('FC-1b kind rules honor specified words, types and precedence', async () => {
   const kind = await kindFunction();
   const cases = [
@@ -1025,8 +1089,8 @@ test('FC-1b live specimens cover every token kind, variable and semantic alias w
   const kind = await kindFunction();
   const variables = new Set([...readFileSync(path.join(root, 'generated/tokens.css'), 'utf8').matchAll(/^\s*(--[\w-]+):/gmu)].map((m) => m[1]));
   for (const { file, document } of liveDocuments) {
-    const index = new Map(liveDocuments.filter((d) => d.file === file || !d.file.includes('semantic'))
-      .flatMap((d) => catalogTokens(d.document)).map((t) => [t.path, t.node]));
+    const index = new Map([...liveDocuments.flatMap((d) => catalogTokens(d.document)), ...catalogTokens(document)]
+      .map((t) => [t.path, t.node]));
     for (const card of cardMarkup(tierMarkup(file))) {
       assert.doesNotMatch(card.replace(/<[^>]*>/gu, '').replaceAll('&quot;', '"'), /\{"value"/u);
       if (!card.includes('data-preview="specimen"')) continue;
@@ -1040,10 +1104,11 @@ test('FC-1b live specimens cover every token kind, variable and semantic alias w
         resolvedPath = node.$value.slice(1, -1);
         node = index.get(resolvedPath);
       }
-      // Only semantic cards take the target's kind; other cards keep their own path semantics.
+      // Semantic cards use the base; other cards try their own path before the base.
       const semantic = file.includes('semantic');
       const source = catalogTokens(document).find((t) => t.path === tokenPath)?.node;
-      const expected = kind({ path: semantic ? resolvedPath : tokenPath, type: semantic ? node?.$type : source?.$type }, source?.$extensions?.['app.caelos']?.family);
+      const expected = kind({ path: semantic ? resolvedPath : tokenPath, type: semantic ? node?.$type : source?.$type },
+        source?.$extensions?.['app.caelos']?.family, { path: resolvedPath, type: node?.$type });
       assert.equal(specimen[1], expected, tokenPath);
       const variable = /data-specimen-var="([^"]+)"/u.exec(specimen[0])?.[1];
       assert.ok(variable === 'catalog' || variables.has(variable), `${tokenPath}: ${variable}`);

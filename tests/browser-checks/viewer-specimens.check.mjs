@@ -25,8 +25,16 @@ for (const file of (await readdir(path.join(root, 'token_catalog'))).filter((f) 
   visit(JSON.parse(await readFile(path.join(root, 'token_catalog', file), 'utf8')), [], file);
 }
 function resolved(token) {
-  return typeof token.raw === 'string' && /^\{.*\}$/u.test(token.raw)
-    ? resolved(tokens.find((t) => t.path === token.raw.slice(1, -1))) : token;
+  const seen = new Set();
+  while (typeof token.raw === 'string' && /^\{[^{}]+\}$/u.test(token.raw)) {
+    const target = token.raw.slice(1, -1);
+    assert.ok(!seen.has(target), `cyclic alias: ${token.path} → ${target}`);
+    seen.add(target);
+    const next = tokens.find((t) => t.path === target);
+    assert.ok(next, `unresolved alias: ${token.path} → ${target}`);
+    token = next;
+  }
+  return token;
 }
 let folder, browser, server;
 before(async () => {
@@ -143,6 +151,59 @@ async function assembledPage(t) {
   await page.locator('#tab-tier-01-primitives-tokens-json').click();
   return page;
 }
+test('FC-1d (c) button rest-mix opacity equals its resolved catalog value through its own variable', async (t) => {
+  const token = tokens.find((token) => token.path === 'primitives.shared.surface.button.rest-mix');
+  const target = resolved(token);
+  const page = await assembledPage(t);
+  const specimen = page.locator(`${primitivesPanel} [data-specimen="opacity"][data-token-path="${token.path}"]`);
+  assert.equal(await specimen.count(), 1);
+  const variable = `--${token.path.replaceAll('.', '-')}`;
+  assert.equal(await specimen.getAttribute('data-specimen-var'), variable);
+  const drawing = specimen.locator('[data-specimen-drawing]');
+  assert.equal(await drawing.count(), 1);
+  assert.equal(await drawing.evaluate((element) => getComputedStyle(element).opacity), String(target.raw));
+  assert.equal(await drawing.evaluate((element) => element.style.opacity), `var(${variable})`);
+  assert.equal(await specimen.locator('code').textContent(), String(target.raw));
+});
+
+test('FC-1d (d) cloud underlay stack square reads its own variable and matches its probe', async (t) => {
+  const token = tokens.find((token) => token.path === 'primitives.shared.cloud.underlay');
+  const page = await assembledPage(t);
+  const specimen = page.locator(`${primitivesPanel} [data-specimen="stack"][data-token-path="${token.path}"]`);
+  assert.equal(await specimen.count(), 1);
+  const variable = `--${token.path.replaceAll('.', '-')}`;
+  assert.equal(await specimen.getAttribute('data-specimen-var'), variable);
+  const drawing = specimen.locator('.specimen-square[data-specimen-drawing]');
+  assert.equal(await drawing.count(), 1);
+  const actual = await drawing.evaluate((element, variable) => {
+    const probe = document.createElement('div');
+    probe.style.zIndex = `var(${variable})`;
+    element.parentElement.append(probe);
+    const result = [getComputedStyle(element).zIndex, getComputedStyle(probe).zIndex, element.style.zIndex];
+    probe.remove();
+    return result;
+  }, variable);
+  assert.equal(actual[0], actual[1]);
+  assert.equal(actual[1], String(resolved(token).raw));
+  assert.equal(actual[2], `var(${variable})`);
+});
+
+test('FC-1d (e) every specimen stays inside its card on every visible tier', async (t) => {
+  const page = await open(t);
+  const tabs = await page.locator('[role="tab"]').evaluateAll((nodes) => nodes.map((node) => ({ id: node.id, panel: node.getAttribute('aria-controls') })));
+  assert.equal(tabs.length, new Set(tokens.map((token) => token.file)).size + 1, 'includes the tier without tokens');
+  for (const tab of tabs) {
+    await page.locator(`#${tab.id}`).click();
+    const specimens = page.locator(`#${tab.panel} [data-specimen]`);
+    const overflow = await specimens.evaluateAll((nodes) => nodes.flatMap((node) => {
+      const box = node.getBoundingClientRect(), card = node.closest('.state-card').getBoundingClientRect();
+      return box.left < card.left - 0.1 || box.top < card.top - 0.1 || box.right > card.right + 0.1 || box.bottom > card.bottom + 0.1
+        ? [{ path: node.dataset.tokenPath, kind: node.dataset.specimen, box: box.toJSON(), card: card.toJSON() }] : [];
+    }));
+    assert.deepEqual(overflow, [], tab.panel);
+  }
+});
+
 async function paintProbe(locator, property, expression, pseudo) {
   assert.equal(await locator.count(), 1, 'one assembled specimen');
   return locator.evaluate((element, { property, expression, pseudo }) => {

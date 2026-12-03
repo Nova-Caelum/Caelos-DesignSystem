@@ -47,7 +47,7 @@ function springCurve(parameters: Record<string, number>) {
 export function Specimen({ card, family }: { card: CatalogCard; family: string }) {
   const token = card.tokens[0];
   const source = card.specimen;
-  const kind = specimenKind(card.alias && source ? source : token, card.alias ? '' : family);
+  const kind = specimenKind(card.alias && source ? source : token, card.alias ? '' : family, source);
   const variable = tokenCssVariable(card.alias ?? token.path);
   const css = `var(${variable})`;
   const raw = source?.rawValue ?? token.value;
