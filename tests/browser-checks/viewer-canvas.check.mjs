@@ -157,7 +157,17 @@ test('(6) a category address selects its tier and jumps on load', async (t) => {
   const id = `${tierIds.at(-1)}--${category.toLowerCase().replace(/[^a-z0-9]+/gu, '-')}`;
   await page.goto(`${server.url}#${id}`, { waitUntil: 'load' });
   await page.reload({ waitUntil: 'load' });
-  await page.waitForTimeout(600);
+  // On load the jump waits for the board to initialise, which can take seconds
+  // on a slow machine; the 600 ms bound in (4) and (7) is for an initialised board.
+  await page.waitForFunction((categoryId) => {
+    const frame = document.getElementById(categoryId);
+    const board = frame?.closest('.react-flow');
+    if (!frame || !board) return false;
+    const inset = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sys-space-inset-default'));
+    const rect = frame.getBoundingClientRect();
+    const boardRect = board.getBoundingClientRect();
+    return Math.abs(rect.left - boardRect.left - inset) < 1 && Math.abs(rect.top - boardRect.top - inset) < 1;
+  }, id);
   await assertFrameInView(page, id);
   await assertSelected(page, tierIds.at(-1));
 });
