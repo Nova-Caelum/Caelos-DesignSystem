@@ -157,7 +157,8 @@ test('generate step with no drafts preserves the catalog and still records gaps'
   const record = JSON.parse(readFileSync(path.join(work.job, 'generated-components.json'), 'utf8'));
   assert.equal(record.jobId, 'try-gen');
   assert.deepEqual(record.generated, []);
-  assert.ok(record.gaps.some((gap) => gap.entry === 'controls.shared.badge'));
+  // Any entry still without a kind is a gap; do not name one, since a run may give it a kind.
+  assert.ok(record.gaps.some((gap) => gap.reason === 'missing required field "kind"'), JSON.stringify(record.gaps.slice(0, 3)));
 });
 
 test('generate step commit passes the real generated-output catalog check', (t) => {
