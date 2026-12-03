@@ -196,7 +196,7 @@ test('provider and framework glyphs resolve to their own monochrome artwork', ()
   const { glossary } = load('01-primitives.tokens.json').primitives.shared.icon.$extensions[EXT];
   const marks = glossary.providersAndFrameworks;
   for (const [glyph, artwork] of Object.entries({
-    Claude: 'claude', ChatGPT: 'chatgpt', OpenRouter: 'openrouter', GitHub: 'github',
+    Claude: 'claude', ChatGPT: 'chatgpt', OpenRouter: 'openrouter', QwenCloud: 'qwencloud', GitHub: 'github',
     PydanticGraph: 'pydantic', PydanticAgent: 'pydantic',
   })) {
     const rows = marks.filter(row => row.glyph === glyph);
