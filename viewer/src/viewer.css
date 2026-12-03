@@ -291,3 +291,10 @@ h1 {
   text-decoration: none;
 }
 .token-list span { color: var(--sys-color-text-supporting); }
+
+[data-specimen="value"],
+.inventory-record {
+  min-width: var(--base-space-px-0);
+}
+
+.inventory-record small { color: var(--sys-color-text-supporting); }

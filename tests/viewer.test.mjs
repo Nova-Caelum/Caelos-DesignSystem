@@ -28,6 +28,7 @@ let html = '';
 let css = '';
 let javascript = '';
 let liveResult;
+let liveGeneration;
 let liveHtml = '';
 let catalogGitRoot;
 let catalogRevision;
@@ -138,9 +139,54 @@ function tokenSourceLinks(document) {
     .map(([, link, tokenPath]) => ({ link, tokenPath }));
 }
 
-function familySourceLinks(document) {
-  return [...document.matchAll(/<section[^>]+data-family="([^"]+)"[\s\S]*?<p class="source-line">Source: <a href="([^"]+)"/gu)]
-    .map(([, familyPath, link]) => ({ familyPath, link }));
+function cardSourceLinks(document) {
+  const cards = cardMarkup(document);
+  return cards.map((card) => {
+    const match = /<p class="source-line">Source: <a href="([^"]+)" data-source-path="([^"]+)"/u.exec(card);
+    assert.ok(match, `card lacks an attributed source link: ${card.slice(0, 160)}`);
+    return { link: match[1], sourcePath: match[2] };
+  });
+}
+
+function cardMarkup(document) {
+  return document.match(/<article class="state-card"[^>]*>[\s\S]*?<\/article>/gu) ?? [];
+}
+
+function rowsIn(document) {
+  return [...document.matchAll(/<section[^>]+data-family="([^"]+)"[^>]*>[\s\S]*?<\/section>/gu)]
+    .map(([markup, path]) => ({ path, markup, cards: cardMarkup(markup) }));
+}
+
+function tierMarkup(file) {
+  return liveHtml.split(`data-tier-file="${file}"`)[1]?.split('data-tier-file=')[0] ?? '';
+}
+
+function catalogTokens(node, prefix = []) {
+  if (!node || typeof node !== 'object') return [];
+  if (Object.hasOwn(node, '$value')) return [{ path: prefix.join('.'), node }];
+  return Object.entries(node).filter(([key]) => !key.startsWith('$'))
+    .flatMap(([key, value]) => catalogTokens(value, [...prefix, key]));
+}
+
+const liveDocuments = readdirSync(path.join(root, 'token_catalog'))
+  .filter((file) => /^0[0-5]-.*\.tokens\.json$/u.test(file)).sort()
+  .map((file) => ({ file, document: JSON.parse(readFileSync(path.join(root, 'token_catalog', file), 'utf8')) }));
+
+function liveRecords() {
+  return liveDocuments.filter(({ file }) => !file.startsWith('00')).flatMap(({ file, document }) =>
+    Object.entries(document).filter(([key]) => !key.startsWith('$')).flatMap(([rootName, rootNode]) =>
+      Object.entries(rootNode).filter(([key]) => !key.startsWith('$')).flatMap(([category, entries]) =>
+        Object.entries(entries).filter(([key]) => !key.startsWith('$')).map(([name, node]) => ({
+          file, name, node, path: `${rootName}.${category}.${name}`, category: `${rootName}.${category}`,
+          tokens: catalogTokens(node, [rootName, category, name]),
+        })))));
+}
+
+function generatedEntries() {
+  return new Set(readdirSync(path.join(workspace, 'live-generated/components'))
+    .filter((file) => file.endsWith('.tsx')).flatMap((file) =>
+      [...readFileSync(path.join(workspace, 'live-generated/components', file), 'utf8')
+        .matchAll(/data-entry="([^"]+)"/gu)].map((match) => match[1])));
 }
 
 function assertLinkResolves(link, catalogFolder) {
@@ -183,6 +229,16 @@ before(() => {
     css = readFileSync(path.join(out, 'app.css'), 'utf8');
     javascript = readFileSync(path.join(out, 'app.js'), 'utf8');
   }
+
+  const generatedLive = run(process.execPath, [
+    path.join(root, 'scripts/generate-components.mjs'),
+    '--catalog', path.join(root, 'token_catalog'),
+    '--templates', path.join(root, 'templates'),
+    '--out', path.join(workspace, 'live-generated/components'),
+    '--job', 'viewer-test',
+  ]);
+  assert.equal(generatedLive.status, 0, generatedLive.stderr || generatedLive.stdout);
+  liveGeneration = JSON.parse(generatedLive.stdout);
 
   liveResult = run(process.execPath, [
     path.join(root, 'viewer/build.mjs'),
@@ -284,7 +340,7 @@ test('(g) skipped live entries are named with generator reasons', () => {
 
 test('(swatches a) a colour-token family without a component shows swatches instead of not generated', () => {
   assertBuildPassed();
-  const family = html.match(/<section[^>]+data-family="base\.color\.ink"[\s\S]*?<\/section>/u)?.[0] ?? '';
+  const family = html.match(/<section[^>]+data-family="base\.color"[\s\S]*?<\/section>/u)?.[0] ?? '';
   const swatches = family.match(/<[^>]+\bdata-swatch(?:="[^"]*")?[^>]*>/gu) ?? [];
   assert.equal(swatches.length, 1);
   assert.doesNotMatch(family, /not generated/u);
@@ -307,11 +363,14 @@ test('(swatches b) every swatch uses a generated token custom property', () => {
   }
 });
 
-test('(swatches c) a non-colour-token family without a component still shows not generated', () => {
+test('(swatches c) a non-colour token has its own raw value tile without swatches', () => {
   assertBuildPassed();
-  const family = html.match(/<section[^>]+data-family="base\.space\.repeat"[\s\S]*?<\/section>/u)?.[0] ?? '';
-  assert.match(family, /not generated: no generated component/u);
-  assert.doesNotMatch(family, /data-swatch/u);
+  const family = html.match(/<section[^>]+data-family="base\.space"[\s\S]*?<\/section>/u)?.[0] ?? '';
+  const card = cardMarkup(family).find((card) => /data-state-card="repeat"/u.test(card));
+  assert.ok(card);
+  assert.match(card, /data-specimen="value" data-token-path="base\.space\.repeat"/u);
+  assert.match(card, /&quot;value&quot;:1,&quot;unit&quot;:&quot;px&quot;/u);
+  assert.doesNotMatch(card, /not generated|data-swatch/u);
 });
 
 test('(attack) a tier > 0 record without $extensions is labelled incomplete', () => {
@@ -319,10 +378,10 @@ test('(attack) a tier > 0 record without $extensions is labelled incomplete', ()
   assert.match(html, /data-family="overlays\.shared\.IncompleteRecord"[\s\S]*?incomplete record/u);
 });
 
-test('a real tier 0 family carries its promoted lifecycle onto its state card', () => {
+test('a real tier 0 token carries its promoted lifecycle onto its own card', () => {
   assert.equal(liveResult.status, 0, liveResult.stderr || liveResult.stdout);
-  const family = liveHtml.match(/<section[^>]+data-family="base\.color\.chrome"[\s\S]*?<\/section>/u)?.[0] ?? '';
-  const card = family.match(/<article[^>]+data-state-card="[^"]+"[\s\S]*?<\/article>/u)?.[0] ?? '';
+  const family = liveHtml.match(/<section[^>]+data-family="base\.color"[\s\S]*?<\/section>/u)?.[0] ?? '';
+  const card = family.match(/<article[^>]+data-state-card="chrome"[\s\S]*?<\/article>/u)?.[0] ?? '';
   assert.match(card, /data-lifecycle="promoted"/u);
   assert.match(card, /Lifecycle: promoted/u);
 });
@@ -338,7 +397,7 @@ test('every real-catalog state card has exactly one lifecycle label', () => {
 
 test('a scratch-catalog family with no lifecycle is labelled not recorded', () => {
   assertBuildPassed();
-  const family = html.match(/<section[^>]+data-family="base\.grouped\.scale"[\s\S]*?<\/section>/u)?.[0] ?? '';
+  const family = html.match(/<section[^>]+data-family="base\.grouped"[\s\S]*?<\/section>/u)?.[0] ?? '';
   assert.ok(family);
   const card = family.match(/<article[^>]+data-state-card="[^"]+"[\s\S]*?<\/article>/u)?.[0] ?? '';
   assert.match(card, /data-lifecycle="not-recorded"/u);
@@ -346,7 +405,7 @@ test('a scratch-catalog family with no lifecycle is labelled not recorded', () =
   assert.doesNotMatch(family, /incomplete record/u);
 });
 
-test('a scratch-catalog family whose token lifecycles disagree renders mixed on every card', () => {
+test('a mixed scratch family retains each token lifecycle on its own card', () => {
   const folder = path.join(workspace, 'mixed-lifecycle-catalog');
   const catalog = path.join(folder, 'token_catalog');
   const generated = path.join(folder, 'generated');
@@ -377,16 +436,18 @@ test('a scratch-catalog family whose token lifecycles disagree renders mixed on 
   ], catalogOptions());
   assert.equal(build.status, 0, build.stderr || build.stdout);
   const document = readFileSync(path.join(out, 'index.html'), 'utf8');
-  const family = document.match(/<section[^>]+data-family="base\.grouped\.scale"[\s\S]*?<\/section>/u)?.[0] ?? '';
+  const family = document.match(/<section[^>]+data-family="base\.grouped"[\s\S]*?<\/section>/u)?.[0] ?? '';
   const cards = family.match(/<article[^>]+data-state-card="[^"]+"[\s\S]*?<\/article>/gu) ?? [];
   assert.equal(cards.length, 2);
-  for (const card of cards) {
-    assert.match(card, /data-lifecycle="mixed"/u);
-    assert.match(card, /Lifecycle: mixed/u);
+  assert.match(family, /data-lifecycle="mixed"/u);
+  for (const [index, card] of cards.entries()) {
+    const lifecycle = ['promoted', 'proposed'][index];
+    assert.match(card, new RegExp(`data-lifecycle="${lifecycle}"`, 'u'));
+    assert.match(card, new RegExp(`Lifecycle: ${lifecycle}`, 'u'));
   }
 });
 
-test('a scratch-catalog family lifecycle overrides its token lifecycles', () => {
+test('a token lifecycle takes precedence over its enclosing record lifecycle', () => {
   const folder = path.join(workspace, 'family-lifecycle-catalog');
   const catalog = path.join(folder, 'token_catalog');
   const generated = path.join(folder, 'generated');
@@ -419,12 +480,12 @@ test('a scratch-catalog family lifecycle overrides its token lifecycles', () => 
   ], catalogOptions());
   assert.equal(build.status, 0, build.stderr || build.stdout);
   const document = readFileSync(path.join(out, 'index.html'), 'utf8');
-  const family = document.match(/<section[^>]+data-family="base\.grouped\.scale"[\s\S]*?<\/section>/u)?.[0] ?? '';
+  const family = document.match(/<section[^>]+data-family="base\.grouped"[\s\S]*?<\/section>/u)?.[0] ?? '';
   const cards = family.match(/<article[^>]+data-state-card="[^"]+"[\s\S]*?<\/article>/gu) ?? [];
   assert.equal(cards.length, 2);
   for (const card of cards) {
-    assert.match(card, /data-lifecycle="promoted"/u);
-    assert.match(card, /Lifecycle: promoted/u);
+    assert.match(card, /data-lifecycle="proposed"/u);
+    assert.match(card, /Lifecycle: proposed/u);
   }
 });
 
@@ -436,7 +497,7 @@ test('duplicate leaf keys resolve to their exact JSON paths', () => {
   assert.ok(blur, 'base.blur.repeat should link to line 33');
 });
 
-test('every fixture token and family source line resolves to its full JSON path', () => {
+test('every fixture token and card source line resolves to its full JSON path', () => {
   assertBuildPassed();
   const catalog = path.join(workspace, 'token_catalog');
   for (const link of sourceLinks(html)) {
@@ -445,8 +506,8 @@ test('every fixture token and family source line resolves to its full JSON path'
   for (const { link, tokenPath } of tokenSourceLinks(html)) {
     assert.deepEqual(assertLinkResolves(link, catalog), tokenPath.split('.'));
   }
-  for (const { familyPath, link } of familySourceLinks(html)) {
-    assert.deepEqual(assertLinkResolves(link, catalog), familyPath.split('.'));
+  for (const { sourcePath, link } of cardSourceLinks(html)) {
+    assert.deepEqual(assertLinkResolves(link, catalog), sourcePath.split('.'));
   }
 });
 
@@ -465,8 +526,8 @@ test('the repository live catalog builds in temporary folders with resolved sour
   for (const { link, tokenPath } of tokenSourceLinks(liveHtml)) {
     assert.deepEqual(assertLinkResolves(link, catalog), tokenPath.split('.'));
   }
-  for (const { familyPath, link } of familySourceLinks(liveHtml)) {
-    assert.deepEqual(assertLinkResolves(link, catalog), familyPath.split('.'));
+  for (const { sourcePath, link } of cardSourceLinks(liveHtml)) {
+    assert.deepEqual(assertLinkResolves(link, catalog), sourcePath.split('.'));
   }
 });
 
@@ -656,4 +717,132 @@ test('viewer runtime versions are exact and equal to the lockfile', () => {
     assert.doesNotMatch(manifest.devDependencies[dependency], /^[~^]/u);
     assert.equal(manifest.devDependencies[dependency], lock.packages[`node_modules/${dependency}`].version);
   }
+});
+
+
+test('FC-1a (a) foundations group by declared family with one card per token', () => {
+  const { file, document } = liveDocuments.find(({ file }) => file === '00-foundations.tokens.json');
+  const tokens = catalogTokens(document);
+  const keys = [...new Set(tokens.map(({ node }) => node.$extensions['app.caelos'].family))];
+  const rows = rowsIn(tierMarkup(file));
+  assert.deepEqual(rows.map(({ path }) => path).sort(), keys.sort());
+  for (const row of rows) {
+    const members = tokens.filter(({ node }) => node.$extensions['app.caelos'].family === row.path);
+    assert.equal(row.cards.length, members.length);
+    const numeric = ({ node }) => {
+      const value = ['dimension', 'duration'].includes(node.$type) ? node.$value.value : node.$value;
+      return (typeof value === 'number' || (typeof value === 'string' && value.trim())) ? Number(value) : NaN;
+    };
+    if (members.every((token) => Number.isFinite(numeric(token)))) members.sort((left, right) => numeric(left) - numeric(right));
+    assert.deepEqual(row.cards.map((card) => tokenSourceLinks(card)[0].tokenPath), members.map(({ path }) => path));
+    for (const [index, card] of row.cards.entries()) {
+      const token = members[index];
+      const state = token.path.startsWith(`${row.path}.`) ? token.path.slice(row.path.length + 1) : token.path;
+      assert.equal(/data-state-card="([^"]+)"/u.exec(card)[1], state);
+      const title = token.node.$extensions['app.caelos'].displayName;
+      if (token.node.$type === 'color' && title) assert.ok(card.includes(title), token.path);
+    }
+  }
+});
+
+test('FC-1a (b) semantic space has one row with one resolved alias card per token', () => {
+  for (const { file, document } of liveDocuments.filter(({ file }) => file.startsWith('00-semantic.'))) {
+    const rows = rowsIn(tierMarkup(file)).filter(({ path }) => path === 'sys.space');
+    assert.equal(rows.length, 1, file);
+    assert.equal(rows[0].cards.length, catalogTokens(document.sys.space).length);
+    const tokens = catalogTokens(document.sys.space, ['sys', 'space']);
+    assert.deepEqual(rows[0].cards.map((card) => tokenSourceLinks(card)[0].tokenPath), tokens.map(({ path }) => path));
+    const index = new Map(liveDocuments.flatMap(({ document }) => catalogTokens(document)).map((token) => [token.path, token.node]));
+    for (const [position, card] of rows[0].cards.entries()) {
+      let alias = tokens[position].node.$value.slice(1, -1);
+      while (/^\{[^{}]+\}$/u.test(index.get(alias).$value)) alias = index.get(alias).$value.slice(1, -1);
+      assert.ok(card.replaceAll('<!-- -->', '').includes(`→ ${alias}`), alias);
+      assert.match(alias, /^base\./u);
+    }
+  }
+});
+
+test('FC-1a (c) specimens have exactly one preview and no generator message', () => {
+  const cards = cardMarkup(liveHtml).filter((card) => card.includes('data-preview="specimen"'));
+  assert.ok(cards.length > 0);
+  for (const card of cards) {
+    assert.doesNotMatch(card, /not generated/iu);
+    assert.equal((card.match(/data-specimen=|class="swatch-list"/gu) ?? []).length, 1);
+    assert.equal(tokenSourceLinks(card).length, 1);
+  }
+});
+
+test('FC-1a (d) empty records appear once only in their category inventory', () => {
+  const generated = generatedEntries();
+  const empty = liveRecords().filter((record) => record.tokens.length === 0 && !generated.has(record.path));
+  for (const record of empty) {
+    const rows = rowsIn(tierMarkup(record.file));
+    assert.equal(rows.filter((row) => row.path === record.path).length, 0, record.path);
+    const inventory = rows.filter((row) => row.path === `${record.category}.open-inventory`);
+    assert.equal(inventory.length, 1, record.path);
+    const cards = inventory[0].cards.filter((card) => card.includes(`data-state-card="${record.name}"`));
+    assert.equal(cards.length, 1, record.path);
+    assert.match(cards[0], /data-preview="none"/u);
+    const text = cards[0].replaceAll('<!-- -->', '').replaceAll('&quot;', '"').replaceAll('&#x27;', "'").replaceAll('&amp;', '&');
+    const extension = record.node.$extensions?.['app.caelos'];
+    assert.ok(text.includes(`Status: ${extension?.status ?? 'not recorded'}`), record.path);
+    if (record.node.$description) assert.ok(text.includes(record.node.$description), record.path);
+    if (extension?.slots) assert.ok(text.includes(`Slots: ${extension.slots.join(', ')}`), record.path);
+    if (extension?.states) assert.ok(text.includes(`States: ${extension.states.join(', ')}`), record.path);
+    for (const [axis, values] of Object.entries(extension?.variants ?? {})) assert.ok(text.includes(`${axis}: ${values.join(', ')}`), record.path);
+    assert.match(cards[0], /Not specified yet: the catalog holds no values for this entry|Component not generated:/u);
+  }
+  for (const { file } of liveDocuments) {
+    for (const row of rowsIn(tierMarkup(file)).filter(({ path }) => path.endsWith('.open-inventory'))) {
+      const members = empty.filter((record) => record.file === file && `${record.category}.open-inventory` === row.path);
+      assert.deepEqual(row.cards.map((card) => /data-state-card="([^"]+)"/u.exec(card)[1]), members.map(({ name }) => name));
+      assert.ok(row.markup.replaceAll('<!-- -->', '').includes(`${members.length} records`));
+    }
+  }
+});
+
+test('FC-1a (e) parameter families cover each record token exactly once', () => {
+  const generated = generatedEntries();
+  for (const record of liveRecords().filter((record) => record.tokens.length > 0 && !generated.has(record.path))) {
+    const rows = rowsIn(tierMarkup(record.file)).filter((row) => row.path === record.path || row.path.startsWith(`${record.path}.`));
+    const actual = rows.flatMap((row) => row.cards.flatMap((card) => tokenSourceLinks(card).map(({ tokenPath }) => tokenPath)));
+    assert.deepEqual([...actual].sort(), record.tokens.map(({ path }) => path).sort(), record.path);
+    const expectedFamilies = [...new Set(record.tokens.map(({ path }) => path.split('.').slice(0, -1).join('.')))];
+    assert.deepEqual(rows.map(({ path }) => path), expectedFamilies, record.path);
+    for (const row of rows) {
+      assert.equal((row.markup.match(/Component not generated:/gu) ?? []).length, liveGeneration.gaps.some((gap) => gap.entry === record.path) ? 1 : 0, row.path);
+      assert.deepEqual(row.cards.map((card) => tokenSourceLinks(card)[0].tokenPath), record.tokens.filter(({ path }) => path.split('.').slice(0, -1).join('.') === row.path).map(({ path }) => path));
+      for (const card of row.cards) {
+        const [{ tokenPath }] = tokenSourceLinks(card);
+        assert.equal(row.path, tokenPath.split('.').slice(0, -1).join('.'));
+        assert.match(card, /data-preview="specimen"/u);
+      }
+    }
+  }
+});
+
+test('FC-1a (f) declared states equal unique card ids in every row', () => {
+  for (const row of rowsIn(liveHtml)) {
+    const states = JSON.parse(/data-states="([^"]+)"/u.exec(row.markup)[1].replaceAll('&quot;', '"'));
+    const actual = row.cards.map((card) => /data-state-card="([^"]+)"/u.exec(card)[1]);
+    assert.deepEqual(states, actual, row.path);
+    assert.equal(new Set(actual).size, actual.length, row.path);
+  }
+});
+
+test('FC-1a (g) generated button keeps its declared states and live components', () => {
+  const record = liveRecords().find(({ path }) => path === 'controls.shared.button');
+  const rows = rowsIn(tierMarkup(record.file)).filter(({ path }) => path === record.path);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].cards.length, record.node.$extensions['app.caelos'].states.length);
+  for (const card of rows[0].cards) {
+    assert.match(card, /data-preview="live"/u);
+    assert.match(card, /data-entry="controls.shared.button"/u);
+  }
+});
+
+test('FC-1a (h) every card declares its preview kind', () => {
+  const cards = cardMarkup(liveHtml);
+  assert.ok(cards.length > 0);
+  for (const card of cards) assert.match(card, /data-preview="(?:live|specimen|none)"/u);
 });

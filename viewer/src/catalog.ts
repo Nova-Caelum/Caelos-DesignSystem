@@ -1,14 +1,31 @@
 import type { ComponentType } from 'react';
 
 export type CatalogToken = { path: string; value: string; tier: number; source: string; href: string; type?: string };
+export type CatalogCard = {
+  tokens: CatalogToken[];
+  source: string;
+  sourceHref: string;
+  sourcePath: string;
+  lifecycle: string;
+  title?: string;
+  alias?: string;
+  record?: {
+    description?: string;
+    status: string;
+    slots?: string[];
+    variants?: Record<string, Array<string | boolean>>;
+    states?: string[];
+    skipReason?: string;
+    incomplete: boolean;
+  };
+};
 export type CatalogFamily = {
   path: string;
   title: string;
   lifecycle: string;
   states: string[];
-  tokens: CatalogToken[];
-  source: string;
-  sourceHref: string;
+  cards: Record<string, CatalogCard>;
+  inventory?: boolean;
   recipe: string;
   componentName?: string;
   skipReason?: string;

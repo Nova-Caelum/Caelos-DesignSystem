@@ -11,7 +11,8 @@ export function StateCard({ family, state, components }: {
   const [size, setSize] = useState('Measuring');
   const [events, setEvents] = useState({ click: 0, key: 0 });
   const Component = family.componentName ? components[family.componentName] : undefined;
-  const colorTokens = family.tokens.filter((token) => token.type === 'color');
+  const card = family.cards[state];
+  const colorTokens = card.tokens.filter((token) => token.type === 'color');
   const disabled = state === 'disabled';
 
   function handleClick() {
@@ -34,10 +35,12 @@ export function StateCard({ family, state, components }: {
     <article
       className="state-card"
       data-state-card={state}
+      data-preview={Component ? 'live' : card.tokens.length > 0 ? 'specimen' : 'none'}
       data-events-click={events.click}
       data-events-key={events.key}
     >
       <header className="card-heading"><h4>{state}</h4><span>{size}</span></header>
+      {card.title && <p className="card-title">{card.title}</p>}
       <div className="live-component" ref={liveRef}>
         {Component ? (
           <Component
@@ -62,21 +65,37 @@ export function StateCard({ family, state, components }: {
                 />
               ))}
             </ul>
-            {family.incomplete && <p className="unavailable">incomplete record</p>}
+            {card.alias && <p>→ {card.alias}</p>}
           </>
-        ) : (
-          <p className="unavailable">{family.incomplete ? 'incomplete record' : `not generated: ${family.skipReason ?? 'no generated component'}`}</p>
-        )}
+        ) : card.tokens.length > 0 ? (
+          <div data-specimen="value" data-token-path={card.tokens[0].path}>
+            <code>{card.tokens[0].value}</code>
+            {card.alias && <p>→ {card.alias}</p>}
+          </div>
+        ) : card.record ? (
+          <div className="inventory-record">
+            {card.record.description && <small>{card.record.description}</small>}
+            <p>Status: {card.record.status}</p>
+            {card.record.slots && <p>Slots: {card.record.slots.join(', ')}</p>}
+            {card.record.variants && <p>Variants: {Object.entries(card.record.variants)
+              .map(([axis, values]) => `${axis}: ${values.join(', ')}`).join('; ')}</p>}
+            {card.record.states && <p>States: {card.record.states.join(', ')}</p>}
+            {card.record.incomplete && <p className="unavailable">incomplete record</p>}
+            <p className="unavailable">{card.record.skipReason
+              ? `Component not generated: ${card.record.skipReason}`
+              : 'Not specified yet: the catalog holds no values for this entry'}</p>
+          </div>
+        ) : null}
       </div>
       <small data-event-readout>
         click {events.click} · key {events.key}
       </small>
-      <p className="lifecycle" data-lifecycle={family.lifecycle}>
-        {`Lifecycle: ${family.lifecycle === 'not-recorded' ? 'not recorded' : family.lifecycle}`}
+      <p className="lifecycle" data-lifecycle={card.lifecycle}>
+        {`Lifecycle: ${card.lifecycle === 'not-recorded' ? 'not recorded' : card.lifecycle}`}
       </p>
-      <p className="source-line">Source: <a href={family.sourceHref}>{family.source}</a></p>
+      <p className="source-line">Source: <a href={card.sourceHref} data-source-path={card.sourcePath}>{card.source}</a></p>
       <ul className="token-list">
-        {family.tokens.map((token) => (
+        {card.tokens.map((token) => (
           <li key={token.path}>
             <a href={token.href} data-token-path={token.path} data-token-value={token.value} data-token-tier={token.tier}>
               <code>{token.path}</code><span>{token.value}</span><span>Tier {token.tier}</span>
