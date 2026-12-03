@@ -109,7 +109,19 @@ h1 {
 .state-cards {
   display: grid;
   gap: var(--sys-space-inline-cluster);
-  grid-template-columns: repeat(auto-fit, minmax(var(--sys-space-grid-column-min), auto));
+  grid-template-columns: repeat(auto-fill, minmax(var(--sys-space-grid-column-min), auto));
+  max-width: calc(
+    var(--sys-space-grid-column-min) +
+    var(--sys-space-grid-column-min) +
+    var(--sys-space-grid-column-min) +
+    var(--sys-space-grid-column-min) +
+    var(--sys-space-grid-column-min) +
+    var(--sys-space-inline-cluster) +
+    var(--sys-space-inline-cluster) +
+    var(--sys-space-inline-cluster) +
+    var(--sys-space-inline-cluster) +
+    var(--sys-space-inline-cluster)
+  );
 }
 
 .state-card {
@@ -117,6 +129,7 @@ h1 {
   display: grid;
   gap: var(--sys-space-stack);
   min-width: var(--sys-space-grid-column-min);
+  overflow-wrap: anywhere;
 }
 
 .card-heading {

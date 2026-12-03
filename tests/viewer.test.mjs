@@ -253,11 +253,27 @@ test('(e) the first screen shows the oldest age and all generator gaps', () => {
   assert.match(html, /data-gap-count="2"/u);
 });
 
-test('(f) state cards use a token-based responsive grid without horizontal clipping', () => {
+test('(f) state cards wrap at their token minimum with a token-only five-column cap', () => {
   assertBuildPassed();
   const rule = css.match(/\.state-cards\s*\{([^}]*)\}/su)?.[1] ?? '';
-  assert.match(rule, /repeat\(auto-fit, minmax\(var\(--sys-space-grid-column-min\), auto\)\)/u);
+  const columns = rule.match(/grid-template-columns:\s*([^;]+);/u)?.[1].trim() ?? '';
+  assert.equal(columns, 'repeat(auto-fill, minmax(var(--sys-space-grid-column-min), auto))');
+
+  const maxWidth = rule.match(/max-width:\s*([^;]+);/u)?.[1].trim() ?? '';
+  assert.match(maxWidth, /^calc\([\s\S]+\)$/u);
+  const terms = maxWidth.slice('calc('.length, -1).split(/\s*\+\s*/u);
+  assert.equal(terms.length, 10);
+  assert.equal(terms.filter((term) => term === 'var(--sys-space-grid-column-min)').length, 5);
+  assert.equal(terms.filter((term) => term === 'var(--sys-space-inline-cluster)').length, 5);
+  assert.ok(terms.every((term) => [
+    'var(--sys-space-grid-column-min)',
+    'var(--sys-space-inline-cluster)',
+  ].includes(term)));
   assert.doesNotMatch(rule, /overflow-x/u);
+
+  const cardRule = css.match(/\.state-card\s*\{([^}]*)\}/su)?.[1] ?? '';
+  const minWidths = [...cardRule.matchAll(/min-width:\s*([^;]+);/gu)].map((match) => match[1].trim());
+  assert.deepEqual(minWidths, ['var(--sys-space-grid-column-min)']);
 });
 
 test('(g) skipped live entries are named with generator reasons', () => {
@@ -303,11 +319,113 @@ test('(attack) a tier > 0 record without $extensions is labelled incomplete', ()
   assert.match(html, /data-family="overlays\.shared\.IncompleteRecord"[\s\S]*?incomplete record/u);
 });
 
-test('tier 0 groups without recipe extensions have no lifecycle or incomplete label', () => {
+test('a real tier 0 family carries its promoted lifecycle onto its state card', () => {
+  assert.equal(liveResult.status, 0, liveResult.stderr || liveResult.stdout);
+  const family = liveHtml.match(/<section[^>]+data-family="base\.color\.chrome"[\s\S]*?<\/section>/u)?.[0] ?? '';
+  const card = family.match(/<article[^>]+data-state-card="[^"]+"[\s\S]*?<\/article>/u)?.[0] ?? '';
+  assert.match(card, /data-lifecycle="promoted"/u);
+  assert.match(card, /Lifecycle: promoted/u);
+});
+
+test('every real-catalog state card has exactly one lifecycle label', () => {
+  assert.equal(liveResult.status, 0, liveResult.stderr || liveResult.stdout);
+  const cards = liveHtml.match(/<article[^>]+data-state-card="[^"]+"[\s\S]*?<\/article>/gu) ?? [];
+  assert.ok(cards.length > 0);
+  for (const card of cards) {
+    assert.equal((card.match(/data-lifecycle="[^"]+"/gu) ?? []).length, 1, card.slice(0, 200));
+  }
+});
+
+test('a scratch-catalog family with no lifecycle is labelled not recorded', () => {
   assertBuildPassed();
   const family = html.match(/<section[^>]+data-family="base\.grouped\.scale"[\s\S]*?<\/section>/u)?.[0] ?? '';
   assert.ok(family);
-  assert.doesNotMatch(family, /Lifecycle:|data-lifecycle=|incomplete record/u);
+  const card = family.match(/<article[^>]+data-state-card="[^"]+"[\s\S]*?<\/article>/u)?.[0] ?? '';
+  assert.match(card, /data-lifecycle="not-recorded"/u);
+  assert.match(card, /Lifecycle: not recorded/u);
+  assert.doesNotMatch(family, /incomplete record/u);
+});
+
+test('a scratch-catalog family whose token lifecycles disagree renders mixed on every card', () => {
+  const folder = path.join(workspace, 'mixed-lifecycle-catalog');
+  const catalog = path.join(folder, 'token_catalog');
+  const generated = path.join(folder, 'generated');
+  const out = path.join(folder, 'dist');
+  materializeFixtures(fixtureRoot, catalog);
+  const tierFile = path.join(catalog, '00-foundations.tokens.json');
+  const tier = JSON.parse(readFileSync(tierFile, 'utf8'));
+  tier.base.grouped.scale.$extensions = { 'app.caelos': { states: ['default', 'hover'] } };
+  tier.base.grouped.scale.compact.$extensions = { 'app.caelos': { lifecycle: 'promoted' } };
+  tier.base.grouped.scale.roomy = {
+    $type: 'dimension',
+    $value: { value: 4, unit: 'px' },
+    $extensions: { 'app.caelos': { lifecycle: 'proposed' } },
+  };
+  writeFileSync(tierFile, `${JSON.stringify(tier, null, 2)}\n`);
+  const generation = run(process.execPath, [
+    path.join(root, 'scripts/generate-components.mjs'),
+    '--catalog', catalog,
+    '--templates', path.join(root, 'templates'),
+    '--out', generated,
+  ]);
+  assert.equal(generation.status, 0, generation.stderr || generation.stdout);
+  const build = run(process.execPath, [
+    path.join(root, 'viewer/build.mjs'),
+    '--catalog', catalog,
+    '--generated', generated,
+    '--out', out,
+  ], catalogOptions());
+  assert.equal(build.status, 0, build.stderr || build.stdout);
+  const document = readFileSync(path.join(out, 'index.html'), 'utf8');
+  const family = document.match(/<section[^>]+data-family="base\.grouped\.scale"[\s\S]*?<\/section>/u)?.[0] ?? '';
+  const cards = family.match(/<article[^>]+data-state-card="[^"]+"[\s\S]*?<\/article>/gu) ?? [];
+  assert.equal(cards.length, 2);
+  for (const card of cards) {
+    assert.match(card, /data-lifecycle="mixed"/u);
+    assert.match(card, /Lifecycle: mixed/u);
+  }
+});
+
+test('a scratch-catalog family lifecycle overrides its token lifecycles', () => {
+  const folder = path.join(workspace, 'family-lifecycle-catalog');
+  const catalog = path.join(folder, 'token_catalog');
+  const generated = path.join(folder, 'generated');
+  const out = path.join(folder, 'dist');
+  materializeFixtures(fixtureRoot, catalog);
+  const tierFile = path.join(catalog, '00-foundations.tokens.json');
+  const tier = JSON.parse(readFileSync(tierFile, 'utf8'));
+  tier.base.grouped.scale.$extensions = {
+    'app.caelos': { lifecycle: 'promoted', states: ['default', 'hover'] },
+  };
+  tier.base.grouped.scale.compact.$extensions = { 'app.caelos': { lifecycle: 'proposed' } };
+  tier.base.grouped.scale.roomy = {
+    $type: 'dimension',
+    $value: { value: 4, unit: 'px' },
+    $extensions: { 'app.caelos': { lifecycle: 'proposed' } },
+  };
+  writeFileSync(tierFile, `${JSON.stringify(tier, null, 2)}\n`);
+  const generation = run(process.execPath, [
+    path.join(root, 'scripts/generate-components.mjs'),
+    '--catalog', catalog,
+    '--templates', path.join(root, 'templates'),
+    '--out', generated,
+  ]);
+  assert.equal(generation.status, 0, generation.stderr || generation.stdout);
+  const build = run(process.execPath, [
+    path.join(root, 'viewer/build.mjs'),
+    '--catalog', catalog,
+    '--generated', generated,
+    '--out', out,
+  ], catalogOptions());
+  assert.equal(build.status, 0, build.stderr || build.stdout);
+  const document = readFileSync(path.join(out, 'index.html'), 'utf8');
+  const family = document.match(/<section[^>]+data-family="base\.grouped\.scale"[\s\S]*?<\/section>/u)?.[0] ?? '';
+  const cards = family.match(/<article[^>]+data-state-card="[^"]+"[\s\S]*?<\/article>/gu) ?? [];
+  assert.equal(cards.length, 2);
+  for (const card of cards) {
+    assert.match(card, /data-lifecycle="promoted"/u);
+    assert.match(card, /Lifecycle: promoted/u);
+  }
 });
 
 test('duplicate leaf keys resolve to their exact JSON paths', () => {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
-  mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
+  mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -192,9 +192,9 @@ test('(f) missing states and parts use the fixed reason format', (t) => {
 });
 
 test('(g) the pinned header lives in exactly one place under engine', () => {
-  const result = spawnSync('rg', ['-F', '-o', header, 'engine'], {
-    cwd: repository, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout.trim().split('\n').length, 1, result.stdout);
+  const files = readdirSync(path.join(repository, 'engine'), { recursive: true })
+    .map((file) => path.join(repository, 'engine', String(file)))
+    .filter((file) => statSync(file).isFile());
+  const occurrences = files.flatMap((file) => readFileSync(file, 'utf8').split(header).slice(1).map(() => file));
+  assert.equal(occurrences.length, 1, occurrences.join('\n'));
 });

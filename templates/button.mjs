@@ -51,8 +51,10 @@ function selectors(className, variant, state) {
   return automatic ? `${attribute},\n${automatic}` : attribute;
 }
 
-function paintRule(selector, paint, variable) {
-  return `${selector} {\n${paintDeclarations(paint, variable)}\n}`;
+// Focus is painted by the catalog; the browser's default focus outline is always off (Daniel, 2026-12-02).
+function paintRule(selector, paint, variable, state) {
+  const outline = state === 'focus' ? '\n  outline: none;' : '';
+  return `${selector} {\n${paintDeclarations(paint, variable)}${outline}\n}`;
 }
 
 function renderPaint({ className, record, variable }) {
@@ -64,7 +66,7 @@ function renderPaint({ className, record, variable }) {
       variable,
     ));
     for (const state of record.states) {
-      rules.push(paintRule(selectors(className, variant, state), record.statePaints[variant][state], variable));
+      rules.push(paintRule(selectors(className, variant, state), record.statePaints[variant][state], variable, state));
     }
   }
   return rules.join('\n\n');

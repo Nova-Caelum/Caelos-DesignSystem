@@ -46,6 +46,7 @@
   --caelos-paint-glow-ink: var(--primitives-shared-recipes-focus-glow-ink);
   --caelos-paint-glow-offset: var(--primitives-shared-surface-button-glow-offset);
   --caelos-paint-glow-opacity: var(--primitives-shared-recipes-focus-glow-opacity);
+  outline: none;
 }
 
 .caelos-controls-shared-button[data-variant="primary"][data-state="disabled"],
@@ -133,6 +134,7 @@
   --caelos-paint-wash-end-alpha: var(--primitives-shared-cloud-wash-end-alpha);
   --caelos-paint-wash-start: var(--primitives-shared-cloud-wash-start);
   --caelos-paint-wash-start-alpha: var(--primitives-shared-cloud-wash-start-alpha);
+  outline: none;
 }
 
 .caelos-controls-shared-button[data-variant="tonal"][data-state="disabled"],
@@ -174,6 +176,7 @@
   --caelos-paint-glow-ink: var(--primitives-shared-recipes-focus-glow-ink);
   --caelos-paint-glow-offset: var(--primitives-shared-surface-button-glow-offset);
   --caelos-paint-glow-opacity: var(--base-opacity-fraction-0-5);
+  outline: none;
 }
 
 .caelos-controls-shared-button[data-variant="text"][data-state="disabled"],

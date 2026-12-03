@@ -73,15 +73,11 @@ test('(d) every contract role matches the rendered role at roleAt', () => {
   }
 });
 
-test('all templates pass the shared checker except the named fix/focus-outline pending assertion', async () => {
-  const pending = [];
+test('every template passes the shared checker, focus outline included', async () => {
   for (const [kind, template] of templates) {
     const failures = await checkTemplate(path.join(root, 'templates', template.file), recipes[kind]);
-    assert.deepEqual(failures.filter((failure) => failure.check !== 5), [], kind);
-    for (const failure of failures.filter((item) => item.check === 5)) pending.push({ kind, failure });
+    assert.deepEqual(failures, [], kind);
   }
-  assert.deepEqual([...new Set(pending.map(({ kind }) => kind))], ['button', 'input']);
-  assert.ok(pending.every(({ failure }) => /outline: none/u.test(failure.message)));
 });
 
 test('(e) role vocabulary is read from aria-query, not copied', () => {
