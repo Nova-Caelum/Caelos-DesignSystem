@@ -1,0 +1,284 @@
+#!/usr/bin/env node
+
+import { readFile, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const require = createRequire(import.meta.url);
+
+const styleProperties = [
+  'background-color',
+  'color',
+  'border-top-color',
+  'border-top-width',
+  'border-top-left-radius',
+  'width',
+  'height',
+  'padding-top',
+  'padding-left',
+  'font-size',
+  'font-weight',
+  'line-height',
+  'opacity',
+];
+
+class ObserveError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'ObserveError';
+  }
+}
+
+function object(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function locatorLabel(observedAs) {
+  return `(${observedAs.role}, ${JSON.stringify(observedAs.name)})`;
+}
+
+function validateInputs({ url, wireframe, pageStates }) {
+  if (typeof url !== 'string' || url.length === 0) {
+    throw new ObserveError('observe url is missing. Next: set observe.json field "url" to the running original.');
+  }
+  if (!object(wireframe) || !Array.isArray(wireframe.needs)) {
+    throw new ObserveError('wireframe field "needs" must be an array. Next: fix wireframe.json and rerun Observe.');
+  }
+  if (!Array.isArray(pageStates) || pageStates.length === 0) {
+    throw new ObserveError('observe pageStates must be a non-empty array. Next: add at least one named page state.');
+  }
+
+  const needIds = new Set();
+  for (const [index, need] of wireframe.needs.entries()) {
+    if (!object(need) || typeof need.id !== 'string' || need.id.length === 0) {
+      throw new ObserveError(`wireframe need ${index + 1} has no id. Next: fix wireframe.json and rerun Observe.`);
+    }
+    if (needIds.has(need.id)) {
+      throw new ObserveError(`wireframe repeats need ${JSON.stringify(need.id)}. Next: give every need a unique id.`);
+    }
+    needIds.add(need.id);
+    if (need.observedAs !== undefined && (
+      !object(need.observedAs)
+      || typeof need.observedAs.role !== 'string'
+      || need.observedAs.role.length === 0
+      || typeof need.observedAs.name !== 'string'
+      || need.observedAs.name.length === 0
+    )) {
+      throw new ObserveError(
+        `need ${JSON.stringify(need.id)} has an invalid observedAs. Next: give it non-empty role and name strings or remove observedAs.`,
+      );
+    }
+  }
+
+  const stateNames = new Set();
+  for (const [index, state] of pageStates.entries()) {
+    if (!object(state) || typeof state.name !== 'string' || state.name.length === 0) {
+      throw new ObserveError(`page state ${index + 1} has no name. Next: give every page state a non-empty name.`);
+    }
+    if (stateNames.has(state.name)) {
+      throw new ObserveError(`page state ${JSON.stringify(state.name)} is repeated. Next: give every page state a unique name.`);
+    }
+    stateNames.add(state.name);
+    if (!Array.isArray(state.before)) {
+      throw new ObserveError(
+        `page state ${JSON.stringify(state.name)} field "before" must be an array. Next: list its setup actions, or use an empty array.`,
+      );
+    }
+  }
+}
+
+async function loadChromium() {
+  try {
+    // The pre-commit hook tests a staged snapshot without its own node_modules.
+    // CommonJS resolution honors the NODE_PATH that the hook exports for that snapshot.
+    const { chromium } = require('playwright');
+    return chromium;
+  } catch (error) {
+    throw new ObserveError(
+      `Playwright is unavailable: ${error.message}. Next: restore the design-system checkout dependencies and rerun Observe.`,
+    );
+  }
+}
+
+async function applyBeforeActions(page, state) {
+  for (const [index, action] of state.before.entries()) {
+    const label = `page state ${JSON.stringify(state.name)} before action ${index + 1}`;
+    if (!object(action) || !object(action.fill)
+      || typeof action.fill.role !== 'string' || action.fill.role.length === 0
+      || typeof action.fill.name !== 'string' || action.fill.name.length === 0
+      || typeof action.value !== 'string') {
+      throw new ObserveError(
+        `${label} is not a fill action. Next: use {"fill":{"role":"...","name":"..."},"value":"..."}.`,
+      );
+    }
+    const locator = page.getByRole(action.fill.role, { name: action.fill.name, exact: true });
+    const count = await locator.count();
+    if (count !== 1) {
+      throw new ObserveError(
+        `${label} locator ${locatorLabel(action.fill)} matched ${count} elements. Next: correct the action locator so it matches exactly one element.`,
+      );
+    }
+    await locator.fill(action.value);
+  }
+}
+
+async function readElement(locator) {
+  const visible = await locator.isVisible();
+  return locator.evaluate((node, { properties, visible: isVisible }) => {
+    const computed = getComputedStyle(node);
+    const rectangle = node.getBoundingClientRect();
+    return {
+      disabled: node.hasAttribute('disabled') || node.getAttribute('aria-disabled') === 'true',
+      visible: isVisible,
+      box: [rectangle.width, rectangle.height],
+      text: (node.textContent ?? '').trim(),
+      style: Object.fromEntries(properties.map((property) => [
+        property,
+        computed.getPropertyValue(property).trim(),
+      ])),
+    };
+  }, { properties: styleProperties, visible });
+}
+
+export async function observe({ url, wireframe, pageStates }) {
+  validateInputs({ url, wireframe, pageStates });
+  const chromium = await loadChromium();
+  let browser;
+  try {
+    browser = await chromium.launch({ headless: true });
+  } catch (error) {
+    throw new ObserveError(
+      `Chromium could not start: ${error.message}. Next: install the configured Playwright Chromium browser and rerun Observe.`,
+    );
+  }
+
+  const needs = Object.fromEntries(wireframe.needs.map((need) => [
+    need.id,
+    need.observedAs === undefined
+      ? { found: false, reason: 'no observedAs' }
+      : { found: true, states: {} },
+  ]));
+  let context;
+  try {
+    context = await browser.newContext();
+    context.setDefaultTimeout(5_000);
+    context.setDefaultNavigationTimeout(15_000);
+
+    for (const state of pageStates) {
+      const page = await context.newPage();
+      try {
+        let response;
+        try {
+          response = await page.goto(url, { waitUntil: 'load' });
+        } catch (error) {
+          throw new ObserveError(
+            `page state ${JSON.stringify(state.name)} could not load ${url}: ${error.message}. Next: make the running original reachable and rerun Observe.`,
+          );
+        }
+        const status = response?.status() ?? 'no response';
+        if (!response || status >= 400) {
+          throw new ObserveError(
+            `page state ${JSON.stringify(state.name)} load returned ${status}. Next: make ${url} return a successful page and rerun Observe.`,
+          );
+        }
+        await applyBeforeActions(page, state);
+
+        for (const need of wireframe.needs) {
+          if (need.observedAs === undefined) continue;
+          const locator = page.getByRole(need.observedAs.role, {
+            name: need.observedAs.name,
+            exact: true,
+          });
+          const count = await locator.count();
+          if (count > 1) {
+            throw new ObserveError(
+              `need ${JSON.stringify(need.id)} locator ${locatorLabel(need.observedAs)} matched ${count} elements in page state ${JSON.stringify(state.name)}. Next: make observedAs identify exactly one element in every state where it is present.`,
+            );
+          }
+          needs[need.id].states[state.name] = count === 0
+            ? { present: false }
+            : await readElement(locator);
+        }
+      } finally {
+        await page.close();
+      }
+    }
+
+    for (const need of wireframe.needs) {
+      if (need.observedAs === undefined) continue;
+      const foundInAnyState = Object.values(needs[need.id].states)
+        .some((state) => state.present !== false);
+      if (!foundInAnyState) {
+        throw new ObserveError(
+          `need ${JSON.stringify(need.id)} locator ${locatorLabel(need.observedAs)} matched no element in any page state. Next: correct observedAs or make the element available in at least one configured page state.`,
+        );
+      }
+    }
+  } finally {
+    if (context) await context.close();
+    await browser.close();
+  }
+
+  return {
+    url,
+    pageStates: pageStates.map(({ name }) => name),
+    needs,
+  };
+}
+
+async function readJson(file, name) {
+  let source;
+  try {
+    source = await readFile(file, 'utf8');
+  } catch (error) {
+    throw new ObserveError(`${name} could not be read: ${error.message}. Next: restore ${name} in the job folder.`);
+  }
+  try {
+    return JSON.parse(source);
+  } catch (error) {
+    throw new ObserveError(`${name} is not valid JSON: ${error.message}. Next: fix ${name} and rerun Observe.`);
+  }
+}
+
+function jobArgument(argv) {
+  if (argv.length !== 2 || argv[0] !== '--job' || !argv[1] || argv[1].startsWith('--')) {
+    throw new ObserveError('invalid arguments. Next: use node engine/steps/observe.mjs --job <folder>.');
+  }
+  return path.resolve(argv[1]);
+}
+
+export async function runCli(argv, io = console) {
+  try {
+    const job = jobArgument(argv);
+    const [wireframe, config] = await Promise.all([
+      readJson(path.join(job, 'wireframe.json'), 'wireframe.json'),
+      readJson(path.join(job, 'observe.json'), 'observe.json'),
+    ]);
+    if (!object(config) || typeof config.commit !== 'string' || config.commit.length === 0) {
+      throw new ObserveError('observe.json field "commit" is missing. Next: record the original commit and rerun Observe.');
+    }
+    const result = await observe({
+      url: config.url,
+      wireframe,
+      pageStates: config.pageStates,
+    });
+    const output = {
+      url: result.url,
+      commit: config.commit,
+      pageStates: result.pageStates,
+      needs: result.needs,
+    };
+    const outputFile = path.join(job, 'observed.json');
+    await writeFile(outputFile, `${JSON.stringify(output, null, 2)}\n`);
+    io.log(`Observe wrote ${outputFile}`);
+    return 0;
+  } catch (error) {
+    io.error(`Observe failed: ${error instanceof Error ? error.message : String(error)}`);
+    return 2;
+  }
+}
+
+if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
+  process.exitCode = await runCli(process.argv.slice(2));
+}
