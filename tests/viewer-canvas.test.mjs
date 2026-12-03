@@ -28,7 +28,8 @@ function parseElements(html) {
     }
     const attrs = Object.fromEntries([...source.matchAll(/([^\s=\/]+)(?:="([^"]*)")?/gu)]
       .map(([, key, value]) => [key, value ?? '']));
-    const element = { tag, attrs, ancestors: [...stack] };
+    const text = html.slice(match.index + match[0].length).split('<')[0];
+    const element = { tag, attrs, text, ancestors: [...stack] };
     result.push(element);
     if (!voidTags.has(tag) && !source.endsWith('/')) stack.push(element);
   }
@@ -144,4 +145,45 @@ test('(g) inactive panels stay in layout without hidden attributes or display:no
   const viewerCss = readFileSync(path.join(root, 'viewer/src/viewer.css'), 'utf8');
   assert.doesNotMatch(viewerCss, /display:\s*none/u);
   assert.match(viewerCss, /\[data-inactive\]\s*\{\s*visibility:\s*hidden/u);
+});
+
+test('(h) category frames have unique tier-prefixed slug ids and no duplicate marker', () => {
+  const sections = elements.filter((element) => hasClass(element, 'category-section'));
+  assert.ok(sections.length > tierFiles.length);
+  assert.equal(withAttribute('data-category').length, 0);
+  const ids = withAttribute('id').map((element) => element.attrs.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const section of sections) {
+    const article = section.ancestors.find((element) => element.attrs['data-tier-file']);
+    const tierId = tierIds[tierFiles.indexOf(article.attrs['data-tier-file'])];
+    const title = elements.find((element) => hasClass(element, 'category-title') && element.ancestors.includes(section));
+    assert.equal(section.attrs.id, `${tierId}--${title.text.toLowerCase().replace(/[^a-z0-9]+/gu, '-')}`);
+    assert.equal(withAttribute('id').filter((element) => element.attrs.id === section.attrs.id).length, 1);
+  }
+});
+
+test('(i) Contents links every category exactly once under one heading per tier', () => {
+  const panels = elements.filter((element) => element.tag === 'nav' && element.attrs['aria-label'] === 'Contents');
+  assert.equal(panels.length, 1);
+  const panel = panels[0];
+  assert.ok(panel.ancestors.some((element) => hasClass(element, 'viewer-sidebar')));
+  const sections = elements.filter((element) => hasClass(element, 'category-section'));
+  const links = elements.filter((element) => element.tag === 'a' && element.ancestors.includes(panel));
+  const headings = elements.filter((element) => /^h[1-6]$/u.test(element.tag) && element.ancestors.includes(panel));
+  assert.equal(headings.length, tierFiles.length);
+  assert.equal(links.length, sections.length);
+  assert.deepEqual(links.map((link) => link.attrs.href).sort(), sections.map((section) => `#${section.attrs.id}`).sort());
+  for (const [index, heading] of headings.entries()) {
+    const group = heading.ancestors.at(-1);
+    const title = tierFiles[index].replace(/\.tokens\.json$/u, '').replace(/^\d+-/u, '').replaceAll('-', ' ');
+    assert.equal(heading.text, `${tierFiles[index]} · ${title}`);
+    assert.equal(group.attrs['aria-current'], index === 0 ? 'true' : undefined);
+    assert.ok(links.some((link) => link.ancestors.includes(group)));
+    for (const link of links.filter((element) => element.ancestors.includes(group))) {
+      assert.ok(link.attrs.href.startsWith(`#${tierIds[index]}--`));
+    }
+  }
+  for (const section of sections) {
+    assert.equal(elements.filter((element) => element.tag === 'a' && element.attrs.href === `#${section.attrs.id}`).length, 1);
+  }
 });

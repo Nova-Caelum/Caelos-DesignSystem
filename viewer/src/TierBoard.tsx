@@ -1,10 +1,11 @@
-import { useMemo } from 'react';
-import type { Node, NodeProps } from '@xyflow/react';
+import { useCallback, useMemo } from 'react';
+import type { Node, NodeProps, ReactFlowInstance } from '@xyflow/react';
 import { CanvasBoard, nodeTypes } from '../../src/tier-2/canvas/canvas';
 import type { CatalogTier, ComponentCatalog } from './catalog';
 import { TierPage } from './TierPage';
 
 type TierCanvasNode = Node<{ tier: CatalogTier; components: ComponentCatalog }, 'tier'>;
+export type TierBoardInstance = ReactFlowInstance<TierCanvasNode>;
 
 function TierNode({ data }: NodeProps<TierCanvasNode>) {
   return (
@@ -21,7 +22,12 @@ const zoom = 1;
 const defaultViewport = { x, y, zoom };
 const origin = 0;
 
-export function TierBoard({ tier, components }: { tier: CatalogTier; components: ComponentCatalog }) {
+export function TierBoard({ tier, components, onInit }: {
+  tier: CatalogTier;
+  components: ComponentCatalog;
+  onInit: (tierId: string, instance: TierBoardInstance) => void;
+}) {
+  const register = useCallback((instance: TierBoardInstance) => onInit(tier.id, instance), [tier.id, onInit]);
   const nodes = useMemo<TierCanvasNode[]>(() => {
     const x = origin;
     const y = origin;
@@ -35,5 +41,5 @@ export function TierBoard({ tier, components }: { tier: CatalogTier; components:
     }];
   }, [tier, components]);
 
-  return <CanvasBoard nodes={nodes} nodeTypes={viewerNodeTypes} defaultViewport={defaultViewport} />;
+  return <CanvasBoard id={`board-${tier.id}`} nodes={nodes} nodeTypes={viewerNodeTypes} defaultViewport={defaultViewport} onInit={register} />;
 }
