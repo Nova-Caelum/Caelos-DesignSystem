@@ -376,6 +376,20 @@ test("assemble instructions preserve mapped components and original app-kit mark
   assert.match(instructions, /scripts\/design-system-enforcer-gate\/README\.md/iu);
   assert.match(instructions, /existing kit classes are not local paint/iu);
   assert.match(instructions, /keptMarkup/iu);
+  assert.match(instructions, /dispositions\.json/iu);
+  assert.match(instructions, /apply[^\n]*data-caelos-slot/iu);
+  assert.match(instructions, /apply[^\n]*kit-button[^\n]*variant/iu);
+  assert.match(instructions, /apply[^\n]*kit-input/iu);
+  assert.match(instructions, /only (?:match|tokenize|fill)[^\n]*unchanged/iu);
+  assert.match(instructions, /slotStylesheets[^\n]*one per entry/iu);
+});
+
+test("assemble schema accepts one slot stylesheet per applied entry", () => {
+  const schema = readJson("engine/contracts/assemble.schema.json");
+  const fixture = readJson("tests/fixtures/engine-contracts/assemble/good.json");
+  assert.deepEqual(validate(schema, fixture), []);
+  assert.ok(schema.required.includes("slotStylesheets"));
+  assert.equal(schema.properties.slotStylesheets.uniqueItems, true);
 });
 
 test("job-specific chain boundaries are explicit", () => {

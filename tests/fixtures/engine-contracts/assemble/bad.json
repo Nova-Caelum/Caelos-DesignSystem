@@ -1,5 +1,6 @@
 {
   "path": "app/messages/page.tsx",
   "importedEntries": ["controls.shared.button"],
+  "slotStylesheets": [],
   "handlers": ["submit-message"]
 }

@@ -105,6 +105,7 @@ if (outputs.includes('assemble.json')) {
       ? "import { Button } from 'caelos-design-system-catalog/components';\n\nexport default function Page() {\n  function handlePrimaryAction() {}\n  return <Button onClick={handlePrimaryAction}>Run</Button>;\n}\n"
       : "import { Button } from 'caelos-design-system-catalog/components';\n\nexport default function Page() {\n  return <Button>Run</Button>;\n}\n"}`,
     importedEntries: ['controls.shared.button'],
+    slotStylesheets: [],
     handlers: verified ? ['handlePrimaryAction'] : [],
     keptMarkup: [],
   };

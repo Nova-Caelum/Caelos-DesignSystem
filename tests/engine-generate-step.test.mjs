@@ -83,6 +83,18 @@ function runGenerate({ clone, job }) {
   return run(process.execPath, [path.join(clone, 'engine', 'steps', 'generate.mjs'), 'generate', '--job', job], clone);
 }
 
+function installEmptyComponentFixture({ clone }) {
+  copyFileSync(
+    path.join(fixtures, 'empty-component-template.mjs'),
+    path.join(clone, 'templates', 'button.mjs'),
+  );
+  requireSuccess(run('git', ['add', '--all'], clone), 'stage empty-component fixture');
+  requireSuccess(
+    run('git', ['commit', '--quiet', '-m', 'empty component fixture'], clone),
+    'commit empty-component fixture',
+  );
+}
+
 function removeButtonKind(clone) {
   const catalogFile = path.join(clone, 'token_catalog', '02-controls.tokens.json');
   const catalog = JSON.parse(readFileSync(catalogFile, 'utf8'));
@@ -176,7 +188,7 @@ test('generate step with no drafts preserves the catalog and still records gaps'
   assert.ok(record.gaps.some((gap) => gap.reason === 'missing required field "kind"'), JSON.stringify(record.gaps.slice(0, 3)));
 });
 
-test('generate step records exported components and maps needs by entry then kind', (t) => {
+test('generate step never downgrades a matched entry to its need kind', (t) => {
   const work = createWork(t, 'empty.json');
   const expectedComponents = exportedComponents(work.clone);
   requireSuccess(runGenerate(work), 'component-map generate step');
@@ -188,10 +200,29 @@ test('generate step records exported components and maps needs by entry then kin
       need: 'direct-button', component: 'Button', entry: 'controls.shared.button', via: 'entry',
     },
     {
-      need: 'fallback-button', component: 'Button', entry: 'controls.shared.button', via: 'kind',
+      need: 'composer-root', entry: 'units.chat.composer-root', via: 'kept',
+    },
+    {
+      need: 'unmapped-input', entry: 'controls.shared.input', via: 'kept',
     },
   ]);
-  assert.equal(record.needComponents.some(({ need }) => need === 'unmapped-input'), false);
+});
+
+test('generate step records and never assigns a component with no content or paint', (t) => {
+  const work = createWork(t, 'empty.json');
+  installEmptyComponentFixture(work);
+
+  requireSuccess(runGenerate(work), 'empty-component generate step');
+
+  const record = JSON.parse(readFileSync(path.join(work.job, 'generated-components.json'), 'utf8'));
+  assert.deepEqual(record.emptyComponents, [{
+    entry: 'controls.shared.button', component: 'Button',
+  }]);
+  assert.deepEqual(
+    record.needComponents.find(({ need }) => need === 'direct-button'),
+    { need: 'direct-button', entry: 'controls.shared.button', via: 'kept' },
+  );
+  assert.equal(record.needComponents.some(({ component }) => component === 'Button'), false);
 });
 
 test('generate step commit passes the real generated-output catalog check', (t) => {
