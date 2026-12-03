@@ -119,6 +119,11 @@ function rendersOpenContentInLayer(source) {
   return found;
 }
 
+function rendersSvg(source) {
+  const parsed = ts.createSourceFile('template-check.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  return openingsBelow(parsed).some((opening) => tagName(opening) === 'svg');
+}
+
 /** Return the explicit or implicit role at contract.roleAt, including its first role-bearing descendant. */
 export function renderedContractRole(source, contract, model) {
   const parsed = ts.createSourceFile('template-check.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -379,6 +384,11 @@ export async function checkTemplate(templateFile, sampleInput) {
   if (output && contract?.contentSlot === true && !rendersOpenContentInLayer(output.tsx)) {
     add(failures, 4, 'contract.contentSlot is true but rendering the sample with an extra child would not show that child in a layer',
       'Render children or contents directly in a data-layer element, or set contentSlot to false.');
+  }
+
+  if (output && contract?.role === 'img' && !rendersOpenContentInLayer(output.tsx) && !rendersSvg(output.tsx)) {
+    add(failures, 4, 'an img template must render an open content slot or an <svg>',
+      'Render children or contents directly in a data-layer element and set contentSlot to true, or render an <svg>.');
   }
 
   if (output) {

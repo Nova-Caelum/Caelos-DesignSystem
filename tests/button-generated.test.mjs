@@ -25,5 +25,7 @@ test('the real catalog generates the shared Button component', (t) => {
   assert.match(result.stdout, new RegExp(`Generated components: ${componentCount}\\b`, 'u'));
   const source = readFileSync(path.join(output, 'Button.tsx'), 'utf8');
   assert.match(source, /data-entry="controls\.shared\.button"/u);
+  assert.doesNotMatch(source, /\.blur\(\)/u);
+  assert.match(source, /onKeyDown\?\.\(event\)/u);
   assert.ok(readFileSync(path.join(output, 'Button.css'), 'utf8').length > 0);
 });

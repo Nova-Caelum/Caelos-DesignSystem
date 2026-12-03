@@ -189,6 +189,13 @@ test("clause 3: generated sheet source uses the native modal dialog lifecycle", 
   assert.doesNotMatch(sheet.css, /\binset\s*:|\bz-index\s*:/u);
 });
 
+test("the input template preserves focus on Escape and forwards onKeyDown", async () => {
+  const { outputByKind } = await generateFixtures();
+  const input = outputByKind.get("input").tsx;
+  assert.doesNotMatch(input, /\.blur\(\)/u);
+  assert.match(input, /onKeyDown\?\.\(event\)/u);
+});
+
 test("clause 3: every generated kind passes tier drift and a raw sheet inset mutation fails", async () => {
   const { out, workspace } = await generateScratchCatalog();
   const checker = path.join(root, "scripts", "check-tier-drift.cjs");

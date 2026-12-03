@@ -99,7 +99,6 @@ export function ${componentName}({
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     onKeyDown?.(event);
     if (event.defaultPrevented) return;
-    if (event.key === 'Escape') event.currentTarget.blur();
     if (onSubmit && event.key === 'Enter' && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
       if (!props.disabled && !props.readOnly) onSubmit(event.currentTarget.value);

@@ -88,3 +88,12 @@ test('a non-content property rendered in a layer does not satisfy an open conten
   assert.ok(failures.every((failure) => failure.check === 4));
   assert.match(failures.map(({ message }) => message).join('\n'), /contentSlot.*extra child/u);
 });
+
+test('an img template without an open content slot or svg is refused with a fix', async () => {
+  const failures = await checkTemplate(path.join(fixtures, 'bad-4-empty-img.mjs'), sample);
+  assert.ok(failures.length > 0);
+  assert.ok(failures.every((failure) => failure.check === 4));
+  const output = failures.map(({ message, fix }) => `${message}\n${fix}`).join('\n');
+  assert.match(output, /img.*open content slot.*<svg>/su);
+  assert.match(output, /children.*data-layer.*<svg>/su);
+});

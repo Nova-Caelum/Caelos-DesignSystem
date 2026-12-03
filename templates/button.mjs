@@ -130,7 +130,6 @@ export function ${componentName}({
   ...props
 }: ${componentName}Props) {
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key === 'Escape') event.currentTarget.blur();
     onKeyDown?.(event);
   };
 

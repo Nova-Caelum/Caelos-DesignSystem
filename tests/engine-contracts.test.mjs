@@ -367,7 +367,9 @@ test("assemble instructions preserve mapped components and original app-kit mark
   const instructions = readFileSync(path.join(root, "engine/contracts/assemble.instructions.md"), "utf8");
   assert.match(instructions, /needComponents/iu);
   assert.match(instructions, /variant and props/iu);
-  assert.match(instructions, /Button[^\n]*children[^\n]*native props/iu);
+  assert.match(instructions, /contentSlot[^\n]*visible content[^\n]*children/iu);
+  assert.match(instructions, /never replace visible content with nothing/iu);
+  assert.match(instructions, /native props/iu);
   assert.match(instructions, /kit-button[^\n]*variant/iu);
   assert.match(instructions, /kit-input/iu);
   assert.match(instructions, /kit-material-graph/iu);
