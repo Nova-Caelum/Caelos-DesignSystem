@@ -127,3 +127,17 @@ test('craft accepts partOf, markup, and newParts', () => {
     rmSync(temporary, { recursive: true, force: true });
   }
 });
+
+test('assemble accepts kept markup reasons', () => {
+  const temporary = mkdtempSync(path.join(tmpdir(), 'assemble-kept-markup-'));
+  const outputFile = path.join(temporary, 'assemble.json');
+  const value = JSON.parse(readFileSync(path.join(fixtures, 'assemble.json'), 'utf8'));
+  value.keptMarkup = [{ need: 'search-field', reason: 'No catalog component maps this need.' }];
+
+  try {
+    writeFileSync(outputFile, `${JSON.stringify(value, null, 2)}\n`);
+    assert.doesNotThrow(() => validateJsonOutput(outputFile, loadValidator('assemble')));
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
+});

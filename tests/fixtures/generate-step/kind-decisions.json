@@ -1,0 +1,16 @@
+{
+  "needs": [
+    {
+      "need": "direct-button",
+      "decision": "not-now"
+    },
+    {
+      "need": "fallback-button",
+      "decision": "reuse button"
+    },
+    {
+      "need": "unmapped-input",
+      "decision": "reuse input"
+    }
+  ]
+}
