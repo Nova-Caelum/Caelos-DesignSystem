@@ -76,6 +76,10 @@ if (outputs.includes('integrate.json')) {
   }
   const jobFile = inputs.find((input) => path.basename(input) === 'job.json');
   const job = JSON.parse(readFileSync(jobFile, 'utf8'));
+  if (job.chain === 'apply-try' && !inputs.some((input) => path.basename(input) === 'dispositions.json')) {
+    process.stderr.write('integrate input is missing dispositions.json\n');
+    process.exit(71);
+  }
   values['integrate.json'] = {
     jobId: job.id,
     drafts: [{

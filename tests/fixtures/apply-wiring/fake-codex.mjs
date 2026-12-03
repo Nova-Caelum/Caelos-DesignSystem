@@ -45,6 +45,11 @@ if (outputLine[1].split(', ').includes('integrate.json')) {
     process.stderr.write('integrate input is missing template-land.json\n');
     process.exit(70);
   }
+  const dispositions = inputs.find((input) => path.basename(input) === 'dispositions.json');
+  if (dispositions && !existsSync(dispositions)) {
+    process.stderr.write('integrate input is missing dispositions.json\n');
+    process.exit(71);
+  }
 }
 if (outputLine[1].split(', ').includes('assemble.json')) {
   const expected = process.env.CAELOS_EXPECTED_GENERATED_COMPONENT;

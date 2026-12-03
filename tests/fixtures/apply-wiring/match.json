@@ -2,7 +2,13 @@
   "matches": [
     {
       "need": "primary-action",
-      "match": "controls.shared.button"
+      "match": "units.chat.composer-root",
+      "slot": "toolbar.send",
+      "roles": {
+        "draft": {
+          "background-color": "toolbar.sendFill"
+        }
+      }
     }
   ]
 }

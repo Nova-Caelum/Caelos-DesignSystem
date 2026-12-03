@@ -107,6 +107,56 @@ function packageFilePath(value, index) {
   return normalized.replace(/[\\/]+$/u, '').split(path.sep).join('/');
 }
 
+function slotStylesheets(assemble) {
+  if (!Array.isArray(assemble.slotStylesheets)) fail('assemble.slotStylesheets must be an array');
+  return [...new Set(assemble.slotStylesheets.map((entry, index) => {
+    if (typeof entry !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/u.test(entry)) {
+      fail(`assemble.slotStylesheets[${index}] must be a safe generated slot entry name`);
+    }
+    return entry;
+  }))];
+}
+
+function verifyInstalledSlots(appFolder, entries) {
+  const installedPackage = path.join(appFolder, 'node_modules', catalogPackage);
+  const packageJson = readJson(path.join(installedPackage, 'package.json'), 'installed package.json');
+  if (packageJson.exports?.['./slots/*'] !== './generated/slots/*') {
+    fail('syncPackageFiles did not copy the ./slots/* export into the installed package');
+  }
+  for (const entry of entries) {
+    const stylesheet = path.join(installedPackage, 'generated', 'slots', `${entry}.css`);
+    try {
+      if (!statSync(stylesheet).isFile()) fail('path is not a regular file');
+    } catch (error) {
+      fail(`syncPackageFiles did not copy generated/slots/${entry}.css into the installed package: ${error.message}`);
+    }
+  }
+}
+
+function addSlotImports(appFolder, entries) {
+  if (!entries.length) return null;
+  const relativePath = 'app/globals.css';
+  const globalsFile = path.join(appFolder, relativePath);
+  let previous;
+  try {
+    previous = readFileSync(globalsFile, 'utf8');
+  } catch (error) {
+    fail(`${relativePath} could not be read for slot imports: ${error.message}`);
+  }
+  const imports = entries.map((entry) => `@import "${catalogPackage}/slots/${entry}.css";`);
+  const importSet = new Set(imports);
+  const lines = previous.split('\n').filter((line) => !importSet.has(line.trim()));
+  let insertAt = -1;
+  for (const [index, line] of lines.entries()) {
+    if (/^\s*@import\s+["']caelos-design-system-catalog\//u.test(line)) insertAt = index;
+  }
+  if (insertAt < 0) fail(`${relativePath} has no existing ${catalogPackage} imports`);
+  lines.splice(insertAt + 1, 0, ...imports);
+  const source = lines.join('\n');
+  if (source !== previous) writeFileSync(globalsFile, source);
+  return { file: globalsFile, previous, relativePath, changed: source !== previous };
+}
+
 export function syncPackageFiles(appFolder, packageRoot = repositoryRoot) {
   const packageFile = path.join(packageRoot, 'package.json');
   const packageJson = readJson(packageFile, 'repository package.json');
@@ -292,11 +342,12 @@ function typecheckRecord(before, after) {
   return { before: before.length, after: after.length, new: newErrors };
 }
 
-function commitScreen({ appFolder, jobId, relativePath }) {
-  git(appFolder, ['add', '--', relativePath], 'git add assembled screen');
+function commitScreen({ appFolder, jobId, relativePath, extraPaths = [] }) {
+  const paths = [relativePath, ...extraPaths];
+  git(appFolder, ['add', '--', ...paths], 'git add assembled screen');
   git(
     appFolder,
-    ['commit', '--only', '-m', `engine: ${jobId} assembled ${relativePath}`, '--', relativePath],
+    ['commit', '--only', '-m', `engine: ${jobId} assembled ${relativePath}`, '--', ...paths],
     'git commit assembled screen',
   );
   return git(appFolder, ['rev-parse', 'HEAD'], 'git read assembled commit');
@@ -327,6 +378,7 @@ export function land({ jobFolder }) {
   const assemble = readJson(path.join(jobFolder, 'assemble.json'), 'assemble.json');
   if (typeof job.id !== 'string' || !job.id.trim()) fail('job.json has no id');
   if (typeof assemble.source !== 'string') fail('assemble.source must be a string');
+  const slots = slotStylesheets(assemble);
 
   const appFolder = appFolderFor(job);
   const destination = assembledDestination(appFolder, assemble.path);
@@ -337,11 +389,14 @@ export function land({ jobFolder }) {
   const hadDestination = existsSync(destination);
   const previousSource = hadDestination ? readFileSync(destination) : null;
   let wroteDestination = false;
+  let globalsChange = null;
   let keepPackageFiles = false;
 
   const packageFilesSync = syncPackageFiles(appFolder);
 
   try {
+    verifyInstalledSlots(appFolder, slots);
+    globalsChange = addSlotImports(appFolder, slots);
     const before = runTypecheck(appFolder);
     const originalExports = existsSync(sourceScreen)
       ? exportedNames(typescript, destination, readFileSync(sourceScreen, 'utf8'))
@@ -388,9 +443,15 @@ export function land({ jobFolder }) {
       fail(refusals.join('\n'));
     }
 
-    record.commit = commitScreen({ appFolder, jobId: job.id, relativePath });
+    record.commit = commitScreen({
+      appFolder,
+      jobId: job.id,
+      relativePath,
+      extraPaths: globalsChange?.changed ? [globalsChange.relativePath] : [],
+    });
     writeFileSync(path.join(jobFolder, 'land.json'), `${JSON.stringify(record, null, 2)}\n`);
     wroteDestination = false;
+    globalsChange = null;
     keepPackageFiles = packageFilesSync.installedPackageExisted;
     return record;
   } finally {
@@ -398,6 +459,7 @@ export function land({ jobFolder }) {
       if (hadDestination) writeFileSync(destination, previousSource);
       else rmSync(destination, { force: true });
     }
+    if (globalsChange?.changed) writeFileSync(globalsChange.file, globalsChange.previous);
     packageFilesSync.finish({ keep: keepPackageFiles });
   }
 }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { fork, spawnSync } from 'node:child_process';
 import {
   copyFileSync, cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync,
   writeFileSync,
@@ -25,6 +25,20 @@ function run(command, args, cwd, env = process.env) {
 
 function requireSuccess(result, label) {
   assert.equal(result.status, 0, `${label} failed:\n${result.stdout}${result.stderr}`);
+}
+
+function fixtureServer(source) {
+  const child = fork(path.join(repository, 'tests', 'fixtures', 'engine-try', 'http-server.mjs'), [], {
+    env: { ...process.env, CAELOS_FIXTURE_PAGE: source },
+    stdio: ['ignore', 'ignore', 'inherit', 'ipc'],
+  });
+  return new Promise((resolve, reject) => {
+    child.once('message', ({ url }) => resolve({ child, url }));
+    child.once('error', reject);
+    child.once('exit', (code) => {
+      if (code !== null && code !== 0) reject(new Error(`fixture server exited ${code}`));
+    });
+  });
 }
 
 test('apply-try runs the real Apply script steps end to end', async (t) => {
@@ -76,6 +90,14 @@ test('apply-try runs the real Apply script steps end to end', async (t) => {
   requireSuccess(run('git', ['commit', '--quiet', '-m', 'app fixture'], app, gitEnv), 'app git commit');
   const appBase = run('git', ['rev-parse', 'HEAD'], app, gitEnv).stdout.trim();
 
+  const page = (background) => `<!doctype html><html><body><button aria-label="Run" style="background-color:${background};width:32px;height:32px">Run</button></body></html>`;
+  const originalServer = await fixtureServer(page('rgb(70, 86, 130)'));
+  const rebuiltServer = await fixtureServer(page('rgb(103, 139, 236)'));
+  t.after(() => {
+    originalServer.child.kill();
+    rebuiltServer.child.kill();
+  });
+
   mkdirSync(job);
   for (const name of ['job.json', 'source-screen', 'behaviours.json', 'reference']) {
     copyFileSync(path.join(fixtures, name), path.join(job, name));
@@ -83,6 +105,12 @@ test('apply-try runs the real Apply script steps end to end', async (t) => {
   const jobConfig = JSON.parse(readFileSync(path.join(job, 'job.json'), 'utf8'));
   jobConfig.app = { folder: app };
   writeFileSync(path.join(job, 'job.json'), `${JSON.stringify(jobConfig, null, 2)}\n`);
+  writeFileSync(path.join(job, 'observe.json'), `${JSON.stringify({
+    originalUrl: originalServer.url,
+    rebuiltUrl: rebuiltServer.url,
+    commit: appBase,
+    pageStates: [{ name: 'draft', before: [] }],
+  }, null, 2)}\n`);
 
   const { runJob } = await import(pathToFileURL(path.join(clone, 'engine', 'lib', 'run.mjs')).href);
   const previousCodexCommand = process.env.CAELOS_CODEX_COMMAND;
@@ -100,6 +128,18 @@ test('apply-try runs the real Apply script steps end to end', async (t) => {
   }
 
   assert.equal(result.complete, true);
+
+  const dispositions = JSON.parse(readFileSync(path.join(job, 'dispositions.json'), 'utf8'));
+  assert.ok(dispositions.rows.some((row) => row.need === 'primary-action'
+    && row.state === 'draft'
+    && row.property === 'background-color'
+    && row.outcome === 'apply'));
+  assert.deepEqual(JSON.parse(readFileSync(path.join(job, 'verify-diff.json'), 'utf8')), {
+    explained: 1,
+    unexplained: 0,
+    vanished: 0,
+  });
+  assert.equal(JSON.parse(readFileSync(path.join(job, 'identity-match.json'), 'utf8')).send_button_corrected, true);
 
   const events = readFileSync(path.join(job, 'events.jsonl'), 'utf8')
     .trim().split('\n').map((line) => JSON.parse(line));
@@ -135,6 +175,7 @@ test('apply-try runs the real Apply script steps end to end', async (t) => {
   assert.ok(integrate.inputs.includes('kind-matches.json'));
   assert.ok(integrate.inputs.includes('kind-decisions.json'));
   assert.ok(integrate.inputs.includes('template-land.json'));
+  assert.ok(integrate.inputs.includes('dispositions.json'));
   for (const step of chain.steps) {
     for (const output of step.outputs) {
       assert.equal(existsSync(path.join(job, output)), true, `${step.step} did not write ${output}`);

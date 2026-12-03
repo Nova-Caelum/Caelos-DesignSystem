@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { fork, spawnSync } from 'node:child_process';
 import {
   copyFileSync, cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
@@ -85,6 +85,25 @@ async function prepare(t, id) {
     }],
   }, null, 2)}\n`);
   writeFileSync(path.join(job, 'reference'), 'switch reference\n');
+  const server = fork(path.join(repository, 'tests', 'fixtures', 'engine-try', 'http-server.mjs'), [], {
+    env: {
+      ...process.env,
+      CAELOS_FIXTURE_PAGE: '<!doctype html><button role="switch" aria-label="Enable">Enable</button>',
+    },
+    stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
+  });
+  t.after(() => server.kill('SIGTERM'));
+  const serverUrl = await new Promise((resolve, reject) => {
+    server.once('message', ({ url }) => resolve(url));
+    server.once('error', reject);
+    server.once('exit', (code) => reject(new Error(`fixture HTTP server exited ${code}`)));
+  });
+  writeFileSync(path.join(job, 'observe.json'), `${JSON.stringify({
+    originalUrl: serverUrl,
+    rebuiltUrl: serverUrl,
+    commit: '0123456789abcdef0123456789abcdef01234567',
+    pageStates: [{ name: 'focus-visible', before: [] }],
+  }, null, 2)}\n`);
 
   const { runJob } = await import(pathToFileURL(path.join(clone, 'engine', 'lib', 'run.mjs')).href);
   const runWithFake = () => {

@@ -1,0 +1,18 @@
+#!/usr/bin/env node
+
+import http from 'node:http';
+
+const source = process.env.CAELOS_FIXTURE_PAGE ?? '<!doctype html><html><body>fixture</body></html>';
+const server = http.createServer((_request, response) => {
+  response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+  response.end(source);
+});
+
+server.listen(0, '127.0.0.1', () => {
+  const address = server.address();
+  process.send?.({ url: `http://127.0.0.1:${address.port}` });
+});
+
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, () => server.close(() => process.exit(0)));
+}

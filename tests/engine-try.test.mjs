@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { fork, spawnSync } from 'node:child_process';
 import {
   copyFileSync, cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync,
   writeFileSync,
@@ -143,10 +143,34 @@ function jsonOutput(result) {
   return JSON.parse(result.stdout.trim());
 }
 
-test('engine try lays out and runs a screen job in isolated worktrees', (t) => {
+async function fixtureServer(t) {
+  const child = fork(path.join(fixtures, 'http-server.mjs'), [], {
+    env: cleanGitEnvironment(),
+    stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
+  });
+  t.after(() => child.kill('SIGTERM'));
+  return new Promise((resolve, reject) => {
+    child.once('message', ({ url }) => resolve(url));
+    child.once('error', reject);
+    child.once('exit', (code) => reject(new Error(`fixture HTTP server exited ${code}`)));
+  });
+}
+
+test('engine try lays out and runs a screen job in isolated worktrees', async (t) => {
   const context = setup(t, { extraPackagePath: true });
+  const url = await fixtureServer(t);
+  const observeFile = path.join(context.temporary, 'observe.json');
+  writeFileSync(observeFile, `${JSON.stringify({
+    originalUrl: url,
+    rebuiltUrl: url,
+    pageStates: [{ name: 'rest', before: [] }],
+  }, null, 2)}\n`);
   const result = tryCommand(context, 'screen-job', ['--screen', 'app/start/page.tsx'], {
-    args: ['--behaviours', path.join(fixtures, 'behaviours.json'), '--reference', path.join(fixtures, 'reference')],
+    args: [
+      '--observe', observeFile,
+      '--behaviours', path.join(fixtures, 'behaviours.json'),
+      '--reference', path.join(fixtures, 'reference'),
+    ],
   });
   assert.equal(result.status, 0, result.stderr);
   const summary = jsonOutput(result);
@@ -297,7 +321,10 @@ test('engine try refuses invalid or missing prerequisites before creating job or
     },
     {
       name: 'missing screen at commit',
-      prepare: (context) => ({ context, mode: ['--screen', 'app/missing/page.tsx'] }),
+      prepare: (context) => ({
+        context,
+        mode: ['--screen', 'app/missing/page.tsx', '--observe', path.join(context.temporary, 'unused-observe.json')],
+      }),
       message: /screen.*app-commit.*fix/iu,
     },
     {
@@ -344,6 +371,27 @@ test('engine try refuses invalid or missing prerequisites before creating job or
       }
     });
   }
+});
+
+test('engine try copies --observe config with the original commit', (t) => {
+  const context = setup(t);
+  const observeFile = path.join(context.temporary, 'observe-input.json');
+  writeFileSync(observeFile, `${JSON.stringify({
+    originalUrl: 'http://127.0.0.1:3045',
+    rebuiltUrl: 'http://127.0.0.1:3046',
+    pageStates: [{ name: 'rest', before: [] }],
+  }, null, 2)}\n`);
+  const result = tryCommand(context, 'observe-copy', ['--screen', 'app/start/page.tsx'], {
+    args: ['--observe', observeFile],
+    env: { CAELOS_FAKE_FAIL_STEP: 'match' },
+  });
+  assert.notEqual(result.status, 0);
+  assert.deepEqual(JSON.parse(readFileSync(path.join(context.jobsRoot, 'observe-copy', 'observe.json'), 'utf8')), {
+    originalUrl: 'http://127.0.0.1:3045',
+    rebuiltUrl: 'http://127.0.0.1:3046',
+    commit: context.appCommit,
+    pageStates: [{ name: 'rest', before: [] }],
+  });
 });
 
 test('engine try reports a failed step and keeps both worktrees', (t) => {

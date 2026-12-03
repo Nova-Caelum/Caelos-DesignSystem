@@ -1,5 +1,7 @@
 # Integrate
 
+draft only fields whose dispositions row is `fill`
+
 Read the job id, `wireframe.json`, `match.json`, the reference, the recipe schema, and `recipe-requirements.json`. Return draft objects only inside `integrate.json`; the generate step lands them in the appropriate catalog tier files. `integrate.json` must match the schema. `draftedBy` is the job id on every draft.
 
 Read `recipe-requirements.json` and fill every missing required field for each recipe from the reference screen. Use a reference value as a draft. If the reference does not show a value, record a gap for that field and leave the draft out. A marked placeholder may be drafted only when the reference itself supplies that placeholder. Set `kind` only when every required field for that kind is filled; otherwise leave `kind` out and record the gap.

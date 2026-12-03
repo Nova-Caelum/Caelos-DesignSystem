@@ -119,6 +119,12 @@ function preflight(options) {
   if (hasScreen === hasBrief) {
     throw new Error('choose exactly one of --screen or --brief; fix the command and try again');
   }
+  if (hasScreen && options.observe === undefined) {
+    throw new Error('--observe is required with --screen; pass the original and rebuilt URLs and try again');
+  }
+  if (hasBrief && options.observe !== undefined) {
+    throw new Error('--observe requires --screen; remove it or choose a screen and try again');
+  }
 
   const jobsRoot = path.resolve(options.jobsRoot);
   const runsRoot = path.resolve(options.runsRoot ?? path.join(homedir(), 'NovaCaelum_code', '_runs'));
@@ -156,6 +162,7 @@ function preflight(options) {
   let screenSource = null;
   let screen = null;
   let brief = null;
+  let observeConfig = null;
   if (hasScreen) {
     screen = safeRelative(options.screen, '--screen');
     const result = processResult('git', ['-C', appRepository, 'show', `${appCommit}:${screen}`], repositoryRoot);
@@ -163,6 +170,25 @@ function preflight(options) {
       throw new Error(`screen ${screen} is missing at --app-commit ${appCommit}; fix --screen or --app-commit and try again`);
     }
     screenSource = result.stdout;
+    const observeFile = path.resolve(options.observe);
+    requireFile(observeFile, 'observe config', 'fix --observe and try again');
+    try {
+      const config = JSON.parse(readFileSync(observeFile, 'utf8'));
+      if (config === null || typeof config !== 'object' || Array.isArray(config)
+        || typeof config.originalUrl !== 'string' || !config.originalUrl
+        || typeof config.rebuiltUrl !== 'string' || !config.rebuiltUrl
+        || !Array.isArray(config.pageStates) || config.pageStates.length === 0) {
+        throw new Error('expected originalUrl, rebuiltUrl, and a non-empty pageStates array');
+      }
+      observeConfig = {
+        originalUrl: config.originalUrl,
+        rebuiltUrl: config.rebuiltUrl,
+        commit: appCommit,
+        pageStates: config.pageStates,
+      };
+    } catch (error) {
+      throw new Error(`observe config is invalid at ${observeFile}: ${error.message}; fix --observe and try again`);
+    }
   } else {
     brief = path.resolve(options.brief);
     requireFile(brief, 'brief', 'fix --brief and try again');
@@ -194,6 +220,7 @@ function preflight(options) {
     designModules,
     jobFolder,
     jobsRoot,
+    observeConfig,
     reference,
     runFolder,
     runsRoot,
@@ -276,6 +303,9 @@ function prepareFreshJob(prepared, options, worktrees, copyMethods) {
   }, null, 2)}\n`);
   if (prepared.screenSource !== null) writeFileSync(path.join(prepared.jobFolder, 'source-screen'), prepared.screenSource);
   else copyFileSync(prepared.brief, path.join(prepared.jobFolder, 'brief.md'));
+  if (prepared.observeConfig !== null) {
+    writeFileSync(path.join(prepared.jobFolder, 'observe.json'), `${JSON.stringify(prepared.observeConfig, null, 2)}\n`);
+  }
   if (prepared.behaviours) copyFileSync(prepared.behaviours, path.join(prepared.jobFolder, 'behaviours.json'));
   else writeFileSync(path.join(prepared.jobFolder, 'behaviours.json'), `${JSON.stringify({ screen: 'source-screen', lines: [] }, null, 2)}\n`);
   if (prepared.reference) cpSync(prepared.reference, path.join(prepared.jobFolder, 'reference'), { recursive: true });

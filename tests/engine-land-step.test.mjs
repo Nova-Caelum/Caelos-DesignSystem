@@ -56,6 +56,7 @@ function makeJob(root, {
   source = 'safe-page.tsx',
   original = null,
   configure = true,
+  slotStylesheets = [],
 } = {}) {
   const jobFolder = path.join(root, 'job');
   mkdirSync(jobFolder);
@@ -68,6 +69,7 @@ function makeJob(root, {
     path: assemblePath,
     source: assembledSource,
     importedEntries: [],
+    slotStylesheets,
     handlers: [],
   }, null, 2)}\n`);
   writeFileSync(path.join(jobFolder, 'handler-count.json'), '{}\n');
@@ -248,6 +250,40 @@ test('land syncs every package files path and package.json into the app package'
   assert.equal(
     readFileSync(path.join(installedPackage, 'package.json'), 'utf8'),
     readFileSync(path.join(designSystem, 'package.json'), 'utf8'),
+  );
+});
+
+test('land imports each slot stylesheet exactly once after the existing catalog imports', (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'engine-land-slot-import-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const app = makeApp(root);
+  mkdirSync(path.join(app, 'app'), { recursive: true });
+  writeFileSync(path.join(app, 'app', 'globals.css'), [
+    '@import "caelos-design-system-catalog/tokens.css";',
+    '@import "caelos-design-system-catalog/tailwind-theme.css";',
+    '',
+    'body { margin: 0; }',
+    '',
+  ].join('\n'));
+  command(app, 'git', 'add', 'app/globals.css');
+  command(app, 'git', 'commit', '--quiet', '-m', 'add globals');
+  const jobFolder = makeJob(root, {
+    app,
+    slotStylesheets: ['units.chat.composer-root', 'units.chat.composer-root'],
+  });
+
+  const result = runLand(jobFolder);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const globals = readFileSync(path.join(app, 'app', 'globals.css'), 'utf8');
+  const slotImport = '@import "caelos-design-system-catalog/slots/units.chat.composer-root.css";';
+  assert.equal(globals.split(slotImport).length - 1, 1);
+  assert.ok(globals.indexOf(slotImport) > globals.indexOf('tailwind-theme.css'));
+  assert.ok(globals.indexOf(slotImport) < globals.indexOf('body {'));
+  const installed = path.join(app, 'node_modules', 'caelos-design-system-catalog');
+  assert.equal(existsSync(path.join(installed, 'generated', 'slots', 'units.chat.composer-root.css')), true);
+  assert.equal(
+    JSON.parse(readFileSync(path.join(installed, 'package.json'), 'utf8')).exports['./slots/*'],
+    './generated/slots/*',
   );
 });
 

@@ -10,7 +10,7 @@ import { confirmKindAnswers } from './steps/kind-gate.mjs';
 import { tryJob } from './lib/try.mjs';
 
 function usage() {
-  return 'usage: engine run --job <folder> [--model <id>] | engine rewind --job <folder> --to <step> | engine confirm --job <folder> <n>=<answer> ... | engine try (--screen <app-relative path> | --brief <file>) --id <job id> --jobs-root <folder> --app-repo <folder> --app-commit <sha> [--behaviours <file>] [--reference <folder>] [--model <id>] [--runs-root <folder>] | engine try --resume --id <job id> --jobs-root <folder> [--runs-root <folder>] [--model <id>] | engine step <name> --job <folder> [--model <id>] | engine evidence (--job <folder> ... | --jobs-root <folder>) --evidence <folder>';
+  return 'usage: engine run --job <folder> [--model <id>] | engine rewind --job <folder> --to <step> | engine confirm --job <folder> <n>=<answer> ... | engine try (--screen <app-relative path> --observe <file> | --brief <file>) --id <job id> --jobs-root <folder> --app-repo <folder> --app-commit <sha> [--behaviours <file>] [--reference <folder>] [--model <id>] [--runs-root <folder>] | engine try --resume --id <job id> --jobs-root <folder> [--runs-root <folder>] [--model <id>] | engine step <name> --job <folder> [--model <id>] | engine evidence (--job <folder> ... | --jobs-root <folder>) --evidence <folder>';
 }
 
 function rewindSettings(args) {
@@ -47,6 +47,7 @@ function trySettings(args) {
     ['--app-commit', 'appCommit'],
     ['--behaviours', 'behaviours'],
     ['--reference', 'reference'],
+    ['--observe', 'observe'],
     ['--model', 'model'],
     ['--runs-root', 'runsRoot'],
   ]);
@@ -67,7 +68,7 @@ function trySettings(args) {
     settings[field] = value;
     index += 2;
   }
-  const freshOnly = ['screen', 'brief', 'appRepository', 'appCommit', 'behaviours', 'reference'];
+  const freshOnly = ['screen', 'brief', 'appRepository', 'appCommit', 'behaviours', 'reference', 'observe'];
   const invalidResume = settings.resume && freshOnly.some((field) => Object.hasOwn(settings, field));
   const missingFresh = !settings.resume && (!settings.appRepository || !settings.appCommit);
   if (!settings.id || !settings.jobsRoot || invalidResume || missingFresh) {

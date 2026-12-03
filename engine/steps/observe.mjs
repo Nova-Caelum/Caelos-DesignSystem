@@ -30,6 +30,18 @@ class ObserveError extends Error {
   }
 }
 
+export async function requireHttp200(url, label) {
+  if (typeof url !== 'string' || url.length === 0) {
+    throw new ObserveError(`observe ${label}Url is missing. Next: set observe.json field "${label}Url" to the running ${label}.`);
+  }
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(5_000) });
+    if (response.status !== 200) throw new Error(`HTTP ${response.status}`);
+  } catch {
+    throw new ObserveError(`start the ${label} app at ${url}, then resume with engine try --resume`);
+  }
+}
+
 function object(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
@@ -242,10 +254,11 @@ async function readJson(file, name) {
 }
 
 function jobArgument(argv) {
-  if (argv.length !== 2 || argv[0] !== '--job' || !argv[1] || argv[1].startsWith('--')) {
+  const args = argv[0] === 'observe' ? argv.slice(1) : argv;
+  if (args.length !== 2 || args[0] !== '--job' || !args[1] || args[1].startsWith('--')) {
     throw new ObserveError('invalid arguments. Next: use node engine/steps/observe.mjs --job <folder>.');
   }
-  return path.resolve(argv[1]);
+  return path.resolve(args[1]);
 }
 
 export async function runCli(argv, io = console) {
@@ -258,8 +271,9 @@ export async function runCli(argv, io = console) {
     if (!object(config) || typeof config.commit !== 'string' || config.commit.length === 0) {
       throw new ObserveError('observe.json field "commit" is missing. Next: record the original commit and rerun Observe.');
     }
+    await requireHttp200(config.originalUrl, 'original');
     const result = await observe({
-      url: config.url,
+      url: config.originalUrl,
       wireframe,
       pageStates: config.pageStates,
     });

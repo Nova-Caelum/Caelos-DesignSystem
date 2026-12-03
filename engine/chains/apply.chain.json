@@ -28,6 +28,22 @@
       "check": "npm run check:catalog"
     },
     {
+      "step": "observe",
+      "kind": "script",
+      "script": "engine/steps/observe.mjs",
+      "inputs": ["wireframe.json", "observe.json"],
+      "outputs": ["observed.json"],
+      "check": "npm run check:catalog"
+    },
+    {
+      "step": "classify",
+      "kind": "script",
+      "script": "engine/steps/classify.mjs",
+      "inputs": ["match.json", "observed.json"],
+      "outputs": ["dispositions.json", "identity-match.json"],
+      "check": "npm run check:catalog"
+    },
+    {
       "step": "kind-gate",
       "kind": "script",
       "script": "engine/steps/kind-gate.mjs",
@@ -57,7 +73,7 @@
       "kind": "model",
       "instructions": "engine/contracts/integrate.instructions.md",
       "schema": "engine/contracts/integrate.schema.json",
-      "inputs": ["job.json", "wireframe.json", "match.json", "recipe-requirements.json", "kind-matches.json", "kind-decisions.json", "template-land.json", "reference"],
+      "inputs": ["job.json", "wireframe.json", "match.json", "dispositions.json", "recipe-requirements.json", "kind-matches.json", "kind-decisions.json", "template-land.json", "reference"],
       "outputs": ["integrate.json"],
       "check": "npm run check:catalog"
     },
@@ -74,7 +90,7 @@
       "kind": "model",
       "instructions": "engine/contracts/assemble.instructions.md",
       "schema": "engine/contracts/assemble.schema.json",
-      "inputs": ["wireframe.json", "match.json", "integrate.json", "generated-components.json", "behaviours.json"],
+      "inputs": ["wireframe.json", "match.json", "dispositions.json", "integrate.json", "generated-components.json", "behaviours.json"],
       "outputs": ["assemble.json"],
       "check": "npm run check:catalog"
     },
@@ -92,6 +108,14 @@
       "script": "engine/steps/land.mjs",
       "inputs": ["job.json", "assemble.json", "handler-count.json"],
       "outputs": ["land.json"],
+      "check": "npm run check:catalog"
+    },
+    {
+      "step": "verify-diff",
+      "kind": "script",
+      "script": "engine/steps/verify-diff.mjs",
+      "inputs": ["wireframe.json", "observe.json", "observed.json", "dispositions.json", "identity-match.json", "land.json"],
+      "outputs": ["observed-rebuilt.json", "verify-diff.json", "identity-match.json"],
       "check": "npm run check:catalog"
     },
     {

@@ -152,7 +152,8 @@ test('the CLI writes observed.json that validates against the observed schema', 
     ]);
     writeFileSync(path.join(job, 'wireframe.json'), `${JSON.stringify(input, null, 2)}\n`);
     writeFileSync(path.join(job, 'observe.json'), `${JSON.stringify({
-      url,
+      originalUrl: url,
+      rebuiltUrl: url,
       commit: '0123456789abcdef0123456789abcdef01234567',
       pageStates,
     }, null, 2)}\n`);
@@ -170,4 +171,23 @@ test('the CLI writes observed.json that validates against the observed schema', 
     const validator = parseJsonSchema(readFileSync(observedSchema, 'utf8'), 'observed.schema.json');
     assert.doesNotThrow(() => validateJsonOutput(outputFile, validator, 'observed.schema.json'));
   });
+});
+
+test('the CLI refuses an original URL without HTTP 200 and gives the resume command', async (t) => {
+  const job = mkdtempSync(path.join(tmpdir(), 'engine-observe-unreachable-'));
+  t.after(() => rmSync(job, { recursive: true, force: true }));
+  writeFileSync(path.join(job, 'wireframe.json'), `${JSON.stringify(wireframe([
+    need('composer-action', { role: 'button', name: 'Compose' }),
+  ]), null, 2)}\n`);
+  writeFileSync(path.join(job, 'observe.json'), `${JSON.stringify({
+    originalUrl: 'http://127.0.0.1:1',
+    rebuiltUrl: 'http://127.0.0.1:1',
+    commit: '0123456789abcdef0123456789abcdef01234567',
+    pageStates,
+  }, null, 2)}\n`);
+
+  await assert.rejects(
+    execFileAsync(process.execPath, [observeStep, '--job', job], { cwd: repository, encoding: 'utf8' }),
+    (error) => /start the original app at http:\/\/127\.0\.0\.1:1, then resume with engine try --resume/iu.test(error.stderr),
+  );
 });
