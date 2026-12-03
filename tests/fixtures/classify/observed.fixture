@@ -1,0 +1,70 @@
+{
+  "url": "http://fixture.invalid",
+  "commit": "0123456789abcdef0123456789abcdef01234567",
+  "pageStates": ["rest", "draft"],
+  "needs": {
+    "composer": {
+      "found": true,
+      "states": {
+        "rest": {"present": true, "style": {}},
+        "draft": {"present": true, "style": {}}
+      }
+    },
+    "send-message-button": {
+      "found": true,
+      "states": {
+        "rest": {"present": false},
+        "draft": {
+          "present": true,
+          "disabled": false,
+          "style": {"background-color": "rgb(70, 86, 130)"}
+        }
+      }
+    },
+    "live-conversation-button": {
+      "found": true,
+      "states": {
+        "rest": {
+          "present": true,
+          "disabled": true,
+          "style": {"color": "rgb(83, 84, 110)"}
+        },
+        "draft": {"present": false}
+      }
+    },
+    "plain-tonal-button": {
+      "found": true,
+      "states": {
+        "rest": {
+          "present": true,
+          "disabled": false,
+          "style": {
+            "background-color": "rgb(37, 37, 46)",
+            "padding-left": "1rem"
+          }
+        },
+        "draft": {"present": false}
+      }
+    },
+    "unmatched-value": {
+      "found": true,
+      "states": {
+        "rest": {
+          "present": true,
+          "disabled": false,
+          "style": {"border-top-width": "7px"}
+        }
+      }
+    },
+    "novel-widget": {
+      "found": true,
+      "states": {
+        "rest": {
+          "present": true,
+          "disabled": false,
+          "style": {"opacity": "0.73"}
+        }
+      }
+    }
+  }
+}

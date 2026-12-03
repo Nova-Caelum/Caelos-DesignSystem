@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Classify dispositions",
+  "type": "object",
+  "required": ["authority", "rows", "summary"],
+  "additionalProperties": false,
+  "properties": {
+    "authority": {"const": "canon"},
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["need", "state", "property", "observed", "tokens", "outcome"],
+        "additionalProperties": false,
+        "properties": {
+          "need": {"type": "string", "minLength": 1},
+          "state": {"type": "string", "minLength": 1},
+          "property": {"type": "string", "minLength": 1},
+          "observed": {"type": "string"},
+          "canon": {
+            "type": "object",
+            "required": ["role", "token", "value", "entry"],
+            "additionalProperties": false,
+            "properties": {
+              "role": {"type": "string", "minLength": 1},
+              "token": {"type": "string", "minLength": 1},
+              "value": {"type": "string"},
+              "entry": {"type": "string", "minLength": 1}
+            }
+          },
+          "tokens": {
+            "type": "array",
+            "items": {"type": "string", "minLength": 1},
+            "uniqueItems": true
+          },
+          "outcome": {"enum": ["apply", "match", "tokenize", "fill", "new-kind"]}
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["apply", "match", "tokenize", "fill", "new-kind"],
+      "additionalProperties": false,
+      "properties": {
+        "apply": {"type": "integer", "minimum": 0},
+        "match": {"type": "integer", "minimum": 0},
+        "tokenize": {"type": "integer", "minimum": 0},
+        "fill": {"type": "integer", "minimum": 0},
+        "new-kind": {"type": "integer", "minimum": 0},
+        "unresolved": {"type": "integer", "minimum": 1}
+      }
+    }
+  }
+}

@@ -1,0 +1,341 @@
+import {
+  readFileSync, readdirSync, realpathSync, writeFileSync,
+} from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import {
+  buildTokenIndex, parseComparable, traceTokenToTierZero,
+} from '../../scripts/design-system-enforcer-gate/lib/tokens.mjs';
+
+const repositoryRoot = realpathSync(fileURLToPath(new URL('../..', import.meta.url)));
+const defaultCatalogDirectory = path.join(repositoryRoot, 'token_catalog');
+const tierFilePattern = /^0[0-5]-.*(?:\.tokens)?\.json$/u;
+const appExtension = 'app.caelos';
+const outcomes = ['apply', 'match', 'tokenize', 'fill', 'new-kind'];
+
+function object(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function fail(message) {
+  throw new Error(message);
+}
+
+function readJson(file, label) {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8'));
+  } catch (error) {
+    fail(`${label} could not be read as JSON: ${error.message}`);
+  }
+}
+
+function tokenValue(value, type) {
+  if (object(value)) {
+    if (typeof value.hex === 'string') return value.hex;
+    if (Object.hasOwn(value, 'value') && typeof value.unit === 'string') {
+      return `${value.value}${value.unit}`;
+    }
+    return null;
+  }
+  if (Array.isArray(value)) {
+    return type === 'cubicBezier' ? `cubic-bezier(${value.join(',')})` : value.join(', ');
+  }
+  return value === null || value === undefined ? null : String(value);
+}
+
+function cssName(tokenPath) {
+  return `--${tokenPath.replaceAll('.', '-')}`;
+}
+
+function flattenTokens(node, segments, file, tier, tokens) {
+  if (!object(node)) return;
+  if (Object.hasOwn(node, '$value')) {
+    const tokenPath = segments.join('.');
+    const value = node.$value;
+    const alias = typeof value === 'string' ? /^\{([^}]+)\}$/u.exec(value)?.[1] : null;
+    tokens.push({
+      path: tokenPath,
+      name: cssName(tokenPath),
+      raw: alias ? `var(${cssName(alias)})` : tokenValue(value, node.$type),
+      source: file,
+      tier,
+      tierZero: tier === 0,
+      node,
+    });
+    return;
+  }
+  for (const [name, child] of Object.entries(node)) {
+    if (!name.startsWith('$')) flattenTokens(child, [...segments, name], file, tier, tokens);
+  }
+}
+
+function loadCatalog(catalogDirectory) {
+  const names = readdirSync(catalogDirectory).filter((name) => tierFilePattern.test(name)).sort();
+  if (!names.length) fail(`catalog ${catalogDirectory} has no tier token files`);
+  const roots = [];
+  const tokens = [];
+  for (const name of names) {
+    const file = path.join(catalogDirectory, name);
+    const root = readJson(file, name);
+    const tier = Number.parseInt(name.slice(0, 2), 10);
+    roots.push({ file, root });
+    flattenTokens(root, [], file, tier, tokens);
+  }
+  const index = buildTokenIndex(tokens, tokens);
+  const tokensByPath = new Map(tokens.map((token) => [token.path, token]));
+  return { roots, tokens, tokensByPath, index };
+}
+
+function entryAt(root, entryName) {
+  let current = root;
+  for (const segment of entryName.split('.')) {
+    if (!object(current) || !Object.hasOwn(current, segment)) return undefined;
+    current = current[segment];
+  }
+  return current;
+}
+
+function findEntry(catalog, entryName) {
+  const matches = catalog.roots
+    .map(({ root }) => entryAt(root, entryName))
+    .filter((entry) => entry !== undefined);
+  if (matches.length !== 1) {
+    fail(`catalog entry ${entryName} resolved ${matches.length} times; restore one unambiguous entry`);
+  }
+  return matches[0];
+}
+
+function valueAt(root, dottedPath) {
+  let current = root;
+  for (const segment of dottedPath.split('.')) {
+    if (!object(current) || !Object.hasOwn(current, segment)) return undefined;
+    current = current[segment];
+  }
+  return current;
+}
+
+function tokensUnderEntry(entry, entryName) {
+  const found = [];
+  flattenTokens(entry, entryName.split('.'), '<entry>', 5, found);
+  return found;
+}
+
+function followToTierZero(catalog, start) {
+  const trace = traceTokenToTierZero(catalog.index, start.name);
+  if (!trace.reachesTierZero) {
+    const detail = trace.stopsAt === undefined ? '' : ` (stops at ${String(trace.stopsAt)})`;
+    fail(`token ${start.path} does not trace to tier 0${detail}`);
+  }
+
+  let current = start;
+  const seen = new Set();
+  while (current) {
+    if (current.tier === 0) return current;
+    if (seen.has(current.path)) fail(`token ${start.path} has an alias cycle at ${current.path}`);
+    seen.add(current.path);
+    const alias = typeof current.node.$value === 'string'
+      ? /^\{([^}]+)\}$/u.exec(current.node.$value)?.[1]
+      : null;
+    current = alias ? catalog.tokensByPath.get(alias) : null;
+  }
+  fail(`token ${start.path} does not name a tier-0 token`);
+}
+
+function alphaFrom(value) {
+  const source = String(value).trim().toLowerCase();
+  const hex = /^#([0-9a-f]{4}|[0-9a-f]{8})$/u.exec(source)?.[1];
+  if (hex) {
+    const expanded = hex.length === 4 ? [...hex].map((digit) => digit + digit).join('') : hex;
+    return Number.parseInt(expanded.slice(6, 8), 16) / 255;
+  }
+  const rgba = /^rgba\(\s*\d+[ ,]+\d+[ ,]+\d+\s*[,/]\s*([\d.]+)%?\s*\)$/u.exec(source);
+  if (!rgba) return 1;
+  const alpha = Number.parseFloat(rgba[1]);
+  return rgba[0].includes('%') ? alpha / 100 : alpha;
+}
+
+function conciseNumber(value) {
+  return Number(value.toFixed(6)).toString();
+}
+
+function normalise(value) {
+  const source = String(value).trim();
+  const comparable = parseComparable(source);
+  if (comparable?.kind === 'colour') {
+    const [red, green, blue] = comparable.rgb;
+    const alpha = alphaFrom(source);
+    return alpha === 1
+      ? `rgb(${red}, ${green}, ${blue})`
+      : `rgba(${red}, ${green}, ${blue}, ${conciseNumber(alpha)})`;
+  }
+  if (comparable?.kind === 'length') return `${conciseNumber(comparable.n)}px`;
+  return source;
+}
+
+function exactTokens(catalog, observed) {
+  const wanted = normalise(observed);
+  return [...new Set(catalog.tokens
+    .filter((token) => {
+      const indexed = catalog.index.byName.get(token.name);
+      return indexed?.value !== null && indexed?.value !== undefined
+        && normalise(indexed.value) === wanted;
+    })
+    .map(({ path: tokenPath }) => tokenPath))].sort();
+}
+
+function resolveRole(catalog, match, rolePath) {
+  const entry = findEntry(catalog, match.match);
+  const slotRoles = entry?.$extensions?.[appExtension]?.slotRoles;
+  const figmaName = valueAt(slotRoles, rolePath);
+  if (typeof figmaName !== 'string' || !figmaName) {
+    fail(`need ${match.need} cannot resolve role path ${rolePath} through ${match.match} slotRoles`);
+  }
+  const ownTokens = tokensUnderEntry(entry, match.match)
+    .filter(({ node }) => node?.$extensions?.[appExtension]?.figmaName === figmaName);
+  if (ownTokens.length !== 1) {
+    fail(`need ${match.need} role path ${rolePath} maps to ${figmaName}, which matched ${ownTokens.length} tokens in ${match.match}`);
+  }
+  const ownToken = catalog.tokensByPath.get(ownTokens[0].path);
+  if (!ownToken) fail(`need ${match.need} role path ${rolePath} mapped to missing token ${ownTokens[0].path}`);
+  let canonToken;
+  try {
+    canonToken = followToTierZero(catalog, ownToken);
+  } catch (error) {
+    fail(`need ${match.need} role path ${rolePath}: ${error.message}`);
+  }
+  const indexed = catalog.index.byName.get(canonToken.name);
+  if (indexed?.value === null || indexed?.value === undefined) {
+    fail(`need ${match.need} role path ${rolePath} has no tier-0 value at ${canonToken.path}`);
+  }
+  return {
+    role: rolePath,
+    token: canonToken.path,
+    value: normalise(indexed.value),
+    entry: match.match,
+  };
+}
+
+function emptySummary() {
+  return Object.fromEntries(outcomes.map((outcome) => [outcome, 0]));
+}
+
+function writeJson(file, value) {
+  writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
+}
+
+function roleState(match, state, observation) {
+  if (observation.disabled === true && object(match.roles?.disabled)) return 'disabled';
+  return object(match.roles?.[state]) ? state : null;
+}
+
+export function classify({
+  jobFolder, catalogDirectory = defaultCatalogDirectory, authority = 'canon',
+}) {
+  if (authority !== 'canon') fail(`unsupported authority ${JSON.stringify(authority)}; use canon`);
+  const matchFile = path.join(jobFolder, 'match.json');
+  const observedFile = path.join(jobFolder, 'observed.json');
+  const dispositionsFile = path.join(jobFolder, 'dispositions.json');
+  const identityFile = path.join(jobFolder, 'identity-match.json');
+  const match = readJson(matchFile, 'match.json');
+  const observed = readJson(observedFile, 'observed.json');
+  const matches = match.matches;
+  if (!Array.isArray(matches)) fail('match.json has no matches array');
+  if (!object(observed.needs)) fail('observed.json has no needs object');
+  const catalog = loadCatalog(catalogDirectory);
+  const resolvedByNeed = new Map();
+  const unresolved = [];
+
+  for (const matchRow of matches) {
+    if (!object(matchRow.roles)) continue;
+    const resolved = new Map();
+    for (const properties of Object.values(matchRow.roles)) {
+      if (!object(properties)) continue;
+      for (const rolePath of Object.values(properties)) {
+        if (resolved.has(rolePath)) continue;
+        try {
+          resolved.set(rolePath, resolveRole(catalog, matchRow, rolePath));
+        } catch (error) {
+          unresolved.push(error.message);
+        }
+      }
+    }
+    resolvedByNeed.set(matchRow.need, resolved);
+  }
+
+  if (unresolved.length) {
+    writeJson(dispositionsFile, {
+      authority, rows: [], summary: { ...emptySummary(), unresolved: unresolved.length },
+    });
+    fail(`unresolved canon roles: ${unresolved.join('; ')}`);
+  }
+
+  const rows = [];
+  const summary = emptySummary();
+  for (const matchRow of matches) {
+    const observedNeed = observed.needs[matchRow.need];
+    if (!object(observedNeed) || observedNeed.found === false || !object(observedNeed.states)) continue;
+    for (const [state, observation] of Object.entries(observedNeed.states)) {
+      if (!object(observation) || observation.present === false || !object(observation.style)) continue;
+      const selectedRoleState = roleState(matchRow, state, observation);
+      for (const [property, observedValue] of Object.entries(observation.style)) {
+        const tokenMatches = exactTokens(catalog, observedValue);
+        const rolePath = selectedRoleState ? matchRow.roles[selectedRoleState]?.[property] : undefined;
+        const canon = rolePath ? resolvedByNeed.get(matchRow.need)?.get(rolePath) : undefined;
+        let outcome;
+        if (matchRow.match === 'none, new kind') outcome = 'new-kind';
+        else if (canon) outcome = normalise(observedValue) === canon.value ? 'match' : 'apply';
+        else outcome = tokenMatches.length ? 'tokenize' : 'fill';
+        const result = {
+          need: matchRow.need,
+          state,
+          property,
+          observed: String(observedValue),
+          ...(canon ? { canon } : {}),
+          tokens: tokenMatches,
+          outcome,
+        };
+        rows.push(result);
+        summary[outcome] += 1;
+      }
+    }
+  }
+
+  const disposition = { authority, rows, summary };
+  writeJson(dispositionsFile, disposition);
+  const sendCandidates = matches.filter(({ slot }) => slot === 'toolbar.send');
+  const send = sendCandidates.find(({ roles }) => (
+    object(roles) && Object.keys(roles).some((state) => state !== 'disabled')
+  )) ?? sendCandidates[0];
+  const identity = send ? {
+    send_button: {
+      need: send.need,
+      entry: send.match,
+      slot: send.slot,
+      outcomes: [...new Set(rows.filter(({ need }) => need === send.need).map(({ outcome }) => outcome))],
+    },
+  } : {};
+  writeJson(identityFile, identity);
+  return disposition;
+}
+
+function parseArguments(args) {
+  const jobIndex = args.indexOf('--job');
+  const authorityIndex = args.indexOf('--authority');
+  if (args[0] !== 'classify' || jobIndex < 0 || !args[jobIndex + 1]) {
+    fail('arguments are invalid; use classify --job <folder> [--authority canon]');
+  }
+  return {
+    jobFolder: path.resolve(args[jobIndex + 1]),
+    authority: authorityIndex < 0 ? 'canon' : args[authorityIndex + 1],
+  };
+}
+
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
+  try {
+    classify(parseArguments(process.argv.slice(2)));
+  } catch (error) {
+    console.error(`classify: ${error instanceof Error ? error.message : String(error)}`);
+    process.exitCode = 2;
+  }
+}
