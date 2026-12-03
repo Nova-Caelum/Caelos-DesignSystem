@@ -71,6 +71,7 @@
   --base-radius-px-13: 13px; /** Reusable radius value. Original applications and evidence are retained in provenance. */
   --base-radius-px-11: 11px; /** Reusable radius value. Original applications and evidence are retained in provenance. */
   --base-border-px-1: 1px; /** Reusable border value. Original applications and evidence are retained in provenance. */
+  --base-border-px-1-667: 1.667px; /** Reusable border value. */
   --base-border-px-2: 2px; /** Reusable border value. Original applications and evidence are retained in provenance. */
   --base-type-family-ui: 'Caelum Sans'; /** Reusable type family value. Original applications and evidence are retained in provenance. */
   --base-type-family-mono: 'Caelum Mono'; /** Reusable type family value. Original applications and evidence are retained in provenance. */
@@ -204,6 +205,8 @@
   --primitives-shared-surface-button-halo-engaged-inner-alpha: var(--base-opacity-fraction-1);
   --primitives-shared-surface-button-halo-engaged-outer-alpha: var(--base-opacity-fraction-0-76);
   --primitives-shared-icon-size: var(--base-size-px-20);
+  --primitives-shared-icon-stroke-weight-default: var(--base-border-px-1-667);
+  --primitives-shared-icon-stroke-weight-comfortable: var(--base-border-px-2);
   --primitives-shared-icon-picker-size: var(--base-size-px-17);
   --primitives-shared-icon-harness-monogram-size: var(--base-space-px-30);
   --primitives-shared-icon-artwork-coverage: var(--base-ratio-fraction-0-95); /** Longest rendered artwork dimension divided by the glyph frame dimension. Includes stroke; preserves geometry proportions and source stroke weight. Not a tap-target ratio. */

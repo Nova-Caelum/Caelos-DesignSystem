@@ -54,6 +54,12 @@
       "variantContentFingerprints": {},
       "variants": {}
     },
+    "base.border.px-1-667": {
+      "contentFingerprint": "95b3a3f2d8b6a82dbd607f8608005b7e4daec2e91aff97037f0fc5e549d59310",
+      "fingerprint": "6c41726e3aaeaa75b159f5305dd759b89bba2908ab22128b101a8f7653ca3ac5",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
     "base.border.px-2": {
       "contentFingerprint": "f4e331fb52abfdbddcfc05e085f452c3b3f54de1448aa22fc03cfa804f622340",
       "fingerprint": "7824dd570d065c02f3e4d9da826abab32ef1c1b7d205119177615b4906af23a0",
@@ -4151,8 +4157,8 @@
       "variants": {}
     },
     "primitives.shared.icon": {
-      "contentFingerprint": "5ad5ff1a55133084bafdfc2a6b3ea347a93de9c49824c5e40845aeb8c449cc75",
-      "fingerprint": "173d73b5c508aad82b9de71358e3e818895dd12c6b210b56d4a41c8745caf6ba",
+      "contentFingerprint": "8287af50d4977d3a6487a0e95774cc7e2b88d9c7c19c9ee8731b2cb3bf878853",
+      "fingerprint": "6db5ede86f636daa58462ceca0ecb091ea7206e36260df870a29be045bb39e98",
       "variantContentFingerprints": {},
       "variants": {}
     },
@@ -4183,6 +4189,18 @@
     "primitives.shared.icon.size": {
       "contentFingerprint": "6b8a47f347ce2480150a32daae6f7f4d6e01ec8ac6434a4999ee2b64128ec334",
       "fingerprint": "3df1546c50095f4148595bcb81beb5f73a608c2a889d10269841b25e12d4af27",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.icon.stroke-weight.comfortable": {
+      "contentFingerprint": "f4e331fb52abfdbddcfc05e085f452c3b3f54de1448aa22fc03cfa804f622340",
+      "fingerprint": "3eea5982c0a2040336cada7f492622bbe5676fd84a113344195ca9a1c6a19818",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.icon.stroke-weight.default": {
+      "contentFingerprint": "95b3a3f2d8b6a82dbd607f8608005b7e4daec2e91aff97037f0fc5e549d59310",
+      "fingerprint": "ab220ed682d5e2d2dea13aa39d9b869ec8ed74675a15939a1aca398d319a898f",
       "variantContentFingerprints": {},
       "variants": {}
     },

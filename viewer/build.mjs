@@ -165,8 +165,10 @@ function lineOf(pathLines, pathSegments) {
 
 function tokensIn(node, prefix, tier, file, pathLines, sourceUrl) {
   const tokens = [];
-  function visit(value, segments) {
+  function visit(value, segments, inheritedLifecycle) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return;
+    const extension = value.$extensions?.['app.caelos'];
+    const lifecycle = extension?.lifecycle ?? inheritedLifecycle;
     if (Object.hasOwn(value, '$value')) {
       const tokenPath = segments.join('.');
       const line = lineOf(pathLines, segments);
@@ -174,13 +176,16 @@ function tokensIn(node, prefix, tier, file, pathLines, sourceUrl) {
         path: tokenPath,
         value: typeof value.$value === 'string' ? value.$value : JSON.stringify(value.$value),
         tier,
+        lifecycle: lifecycle ?? 'not-recorded',
+        ...(extension?.family ? { family: extension.family } : {}),
+        ...(extension?.displayName ? { displayName: extension.displayName } : {}),
         source: `${file}:L${line}`,
         href: `${sourceUrl}#L${line}`,
         ...(typeof value.$type === 'string' ? { type: value.$type } : {}),
       });
       return;
     }
-    for (const key of Object.keys(value).filter((key) => !key.startsWith('$')).sort()) visit(value[key], [...segments, key]);
+    for (const key of Object.keys(value).filter((key) => !key.startsWith('$'))) visit(value[key], [...segments, key], lifecycle);
   }
   visit(node, prefix);
   return tokens;
@@ -228,6 +233,51 @@ async function generatorResult(options) {
   return JSON.parse(run.stdout);
 }
 
+function catalogEntries(node) {
+  return Object.entries(node).filter(([key, value]) => !key.startsWith('$') && value && typeof value === 'object');
+}
+
+function addCard(family, state, card) {
+  if (Object.hasOwn(family.cards, state)) throw new Error(`Duplicate card ${family.path}/${state}`);
+  family.states.push(state);
+  family.cards[state] = card;
+}
+
+function tokenCard(token, tokenIndex) {
+  let target = token;
+  const visited = new Set();
+  while (/^\{[^{}]+\}$/u.test(target.value)) {
+    const nextPath = target.value.slice(1, -1);
+    if (visited.has(nextPath)) throw new Error(`Cyclic token alias: ${token.path}`);
+    visited.add(nextPath);
+    const next = tokenIndex.get(nextPath);
+    if (!next) break;
+    target = next;
+  }
+  return {
+    specimen: {
+      path: target.path,
+      type: target.type,
+      rawValue: (() => { try { return JSON.parse(target.value); } catch { return target.value; } })(),
+      ...(target.path.split('.').includes('spring') ? { spring: Object.fromEntries(
+        ['stiffness', 'damping', 'mass'].map((parameter) => [parameter,
+          Number(tokenIndex.get(`${target.path.split('.').slice(0, -1).join('.')}.${parameter}`)?.value)]),
+      ) } : {}),
+    },
+    tokens: [token], source: token.source, sourceHref: token.href, sourcePath: token.path,
+    lifecycle: token.lifecycle,
+    ...(token.type === 'color' && token.displayName ? { title: token.displayName } : {}),
+    ...(token.tier === 0 && target.path !== token.path ? { alias: target.path } : {}),
+  };
+}
+
+function numericTokenValue(token) {
+  let value;
+  try { value = JSON.parse(token.value); } catch { value = token.value; }
+  if (token.type === 'dimension' || token.type === 'duration') value = value?.value;
+  return typeof value === 'number' || (typeof value === 'string' && value.trim() !== '') ? Number(value) : NaN;
+}
+
 async function catalogData(options, generation, files) {
   const revision = optionalCommand('rev-parse', 'HEAD');
   if (!revision) throw new Error("cannot read the build's Git commit for source links");
@@ -240,45 +290,95 @@ async function catalogData(options, generation, files) {
   const allDrafts = [];
   const tiers = [];
 
-  for (const file of files) {
+  const documents = await Promise.all(files.map(async (file) => {
     const source = await readFile(path.join(options.catalog, file), 'utf8');
-    const pathLines = jsonPathLines(source);
     const document = JSON.parse(source);
-    lifecycleEvidence(document, allDrafts);
+    const pathLines = jsonPathLines(source);
     const tier = Number.parseInt(file.slice(0, 2), 10);
-    const repositoryPath = `token_catalog/${file}`;
-    const sourceUrl = `${repository}/blob/${revision}/${repositoryPath}`;
+    const sourceUrl = `${repository}/blob/${revision}/token_catalog/${file}`;
+    const tokens = tokensIn(document, [], tier, file, pathLines, sourceUrl);
+    return { file, document, pathLines, tier, sourceUrl, tokens };
+  }));
+  const tokenIndex = new Map(documents.flatMap(({ tokens }) => tokens.map((token) => [token.path, token])));
+
+  for (const { file, document, pathLines, tier, sourceUrl, tokens } of documents) {
+    lifecycleEvidence(document, allDrafts);
     const categories = [];
-    for (const [rootName, rootNode] of Object.entries(document).filter(([key]) => !key.startsWith('$')).sort()) {
-      if (!rootNode || typeof rootNode !== 'object') continue;
-      for (const [categoryName, categoryNode] of Object.entries(rootNode).filter(([key]) => !key.startsWith('$')).sort()) {
-        if (!categoryNode || typeof categoryNode !== 'object') continue;
-        const families = [];
-        for (const [familyName, familyNode] of Object.entries(categoryNode).filter(([key]) => !key.startsWith('$')).sort()) {
-          if (!familyNode || typeof familyNode !== 'object') continue;
-          const familyPath = `${rootName}.${categoryName}.${familyName}`;
-          const extension = familyNode.$extensions?.['app.caelos'];
-          const familySegments = [rootName, categoryName, familyName];
-          const line = lineOf(pathLines, familySegments);
-          // Mirrors readCatalog() in scripts/check-recipes.mjs: tokens at any tier and
-          // tier > 0 groups at three path segments are recipe records.
-          const isRecipeRecord = Object.hasOwn(familyNode, '$value') || (tier > 0 && familySegments.length === 3);
-          const isGenerated = generated.has(familyPath);
-          families.push({
-            path: familyPath,
-            title: familyName,
-            lifecycle: familyLifecycle(familyNode),
-            states: Array.isArray(extension?.states) && extension.states.length > 0 ? extension.states : ['default'],
-            tokens: tokensIn(familyNode, familySegments, tier, file, pathLines, sourceUrl),
-            source: `${file}:L${line}`,
-            sourceHref: `${sourceUrl}#L${line}`,
-            recipe: JSON.stringify({ $description: familyNode.$description, $extensions: familyNode.$extensions }, null, 2),
-            ...(isGenerated ? { componentName: componentName(familyName) } : {}),
-            ...(gaps.has(familyPath) ? { skipReason: gaps.get(familyPath) } : {}),
-            incomplete: tier > 0 && isRecipeRecord && extension === undefined,
+    for (const [rootName, rootNode] of catalogEntries(document).sort()) {
+      for (const [categoryName, categoryNode] of catalogEntries(rootNode).sort()) {
+        const categoryPath = `${rootName}.${categoryName}`;
+        const families = new Map();
+        function familyFor(familyPath, title, node) {
+          if (!families.has(familyPath)) families.set(familyPath, {
+            path: familyPath, title, states: [], cards: Object.create(null),
+            lifecycle: familyLifecycle(node),
+            recipe: JSON.stringify({ $description: node.$description, $extensions: node.$extensions }, null, 2),
+            incomplete: tier > 0 && node.$extensions?.['app.caelos'] === undefined,
           });
+          return families.get(familyPath);
         }
-        categories.push({ name: `${rootName}.${categoryName}`, families });
+        if (tier === 0) {
+          for (const token of tokens.filter((token) => token.path.startsWith(`${categoryPath}.`))) {
+            const familyPath = token.family ?? categoryPath;
+            const family = familyFor(familyPath, familyPath.split('.').slice(1).join('.'), categoryNode);
+            const state = token.path.startsWith(`${familyPath}.`) ? token.path.slice(familyPath.length + 1) : token.path;
+            addCard(family, state, tokenCard(token, tokenIndex));
+          }
+          for (const family of families.values()) {
+            const numeric = family.states.map((state) => numericTokenValue(family.cards[state].tokens[0]));
+            if (numeric.every(Number.isFinite)) {
+              const values = new Map(family.states.map((state, index) => [state, numeric[index]]));
+              family.states.sort((left, right) => values.get(left) - values.get(right));
+            }
+          }
+        } else {
+          for (const [recordName, recordNode] of catalogEntries(categoryNode)) {
+            const recordPath = `${categoryPath}.${recordName}`;
+            const recordTokens = tokens.filter((token) => token.path === recordPath || token.path.startsWith(`${recordPath}.`));
+            const extension = recordNode.$extensions?.['app.caelos'];
+            const line = lineOf(pathLines, [rootName, categoryName, recordName]);
+            const recordCard = {
+              tokens: recordTokens, source: `${file}:L${line}`, sourceHref: `${sourceUrl}#L${line}`,
+              sourcePath: recordPath, lifecycle: familyLifecycle(recordNode),
+            };
+            if (generated.has(recordPath)) {
+              const family = familyFor(recordPath, recordName, recordNode);
+              family.componentName = componentName(recordName);
+              for (const state of extension?.states?.length ? extension.states : ['default']) addCard(family, state, { ...recordCard });
+            } else if (recordTokens.length > 0) {
+              for (const token of recordTokens) {
+                const familyPath = token.path === recordPath ? recordPath : token.path.split('.').slice(0, -1).join('.');
+                const title = familyPath.slice(categoryPath.length + 1);
+                const family = familyFor(familyPath, title, recordNode);
+                family.skipReason = gaps.get(recordPath);
+                addCard(family, token.path.split('.').at(-1), tokenCard(token, tokenIndex));
+              }
+            } else {
+              const family = familyFor(`${categoryPath}.open-inventory`, 'Open inventory', categoryNode);
+              family.incomplete = false;
+              family.inventory = true;
+              addCard(family, recordName, {
+                ...recordCard,
+                record: {
+                  description: recordNode.$description,
+                  status: extension?.status ?? 'not recorded',
+                  slots: extension?.slots,
+                  variants: extension?.variants,
+                  states: extension?.states,
+                  skipReason: gaps.get(recordPath),
+                  incomplete: extension === undefined,
+                },
+              });
+            }
+          }
+        }
+        for (const family of families.values()) {
+          if (!family.componentName) {
+            const lifecycles = new Set(Object.values(family.cards).map((card) => card.lifecycle));
+            family.lifecycle = lifecycles.size === 1 ? [...lifecycles][0] : 'mixed';
+          }
+        }
+        categories.push({ name: categoryPath, families: [...families.values()] });
       }
     }
     tiers.push({ file, id: `tier-${file.replace(/[^a-z0-9]+/giu, '-')}`, title: titleFromFile(file), categories });
