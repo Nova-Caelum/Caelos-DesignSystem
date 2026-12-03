@@ -101,9 +101,9 @@ if (outputs.includes('assemble.json')) {
   const verified = behaviours.lines.length > 0;
   values['assemble.json'] = {
     path: 'app/engine-try/page.tsx',
-    source: verified
+    source: `${process.env.CAELOS_FAKE_ASSEMBLE_MARKER ? `// ${process.env.CAELOS_FAKE_ASSEMBLE_MARKER}\n` : ''}${verified
       ? "import { Button } from 'caelos-design-system-catalog/components';\n\nexport default function Page() {\n  function handlePrimaryAction() {}\n  return <Button onClick={handlePrimaryAction}>Run</Button>;\n}\n"
-      : "import { Button } from 'caelos-design-system-catalog/components';\n\nexport default function Page() {\n  return <Button>Run</Button>;\n}\n",
+      : "import { Button } from 'caelos-design-system-catalog/components';\n\nexport default function Page() {\n  return <Button>Run</Button>;\n}\n"}`,
     importedEntries: ['controls.shared.button'],
     handlers: verified ? ['handlePrimaryAction'] : [],
   };
