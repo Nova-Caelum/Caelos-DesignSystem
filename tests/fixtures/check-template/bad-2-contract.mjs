@@ -5,6 +5,7 @@ export const contract = {
   layers: 'paint',
   states: ['not-a-state'],
   parts: ['control', 42],
+  innerRoles: [],
 };
 
 export function validate() {

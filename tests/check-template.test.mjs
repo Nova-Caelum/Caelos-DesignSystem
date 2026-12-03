@@ -45,3 +45,10 @@ test('the CLI prints every failure with a fix and exits non-zero', () => {
   assert.equal((result.stderr.match(/^FAIL check 2:/gmu) ?? []).length, 5);
   assert.equal((result.stderr.match(/^Fix:/gmu) ?? []).length, 5);
 });
+
+test('an inner role that the sample does not render fails check 4', async () => {
+  const failures = await checkTemplate(path.join(fixtures, 'bad-4-inner-role.mjs'), sample);
+  assert.ok(failures.length > 0);
+  assert.ok(failures.every((failure) => failure.check === 4));
+  assert.match(failures.map(({ message }) => message).join('\n'), /innerRoles.*tab/u);
+});

@@ -6,6 +6,7 @@ export const contract = {
   layers: 'record',
   states: ['hover', 'focus-visible', 'active', 'aria-disabled'],
   parts: [],
+  innerRoles: [],
 };
 
 const quote = (value) => JSON.stringify(value);

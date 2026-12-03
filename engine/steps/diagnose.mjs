@@ -103,7 +103,7 @@ function validateNeedSignatures(jobFolder) {
       }
     }
   }
-  return wireframe.needs;
+  return { needs: wireframe.needs, behaviourPairs: pairs ?? new Set() };
 }
 
 function missingValues(requested, available) {
@@ -116,7 +116,7 @@ function compareCodeUnits(left, right) {
 }
 
 function kindMatch(need, templates, roleStatus) {
-  const candidates = [...templates]
+  let candidates = [...templates]
     .sort(([left], [right]) => compareCodeUnits(left, right))
     .map(([kind, template]) => {
       const { contract } = template;
@@ -146,6 +146,25 @@ function kindMatch(need, templates, roleStatus) {
     kind = passing[0].kind;
   } else if (passing.length > 1) {
     outcome = 'confirm-tie';
+  } else if (candidates.every(({ failedGate }) => failedGate === 'role')) {
+    const owners = [...templates]
+      .filter(([, template]) => template.contract.innerRoles?.includes(need.role))
+      .map(([owner]) => owner)
+      .sort(compareCodeUnits);
+    if (owners.length > 0) {
+      const ownerSet = new Set(owners);
+      candidates = candidates.map((candidate) => ownerSet.has(candidate.kind)
+        ? { kind: candidate.kind, partOf: true }
+        : candidate);
+      if (owners.length === 1) {
+        outcome = 'part-of';
+        [kind] = owners;
+      } else {
+        outcome = 'confirm-tie';
+      }
+    } else {
+      outcome = roleStatus === 'abstract' || roleStatus === 'deferred' ? 'refused' : 'new';
+    }
   } else if (candidates.some(({ failedGate }) => failedGate !== 'role')) {
     outcome = 'extend';
   } else {
@@ -161,7 +180,7 @@ function kindMatch(need, templates, roleStatus) {
   };
 }
 
-function kindMatches(needs, templates, catalog) {
+function kindMatches(needs, templates, catalog, behaviourPairs) {
   const coverageCatalog = Array.isArray(catalog?.entries) ? catalog : { entries: [] };
   const statuses = new Map(
     roleCoverage({ templates, catalog: coverageCatalog }).map(({ role, status }) => [role, status]),
@@ -171,14 +190,26 @@ function kindMatches(needs, templates, catalog) {
     reuse: 0,
     extend: 0,
     new: 0,
+    partOf: 0,
     tie: 0,
     refused: 0,
   };
   for (const match of matchedNeeds) {
-    const count = match.outcome === 'confirm-tie' ? 'tie' : match.outcome;
+    const count = match.outcome === 'confirm-tie' ? 'tie'
+      : match.outcome === 'part-of' ? 'partOf'
+        : match.outcome;
     counts[count] += 1;
   }
-  return { needs: matchedNeeds, counts };
+  const claimed = new Set(needs
+    .filter((need) => object(need.observedAs))
+    .map((need) => JSON.stringify([need.observedAs.role, need.observedAs.name])));
+  const unclaimedBehaviour = [...behaviourPairs]
+    .filter((pair) => !claimed.has(pair))
+    .map((pair) => {
+      const [role, name] = JSON.parse(pair);
+      return { role, name };
+    });
+  return { needs: matchedNeeds, counts, unclaimedBehaviour };
 }
 
 function fieldValue(recipe, field) {
@@ -198,7 +229,7 @@ function empty(value) {
 }
 
 export async function diagnose({ jobFolder, catalog = catalogFiles(), templates: suppliedTemplates }) {
-  const needs = validateNeedSignatures(jobFolder);
+  const { needs, behaviourPairs } = validateNeedSignatures(jobFolder);
   const matches = readMatch(jobFolder);
   const templates = suppliedTemplates ?? await loadTemplates(path.join(repositoryRoot, 'templates'));
   const entries = [];
@@ -245,7 +276,7 @@ export async function diagnose({ jobFolder, catalog = catalogFiles(), templates:
   };
   writeFileSync(
     path.join(jobFolder, 'kind-matches.json'),
-    `${JSON.stringify(kindMatches(needs, templates, catalog), null, 2)}\n`,
+    `${JSON.stringify(kindMatches(needs, templates, catalog, behaviourPairs), null, 2)}\n`,
   );
   writeFileSync(
     path.join(jobFolder, 'recipe-requirements.json'),

@@ -4,8 +4,9 @@ export const contract = {
   role: 'textbox',
   roleAt: 'root',
   layers: 'fixed',
-  states: ['hover', 'focus-visible', 'active', 'aria-disabled', 'aria-invalid'],
+  states: ['hover', 'focus-visible', 'active', 'aria-disabled', 'aria-invalid', 'aria-multiline'],
   parts: [],
+  innerRoles: [],
 };
 
 const quote = (value) => JSON.stringify(value);

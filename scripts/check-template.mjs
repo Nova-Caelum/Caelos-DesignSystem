@@ -11,9 +11,13 @@ const { elementRoles, roles: ariaRoles } = require('aria-query');
 const ts = require('typescript');
 const roleVocabulary = new Set(roles());
 
-function attribute(opening, name) {
-  const found = opening.attributes.properties.find((property) =>
+function jsxAttribute(opening, name) {
+  return opening.attributes.properties.find((property) =>
     ts.isJsxAttribute(property) && property.name.text === name);
+}
+
+function attribute(opening, name) {
+  const found = jsxAttribute(opening, name);
   return found && ts.isStringLiteral(found.initializer) ? found.initializer.text : undefined;
 }
 
@@ -46,6 +50,35 @@ function openingsBelow(node) {
     ts.forEachChild(child, visit);
   }
   visit(node);
+  return found;
+}
+
+function explicitRoles(opening) {
+  const found = jsxAttribute(opening, 'role');
+  if (!found?.initializer) return [];
+  if (ts.isStringLiteral(found.initializer)) return [found.initializer.text];
+  function values(node) {
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return [node.text];
+    if (ts.isJsxExpression(node)) return node.expression ? values(node.expression) : [];
+    if (ts.isParenthesizedExpression(node)) return values(node.expression);
+    if (ts.isConditionalExpression(node)) return [...values(node.whenTrue), ...values(node.whenFalse)];
+    return [];
+  }
+  return values(found.initializer).filter((role) => roleVocabulary.has(role));
+}
+
+function renderedRoles(source, model) {
+  const parsed = ts.createSourceFile('template-check.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const found = new Set();
+  for (const opening of openingsBelow(parsed)) {
+    const explicit = explicitRoles(opening);
+    if (explicit.length > 0) {
+      for (const role of explicit) found.add(role);
+    } else {
+      const implicit = roleOf(opening, model);
+      if (implicit) found.add(implicit);
+    }
+  }
   return found;
 }
 
@@ -195,6 +228,17 @@ export async function checkTemplate(templateFile, sampleInput) {
       add(failures, 2, 'contract.parts must be an array of strings',
         'Export contract.parts as string names for the template parts.');
     }
+    if (!Array.isArray(contract.innerRoles) || contract.innerRoles.some((role) => typeof role !== 'string')) {
+      add(failures, 2, 'contract.innerRoles must be an array of strings',
+        'Export contract.innerRoles as the ARIA roles rendered by owned inner parts, or an empty array.');
+    } else {
+      for (const role of contract.innerRoles) {
+        if (!roleVocabulary.has(role)) {
+          add(failures, 2, `contract.innerRoles entry ${JSON.stringify(role)} is not in roles()`,
+            `Remove ${JSON.stringify(role)} or choose a role returned by roles().`);
+        }
+      }
+    }
   }
 
   if (Array.isArray(template.requiredFields)) {
@@ -243,6 +287,16 @@ export async function checkTemplate(templateFile, sampleInput) {
           ? `role-bearing element at roleAt has role ${JSON.stringify(actualRole)}, not ${JSON.stringify(contract.role)}`
           : `no role-bearing element was found at contract.roleAt ${JSON.stringify(contract.roleAt)}`,
         `Render ${JSON.stringify(contract.role)} on that element or its first role-bearing/native interactive descendant.`);
+    }
+  }
+
+  if (output && Array.isArray(contract?.innerRoles)) {
+    const actualRoles = renderedRoles(output.tsx, model);
+    for (const role of contract.innerRoles) {
+      if (roleVocabulary.has(role) && !actualRoles.has(role)) {
+        add(failures, 4, `contract.innerRoles entry ${JSON.stringify(role)} does not appear in the rendered sample`,
+          `Render ${JSON.stringify(role)} explicitly or with a native element whose implicit role is ${JSON.stringify(role)}, or remove it from innerRoles.`);
+      }
     }
   }
 

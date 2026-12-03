@@ -37,6 +37,7 @@ test('(a) every loaded template exports a kind contract', () => {
     assert.ok(template.contract.layers === 'record' || template.contract.layers === 'fixed', `${kind} layers`);
     assert.ok(Array.isArray(template.contract.states), `${kind} states`);
     assert.ok(Array.isArray(template.contract.parts), `${kind} parts`);
+    assert.ok(Array.isArray(template.contract.innerRoles), `${kind} innerRoles`);
     assert.equal(template.contract.parts.includes('children'), false, `${kind}: children is not a part`);
     assert.equal(template.contract.parts.includes('layers'), false, `${kind}: layers is not a part`);
   }
@@ -44,7 +45,22 @@ test('(a) every loaded template exports a kind contract', () => {
 
 test('(b) every contract role comes from aria-query', () => {
   const vocabulary = new Set(roles());
-  for (const [kind, template] of templates) assert.ok(vocabulary.has(template.contract.role), kind);
+  for (const [kind, template] of templates) {
+    assert.ok(vocabulary.has(template.contract.role), kind);
+    for (const role of template.contract.innerRoles) assert.ok(vocabulary.has(role), `${kind}: ${role}`);
+  }
+});
+
+test('composites declare only the roles rendered by their owned inner parts', () => {
+  assert.deepEqual(templates.get('menu').contract.innerRoles, ['menuitem', 'menuitemcheckbox', 'separator']);
+  assert.deepEqual(templates.get('tabs').contract.innerRoles, ['tab', 'tabpanel']);
+  for (const kind of ['button', 'disclosure', 'input', 'sheet']) {
+    assert.deepEqual(templates.get(kind).contract.innerRoles, [], kind);
+  }
+  assert.ok(templates.get('input').contract.states.includes('aria-multiline'));
+  for (const state of cssUserActionStates) {
+    assert.equal(templates.get('disclosure').contract.states.includes(state), false, state);
+  }
 });
 
 test('(c) every contract state is supported by its declared role', () => {

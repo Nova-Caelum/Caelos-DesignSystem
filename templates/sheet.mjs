@@ -5,6 +5,7 @@ export const contract = {
   layers: 'fixed',
   states: [],
   parts: ['trigger', 'dialog', 'title', 'close', 'content'],
+  innerRoles: [],
 };
 
 const quote = (value) => JSON.stringify(value);

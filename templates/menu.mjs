@@ -5,6 +5,7 @@ export const contract = {
   layers: 'fixed',
   states: ['aria-disabled'],
   parts: ['trigger', 'content', 'item', 'separator'],
+  innerRoles: ['menuitem', 'menuitemcheckbox', 'separator'],
 };
 
 const quote = (value) => JSON.stringify(value);

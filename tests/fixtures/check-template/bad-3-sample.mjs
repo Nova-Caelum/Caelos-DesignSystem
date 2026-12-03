@@ -5,6 +5,7 @@ export const contract = {
   layers: 'record',
   states: [],
   parts: [],
+  innerRoles: [],
 };
 
 export function validate() {

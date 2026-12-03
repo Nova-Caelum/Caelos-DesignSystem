@@ -78,6 +78,7 @@ test('diagnose writes reuse, extend, new, and refused kind matches from real con
     reuse: 2,
     extend: 1,
     new: 1,
+    partOf: 0,
     tie: 0,
     refused: 1,
   });
@@ -114,7 +115,49 @@ test('diagnose reports a confirm-tie when two fixture contracts pass every gate'
     reuse: 0,
     extend: 0,
     new: 0,
+    partOf: 0,
     tie: 1,
     refused: 0,
   });
+});
+
+test('composite inner-role needs are part of their unique owning template', async (t) => {
+  const folder = jobWith([
+    need('menu-item', 'menuitem', [], []),
+    need('tab-item', 'tab', ['aria-selected'], []),
+    need('multiline-editor', 'textbox', ['aria-multiline'], []),
+  ]);
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+
+  await diagnose({ jobFolder: folder, catalog: { entries: [] } });
+  const result = JSON.parse(readFileSync(path.join(folder, 'kind-matches.json'), 'utf8'));
+  const matches = Object.fromEntries(result.needs.map((match) => [match.need, match]));
+
+  assert.deepEqual(
+    [matches['menu-item'].outcome, matches['menu-item'].kind],
+    ['part-of', 'menu'],
+  );
+  assert.deepEqual([matches['tab-item'].outcome, matches['tab-item'].kind], ['part-of', 'tabs']);
+  assert.deepEqual(
+    [matches['multiline-editor'].outcome, matches['multiline-editor'].kind],
+    ['reuse', 'input'],
+  );
+  assert.equal(result.counts.partOf, 2);
+});
+
+test('diagnose reports behaviour pairs no need claims', async (t) => {
+  const claimed = need('claimed', 'button', [], []);
+  claimed.observedAs = { role: 'button', name: 'Save' };
+  const folder = jobWith([claimed]);
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  writeJson(folder, 'behaviours.json', {
+    lines: [{ steps: [
+      { role: 'button', name: 'Save' },
+      { role: 'button', name: 'Cancel' },
+    ] }],
+  });
+
+  await diagnose({ jobFolder: folder, catalog: { entries: [] } });
+  const result = JSON.parse(readFileSync(path.join(folder, 'kind-matches.json'), 'utf8'));
+  assert.deepEqual(result.unclaimedBehaviour, [{ role: 'button', name: 'Cancel' }]);
 });

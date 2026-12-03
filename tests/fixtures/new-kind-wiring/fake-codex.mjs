@@ -29,6 +29,7 @@ export const contract = {
   layers: 'record',
   states: ['focus-visible'],
   parts: [],
+  innerRoles: [],
 };
 
 export function validate() {
