@@ -136,6 +136,8 @@
   --base-blur-px-19: 19px; /** Reusable blur value. Original applications and evidence are retained in provenance. */
   --base-blur-px-2: 2px; /** Reusable blur value. Original applications and evidence are retained in provenance. */
   --base-blur-px-10: 10px; /** Reusable blur value. Original applications and evidence are retained in provenance. */
+  --base-blur-px-1: 1px;
+  --base-blur-px-2-5: 2.5px;
   --base-opacity-fraction-0-55: 0.55; /** Reusable opacity value. Original applications and evidence are retained in provenance. */
   --base-opacity-fraction-0-15: 0.15; /** Reusable opacity value. Original applications and evidence are retained in provenance. */
   --base-opacity-fraction-0-8: 0.8; /** Reusable opacity value. Original applications and evidence are retained in provenance. */
@@ -153,6 +155,8 @@
   --base-opacity-fraction-36-of-255: 0.1411764705882353;
   --base-opacity-fraction-0-9: 0.9;
   --base-opacity-fraction-0-91: 0.91;
+  --base-opacity-fraction-0-6: 0.6;
+  --base-opacity-fraction-0-75: 0.75;
   --base-saturation-factor-1: 1; /** Reusable saturation value. Original applications and evidence are retained in provenance. */
   --base-saturation-factor-1-25: 1.25; /** Reusable saturation value. Original applications and evidence are retained in provenance. */
   --base-position-fraction-0-72: 0.72; /** Reusable position value. Original applications and evidence are retained in provenance. */
@@ -203,6 +207,10 @@
   --primitives-shared-surface-button-halo-rest-outer-alpha: var(--base-opacity-fraction-0-55);
   --primitives-shared-surface-button-halo-engaged-inner-alpha: var(--base-opacity-fraction-1);
   --primitives-shared-surface-button-halo-engaged-outer-alpha: var(--base-opacity-fraction-0-76);
+  --primitives-shared-surface-button-glyph-halo-edge-blur: var(--base-blur-px-1); /** Send glyph halo (D85): a tight Elevated 2 edge instead of the diffuse label halo, so the circular icon-only button stays clean. CSS chains drop-shadow(edge-blur, halo-ink) twice, then drop-shadow(outer-blur, halo-ink at the rest or engaged outer alpha); the arrow takes the full chain, Stop and Live (closed or dense glyphs) take the two edge passes only. Figma stacks shadows independently with a narrower blur, so the canon uses its own recipe on the glyph layer: Default radius 3/1, 3/1, 5/1, 8/0.5; Hover, Pressed and Focus 3/1, 3/1, 5/1, 8/0.8 (Elevated 2, show behind node). Glyph-ring p10, app DPR2: 4.27 rest, 3.85 hover; Figma 2x: 3.70 to 4.25 across 34 and 44 states. */
+  --primitives-shared-surface-button-glyph-halo-outer-blur: var(--base-blur-px-2-5);
+  --primitives-shared-surface-button-glyph-halo-rest-outer-alpha: var(--base-opacity-fraction-0-6);
+  --primitives-shared-surface-button-glyph-halo-engaged-outer-alpha: var(--base-opacity-fraction-0-75);
   --primitives-shared-icon-size: var(--base-size-px-20);
   --primitives-shared-icon-picker-size: var(--base-size-px-17);
   --primitives-shared-icon-harness-monogram-size: var(--base-space-px-30);
@@ -446,6 +454,10 @@
   --controls-shared-button-halo-rest-outer-alpha: var(--primitives-shared-surface-button-halo-rest-outer-alpha);
   --controls-shared-button-halo-engaged-inner-alpha: var(--primitives-shared-surface-button-halo-engaged-inner-alpha);
   --controls-shared-button-halo-engaged-outer-alpha: var(--primitives-shared-surface-button-halo-engaged-outer-alpha);
+  --controls-shared-button-glyph-halo-edge-blur: var(--primitives-shared-surface-button-glyph-halo-edge-blur);
+  --controls-shared-button-glyph-halo-outer-blur: var(--primitives-shared-surface-button-glyph-halo-outer-blur);
+  --controls-shared-button-glyph-halo-rest-outer-alpha: var(--primitives-shared-surface-button-glyph-halo-rest-outer-alpha);
+  --controls-shared-button-glyph-halo-engaged-outer-alpha: var(--primitives-shared-surface-button-glyph-halo-engaged-outer-alpha);
   --controls-shared-input-label-gap: var(--sys-space-field-interior);
   --controls-shared-input-description-gap: var(--sys-space-field-interior);
   --controls-shared-input-focus-glow-blur: var(--primitives-shared-recipes-focus-glow-blur);
