@@ -57,7 +57,7 @@ test('Tier 0 matches the Figma clean page in membership, order and text', async 
       '--generated', path.join(folder, 'generated/components')], { cwd: root, encoding: 'utf8' });
     assert.equal(build.status, 0, build.stderr || build.stdout);
     browser = await chromium.launch({ headless: true });
-    const page = await browser.newPage({ viewport: { width: 1600, height: 1200 } });
+    const page = await browser.newPage();
     await page.route(`${origin}/**`, serve);
     await page.route('https://api.github.com/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"sha":"figma-parity-check"}' }));
     await page.goto(`${origin}/#tier-00-foundations-tokens-json`, { waitUntil: 'load' });
@@ -203,6 +203,6 @@ test('Tier 0 matches the Figma clean page in membership, order and text', async 
 
 async function readGuide() {
   const snapshot = JSON.parse(await readFile(path.join(root, 'viewer/figma/tier-0.json'), 'utf8'));
-  const guide = snapshot.nodes.findIndex((node) => node.p === -1 && /Review guide/u.test(node.n));
-  return snapshot.nodes.filter((node) => node.p === guide && node.t === 'TEXT').map((node) => node.s);
+  const guide = snapshot.nodes.findIndex((node) => node.parent === -1 && /Review guide/u.test(node.n));
+  return snapshot.nodes.filter((node) => node.parent === guide && node.t === 'TEXT').map((node) => node.s);
 }

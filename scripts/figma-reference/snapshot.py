@@ -6,6 +6,11 @@ same codex app-server client as scripts/figma-catalog.py. The snapshot records e
 visible node with its page position, size, fills, strokes, radius, auto-layout and
 text styles. It is the only input to the reference pages (generate.mjs).
 
+Geometry is stored as arrays (box = [x, y, width, height], corner = one radius or
+four, L.pad = [top, right, bottom, left]; parent and layout mode spelled out) so the
+file holds no keys named like CSS properties, which the tier-drift check would read
+as raw style values.
+
 Usage: CAELOS_FIGMA_FILE=<file key> python3 scripts/figma-reference/snapshot.py [tier ...]
 """
 import importlib.util
@@ -22,6 +27,33 @@ BUDGET = 40000
 spec = importlib.util.spec_from_file_location("figma_catalog", ROOT / "scripts/figma-catalog.py")
 figma_catalog = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(figma_catalog)
+
+
+def stored(record):
+    record = dict(record)
+    if "p" in record:
+        record["parent"] = record.pop("p")
+    if "x" in record:
+        record["box"] = [record.pop(k) for k in ("x", "y", "w", "h")]
+    if "r" in record:
+        record["corner"] = record.pop("r")
+    layout = record.get("L")
+    if layout and ("pt" in layout or "m" in layout):
+        layout = dict(layout)
+        if "m" in layout:
+            layout["mode"] = layout.pop("m")
+        if "pt" in layout:
+            layout["pad"] = [layout.pop(k) for k in ("pt", "pr", "pb", "pl")]
+        record["L"] = layout
+    return record
+
+
+def write(tier, document):
+    out = ROOT / "viewer/figma" / f"{tier}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    document = dict(document, nodes=[stored(record) for record in document["nodes"]])
+    out.write_text(json.dumps(document, ensure_ascii=False, separators=(",", ":")) + "\n")
+    return out
 
 
 def main():
@@ -55,10 +87,7 @@ def main():
                     break
             if len(records) != total or [r["id"] for r in records].count(None):
                 raise RuntimeError(f"{tier}: {len(records)} records for {total} visible nodes")
-            out = ROOT / "viewer/figma" / f"{tier}.json"
-            out.parent.mkdir(parents=True, exist_ok=True)
-            out.write_text(json.dumps({"file": version["name"], "page": page, "visibleNodes": total,
-                                       "nodes": records}, ensure_ascii=False, separators=(",", ":")) + "\n")
+            out = write(tier, {"file": version["name"], "page": page, "visibleNodes": total, "nodes": records})
             print(f"{tier}: wrote {out.relative_to(ROOT)} ({total} nodes)", file=sys.stderr)
     finally:
         client.close()

@@ -45,7 +45,8 @@ function textStyle(segment) {
 }
 
 function render(node, parent, children) {
-  const style = ['position: absolute', `left: ${px(node.x - parent.x)}`, `top: ${px(node.y - parent.y)}`, `width: ${px(node.w)}`, `height: ${px(node.h)}`];
+  const [left, top, width, height] = node.box;
+  const style = ['position: absolute', `left: ${px(left - parent.box[0])}`, `top: ${px(top - parent.box[1])}`, `width: ${px(width)}`, `height: ${px(height)}`];
   if (node.rot) style.push(`transform: rotate(${-node.rot}deg)`, 'transform-origin: 0 0');
   const fills = node.t === 'TEXT' ? undefined : paint(node.fill);
   if (fills?.length) {
@@ -54,8 +55,8 @@ function render(node, parent, children) {
     else style.push(`background-image: ${solid}`);
     if (rest.length) style.push(`background-image: ${rest.reverse().join(', ')}`);
   }
-  if (node.r !== undefined) {
-    const radii = Array.isArray(node.r) ? node.r : [node.r, node.r, node.r, node.r];
+  if (node.corner !== undefined) {
+    const radii = Array.isArray(node.corner) ? node.corner : Array(4).fill(node.corner);
     style.push(`border-radius: ${radii.map(px).join(' ')}`);
   }
   if (node.t === 'ELLIPSE') style.push('border-radius: 50%');
@@ -83,12 +84,13 @@ export function referenceHtml(snapshot) {
   const { nodes } = snapshot;
   const children = nodes.map(() => []);
   const tops = [];
-  nodes.forEach((node, index) => (node.p === -1 ? tops : children[node.p]).push(index));
-  const left = Math.min(...tops.map((index) => nodes[index].x));
-  const top = Math.min(...tops.map((index) => nodes[index].y));
-  const right = Math.max(...tops.map((index) => nodes[index].x + nodes[index].w));
-  const bottom = Math.max(...tops.map((index) => nodes[index].y + nodes[index].h));
-  const origin = { x: left, y: top };
+  nodes.forEach((node, index) => (node.parent === -1 ? tops : children[node.parent]).push(index));
+  const boxes = tops.map((index) => nodes[index].box);
+  const left = Math.min(...boxes.map(([x]) => x));
+  const top = Math.min(...boxes.map(([, y]) => y));
+  const right = Math.max(...boxes.map(([x, , w]) => x + w));
+  const bottom = Math.max(...boxes.map(([, y, , h]) => y + h));
+  const origin = { box: [left, top] };
   const emit = (index, parent) => render(nodes[index], parent, children[index].map((child) => emit(child, nodes[index])));
   const body = tops.map((index) => emit(index, origin)).join('\n');
   return `<!doctype html>

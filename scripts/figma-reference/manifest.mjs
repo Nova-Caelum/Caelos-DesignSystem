@@ -13,7 +13,7 @@ const root = fileURLToPath(new URL('../..', import.meta.url));
 function tree(snapshot) {
   const { nodes } = snapshot;
   const children = nodes.map(() => []);
-  nodes.forEach((node, index) => { if (node.p >= 0) children[node.p].push(index); });
+  nodes.forEach((node, index) => { if (node.parent >= 0) children[node.parent].push(index); });
   return { nodes, children };
 }
 
@@ -36,10 +36,10 @@ export function blockRole(node) {
 
 export function layoutManifest(snapshot) {
   const { nodes, children } = tree(snapshot);
-  const tops = nodes.map((node, index) => ({ node, index })).filter(({ node }) => node.p === -1);
+  const tops = nodes.map((node, index) => ({ node, index })).filter(({ node }) => node.parent === -1);
   const categoryTops = tops.filter(({ node }) => /^Category \//u.test(node.n));
-  const columns = [...new Set(categoryTops.map(({ node }) => node.x))].sort((left, right) => left - right);
-  const byColumn = (left, right) => left.node.x - right.node.x || left.node.y - right.node.y;
+  const columns = [...new Set(categoryTops.map(({ node }) => node.box[0]))].sort((left, right) => left - right);
+  const byColumn = ({ node: { box: [leftX, leftY] } }, { node: { box: [rightX, rightY] } }) => leftX - rightX || leftY - rightY;
   const categories = categoryTops.sort(byColumn).map(({ node, index }) => {
     const kids = children[index].map((child) => nodes[child]);
     const texts = kids.filter((kid) => kid.t === 'TEXT');
@@ -47,8 +47,8 @@ export function layoutManifest(snapshot) {
     return {
       figmaId: node.id,
       name: node.n.replace(/^Category \/ /u, ''),
-      column: columns.indexOf(node.x),
-      width: node.w,
+      column: columns.indexOf(node.box[0]),
+      width: node.box[2],
       heading: texts[0]?.s,
       description: texts[1]?.s,
       status: texts[2]?.s,

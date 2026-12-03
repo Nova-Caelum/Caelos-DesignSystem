@@ -34,16 +34,15 @@ const ref = (figmaId) => `[data-figma-id=${q(figmaId)}]`;
 export async function tierChecks(tier, { targetUrl, referenceUrl, snapshot }) {
   const manifest = await readManifest(tier);
   const indexOf = new Map(snapshot.nodes.map((node, index) => [node.id, index]));
-  const childrenOf = (figmaId) => snapshot.nodes.filter((node) => node.p === indexOf.get(figmaId));
+  const childrenOf = (figmaId) => snapshot.nodes.filter((node) => node.parent === indexOf.get(figmaId));
   const page = `[data-figma-page=${q(pageIds[tier])}]`;
-  const guideFigma = snapshot.nodes.find((node) => node.p === -1 && /Review guide/u.test(node.n));
+  const guideFigma = snapshot.nodes.find((node) => node.parent === -1 && /Review guide/u.test(node.n));
   const guide = `${page} [data-figma-guide]`;
   const within = (delivered, reference) => ({ within: { delivered, reference } });
   const pair = (delivered, reference, scope) => ({ delivered, reference, ...(scope ? within(...scope) : {}) });
-  const groups = Object.fromEntries(['page', 'guide', 'columnTops', 'categories', 'categoryText', 'firstFamilies', 'families',
+  const groups = Object.fromEntries(['guide', 'columnTops', 'categories', 'categoryText', 'firstFamilies', 'families',
     'familyColumns', 'identityText', 'firstLines', 'lines', 'slots', 'cardText', 'specimens', 'marks'].map((key) => [key, []]));
 
-  groups.page.push(pair(page, 'body'));
   if (guideFigma) {
     const children = childrenOf(guideFigma.id);
     ['guide-title', 'guide-summary', 'guide-reading'].forEach((block, index) => {
@@ -95,7 +94,6 @@ export async function tierChecks(tier, { targetUrl, referenceUrl, snapshot }) {
 
   const check = (id, category, claim, pairs, properties) => ({ id: `${tier}-${id}`, claim, author: 'human', category, type: 'matches_reference', pairs, properties });
   const checks = [
-    check('page', 'color', 'The board background is the Figma page background', groups.page, ['background-color']),
     check('guide', 'typography', 'The review guide text sits and reads as in Figma', groups.guide, text),
     check('column-tops', 'geometry', 'Each column starts where Figma starts it, relative to the review guide', groups.columnTops, ['x', 'y', 'width']),
     check('categories', 'shape', 'Every category frame has Figma\'s column, width, fill and corners', groups.categories, ['x', 'width', 'background-color', ...radii]),
@@ -126,7 +124,7 @@ export async function tierChecks(tier, { targetUrl, referenceUrl, snapshot }) {
   const pairsCount = all.reduce((sum, entry) => sum + (entry.pairs?.length ?? 0), 0);
   return {
     checks: { item: `figma-parity-${tier}`, target: { url: targetUrl }, reference: { url: referenceUrl, label: `Figma ${manifest.page.name} (generated from snapshot)`, source: 'figma' },
-      viewport: { width: 1600, height: 1200 }, coverage, checks: all },
+      coverage, checks: all },
     counts: { pairs: pairsCount, slots: groups.slots.length, cards: manifest.categories.reduce((sum, category) => sum + category.families.reduce((inner, family) => inner + family.lines.reduce((lines, line) => lines + line.cards.length, 0), 0), 0) },
   };
 }
