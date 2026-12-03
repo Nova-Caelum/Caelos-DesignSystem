@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const dist = fileURLToPath(new URL('../../viewer/dist', import.meta.url));
+const root = fileURLToPath(new URL('../..', import.meta.url));
+let dist;
 // Served through request interception, not a port, so the check also runs
 // where opening a local port is not allowed.
 const origin = 'http://viewer.layout-check';
@@ -26,11 +29,16 @@ async function serve(route) {
 // enforced: aligning every section needs a construction decision still open.
 const reportOnly = new Set(['I7']);
 
-// Deliberately consumes the existing build: RED and mutation runs must test
-// exactly the artifact built by the caller.
+// Builds the viewer from the current source into a temporary folder, so the
+// check never depends on an earlier build (CI runs no build first).
 test('FC-4 every tab has uniform rows, aligned drawings and sections, and unbroken, contained text', async (t) => {
   let browser;
+  const folder = await mkdtemp(path.join(tmpdir(), 'viewer-layout-'));
   try {
+    dist = path.join(folder, 'viewer');
+    const build = spawnSync(process.execPath, [path.join(root, 'viewer/build.mjs'), '--out', dist,
+      '--generated', path.join(folder, 'generated/components')], { cwd: root, encoding: 'utf8' });
+    assert.equal(build.status, 0, build.stderr || build.stdout);
     browser = await chromium.launch({ headless: true });
     const page = await browser.newPage();
     await page.route(`${origin}/**`, serve);
@@ -213,5 +221,6 @@ test('FC-4 every tab has uniform rows, aligned drawings and sections, and unbrok
     assert.equal(failures.length, 0, `${failures.length} offending rows/pages; ${JSON.stringify(failures.slice(0, 5))}`);
   } finally {
     await browser?.close();
+    await rm(folder, { recursive: true, force: true });
   }
 });
