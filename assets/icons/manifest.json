@@ -45,7 +45,7 @@
         20
       ],
       "art": [
-        14.438,
+        14.439,
         19
       ],
       "artOffset": [
@@ -150,7 +150,7 @@
         20
       ],
       "art": [
-        18.999,
+        19,
         10.333
       ],
       "artOffset": [
@@ -186,7 +186,7 @@
       ],
       "art": [
         10.333,
-        18.999
+        19
       ],
       "artOffset": [
         4.833,
@@ -221,7 +221,7 @@
       ],
       "art": [
         10.333,
-        18.999
+        19
       ],
       "artOffset": [
         4.833,
@@ -325,7 +325,7 @@
         20
       ],
       "art": [
-        18.999,
+        19,
         19
       ],
       "artOffset": [
@@ -435,7 +435,7 @@
       ],
       "artOffset": [
         0.5,
-        0.501
+        0.5
       ]
     },
     "comfortable": {
@@ -500,7 +500,7 @@
         20
       ],
       "art": [
-        18.999,
+        19,
         18.999
       ],
       "artOffset": [
@@ -536,10 +536,10 @@
       ],
       "art": [
         18.999,
-        18.999
+        19
       ],
       "artOffset": [
-        0.501,
+        0.5,
         0.501
       ]
     },
@@ -571,7 +571,7 @@
       ],
       "art": [
         19,
-        18.999
+        19
       ],
       "artOffset": [
         0.5,
@@ -679,7 +679,7 @@
         19
       ],
       "artOffset": [
-        0.575,
+        0.574,
         0.5
       ]
     },
@@ -710,12 +710,12 @@
         20
       ],
       "art": [
-        18.852,
+        18.853,
         19
       ],
       "artOffset": [
-        0.574,
-        0.501
+        0.573,
+        0.5
       ]
     },
     "comfortable": {
@@ -927,7 +927,7 @@
       ],
       "artOffset": [
         0.5,
-        1.8
+        1.799
       ]
     },
     "comfortable": {
@@ -958,11 +958,11 @@
       ],
       "art": [
         17.266,
-        19
+        19.001
       ],
       "artOffset": [
         1.367,
-        0.501
+        0.5
       ]
     },
     "comfortable": {
@@ -1168,7 +1168,7 @@
       ],
       "art": [
         13.8,
-        19
+        19.001
       ],
       "artOffset": [
         3.1,
@@ -1182,14 +1182,13 @@
         24
       ],
       "art": [
-        15.5,
-        21.5
+        16,
+        22
       ],
       "artOffset": [
-        4.25,
-        1.25
+        4,
+        1
       ],
-      "strokeNote": "Figma draws this glyph off the profile stroke weight; it renders at the profile weight.",
       "sourceNote": "Only Comfortable component for this glyph is an unfitted 816:xxx specimen (no 850:xxx exists); exported as-is, not fitted to the 22.8 art box."
     }
   },
@@ -1209,7 +1208,7 @@
       ],
       "artOffset": [
         0.5,
-        0.501
+        0.5
       ]
     },
     "comfortable": {
@@ -1275,7 +1274,7 @@
       ],
       "art": [
         19,
-        17.266
+        17.267
       ],
       "artOffset": [
         0.5,
@@ -1324,14 +1323,13 @@
         24
       ],
       "art": [
-        18.78,
-        18.78
+        19.28,
+        19.28
       ],
       "artOffset": [
-        2.61,
-        2.61
+        2.36,
+        2.36
       ],
-      "strokeNote": "Figma draws this glyph off the profile stroke weight; it renders at the profile weight.",
       "sourceNote": "Only Comfortable component for this glyph is an unfitted 816:xxx specimen (no 850:xxx exists); exported as-is, not fitted to the 22.8 art box."
     }
   },
@@ -1386,7 +1384,7 @@
       ],
       "artOffset": [
         0.5,
-        0.501
+        0.5
       ]
     },
     "comfortable": {
@@ -1417,7 +1415,7 @@
       ],
       "art": [
         19,
-        15.538
+        15.539
       ],
       "artOffset": [
         0.5,
@@ -1451,12 +1449,12 @@
         20
       ],
       "art": [
-        15.54,
+        15.541,
         19
       ],
       "artOffset": [
         2.23,
-        0.501
+        0.5
       ]
     },
     "comfortable": {
@@ -1487,7 +1485,7 @@
       ],
       "art": [
         19,
-        15.529
+        15.53
       ],
       "artOffset": [
         0.5,
@@ -1522,7 +1520,7 @@
       ],
       "art": [
         18.994,
-        19
+        19.001
       ],
       "artOffset": [
         0.503,
@@ -1941,7 +1939,7 @@
         20
       ],
       "art": [
-        17.296,
+        17.297,
         19
       ],
       "artOffset": [
@@ -2257,7 +2255,7 @@
       ],
       "art": [
         10.328,
-        19
+        19.001
       ],
       "artOffset": [
         4.836,
@@ -2326,7 +2324,7 @@
         3.509
       ],
       "art": [
-        3.333,
+        3.334,
         3.333
       ],
       "artOffset": [
@@ -2396,7 +2394,7 @@
         20
       ],
       "art": [
-        17.266,
+        17.267,
         19
       ],
       "artOffset": [
@@ -2431,7 +2429,7 @@
         18.23
       ],
       "art": [
-        17.319,
+        17.32,
         16.592
       ],
       "artOffset": [
@@ -2446,14 +2444,13 @@
         24
       ],
       "art": [
-        22.801,
-        21.843
+        22.607,
+        21.649
       ],
       "artOffset": [
-        0.599,
-        1.078
-      ],
-      "strokeNote": "Figma draws this glyph off the profile stroke weight; it renders at the profile weight."
+        0.697,
+        1.175
+      ]
     }
   },
   {
