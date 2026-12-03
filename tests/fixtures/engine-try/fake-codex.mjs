@@ -30,7 +30,15 @@ const values = {
   'wireframe.json': {
     container: 'plain',
     arrangement: [{ region: 'main', needs: ['primary-action'] }],
-    needs: [{
+    needs: [process.env.CAELOS_FAKE_PAUSE ? {
+      id: 'primary-action',
+      what: 'A switch that runs the primary action',
+      purpose: 'Run the primary action',
+      role: 'switch',
+      states: ['focus-visible'],
+      parts: [],
+      triggers: ['run-primary-action'],
+    } : {
       id: 'primary-action',
       what: 'A control that runs the primary action',
       purpose: 'Run the primary action',
@@ -40,7 +48,13 @@ const values = {
       triggers: ['run-primary-action'],
     }],
   },
-  'match.json': { matches: [{ need: 'primary-action', match: 'controls.shared.button' }] },
+  'match.json': {
+    matches: [{
+      need: 'primary-action',
+      match: process.env.CAELOS_FAKE_PAUSE ? 'none, new kind' : 'controls.shared.button',
+      ...(process.env.CAELOS_FAKE_PAUSE ? { kind: 'switch' } : {}),
+    }],
+  },
   'template-drafts.json': { drafts: [] },
 };
 

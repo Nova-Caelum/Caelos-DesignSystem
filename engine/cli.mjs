@@ -10,7 +10,7 @@ import { confirmKindAnswers } from './steps/kind-gate.mjs';
 import { tryJob } from './lib/try.mjs';
 
 function usage() {
-  return 'usage: engine run --job <folder> [--model <id>] | engine confirm --job <folder> <n>=<answer> ... | engine try (--screen <app-relative path> | --brief <file>) --id <job id> --jobs-root <folder> --app-repo <folder> --app-commit <sha> [--behaviours <file>] [--reference <folder>] [--model <id>] [--runs-root <folder>] | engine step <name> --job <folder> [--model <id>] | engine evidence (--job <folder> ... | --jobs-root <folder>) --evidence <folder>';
+  return 'usage: engine run --job <folder> [--model <id>] | engine confirm --job <folder> <n>=<answer> ... | engine try (--screen <app-relative path> | --brief <file>) --id <job id> --jobs-root <folder> --app-repo <folder> --app-commit <sha> [--behaviours <file>] [--reference <folder>] [--model <id>] [--runs-root <folder>] | engine try --resume --id <job id> --jobs-root <folder> [--runs-root <folder>] [--model <id>] | engine step <name> --job <folder> [--model <id>] | engine evidence (--job <folder> ... | --jobs-root <folder>) --evidence <folder>';
 }
 
 function confirmSettings(args) {
@@ -34,16 +34,26 @@ function trySettings(args) {
     ['--runs-root', 'runsRoot'],
   ]);
   const settings = {};
-  for (let index = 0; index < args.length; index += 2) {
+  for (let index = 0; index < args.length;) {
     const flag = args[index];
+    if (flag === '--resume') {
+      if (settings.resume) throw Object.assign(new Error(usage()), { exitCode: 2 });
+      settings.resume = true;
+      index += 1;
+      continue;
+    }
     const value = args[index + 1];
     const field = allowed.get(flag);
     if (!field || !value || value.startsWith('--') || Object.hasOwn(settings, field)) {
       throw Object.assign(new Error(usage()), { exitCode: 2 });
     }
     settings[field] = value;
+    index += 2;
   }
-  if (!settings.id || !settings.jobsRoot || !settings.appRepository || !settings.appCommit) {
+  const freshOnly = ['screen', 'brief', 'appRepository', 'appCommit', 'behaviours', 'reference'];
+  const invalidResume = settings.resume && freshOnly.some((field) => Object.hasOwn(settings, field));
+  const missingFresh = !settings.resume && (!settings.appRepository || !settings.appCommit);
+  if (!settings.id || !settings.jobsRoot || invalidResume || missingFresh) {
     throw Object.assign(new Error(usage()), { exitCode: 2 });
   }
   return settings;
@@ -127,6 +137,7 @@ try {
     throw error;
   }
 } catch (error) {
+  if (error.passthrough) process.stderr.write(error.passthrough);
   console.error(error.message);
   if (error.summary) console.error(JSON.stringify(error.summary));
   process.exitCode = error.exitCode ?? 1;

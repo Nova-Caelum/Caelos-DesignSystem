@@ -70,6 +70,13 @@ function setup(t, options = {}) {
       path.join(designSystem, 'src', 'extra', 'index.ts'),
     );
   }
+  if (options.omitSuccessfulRunEnd) {
+    const runFile = path.join(designSystem, 'engine', 'lib', 'run.mjs');
+    const source = readFileSync(runFile, 'utf8');
+    const expected = "  events.emit('run.end', null, { status: 'ok' });\n";
+    assert.match(source, /events\.emit\('run\.end', null, \{ status: 'ok' \}\);/u);
+    writeFileSync(runFile, source.replace(expected, ''));
+  }
   const modules = [path.join(repository, 'node_modules'), process.env.NODE_PATH]
     .find((folder) => folder && existsSync(folder));
   assert.ok(modules, 'test needs the repository node_modules or NODE_PATH');
@@ -110,6 +117,18 @@ function tryCommand(context, id, modeArgs, extra = {}) {
     '--jobs-root', context.jobsRoot,
     '--app-repo', context.app,
     '--app-commit', context.appCommit,
+    '--runs-root', context.runsRoot,
+    '--model', 'fixture-model',
+    ...(extra.args ?? []),
+  ], context.designSystem, { ...context.env, ...(extra.env ?? {}) });
+}
+
+function resumeTryCommand(context, id, extra = {}) {
+  return run(process.execPath, [
+    path.join(context.designSystem, 'engine', 'cli.mjs'), 'try',
+    '--resume',
+    '--id', id,
+    '--jobs-root', context.jobsRoot,
     '--runs-root', context.runsRoot,
     '--model', 'fixture-model',
     ...(extra.args ?? []),
@@ -172,6 +191,62 @@ test('engine try runs a brief job with the unverified zero-line behaviour fallba
   const job = JSON.parse(readFileSync(path.join(summary.jobFolder, 'job.json'), 'utf8'));
   assert.equal(job.chain, 'creative-try');
   assert.equal(job.behaviourVerified, false);
+});
+
+test('engine try reports a paused kind gate without syncing package files', (t) => {
+  const context = setup(t);
+  const result = tryCommand(context, 'paused-job', ['--brief', path.join(fixtures, 'brief.md')], {
+    env: { CAELOS_FAKE_PAUSE: '1' },
+  });
+  assert.equal(result.status, 3, result.stderr);
+  const summary = JSON.parse(result.stderr.trim().split('\n').at(-1));
+  const confirmation = path.join(context.jobsRoot, 'paused-job', 'kind-confirm.md');
+  assert.equal(summary.status, 'paused');
+  assert.equal(summary.pausedAt, 'kind-gate');
+  assert.equal(summary.confirm, confirmation);
+  assert.match(result.stderr, /INTEGRATE STEP: RUN PAUSED — CONFIRM NEW TEMPLATE ADDITION/u);
+  assert.ok(result.stderr.includes(`Next: engine confirm --job ${summary.jobFolder} …`));
+  assert.match(result.stderr, /engine run --job .* --model fixture-model/u);
+  assert.equal(
+    existsSync(path.join(context.runsRoot, 'paused-job', 'app', 'node_modules', 'caelos-design-system-catalog', 'generated')),
+    false,
+    'paused try must not sync package files',
+  );
+});
+
+test('engine try resumes a confirmed job, reports ok, and syncs package files', (t) => {
+  const context = setup(t);
+  const paused = tryCommand(context, 'resumed-job', ['--brief', path.join(fixtures, 'brief.md')], {
+    env: { CAELOS_FAKE_PAUSE: '1' },
+  });
+  assert.equal(paused.status, 3, paused.stderr);
+  const jobFolder = path.join(context.jobsRoot, 'resumed-job');
+  const confirm = run(process.execPath, [
+    path.join(context.designSystem, 'engine', 'cli.mjs'),
+    'confirm', '--job', jobFolder, '1=not-now',
+  ], context.designSystem, context.env);
+  assert.equal(confirm.status, 0, confirm.stderr);
+
+  const resumed = resumeTryCommand(context, 'resumed-job', { env: { CAELOS_FAKE_PAUSE: '1' } });
+  assert.equal(resumed.status, 0, resumed.stderr);
+  const summary = jsonOutput(resumed);
+  assert.equal(summary.status, 'ok');
+  assert.equal(summary.jobFolder, jobFolder);
+  assert.ok(summary.copyMethods.packageFiles.length > 0);
+  assert.equal(
+    existsSync(path.join(summary.appWorktree, 'node_modules', 'caelos-design-system-catalog', 'generated', 'components', 'Button.tsx')),
+    true,
+  );
+});
+
+test('engine try fails by name when a zero-exit run has no terminal outcome event', (t) => {
+  const context = setup(t, { omitSuccessfulRunEnd: true });
+  const result = tryCommand(context, 'incomplete-job', ['--brief', path.join(fixtures, 'brief.md')]);
+  assert.equal(result.status, 1, result.stderr);
+  const summary = JSON.parse(result.stderr.trim().split('\n').at(-1));
+  assert.equal(summary.status, 'failed');
+  assert.equal(summary.failedStep, 'land');
+  assert.match(result.stderr, /engine try failed at step land/iu);
 });
 
 test('engine try refuses invalid or missing prerequisites before creating job or run folders', async (t) => {

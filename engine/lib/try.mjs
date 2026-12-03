@@ -6,6 +6,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { readEvents } from './events.mjs';
 import { syncPackageFiles } from '../steps/land.mjs';
 
 const repositoryRoot = realpathSync(fileURLToPath(new URL('../..', import.meta.url)));
@@ -104,24 +105,15 @@ function configSupportsGeneratedComponents(appRepository, commit) {
   });
 }
 
-function failedStep(jobFolder) {
-  const eventsFile = path.join(jobFolder, 'events.jsonl');
-  if (!existsSync(eventsFile)) return null;
-  const events = readFileSync(eventsFile, 'utf8').split(/\r?\n/u).filter(Boolean).flatMap((line) => {
-    try {
-      return [JSON.parse(line)];
-    } catch {
-      return [];
-    }
-  });
-  return events.findLast(({ kind }) => kind === 'node.fail')?.node ?? null;
+function requireId(id) {
+  if (typeof id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/u.test(id)) {
+    throw new Error('--id must use letters, numbers, dots, dashes, or underscores; fix --id and try again');
+  }
 }
 
 function preflight(options) {
   requireSuccess('git', ['--version'], repositoryRoot, 'git availability check', 'install git and try again');
-  if (typeof options.id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/u.test(options.id)) {
-    throw new Error('--id must use letters, numbers, dots, dashes, or underscores; fix --id and try again');
-  }
+  requireId(options.id);
   const hasScreen = options.screen !== undefined;
   const hasBrief = options.brief !== undefined;
   if (hasScreen === hasBrief) {
@@ -210,6 +202,44 @@ function preflight(options) {
   };
 }
 
+function readJobRecord(jobFolder) {
+  const file = path.join(jobFolder, 'job.json');
+  requireFile(file, 'job record', 'fix --id or --jobs-root and try again');
+  try {
+    const job = JSON.parse(readFileSync(file, 'utf8'));
+    if (job === null || typeof job !== 'object' || Array.isArray(job)) throw new Error('record is not an object');
+    return job;
+  } catch (error) {
+    throw new Error(`job record is invalid at ${file}: ${error.message}; repair the job record and try again`);
+  }
+}
+
+function resumePreflight(options) {
+  requireId(options.id);
+  const jobsRoot = path.resolve(options.jobsRoot);
+  const runsRoot = path.resolve(options.runsRoot ?? path.join(homedir(), 'NovaCaelum_code', '_runs'));
+  const jobFolder = path.join(jobsRoot, options.id);
+  const runFolder = path.join(runsRoot, options.id);
+  const job = readJobRecord(jobFolder);
+  if (job.id !== options.id) {
+    throw new Error(`job record at ${jobFolder} names id ${JSON.stringify(job.id)} instead of ${JSON.stringify(options.id)}; fix --id or the job record and try again`);
+  }
+  if (typeof job.chain !== 'string' || !job.chain) {
+    throw new Error(`job record at ${jobFolder} has no chain; repair the job record and try again`);
+  }
+  requireDirectory(runFolder, 'run folder', 'fix --id or --runs-root and try again');
+  requireDirectory(path.join(runFolder, 'ds'), 'design-system run worktree', 'restore the paused run worktree and try again');
+  requireDirectory(path.join(runFolder, 'app'), 'app run worktree', 'restore the paused run worktree and try again');
+  return {
+    chain: job.chain,
+    behaviourVerified: job.behaviourVerified === true,
+    jobFolder,
+    jobsRoot,
+    runFolder,
+    runsRoot,
+  };
+}
+
 function baseSummary(prepared, worktrees, copyMethods, behaviourVerified) {
   return {
     chain: prepared.chain,
@@ -225,21 +255,16 @@ function baseSummary(prepared, worktrees, copyMethods, behaviourVerified) {
 }
 
 export class TryRunError extends Error {
-  constructor(message, summary) {
+  constructor(message, summary, { exitCode = 1, passthrough = '' } = {}) {
     super(message);
     this.summary = summary;
+    this.exitCode = exitCode;
+    this.passthrough = passthrough;
   }
 }
 
-export function tryJob(options) {
-  const prepared = preflight(options);
-  const worktrees = {
-    designSystem: path.join(prepared.runFolder, 'ds'),
-    app: path.join(prepared.runFolder, 'app'),
-  };
+function prepareFreshJob(prepared, options, worktrees, copyMethods) {
   const behaviourVerified = prepared.behaviours !== null;
-  const copyMethods = {};
-
   mkdirSync(prepared.jobsRoot, { recursive: true });
   mkdirSync(prepared.jobFolder);
   mkdirSync(prepared.runFolder, { recursive: true });
@@ -273,18 +298,68 @@ export function tryJob(options) {
   );
   copyMethods.designSystemNodeModules = copyDirectory(prepared.designModules, path.join(worktrees.designSystem, 'node_modules'));
   copyMethods.appNodeModules = copyDirectory(prepared.appModules, path.join(worktrees.app, 'node_modules'));
+}
+
+function recordedOutcome(jobFolder) {
+  let events;
+  try {
+    events = readEvents(jobFolder);
+  } catch (error) {
+    return { status: 'failed', failedStep: null, error: error.message };
+  }
+  const boundary = events.findLastIndex(({ kind }) => kind === 'run.start' || kind === 'run.resume');
+  const last = boundary < 0 ? null : events.slice(boundary + 1).at(-1);
+  if (last?.kind === 'run.end' && last.status === 'ok') return { status: 'ok' };
+  if (last?.kind === 'run.pause' && typeof last.step === 'string' && last.step) {
+    return { status: 'paused', pausedAt: last.step };
+  }
+  const failedStep = events.findLast(({ kind }) => kind === 'node.fail')?.node
+    ?? events.findLast(({ kind }) => kind.startsWith('node.'))?.node
+    ?? null;
+  return {
+    status: 'failed',
+    failedStep,
+    error: 'events.jsonl did not end with run.end status ok or run.pause after the latest run start',
+  };
+}
+
+export function tryJob(options) {
+  const prepared = options.resume ? resumePreflight(options) : preflight(options);
+  const worktrees = {
+    designSystem: path.join(prepared.runFolder, 'ds'),
+    app: path.join(prepared.runFolder, 'app'),
+  };
+  const behaviourVerified = options.resume ? prepared.behaviourVerified : prepared.behaviours !== null;
+  const copyMethods = {};
+  if (!options.resume) prepareFreshJob(prepared, options, worktrees, copyMethods);
 
   const runArgs = [path.join(worktrees.designSystem, 'engine', 'cli.mjs'), 'run', '--job', prepared.jobFolder];
   if (options.model !== undefined) runArgs.push('--model', options.model);
   const run = processResult(process.execPath, runArgs, worktrees.designSystem);
-  if (run.status !== 0) {
+  const outcome = recordedOutcome(prepared.jobFolder);
+  if (run.status !== 0 || outcome.status === 'failed') {
     const summary = {
       ...baseSummary(prepared, worktrees, copyMethods, behaviourVerified),
       status: 'failed',
-      failedStep: failedStep(prepared.jobFolder),
-      error: output(run),
+      failedStep: outcome.failedStep ?? null,
+      error: output(run) || outcome.error,
     };
     throw new TryRunError(`engine try failed${summary.failedStep ? ` at step ${summary.failedStep}` : ''}; inspect the kept worktrees`, summary);
+  }
+  if (outcome.status === 'paused') {
+    const confirmation = path.join(prepared.jobFolder, 'kind-confirm.md');
+    const summary = {
+      ...baseSummary(prepared, worktrees, copyMethods, behaviourVerified),
+      status: 'paused',
+      pausedAt: outcome.pausedAt,
+      ...(existsSync(confirmation) ? { confirm: confirmation } : {}),
+    };
+    const model = options.model ?? process.env.CAELOS_STEP_MODEL ?? '<id>';
+    const message = [
+      `Next: engine confirm --job ${prepared.jobFolder} …`,
+      `Then, from ${worktrees.designSystem}: engine run --job ${prepared.jobFolder} --model ${model}`,
+    ].join('\n');
+    throw new TryRunError(message, summary, { exitCode: 3, passthrough: run.stdout });
   }
 
   const packageFilesSync = syncPackageFiles(worktrees.app, worktrees.designSystem);
