@@ -79,6 +79,27 @@ function readBaseline(file) {
   return baseline;
 }
 
+export function shrinkKindBaseline(root) {
+  const baselineFile = path.join(root, baselineName);
+  if (!existsSync(baselineFile)) return [];
+
+  const baseline = readBaseline(baselineFile);
+  const entriesWithoutKind = new Set(
+    catalogKinds(root).entriesWithoutKind.map((entry) => `no-kind ${entry}`),
+  );
+  const removed = baseline.filter(
+    (item) => item.startsWith('no-kind ') && !entriesWithoutKind.has(item),
+  );
+  if (removed.length) {
+    const fixed = new Set(removed);
+    writeFileSync(
+      baselineFile,
+      `${JSON.stringify(baseline.filter((item) => !fixed.has(item)), null, 2)}\n`,
+    );
+  }
+  return removed;
+}
+
 async function checkKinds(values) {
   const { entriesWithoutKind, kinds } = catalogKinds(values.candidate);
   const templates = await loadTemplates(path.join(values.candidate, 'templates'));

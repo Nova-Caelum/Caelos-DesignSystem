@@ -5,6 +5,7 @@ import {
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildLockContext } from '../../scripts/build-lock.mjs';
+import { shrinkKindBaseline } from '../../scripts/check-kinds.mjs';
 
 const appExtension = 'app.caelos';
 const repositoryRoot = realpathSync(fileURLToPath(new URL('../..', import.meta.url)));
@@ -415,8 +416,12 @@ async function runAsStep(args) {
       generated: generatedFiles(landedDrafts),
       gaps: generatorResult.gaps,
       refusedDrafts,
+      kindBaselineRemoved: [],
     };
-    if (landedDrafts.length) commitGeneratedOutput(job.id);
+    if (landedDrafts.length) {
+      result.kindBaselineRemoved = shrinkKindBaseline(repositoryRoot);
+      commitGeneratedOutput(job.id);
+    }
     writeFileSync(path.join(jobFolder, 'generated-components.json'), `${JSON.stringify(result, null, 2)}\n`);
   } catch (error) {
     if (landed) {

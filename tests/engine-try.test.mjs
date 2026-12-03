@@ -42,6 +42,10 @@ function success(command, args, cwd, env, label = command) {
 
 function initialiseRepository(folder, env) {
   success('git', ['init', '--quiet'], folder, env, 'git init');
+  // A fixture copy can exceed git's loose-object threshold; a detached auto-gc
+  // would then still be writing into .git when the test deletes the folder.
+  success('git', ['config', 'gc.auto', '0'], folder, env, 'git gc.auto');
+  success('git', ['config', 'maintenance.auto', 'false'], folder, env, 'git maintenance.auto');
   success('git', ['config', 'user.name', 'engine-try-test'], folder, env, 'git user.name');
   success('git', ['config', 'user.email', 'engine-try@example.invalid'], folder, env, 'git user.email');
   success('git', ['add', '--all'], folder, env, 'git add');

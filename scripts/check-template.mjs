@@ -4,7 +4,9 @@ import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import { roles, statesFor } from '../engine/lib/kind-vocabulary.mjs';
+import { readRequiredFields } from './check-recipes.mjs';
 
 const require = createRequire(import.meta.url);
 const { elementRoles, roles: ariaRoles } = require('aria-query');
@@ -225,6 +227,14 @@ export async function checkTemplate(templateFile, sampleInput) {
     : structuredClone(sampleInput);
   const model = sampleModel(resolvedTemplate, sample);
   const failures = [];
+  let source;
+  try {
+    source = await readFile(resolvedTemplate, 'utf8');
+  } catch (error) {
+    add(failures, 1, `the template source could not be read: ${error.message}`,
+      'Provide a readable template file containing an exported requiredFields declaration.');
+    return failures;
+  }
   let template;
   try {
     template = await import(pathToFileURL(resolvedTemplate).href);
@@ -234,6 +244,14 @@ export async function checkTemplate(templateFile, sampleInput) {
     return failures;
   }
 
+  const declaredRequiredFields = readRequiredFields(source);
+  if (declaredRequiredFields === undefined) {
+    add(failures, 1, 'requiredFields must be declared as an array of string literals',
+      'Declare export const requiredFields = [<array of string literals>] without computed values.');
+  } else if (!isDeepStrictEqual(declaredRequiredFields, template.requiredFields)) {
+    add(failures, 1, 'the requiredFields declaration differs from the imported requiredFields value',
+      'Keep requiredFields unchanged after declaring its array of string literals.');
+  }
   if (!Array.isArray(template.requiredFields) || template.requiredFields.length === 0) {
     add(failures, 1, 'requiredFields must be a non-empty array',
       'Export requiredFields with every recipe field the template reads.');
