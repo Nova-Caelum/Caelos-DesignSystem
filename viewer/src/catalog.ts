@@ -15,6 +15,16 @@ export type CatalogCard = {
     rawValue: unknown;
     spring?: Record<string, number>;
   };
+  assembled?: {
+    kind: 'material' | 'cloud' | 'focus';
+    texture?: string;
+    reduced?: boolean;
+    state?: string;
+    recipe: string;
+    variant: string;
+    selector?: string;
+    reads: string[];
+  };
   record?: {
     description?: string;
     status: string;

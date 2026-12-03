@@ -360,3 +360,19 @@ h1 {
 @media (prefers-reduced-motion: reduce) {
   .specimen-motion-dot { animation: none; left: calc(var(--base-size-px-60) - var(--base-size-px-6)); }
 }
+
+.state-card[data-preview="assembled"] .live-component { min-width: var(--base-space-px-0); }
+.assembled-ground {
+  width: stretch;
+  min-width: var(--base-space-px-0);
+  padding: var(--sys-space-inset-default);
+  background: var(--sys-color-ground);
+  border-radius: var(--primitives-shared-surface-card-radius);
+}
+.assembled-material, .assembled-cloud, .assembled-focus {
+  min-width: var(--base-space-px-0);
+  padding: var(--sys-space-inset-default);
+  border-radius: var(--primitives-shared-surface-card-radius);
+}
+.assembled-material, .assembled-cloud { min-height: var(--base-size-px-60); }
+.assembled-focus { border-radius: var(--base-radius-px-27); text-align: center; }

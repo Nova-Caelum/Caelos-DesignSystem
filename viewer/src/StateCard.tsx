@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { CatalogFamily, ComponentCatalog } from './catalog';
+import { Assembled } from './Assembled';
 import { Specimen, formatTokenValue } from './Specimen';
 
 export function StateCard({ family, state, components }: {
@@ -34,14 +35,16 @@ export function StateCard({ family, state, components }: {
     <article
       className="state-card"
       data-state-card={state}
-      data-preview={Component ? 'live' : card.tokens.length > 0 ? 'specimen' : 'none'}
+      data-preview={card.assembled ? 'assembled' : Component ? 'live' : card.tokens.length > 0 ? 'specimen' : 'none'}
       data-events-click={events.click}
       data-events-key={events.key}
     >
       <header className="card-heading"><h4>{state}</h4><span>{size}</span></header>
       {card.title && <p className="card-title">{card.title}</p>}
       <div className="live-component" ref={liveRef}>
-        {Component ? (
+        {card.assembled ? (
+          <Assembled specimen={card.assembled} />
+        ) : Component ? (
           <Component
             variant={state}
             disabled={disabled}
@@ -67,6 +70,9 @@ export function StateCard({ family, state, components }: {
           </div>
         ) : null}
       </div>
+      {card.assembled && <p data-recipe={card.assembled.recipe} data-forced-selector={card.assembled.selector}>
+        {card.assembled.recipe} · {card.assembled.variant}
+      </p>}
       <small data-event-readout>
         click {events.click} · key {events.key}
       </small>
@@ -74,7 +80,12 @@ export function StateCard({ family, state, components }: {
         {`Lifecycle: ${card.lifecycle === 'not-recorded' ? 'not recorded' : card.lifecycle}`}
       </p>
       <p className="source-line">Source: <a href={card.sourceHref} data-source-path={card.sourcePath}>{card.source}</a></p>
-      <ul className="token-list">
+      {card.assembled ? <div>
+        <p>Reads</p>
+        <ul className="token-list" aria-label="Reads">
+          {card.assembled.reads.map((variable) => <li key={variable}><code>{variable}</code></li>)}
+        </ul>
+      </div> : <ul className="token-list">
         {card.tokens.map((token) => (
           <li key={token.path}>
             <a href={token.href} data-token-path={token.path} data-token-value={token.value} data-token-tier={token.tier}>
@@ -82,7 +93,7 @@ export function StateCard({ family, state, components }: {
             </a>
           </li>
         ))}
-      </ul>
+      </ul>}
     </article>
   );
 }

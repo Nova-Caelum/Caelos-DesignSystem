@@ -4,6 +4,86 @@ import { readFile, readdir, writeFile, mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { materialRecipe, materialPreset, cloudStyle } from '../src/material-preset.mjs';
+import { controlPreset, tonalButtonInkRecipe } from '../src/tier-3/control-preset.mjs';
+import { recipeCss } from './recipe-css.mjs';
+
+const reducedTransparency = '@media (prefers-reduced-transparency: reduce)';
+const textures = Object.entries(materialRecipe.variants.texture).filter(([key]) => !['auto', 'cloud'].includes(key));
+const cloud = cloudStyle('cloud');
+const cloudHover = Object.keys(cloud).find((key) => key.startsWith('&:hover'));
+const cloudFocus = Object.keys(cloud).find((key) => key.startsWith('&:focus-within'));
+const tonalEngaged = Object.keys(tonalButtonInkRecipe.base).find((key) => key.startsWith('&:is(:hover, :focus-visible)'));
+// A study holds a selected state; pointer movement must not change its comparison.
+const restingDeclarations = (recipe) => Object.fromEntries(Object.entries(recipe).filter(([key]) => !key.startsWith('&:') || key.startsWith('&::')));
+
+function assembledCss() {
+  return [
+    ...[materialPreset, controlPreset].flatMap((preset) => Object.entries(preset.globalCss ?? {}).map(([selector, recipe]) => recipeCss(selector, recipe))),
+    recipeCss('.assembled-material', materialRecipe.base),
+    recipeCss('.assembled-material', materialRecipe.variants.layer.elevated),
+    ...textures.flatMap(([texture, recipe]) => [
+      recipeCss(`.assembled-material[data-texture="${texture}"]`, recipe),
+      ...(recipe[reducedTransparency] ? [recipeCss(`.assembled-material[data-texture="${texture}"][data-reduced]`, recipe[reducedTransparency])] : []),
+    ]),
+    recipeCss('.assembled-cloud', restingDeclarations(cloud)),
+    recipeCss('.assembled-cloud[data-state="hover"]', cloud[cloudHover]),
+    recipeCss('.assembled-cloud[data-state="focus"]', cloud[cloudFocus]),
+    recipeCss('.assembled-focus', restingDeclarations(tonalButtonInkRecipe.base)),
+    recipeCss('.assembled-focus[data-state="focus"]', tonalButtonInkRecipe.base[tonalEngaged]),
+  ].join('\n');
+}
+
+function assembledCards(kind) {
+  if (kind === 'material') return textures.flatMap(([texture, recipe]) => [false, ...(recipe[reducedTransparency] ? [true] : [])].map((reduced) => ({
+    title: `${texture[0].toUpperCase()}${texture.slice(1)}${reduced ? ' · Reduced' : ''}`,
+    kind, texture, reduced, recipe: 'materialRecipe', variant: `texture: ${texture}${reduced ? ' · Reduced' : ''}`,
+    ...(reduced ? { selector: reducedTransparency } : {}),
+  })));
+  if (kind === 'cloud') return ['rest', 'hover', 'focus'].map((state) => ({
+    title: state[0].toUpperCase() + state.slice(1), kind, state, recipe: "cloudStyle('cloud')", variant: state,
+    ...(state === 'rest' ? {} : { selector: state === 'hover' ? cloudHover : cloudFocus }),
+  }));
+  return ['rest', 'focus'].map((state) => ({
+    title: `${state[0].toUpperCase()}${state.slice(1)} study`, kind, state, recipe: 'tonalButtonInkRecipe', variant: state,
+    ...(state === 'focus' ? { selector: tonalEngaged } : {}),
+  }));
+}
+
+const variableReads = (value) => [...value.matchAll(/var\(\s*(--[\w-]+)/gu)].map(([, name]) => name);
+
+function constructionVariables(css, specimen) {
+  const attributes = {
+    'data-texture': specimen.texture,
+    'data-state': specimen.state,
+    ...(specimen.reduced ? { 'data-reduced': '' } : {}),
+  };
+  const declarations = [];
+  for (const [, selectors, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/gu)) {
+    const applies = selectors.split(',').some((selector) => {
+      const plain = selector.trim().replace(/::before$/u, '');
+      const match = /^\.([\w-]+)(.*)$/u.exec(plain);
+      if (match?.[1] !== `assembled-${specimen.kind}`) return false;
+      const conditions = [...match[2].matchAll(/\[([\w-]+)(?:=(?:"([^"]*)"|([^\]\s]+)))?\]/gu)];
+      if (!conditions.every(([, name, quoted, unquoted]) => attributes[name] !== undefined
+        && (quoted === undefined && unquoted === undefined || attributes[name] === (quoted ?? unquoted)))) return false;
+      if (match[2].replace(/\[[^\]]+\]/gu, '') !== '') throw new Error(`Unsupported construction selector: ${selector}`);
+      return true;
+    });
+    if (applies) for (const declaration of body.split(';')) {
+      const colon = declaration.indexOf(':');
+      if (colon < 0) continue;
+      declarations.push({ property: declaration.slice(0, colon).trim(), reads: variableReads(declaration.slice(colon + 1)) });
+    }
+  }
+  // Layer recipes also emit auto-finish definitions. Follow only definitions
+  // read by the specimen, so an explicit Plain finish does not inherit Glass.
+  const needed = new Set(declarations.filter(({ property }) => !property.startsWith('--')).flatMap(({ reads }) => reads));
+  for (const variable of needed) {
+    for (const { property, reads } of declarations) if (property === variable) reads.forEach((name) => needed.add(name));
+  }
+  return [...new Set(declarations.filter(({ property }) => !property.startsWith('--') || needed.has(property)).flatMap(({ reads }) => reads))];
+}
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const requireFromViewer = createRequire(import.meta.url);
@@ -300,6 +380,8 @@ async function catalogData(options, generation, files) {
     return { file, document, pathLines, tier, sourceUrl, tokens };
   }));
   const tokenIndex = new Map(documents.flatMap(({ tokens }) => tokens.map((token) => [token.path, token])));
+  const styles = await build({ entryPoints: [path.join(root, 'viewer/src/viewer.css')], bundle: true, write: false });
+  const constructionCss = `${styles.outputFiles[0].text}\n${assembledCss()}`;
 
   for (const { file, document, pathLines, tier, sourceUrl, tokens } of documents) {
     lifecycleEvidence(document, allDrafts);
@@ -317,6 +399,16 @@ async function catalogData(options, generation, files) {
           });
           return families.get(familyPath);
         }
+        function addAssembled(kind, title, familyPath, node, card) {
+          // Exported recipes bind to this repository's catalog, not a supplied scratch catalog.
+          if (options.catalog !== path.join(root, 'token_catalog')) return;
+          const family = familyFor(familyPath, title, node);
+          family.incomplete = false;
+          for (const assembled of assembledCards(kind)) {
+            const reads = constructionVariables(constructionCss, assembled);
+            addCard(family, assembled.title, { ...card, tokens: [], assembled: { ...assembled, reads } });
+          }
+        }
         if (tier === 0) {
           for (const token of tokens.filter((token) => token.path.startsWith(`${categoryPath}.`))) {
             const familyPath = token.family ?? categoryPath;
@@ -331,6 +423,14 @@ async function catalogData(options, generation, files) {
               family.states.sort((left, right) => values.get(left) - values.get(right));
             }
           }
+          if (categoryPath === 'sys.material') {
+            const materialTokens = tokens.filter((token) => token.path.startsWith(`${categoryPath}.`));
+            const first = materialTokens[0];
+            if (first) addAssembled('material', 'Surface finish', `${categoryPath}.surface-finish`, categoryNode, {
+              tokens: materialTokens, source: first.source, sourceHref: first.href,
+              sourcePath: first.path, lifecycle: familyLifecycle(categoryNode),
+            });
+          }
         } else {
           for (const [recordName, recordNode] of catalogEntries(categoryNode)) {
             const recordPath = `${categoryPath}.${recordName}`;
@@ -341,6 +441,13 @@ async function catalogData(options, generation, files) {
               tokens: recordTokens, source: `${file}:L${line}`, sourceHref: `${sourceUrl}#L${line}`,
               sourcePath: recordPath, lifecycle: familyLifecycle(recordNode),
             };
+            if (recordPath === 'primitives.shared.glass') {
+              addAssembled('material', 'Surface finish', `${categoryPath}.surface-finish`, recordNode, recordCard);
+            } else if (recordPath === 'primitives.shared.cloud') {
+              addAssembled('cloud', 'Cloud states', `${categoryPath}.cloud-states`, recordNode, recordCard);
+            } else if (recordPath === 'primitives.shared.recipes-focus') {
+              addAssembled('focus', 'Interaction states', `${categoryPath}.interaction-states`, recordNode, recordCard);
+            }
             if (generated.has(recordPath)) {
               const family = familyFor(recordPath, recordName, recordNode);
               family.componentName = componentName(recordName);
@@ -421,6 +528,8 @@ async function bundle(options, catalog) {
     platform: 'browser',
     sourcemap: false,
   });
+  const cssPath = path.join(options.out, 'app.css');
+  await writeFile(cssPath, `${await readFile(cssPath, 'utf8')}\n${assembledCss()}`);
   const server = await build({
     absWorkingDir: root,
     bundle: true,

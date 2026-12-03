@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { materialRecipe } from '../src/material-preset.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const fixtureRoot = path.join(root, 'tests/fixtures/viewer');
@@ -844,7 +845,146 @@ test('FC-1a (g) generated button keeps its declared states and live components',
 test('FC-1a (h) every card declares its preview kind', () => {
   const cards = cardMarkup(liveHtml);
   assert.ok(cards.length > 0);
-  for (const card of cards) assert.match(card, /data-preview="(?:live|specimen|none)"/u);
+  for (const card of cards) assert.match(card, /data-preview="(?:live|specimen|assembled|none)"/u);
+});
+
+const assembledFamilies = [
+  ['Surface finish', 'primitives.shared.glass'],
+  ['Cloud states', 'primitives.shared.cloud'],
+  ['Interaction states', 'primitives.shared.recipes-focus'],
+];
+function assembledRow(title) {
+  assert.equal(liveResult.status, 0, liveResult.stderr || liveResult.stdout);
+  const row = rowsIn(tierMarkup('01-primitives.tokens.json')).find(({ markup }) => markup.includes(`<h3>${title}</h3>`));
+  assert.ok(row, `missing ${title}`);
+  return row;
+}
+
+test('FC-1c (a) Surface finish enumerates recipe textures and reduced blocks', () => {
+  const textures = Object.entries(materialRecipe.variants.texture).filter(([key]) => !['auto', 'cloud'].includes(key));
+  const reduced = textures.filter(([, recipe]) => recipe['@media (prefers-reduced-transparency: reduce)']);
+  const { cards } = assembledRow('Surface finish');
+  assert.equal(cards.length, textures.length + reduced.length);
+  for (const [key] of textures) {
+    const matching = cards.filter((card) => card.includes(`data-texture="${key}"`));
+    assert.equal(matching.length, reduced.some(([name]) => name === key) ? 2 : 1, key);
+    assert.equal(matching.filter((card) => card.includes('data-reduced=')).length, reduced.some(([name]) => name === key) ? 1 : 0, key);
+  }
+});
+
+test('FC-1c (b) Cloud states has three cards and Interaction states has two', () => {
+  assert.equal(assembledRow('Cloud states').cards.length, 3);
+  assert.equal(assembledRow('Interaction states').cards.length, 2);
+});
+
+test('FC-1c (c) assembled families immediately precede their record parameter families', () => {
+  const rows = rowsIn(tierMarkup('01-primitives.tokens.json'));
+  for (const [title, record] of assembledFamilies) {
+    const row = assembledRow(title);
+    const next = rows[rows.findIndex(({ path }) => path === row.path) + 1];
+    assert.ok(next && (next.path === record || next.path.startsWith(`${record}.`)), title);
+  }
+});
+
+test('FC-1c (d) assembled cards name recipes and CSS reads without value tiles or generation warnings', () => {
+  for (const [title] of assembledFamilies) for (const card of assembledRow(title).cards) {
+    const visible = card.replace(/<[^>]*>/gu, '').replaceAll('&quot;', '"');
+    assert.doesNotMatch(visible, /\{"value"|not generated/iu);
+    assert.doesNotMatch(card, /data-specimen="value"/u);
+    assert.match(card, /data-recipe=/u);
+    assert.match(card, /aria-label="Reads"/u);
+    assert.equal(tokenSourceLinks(card).length, 0, title);
+    assert.equal((card.match(/data-specimen=/gu) ?? []).length, 1);
+  }
+});
+
+function assembledConstruction(card) {
+  const element = /<div\b[^>]*data-specimen="(?:material|cloud|focus)"[^>]*>/u.exec(card)?.[0];
+  assert.ok(element, 'assembled element exists');
+  const attributes = new Map([...element.matchAll(/([\w-]+)="([^"]*)"/gu)].map(([, key, value]) => [key, value]));
+  const classes = attributes.get('class').split(/\s+/u);
+  const emitted = readFileSync(path.join(workspace, 'live-dist/app.css'), 'utf8');
+  const declarations = [...emitted.matchAll(/([^{}]+)\{([^{}]*)\}/gu)].flatMap(([, selectors, body]) => {
+    const applies = selectors.trim().split(',').some((selector) => {
+      const plain = selector.trim().replace(/::before$/u, '');
+      const className = /^\.([\w-]+)/u.exec(plain)?.[1];
+      if (!classes.includes(className)) return false;
+      const conditions = [...plain.matchAll(/\[([\w-]+)(?:=(?:"([^"]*)"|([^\]\s]+)))?\]/gu)];
+      if (!conditions.every(([, key, quoted, unquoted]) => attributes.has(key)
+        && (quoted === undefined && unquoted === undefined || attributes.get(key) === (quoted ?? unquoted)))) return false;
+      assert.equal(plain.replace(/^\.[\w-]+/u, '').replace(/\[[^\]]+\]/gu, ''), '', `unsupported specimen selector: ${selector}`);
+      return true;
+    });
+    return applies ? [body] : [];
+  }).join('\n');
+  const reads = (value) => [...value.matchAll(/var\((--[\w-]+)/gu)].map(([, name]) => name);
+  const entries = declarations.split(';').map((declaration) => {
+    const colon = declaration.indexOf(':');
+    return [declaration.slice(0, colon).trim(), declaration.slice(colon + 1)];
+  });
+  const needed = new Set(reads(element));
+  for (const [property, value] of entries) if (!property.startsWith('--')) reads(value).forEach((name) => needed.add(name));
+  let previous;
+  do {
+    previous = needed.size;
+    for (const [property, value] of entries) if (needed.has(property)) reads(value).forEach((name) => needed.add(name));
+  } while (previous !== needed.size);
+  const variables = [...new Set(entries.filter(([property]) => !property.startsWith('--') || needed.has(property))
+    .flatMap(([, value]) => reads(value)).concat(reads(element)))];
+  const list = /<ul[^>]*aria-label="Reads"[^>]*>([\s\S]*?)<\/ul>/u.exec(card)?.[1];
+  assert.ok(list, 'assembled card has a Reads list');
+  const listed = [...list.matchAll(/<code>(--[\w-]+)<\/code>/gu)].map(([, name]) => name);
+  return { variables, listed };
+}
+
+test('FC-1c.1 (a) every assembled Reads list equals its CSS references in first-appearance order', () => {
+  assert.equal(liveResult.status, 0, liveResult.stderr || liveResult.stdout);
+  const cards = cardMarkup(liveHtml).filter((card) => card.includes('data-preview="assembled"'));
+  assert.equal(cards.length, 23, 'all three Surface families plus Cloud and Interaction');
+  for (const card of cards) {
+    const { variables, listed } = assembledConstruction(card);
+    assert.ok(variables.some((name) => name.startsWith('--caelos-material-')));
+    assert.deepEqual(listed, variables, /data-state-card="([^"]+)"/u.exec(card)[1]);
+    assert.equal(tokenSourceLinks(card).length, 0);
+    assert.doesNotMatch(card, /Computed:|Recipe paint:/u);
+  }
+});
+
+test('FC-1c.1 (c) Glass reads blur and base-alpha without graph variables', () => {
+  assert.equal(liveResult.status, 0, liveResult.stderr || liveResult.stdout);
+  const cards = cardMarkup(liveHtml).filter((card) => card.includes('data-texture="glass"') && !card.includes('data-reduced='));
+  assert.equal(cards.length, 3, 'primitives and both semantic themes');
+  for (const card of cards) {
+    const { listed } = assembledConstruction(card);
+    assert.ok(listed.includes('--caelos-material-glass-blur'));
+    assert.ok(listed.includes('--caelos-material-glass-base-alpha'));
+    assert.ok(listed.every((variable) => !variable.startsWith('--caelos-material-graph-')));
+  }
+});
+
+test('FC-1c.1 (d) Plain does not read glass blur', () => {
+  assert.equal(liveResult.status, 0, liveResult.stderr || liveResult.stdout);
+  const cards = cardMarkup(liveHtml).filter((card) => card.includes('data-texture="plain"'));
+  assert.equal(cards.length, 3, 'primitives and both semantic themes');
+  for (const card of cards) {
+    assert.ok(!assembledConstruction(card).listed.includes('--caelos-material-glass-blur'));
+  }
+});
+
+test('FC-1c serializer preserves custom properties, nested selectors and conditional blocks', async () => {
+  const { recipeCss } = await import('../viewer/recipe-css.mjs');
+  const output = recipeCss('.sample', {
+    backgroundColor: 'currentColor', '--sample-ink': 'currentColor',
+    '&:hover, &:focus-visible': { color: 'inherit', '&::before': { opacity: 'var(--base-opacity-fraction-0-23)' } },
+    '@media (prefers-reduced-transparency: reduce)': { backdropFilter: 'none' },
+    '@supports not (backdrop-filter: none)': { backgroundImage: 'none' },
+  });
+  assert.match(output, /background-color:\s*currentColor;/u);
+  assert.match(output, /--sample-ink:\s*currentColor;/u);
+  assert.match(output, /\.sample:hover, \.sample:focus-visible\s*\{\s*color:\s*inherit;/u);
+  assert.match(output, /:is\(\.sample:hover, \.sample:focus-visible\)::before\s*\{\s*opacity:/u);
+  assert.match(output, /@media \(prefers-reduced-transparency: reduce\)\s*\{\s*\.sample\s*\{\s*backdrop-filter:\s*none;/u);
+  assert.match(output, /@supports not \(backdrop-filter: none\)\s*\{\s*\.sample\s*\{\s*background-image:\s*none;/u);
 });
 
 async function kindFunction() {

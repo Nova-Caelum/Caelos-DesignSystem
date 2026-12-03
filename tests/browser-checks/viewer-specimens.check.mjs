@@ -7,6 +7,8 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { serveStatic } from '../../scripts/behaviour-check/run-behaviours.mjs';
+import { materialPreset, materialRecipe } from '../../src/material-preset.mjs';
+import { tonalButtonInkRecipe } from '../../src/tier-3/control-preset.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const require = createRequire(import.meta.url);
@@ -133,4 +135,158 @@ test('FC-1b reduced motion stops duration and easing dots at the end', async (t)
   const dots = await page.locator('.specimen-motion-dot').evaluateAll((nodes) => nodes.map((node) => ({ animation: getComputedStyle(node).animationName, left: node.offsetLeft, track: node.parentElement.clientWidth, width: node.offsetWidth })));
   assert.ok(dots.length > 0);
   for (const dot of dots) { assert.equal(dot.animation, 'none'); assert.equal(dot.left + dot.width, dot.track); }
+});
+
+const primitivesPanel = '#panel-tier-01-primitives-tokens-json';
+async function assembledPage(t) {
+  const page = await open(t);
+  await page.locator('#tab-tier-01-primitives-tokens-json').click();
+  return page;
+}
+async function paintProbe(locator, property, expression, pseudo) {
+  assert.equal(await locator.count(), 1, 'one assembled specimen');
+  return locator.evaluate((element, { property, expression, pseudo }) => {
+    const probe = document.createElement('div');
+    probe.style[property] = expression;
+    element.append(probe);
+    const result = [getComputedStyle(element, pseudo)[property], getComputedStyle(probe)[property]];
+    probe.remove();
+    return result;
+  }, { property, expression, pseudo });
+}
+test('FC-1c (e) Glass uses blur and Reduced uses the recipe fallback fill without blur', async (t) => {
+  const page = await assembledPage(t);
+  const glass = page.locator(`${primitivesPanel} [data-specimen="material"][data-texture="glass"]:not([data-reduced])`);
+  const reduced = page.locator(`${primitivesPanel} [data-specimen="material"][data-texture="glass"][data-reduced]`);
+  assert.equal(await glass.count(), 1);
+  assert.equal(await reduced.count(), 1);
+  assert.match(await glass.evaluate((el) => getComputedStyle(el).backdropFilter), /blur\(/u);
+  assert.equal(await reduced.evaluate((el) => getComputedStyle(el).backdropFilter), 'none');
+  const [actual, expected] = await paintProbe(reduced, 'backgroundColor', materialRecipe.variants.texture.glass['@media (prefers-reduced-transparency: reduce)'].backgroundColor);
+  assert.equal(actual, expected);
+  assert.notEqual(expected, 'rgba(0, 0, 0, 0)');
+});
+test('FC-1c (f) Graph uses the recipe dots and catalog pitch on both axes', async (t) => {
+  const page = await assembledPage(t);
+  const graph = page.locator(`${primitivesPanel} [data-specimen="material"][data-texture="graph"]`);
+  assert.equal(await graph.count(), 1);
+  assert.match(await graph.evaluate((el) => getComputedStyle(el).backgroundImage), /radial-gradient/u);
+  const pitch = '--caelos-material-graph-pitch';
+  const [actual, expected] = await paintProbe(graph, 'backgroundSize', `var(${pitch}) var(${pitch})`);
+  assert.equal(actual, expected);
+  assert.notEqual(expected, 'auto');
+  assert.match(await graph.textContent(), /Quiet canvas · Readable content/u);
+});
+test('FC-1c (g) Cloud Rest, Hover and Focus wash opacities match catalog probes', async (t) => {
+  const page = await assembledPage(t);
+  const actual = {};
+  for (const state of ['rest', 'hover', 'focus']) {
+    const cloud = page.locator(`${primitivesPanel} [data-specimen="cloud"][data-state="${state}"]`);
+    const variable = `--caelos-material-cloud-wash-${state}`;
+    const [painted, expected] = await paintProbe(cloud, 'opacity', `var(${variable})`, '::before');
+    assert.equal(painted, expected, state);
+    assert.equal(expected, materialPreset.globalCss[':root, [data-theme="dark"]'][variable], state);
+    actual[state] = painted;
+  }
+  const vars = materialPreset.globalCss[':root, [data-theme="dark"]'];
+  if (vars['--caelos-material-cloud-wash-rest'] !== vars['--caelos-material-cloud-wash-hover']) assert.notEqual(actual.rest, actual.hover);
+  assert.notEqual(actual.rest, actual.focus);
+});
+test('FC-1c (h) tonal Focus study uses the exported glow and blue ink, distinct from Rest', async (t) => {
+  const page = await assembledPage(t);
+  const focus = page.locator(`${primitivesPanel} [data-specimen="focus"][data-state="focus"]`);
+  const rest = page.locator(`${primitivesPanel} [data-specimen="focus"][data-state="rest"]`);
+  const engaged = Object.entries(tonalButtonInkRecipe.base).find(([selector]) => selector.startsWith('&:is(:hover, :focus-visible)'))[1];
+  const [painted, expected] = await paintProbe(focus, 'boxShadow', engaged.boxShadow);
+  assert.notEqual(painted, 'none');
+  assert.equal(painted, expected);
+  assert.notEqual(await rest.evaluate((el) => getComputedStyle(el).boxShadow), painted);
+  const glowInk = engaged.boxShadow.slice(engaged.boxShadow.indexOf('color-mix('));
+  const [, expectedInk] = await paintProbe(focus, 'color', glowInk);
+  assert.ok(painted.includes(expectedInk), `${painted} must contain ${expectedInk}`);
+  const glow = await focus.evaluate((element, ink) => {
+    const tile = element.closest('.assembled-ground');
+    const ground = getComputedStyle(tile);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext('2d');
+    context.fillStyle = ink;
+    context.fillRect(0, 0, 1, 1);
+    const alpha = context.getImageData(0, 0, 1, 1).data[3];
+    context.clearRect(0, 0, 1, 1);
+    context.fillStyle = ground.backgroundColor;
+    context.fillRect(0, 0, 1, 1);
+    const background = [...context.getImageData(0, 0, 1, 1).data];
+    context.fillStyle = ink;
+    context.fillRect(0, 0, 1, 1);
+    return { alpha, background, composite: [...context.getImageData(0, 0, 1, 1).data], image: ground.backgroundImage };
+  }, expectedInk);
+  assert.ok(glow.alpha > 0, `transparent focus glow: ${expectedInk}`);
+  assert.equal(glow.image, 'none', 'focus glow is rendered over the plain tile');
+  assert.notDeepEqual(glow.composite, glow.background, 'glow changes the tile colour');
+  const [ink, expectedForeground] = await paintProbe(focus, 'color', engaged.color);
+  assert.equal(ink, expectedForeground);
+  assert.notEqual(await rest.evaluate((el) => getComputedStyle(el).color), ink);
+  assert.equal(await focus.textContent(), 'Model settings');
+});
+test('FC-1c (i) semantic light panel scopes material variables and plain finish', async (t) => {
+  const page = await open(t);
+  const darkVars = materialPreset.globalCss[':root, [data-theme="dark"]'];
+  const lightVars = materialPreset.globalCss['[data-theme="light"]'];
+  const variable = darkVars['--caelos-material-body'] !== lightVars['--caelos-material-body']
+    ? '--caelos-material-body' : Object.keys(lightVars).find((key) => lightVars[key] !== darkVars[key]);
+  assert.ok(variable, 'a material variable differs by theme');
+  t.diagnostic(`Theme comparison: ${variable}`);
+  const paints = [];
+  for (const theme of ['dark', 'light']) {
+    const id = `tier-00-semantic-${theme}-tokens-json`;
+    await page.locator(`#tab-${id}`).click();
+    const panel = page.locator(`#panel-${id}`);
+    if (theme === 'light') assert.equal(await panel.getAttribute('data-theme'), 'light');
+    const plain = panel.locator('[data-specimen="material"][data-texture="plain"]');
+    const [painted, expected] = await paintProbe(plain, 'backgroundColor', `var(${variable})`);
+    assert.equal(painted, expected, theme);
+    paints.push(painted);
+  }
+  assert.notEqual(paints[0], paints[1]);
+});
+test('FC-1c (j) every assembled specimen stays in its card and keeps five cards per line', async (t) => {
+  const page = await assembledPage(t);
+  const specimens = page.locator('[data-preview="assembled"] [data-specimen]');
+  assert.ok(await specimens.count() > 0);
+  const overflow = await specimens.evaluateAll((nodes) => nodes.flatMap((node) => {
+    const box = node.getBoundingClientRect(), card = node.closest('.state-card').getBoundingClientRect();
+    return box.left < card.left - 0.1 || box.top < card.top - 0.1 || box.right > card.right + 0.1 || box.bottom > card.bottom + 0.1
+      ? [{ kind: node.dataset.specimen, box: box.toJSON(), card: card.toJSON() }] : [];
+  }));
+  assert.deepEqual(overflow, []);
+  const lines = await page.locator(`${primitivesPanel} .family-row`).filter({ has: page.locator('[data-specimen="material"]') }).locator('.state-card').evaluateAll((cards) => cards.map((card) => card.offsetTop));
+  assert.ok(lines.length > 5);
+  assert.equal(new Set(lines.slice(0, 5)).size, 1);
+  assert.notEqual(lines[5], lines[0]);
+  const surfaces = await page.locator('.family-row').filter({ has: page.locator('[data-specimen="material"]') })
+    .evaluateAll((rows) => rows.map((row) => ({ tier: row.closest('.tier-panel').id, height: row.offsetHeight })));
+  t.diagnostic(`Surface finish row heights (layout px): ${JSON.stringify(surfaces)}`);
+  const reads = await page.locator('[data-preview="assembled"]').evaluateAll((cards) => cards.map((card) => ({
+    tier: card.closest('.tier-panel').id,
+    family: card.closest('.family-row').querySelector('h3').textContent,
+    card: card.dataset.stateCard,
+    reads: card.querySelectorAll('[aria-label="Reads"] li').length,
+  })));
+  t.diagnostic(`Reads counts: ${JSON.stringify(reads)}`);
+});
+
+test('FC-1c.1 (e) assembled grounds use the plain token-specimen tile', async (t) => {
+  const page = await assembledPage(t);
+  const tokenTile = await page.locator(`${primitivesPanel} [data-preview="specimen"] .live-component`).first()
+    .evaluate((element) => getComputedStyle(element).backgroundColor);
+  const grounds = await page.locator('.assembled-ground').evaluateAll((elements) => elements.map((element) => {
+    const style = getComputedStyle(element);
+    return { image: style.backgroundImage, colour: style.backgroundColor };
+  }));
+  assert.ok(grounds.length > 0);
+  for (const ground of grounds) {
+    assert.equal(ground.image, 'none');
+    assert.equal(ground.colour, tokenTile);
+  }
 });
