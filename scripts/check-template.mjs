@@ -84,6 +84,7 @@ function renderedRoles(source, model) {
 
 function openContentExpression(node) {
   if (ts.isIdentifier(node)) return node.text === 'children' || node.text === 'contents';
+  if (ts.isPropertyAccessExpression(node)) return ['children', 'contents', 'content'].includes(node.name.text);
   if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isNonNullExpression(node)) {
     return openContentExpression(node.expression);
   }

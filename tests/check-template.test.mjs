@@ -63,3 +63,14 @@ test('a template claiming an open content slot must render an extra child in a l
   assert.ok(failures.every((failure) => failure.check === 4));
   assert.match(failures.map(({ message }) => message).join('\n'), /contentSlot.*extra child/u);
 });
+
+test('a content property rendered in a layer satisfies an open content slot', async () => {
+  assert.deepEqual(await checkTemplate(path.join(fixtures, 'good-property-content-slot.mjs'), sample), []);
+});
+
+test('a non-content property rendered in a layer does not satisfy an open content slot', async () => {
+  const failures = await checkTemplate(path.join(fixtures, 'bad-4-property-label-slot.mjs'), sample);
+  assert.ok(failures.length > 0);
+  assert.ok(failures.every((failure) => failure.check === 4));
+  assert.match(failures.map(({ message }) => message).join('\n'), /contentSlot.*extra child/u);
+});

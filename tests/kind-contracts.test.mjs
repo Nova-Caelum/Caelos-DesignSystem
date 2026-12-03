@@ -53,7 +53,7 @@ test('content slots match templates that directly render arbitrary children in a
       input: false,
       menu: false,
       sheet: true,
-      tabs: false,
+      tabs: true,
     },
   );
 });
