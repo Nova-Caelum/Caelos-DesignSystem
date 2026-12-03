@@ -353,6 +353,29 @@ test("every kind gate feeds template landing and Integrate", () => {
   }
 });
 
+test("every chain with Generate and Assemble gives Generate both mapping inputs", () => {
+  for (const name of Object.keys(chainOrders)) {
+    const chain = readJson(`engine/chains/${name}.chain.json`);
+    if (!chain.steps.some((step) => step.step === "assemble")) continue;
+    const generate = chain.steps.find((step) => step.step === "generate");
+    assert.ok(generate.inputs.includes("match.json"), `${name}:generate is missing match.json`);
+    assert.ok(generate.inputs.includes("kind-decisions.json"), `${name}:generate is missing kind-decisions.json`);
+  }
+});
+
+test("assemble instructions preserve mapped components and original app-kit markup", () => {
+  const instructions = readFileSync(path.join(root, "engine/contracts/assemble.instructions.md"), "utf8");
+  assert.match(instructions, /needComponents/iu);
+  assert.match(instructions, /variant and props/iu);
+  assert.match(instructions, /Button[^\n]*children[^\n]*native props/iu);
+  assert.match(instructions, /kit-button[^\n]*variant/iu);
+  assert.match(instructions, /kit-input/iu);
+  assert.match(instructions, /kit-material-graph/iu);
+  assert.match(instructions, /scripts\/design-system-enforcer-gate\/README\.md/iu);
+  assert.match(instructions, /existing kit classes are not local paint/iu);
+  assert.match(instructions, /keptMarkup/iu);
+});
+
 test("job-specific chain boundaries are explicit", () => {
   const apply = readJson("engine/chains/apply.chain.json");
   const expand = readJson("engine/chains/expand.chain.json");

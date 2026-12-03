@@ -372,6 +372,55 @@ function generatedFiles(drafts) {
   }).sort();
 }
 
+function exportedComponents() {
+  const directory = path.join(repositoryRoot, 'generated', 'components');
+  const index = readFileSync(path.join(directory, 'index.ts'), 'utf8');
+  const exportPattern = /^export \{ ([A-Za-z_$][\w$]*) \} from ['"]\.\/([^'"]+)['"];$/gmu;
+  return [...index.matchAll(exportPattern)].map(([, component, moduleName]) => {
+    const source = readFileSync(path.join(directory, `${moduleName}.tsx`), 'utf8');
+    const entries = [...source.matchAll(/data-entry=["']([^"']+)["']/gu)].map((match) => match[1]);
+    const uniqueEntries = [...new Set(entries)];
+    if (uniqueEntries.length !== 1) {
+      fail(`generated component ${component} must contain exactly one data-entry value; fix the component generator and run generate again`);
+    }
+    return { entry: uniqueEntries[0], component };
+  });
+}
+
+function componentKind(catalog, component) {
+  const matches = entryMatches(catalog, component.entry.split('.'));
+  if (matches.length !== 1) return undefined;
+  return matches[0].entry?.$extensions?.[appExtension]?.kind;
+}
+
+function mapNeeds(catalog, components, matchOutput, kindDecisions) {
+  if (!Array.isArray(matchOutput.matches)) {
+    fail('match.json matches is not an array; fix Match output and run generate again');
+  }
+  if (!Array.isArray(kindDecisions.needs)) {
+    fail('kind-decisions.json needs is not an array; rerun the kind gate and generate again');
+  }
+  const byEntry = new Map(components.map((component) => [component.entry, component]));
+  const byKind = new Map();
+  for (const component of components) {
+    const kind = componentKind(catalog, component);
+    if (typeof kind === 'string' && !byKind.has(kind)) byKind.set(kind, component);
+  }
+  const decisions = new Map(kindDecisions.needs.map(({ need, decision }) => [need, decision]));
+
+  return matchOutput.matches.flatMap(({ need, match }) => {
+    const entryComponent = byEntry.get(match);
+    if (entryComponent) {
+      return [{ need, component: entryComponent.component, entry: entryComponent.entry, via: 'entry' }];
+    }
+    const kind = /^(?:reuse|extend|new) (.+)$/u.exec(decisions.get(need) ?? '')?.[1];
+    const kindComponent = byKind.get(kind);
+    return kindComponent
+      ? [{ need, component: kindComponent.component, entry: kindComponent.entry, via: 'kind' }]
+      : [];
+  });
+}
+
 async function runAsStep(args) {
   const flag = args.indexOf('--job');
   const jobFolder = flag < 0 ? null : args[flag + 1];
@@ -380,6 +429,8 @@ async function runAsStep(args) {
   }
   const job = readJson(path.join(jobFolder, 'job.json'), 'job.json');
   const integrate = readJson(path.join(jobFolder, 'integrate.json'), 'integrate.json');
+  const matchOutput = readJson(path.join(jobFolder, 'match.json'), 'match.json');
+  const kindDecisions = readJson(path.join(jobFolder, 'kind-decisions.json'), 'kind-decisions.json');
   if (typeof job.id !== 'string' || !job.id) fail('job.json has no id; add the job id and run generate again');
   if (integrate.jobId !== job.id) {
     fail(`integrate.json names job ${JSON.stringify(integrate.jobId)}, not ${job.id}; fix Integrate output and run generate again`);
@@ -411,9 +462,12 @@ async function runAsStep(args) {
     if (!Array.isArray(generatorResult.gaps) || !Array.isArray(generatorResult.generated)) {
       fail('component generator job mode returned JSON without generated and gaps arrays; fix the generator output and run generate again');
     }
+    const components = exportedComponents();
     const result = {
       jobId: job.id,
       generated: generatedFiles(landedDrafts),
+      components,
+      needComponents: mapNeeds(catalog, components, matchOutput, kindDecisions),
       gaps: generatorResult.gaps,
       refusedDrafts,
       kindBaselineRemoved: [],
