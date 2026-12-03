@@ -64,6 +64,13 @@ function validate(schema, value, location = "$", rootSchema = schema) {
         errors.push(`${location}.${name} is not allowed`);
       } else if (propertySchema) {
         errors.push(...validate(propertySchema, item, `${location}.${name}`, rootSchema));
+      } else if (schema.additionalProperties && typeof schema.additionalProperties === "object") {
+        errors.push(...validate(schema.additionalProperties, item, `${location}.${name}`, rootSchema));
+      }
+    }
+    if (schema.propertyNames) {
+      for (const name of Object.keys(value)) {
+        errors.push(...validate(schema.propertyNames, name, `${location}.${name}`, rootSchema));
       }
     }
     if (schema.minProperties !== undefined && Object.keys(value).length < schema.minProperties) {
@@ -98,8 +105,12 @@ function validate(schema, value, location = "$", rootSchema = schema) {
     if (!Number.isInteger(value)) return [...errors, `${location} must be an integer`];
     if (schema.minimum !== undefined && value < schema.minimum) errors.push(`${location} is below minimum`);
     if (schema.maximum !== undefined && value > schema.maximum) errors.push(`${location} is above maximum`);
+  } else if (schema.type === "number" && (typeof value !== "number" || !Number.isFinite(value))) {
+    errors.push(`${location} must be a number`);
   } else if (schema.type === "boolean" && typeof value !== "boolean") {
     errors.push(`${location} must be a boolean`);
+  } else if (schema.type === "null" && value !== null) {
+    errors.push(`${location} must be null`);
   }
   return errors;
 }
@@ -154,6 +165,36 @@ test("integrate refuses incomplete or invalid draft metadata", async (t) => {
   assert.ok(schema.$defs.recipe.properties.gapFill.enum.includes("placeholder"));
 });
 
+test("integrate refuses nearest fill in gaps and recipes", () => {
+  const schema = readJson("engine/contracts/integrate.schema.json");
+  const fixture = readJson("tests/fixtures/engine-contracts/integrate/good.json");
+  const nearestGap = structuredClone(fixture);
+  nearestGap.gaps[0].gapFill = "nearest";
+  const nearestRecipe = structuredClone(fixture);
+  nearestRecipe.drafts[0].recipe.gapFill = "nearest";
+
+  assert.match(validate(schema, nearestGap).join("\n"), /gaps\[0\]\.gapFill/u);
+  assert.match(validate(schema, nearestRecipe).join("\n"), /recipe\.gapFill/u);
+});
+
+test("integrate requires identifier layer and content names", () => {
+  const schema = readJson("engine/contracts/integrate.schema.json");
+  const fixture = readJson("tests/fixtures/engine-contracts/integrate/good.json");
+  const proseLayer = structuredClone(fixture);
+  proseLayer.drafts[0].recipe.layerOrder = ["status icon"];
+  const identifierLayer = structuredClone(fixture);
+  identifierLayer.drafts[0].recipe.layerOrder = ["status-icon"];
+  const proseContent = structuredClone(fixture);
+  proseContent.drafts[0].recipe.contents = { "status icon": ["status icon"] };
+  const identifierContent = structuredClone(fixture);
+  identifierContent.drafts[0].recipe.contents = { "status-icon": ["status-icon"] };
+
+  assert.match(validate(schema, proseLayer).join("\n"), /layerOrder\[0\]/u);
+  assert.deepEqual(validate(schema, identifierLayer), []);
+  assert.match(validate(schema, proseContent).join("\n"), /contents\.status icon/u);
+  assert.deepEqual(validate(schema, identifierContent), []);
+});
+
 test("craft permits a plain wireframe container", () => {
   const schema = readJson("engine/contracts/craft.schema.json");
   assert.ok(schema.properties.container.enum.includes("plain"));
@@ -188,9 +229,12 @@ test("integrate recipe fields and named constraints match the recipe schema", ()
   );
   for (const [name, propertySchema] of Object.entries(recipe.properties)) {
     if (name === "lifecycle") continue;
+    const expected = namedConstraints(propertySchema);
+    if (name === "gapFill") expected.enum = ["reference", "placeholder"];
+    if (name === "layerOrder") expected.items = { "$ref": "#/$defs/identifier" };
     assert.deepEqual(
       namedConstraints(integrateProperties[name]),
-      namedConstraints(propertySchema),
+      expected,
       `integrate recipe constraints drifted for ${name}`,
     );
   }
@@ -217,7 +261,7 @@ test("integrate recipe schema accepts every template required field", async () =
 test("integrate instructions preserve gap and draft rules", () => {
   const instructions = readFileSync(path.join(root, "engine/contracts/integrate.instructions.md"), "utf8");
   assert.match(instructions, /reference value[^\n]*draft/iu);
-  assert.match(instructions, /nearest[^\n]*flag/iu);
+  assert.doesNotMatch(instructions, /nearest/iu);
   assert.match(instructions, /marked placeholder/iu);
   assert.match(instructions, /never stop/iu);
   assert.match(instructions, /two drafts/iu);

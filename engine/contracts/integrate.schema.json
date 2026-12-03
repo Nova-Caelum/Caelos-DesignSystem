@@ -35,7 +35,7 @@
           "entry": { "type": "string", "minLength": 1 },
           "gapFill": {
             "type": "string",
-            "enum": ["reference", "nearest", "placeholder"]
+            "enum": ["reference", "placeholder"]
           },
           "flagged": { "type": "boolean" },
           "detail": { "type": "string", "minLength": 1 },
@@ -60,7 +60,12 @@
           "uniqueItems": true,
           "items": { "type": "string", "minLength": 1 }
         },
-        "contents": { "type": "object", "minProperties": 1 },
+        "contents": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/identifier" },
+          "additionalProperties": { "$ref": "#/$defs/contentValue" }
+        },
         "variants": { "type": "object" },
         "defaultVariants": { "type": "object" },
         "states": { "type": "array" },
@@ -68,11 +73,11 @@
         "layerOrder": {
           "type": "array",
           "uniqueItems": true,
-          "items": { "type": "string", "minLength": 1 }
+          "items": { "$ref": "#/$defs/identifier" }
         },
         "gapFill": {
           "type": "string",
-          "enum": ["reference", "nearest", "placeholder"]
+          "enum": ["reference", "placeholder"]
         },
         "siblings": {
           "type": "array",
@@ -80,6 +85,27 @@
           "items": { "type": "string", "minLength": 1 }
         }
       }
+    },
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+    },
+    "contentValue": {
+      "oneOf": [
+        { "$ref": "#/$defs/identifier" },
+        {
+          "type": "array",
+          "items": { "$ref": "#/$defs/contentValue" }
+        },
+        {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/identifier" },
+          "additionalProperties": { "$ref": "#/$defs/contentValue" }
+        },
+        { "type": "number" },
+        { "type": "boolean" },
+        { "type": "null" }
+      ]
     }
   }
 }
