@@ -602,6 +602,7 @@
             "lifecycle": "promoted",
             "status": "partial",
             "inventoryName": "surface",
+            "kind": "surface",
             "recipeInStaging": true,
             "variants": {
               "layer": [
@@ -797,6 +798,271 @@
               "app.caelos": {
                 "lifecycle": "promoted",
                 "status": "provisional"
+              }
+            }
+          },
+          "rest-mix": {
+            "$type": "number",
+            "$value": "{base.opacity.fraction-0-9}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "engaged-mix": {
+            "$type": "number",
+            "$value": "{base.opacity.fraction-0-91}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "wash-start": {
+            "$type": "color",
+            "$value": "{sys.color.ready}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "wash-end": {
+            "$type": "color",
+            "$value": "{sys.color.success}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "wash-angle": {
+            "$type": "number",
+            "$value": "{base.angle.degrees-135}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "wash-clear-at": {
+            "$type": "number",
+            "$value": "{base.position.fraction-0-48}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "wash-rest-alpha": {
+            "$type": "number",
+            "$value": "{base.opacity.fraction-36-of-255}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "wash-engaged-alpha": {
+            "$type": "number",
+            "$value": "{base.opacity.fraction-59-of-255}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "lens-ink": {
+            "$type": "color",
+            "$value": "{sys.color.elevated-2}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "lens-rest-alpha": {
+            "$type": "number",
+            "$value": "{base.opacity.fraction-0-23}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "lens-engaged-alpha": {
+            "$type": "number",
+            "$value": "{base.opacity.fraction-0-396078431372549}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "lens-radius-x": {
+            "$type": "number",
+            "$value": "{base.position.fraction-0-58}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "lens-radius-y": {
+            "$type": "number",
+            "$value": "{base.position.fraction-0-8}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "halo-ink": {
+            "$type": "color",
+            "$value": "{sys.color.elevated-2}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "halo-inner-blur": {
+            "$type": "dimension",
+            "$value": "{base.blur.px-2}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "halo-outer-blur": {
+            "$type": "dimension",
+            "$value": "{base.blur.px-6}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "halo-rest-inner-alpha": {
+            "$type": "number",
+            "$value": "{base.opacity.fraction-0-8}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "halo-rest-outer-alpha": {
+            "$type": "number",
+            "$value": "{base.opacity.fraction-0-55}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "halo-engaged-inner-alpha": {
+            "$type": "number",
+            "$value": "{base.opacity.fraction-1}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "halo-engaged-outer-alpha": {
+            "$type": "number",
+            "$value": "{base.opacity.fraction-0-76}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "glyph-halo-edge-blur": {
+            "$type": "dimension",
+            "$value": "{base.blur.px-1}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            },
+            "$description": "Send glyph halo (D85): a tight Elevated 2 edge instead of the diffuse label halo, so the circular icon-only button stays clean. CSS chains drop-shadow(edge-blur, halo-ink) twice, then drop-shadow(outer-blur, halo-ink at the rest or engaged outer alpha); the arrow takes the full chain, Stop and Live (closed or dense glyphs) take the two edge passes only. Figma stacks shadows independently with a narrower blur, so the canon uses its own recipe on the glyph layer: Default radius 3/1, 3/1, 5/1, 8/0.5; Hover, Pressed and Focus 3/1, 3/1, 5/1, 8/0.8 (Elevated 2, show behind node). Glyph-ring p10, app DPR2: 4.27 rest, 3.85 hover; Figma 2x: 3.70 to 4.25 across 34 and 44 states."
+          },
+          "glyph-halo-outer-blur": {
+            "$type": "dimension",
+            "$value": "{base.blur.px-2-5}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "glyph-halo-rest-outer-alpha": {
+            "$type": "number",
+            "$value": "{base.opacity.fraction-0-6}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "glyph-halo-engaged-outer-alpha": {
+            "$type": "number",
+            "$value": "{base.opacity.fraction-0-75}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
               }
             }
           }

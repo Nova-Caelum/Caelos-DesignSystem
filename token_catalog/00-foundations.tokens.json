@@ -5062,6 +5062,40 @@
           }
         },
         "$description": "Reusable blur value. Original applications and evidence are retained in provenance."
+      },
+      "px-1": {
+        "$type": "dimension",
+        "$value": {
+          "value": 1,
+          "unit": "px"
+        },
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "decision": "D85",
+            "family": "base.blur",
+            "figmaName": "blur/px-1",
+            "formerPaths": []
+          }
+        }
+      },
+      "px-2-5": {
+        "$type": "dimension",
+        "$value": {
+          "value": 2.5,
+          "unit": "px"
+        },
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "decision": "D85",
+            "family": "base.blur",
+            "figmaName": "blur/px-2-5",
+            "formerPaths": []
+          }
+        }
       }
     },
     "opacity": {
@@ -5608,6 +5642,62 @@
             "formerPaths": []
           }
         }
+      },
+      "fraction-0-9": {
+        "$type": "number",
+        "$value": 0.9,
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "decision": "D85",
+            "family": "base.opacity",
+            "figmaName": "opacity/fraction-0-9",
+            "formerPaths": []
+          }
+        }
+      },
+      "fraction-0-91": {
+        "$type": "number",
+        "$value": 0.91,
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "decision": "D85",
+            "family": "base.opacity",
+            "figmaName": "opacity/fraction-0-91",
+            "formerPaths": []
+          }
+        }
+      },
+      "fraction-0-6": {
+        "$type": "number",
+        "$value": 0.6,
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "decision": "D85",
+            "family": "base.opacity",
+            "figmaName": "opacity/fraction-0-6",
+            "formerPaths": []
+          }
+        }
+      },
+      "fraction-0-75": {
+        "$type": "number",
+        "$value": 0.75,
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "decision": "D85",
+            "family": "base.opacity",
+            "figmaName": "opacity/fraction-0-75",
+            "formerPaths": []
+          }
+        }
       }
     },
     "saturation": {
@@ -5723,6 +5813,48 @@
           }
         },
         "$description": "Reusable position value. Original applications and evidence are retained in provenance."
+      },
+      "fraction-0-48": {
+        "$type": "number",
+        "$value": 0.48,
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "decision": "D85",
+            "family": "base.position",
+            "figmaName": "position/fraction-0-48",
+            "formerPaths": []
+          }
+        }
+      },
+      "fraction-0-58": {
+        "$type": "number",
+        "$value": 0.58,
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "decision": "D85",
+            "family": "base.position",
+            "figmaName": "position/fraction-0-58",
+            "formerPaths": []
+          }
+        }
+      },
+      "fraction-0-8": {
+        "$type": "number",
+        "$value": 0.8,
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "decision": "D85",
+            "family": "base.position",
+            "figmaName": "position/fraction-0-8",
+            "formerPaths": []
+          }
+        }
       }
     },
     "coverage": {

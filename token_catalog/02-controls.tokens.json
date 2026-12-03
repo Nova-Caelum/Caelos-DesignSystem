@@ -48,12 +48,44 @@
             "accent-rest": {
               "fill": "{primitives.shared.surface.button.bed}",
               "tintInk": "{primitives.shared.surface.button.default}",
-              "tintOpacity": "{primitives.shared.surface.button.tint}",
-              "foreground": "{primitives.shared.typography.tone.default}"
+              "tintOpacity": "{primitives.shared.surface.button.rest-mix}",
+              "foreground": "{primitives.shared.typography.tone.default}",
+              "washStart": "{primitives.shared.surface.button.wash-start}",
+              "washEnd": "{primitives.shared.surface.button.wash-end}",
+              "angle": "{primitives.shared.surface.button.wash-angle}",
+              "washClearAt": "{primitives.shared.surface.button.wash-clear-at}",
+              "washStartAlpha": "{primitives.shared.surface.button.wash-rest-alpha}",
+              "washEndAlpha": "{primitives.shared.surface.button.wash-rest-alpha}",
+              "lensInk": "{primitives.shared.surface.button.lens-ink}",
+              "lensOpacity": "{primitives.shared.surface.button.lens-rest-alpha}",
+              "lensRadiusX": "{primitives.shared.surface.button.lens-radius-x}",
+              "lensRadiusY": "{primitives.shared.surface.button.lens-radius-y}",
+              "haloInk": "{primitives.shared.surface.button.halo-ink}",
+              "haloInnerBlur": "{primitives.shared.surface.button.halo-inner-blur}",
+              "haloOuterBlur": "{primitives.shared.surface.button.halo-outer-blur}",
+              "haloInnerOpacity": "{primitives.shared.surface.button.halo-rest-inner-alpha}",
+              "haloOuterOpacity": "{primitives.shared.surface.button.halo-rest-outer-alpha}"
             },
             "accent-engaged": {
               "fill": "{primitives.shared.surface.button.bed}",
-              "foreground": "{primitives.shared.recipes-focus.foreground}",
+              "tintInk": "{primitives.shared.surface.button.hover}",
+              "tintOpacity": "{primitives.shared.surface.button.engaged-mix}",
+              "foreground": "{primitives.shared.typography.tone.default}",
+              "washStart": "{primitives.shared.surface.button.wash-start}",
+              "washEnd": "{primitives.shared.surface.button.wash-end}",
+              "angle": "{primitives.shared.surface.button.wash-angle}",
+              "washClearAt": "{primitives.shared.surface.button.wash-clear-at}",
+              "washStartAlpha": "{primitives.shared.surface.button.wash-engaged-alpha}",
+              "washEndAlpha": "{primitives.shared.surface.button.wash-engaged-alpha}",
+              "lensInk": "{primitives.shared.surface.button.lens-ink}",
+              "lensOpacity": "{primitives.shared.surface.button.lens-engaged-alpha}",
+              "lensRadiusX": "{primitives.shared.surface.button.lens-radius-x}",
+              "lensRadiusY": "{primitives.shared.surface.button.lens-radius-y}",
+              "haloInk": "{primitives.shared.surface.button.halo-ink}",
+              "haloInnerBlur": "{primitives.shared.surface.button.halo-inner-blur}",
+              "haloOuterBlur": "{primitives.shared.surface.button.halo-outer-blur}",
+              "haloInnerOpacity": "{primitives.shared.surface.button.halo-engaged-inner-alpha}",
+              "haloOuterOpacity": "{primitives.shared.surface.button.halo-engaged-outer-alpha}",
               "glowInk": "{primitives.shared.recipes-focus.glow-ink}",
               "glowBlur": "{primitives.shared.recipes-focus.glow-blur}",
               "glowOpacity": "{primitives.shared.recipes-focus.glow-opacity}",
@@ -410,9 +442,10 @@
             "decisions": [
               "D50",
               "D82",
-              "D25"
+              "D25",
+              "D85"
             ],
-            "note": "All three emphasis styles expose Default, Hover, Pressed, Success, Focus and Disabled. Hover and Focus share blue foreground and soft glow. Tonal uses a translucent violet/sage wash, then the shared glass material when pressed. Text stays unfilled and glows around its glyphs. Geometry uses lower-tier tokens; full component and production host wiring remain open.",
+            "note": "All three emphasis styles expose Default, Hover, Pressed, Success, Focus and Disabled. Hover and Focus share one appearance per style. Primary (D85) keeps the cream label on a brighter Action Blue Hover fill with the Elevated 2 lens and label halo plus the soft edge glow; Tonal and Text use the blue foreground and soft glow. Tonal uses a translucent violet/sage wash, then the shared glass material when pressed. Text stays unfilled and glows around its glyphs. Geometry uses lower-tier tokens; full component and production host wiring remain open.",
             "statePaints": {
               "primary": {
                 "default": "accent-rest",
@@ -474,7 +507,7 @@
                 "success",
                 "disabled"
               ],
-              "description": "135-degree ready/sage wash and centered soft glow. Reuses the Cloud ingredients; all layers follow the host medium radius. Success keeps the plain sage tint to preserve cream-text contrast. No hard border. This is a current-token adaptation of the recovered surface, not a verified match to the deployed console."
+              "description": "135-degree ready/sage wash and centered soft glow. Reuses the Cloud ingredients; all layers follow the host medium radius. Primary Default, Hover and Focus use the D85 material (Action Blue mix, 135-degree Ready-to-Sage wash clearing at 48%, Elevated 2 lens and label halo); Pressed keeps the Cloud wash. Success keeps the plain sage tint to preserve cream-text contrast. No hard border. This is a current-token adaptation of the recovered surface, not a verified match to the deployed console."
             },
             "tonalSurfacePolicy": {
               "pressedRecipe": "material({ texture: glass })",
@@ -758,6 +791,270 @@
             "app.caelos": {
               "lifecycle": "promoted",
               "status": "provisional"
+            }
+          }
+        },
+        "rest-mix": {
+          "$type": "number",
+          "$value": "{primitives.shared.surface.button.rest-mix}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "decision": "D85"
+            }
+          }
+        },
+        "engaged-mix": {
+          "$type": "number",
+          "$value": "{primitives.shared.surface.button.engaged-mix}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "decision": "D85"
+            }
+          }
+        },
+        "wash-start": {
+          "$type": "color",
+          "$value": "{primitives.shared.surface.button.wash-start}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "decision": "D85"
+            }
+          }
+        },
+        "wash-end": {
+          "$type": "color",
+          "$value": "{primitives.shared.surface.button.wash-end}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "decision": "D85"
+            }
+          }
+        },
+        "wash-angle": {
+          "$type": "number",
+          "$value": "{primitives.shared.surface.button.wash-angle}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "decision": "D85"
+            }
+          }
+        },
+        "wash-clear-at": {
+          "$type": "number",
+          "$value": "{primitives.shared.surface.button.wash-clear-at}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "decision": "D85"
+            }
+          }
+        },
+        "wash-rest-alpha": {
+          "$type": "number",
+          "$value": "{primitives.shared.surface.button.wash-rest-alpha}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "decision": "D85"
+            }
+          }
+        },
+        "wash-engaged-alpha": {
+          "$type": "number",
+          "$value": "{primitives.shared.surface.button.wash-engaged-alpha}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "decision": "D85"
+            }
+          }
+        },
+        "lens-ink": {
+          "$type": "color",
+          "$value": "{primitives.shared.surface.button.lens-ink}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "decision": "D85"
+            }
+          }
+        },
+        "lens-rest-alpha": {
+          "$type": "number",
+          "$value": "{primitives.shared.surface.button.lens-rest-alpha}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "decision": "D85"
+            }
+          }
+        },
+        "lens-engaged-alpha": {
+          "$type": "number",
+          "$value": "{primitives.shared.surface.button.lens-engaged-alpha}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "decision": "D85"
+            }
+          }
+        },
+        "lens-radius-x": {
+          "$type": "number",
+          "$value": "{primitives.shared.surface.button.lens-radius-x}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "decision": "D85"
+            }
+          }
+        },
+        "lens-radius-y": {
+          "$type": "number",
+          "$value": "{primitives.shared.surface.button.lens-radius-y}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "decision": "D85"
+            }
+          }
+        },
+        "halo-ink": {
+          "$type": "color",
+          "$value": "{primitives.shared.surface.button.halo-ink}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "decision": "D85"
+            }
+          }
+        },
+        "halo-inner-blur": {
+          "$type": "dimension",
+          "$value": "{primitives.shared.surface.button.halo-inner-blur}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "decision": "D85"
+            }
+          }
+        },
+        "halo-outer-blur": {
+          "$type": "dimension",
+          "$value": "{primitives.shared.surface.button.halo-outer-blur}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "decision": "D85"
+            }
+          }
+        },
+        "halo-rest-inner-alpha": {
+          "$type": "number",
+          "$value": "{primitives.shared.surface.button.halo-rest-inner-alpha}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "decision": "D85"
+            }
+          }
+        },
+        "halo-rest-outer-alpha": {
+          "$type": "number",
+          "$value": "{primitives.shared.surface.button.halo-rest-outer-alpha}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "decision": "D85"
+            }
+          }
+        },
+        "halo-engaged-inner-alpha": {
+          "$type": "number",
+          "$value": "{primitives.shared.surface.button.halo-engaged-inner-alpha}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "decision": "D85"
+            }
+          }
+        },
+        "halo-engaged-outer-alpha": {
+          "$type": "number",
+          "$value": "{primitives.shared.surface.button.halo-engaged-outer-alpha}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "decision": "D85"
+            }
+          }
+        },
+        "glyph-halo-edge-blur": {
+          "$type": "dimension",
+          "$value": "{primitives.shared.surface.button.glyph-halo-edge-blur}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "decision": "D85"
+            }
+          }
+        },
+        "glyph-halo-outer-blur": {
+          "$type": "dimension",
+          "$value": "{primitives.shared.surface.button.glyph-halo-outer-blur}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "decision": "D85"
+            }
+          }
+        },
+        "glyph-halo-rest-outer-alpha": {
+          "$type": "number",
+          "$value": "{primitives.shared.surface.button.glyph-halo-rest-outer-alpha}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "decision": "D85"
+            }
+          }
+        },
+        "glyph-halo-engaged-outer-alpha": {
+          "$type": "number",
+          "$value": "{primitives.shared.surface.button.glyph-halo-engaged-outer-alpha}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "decision": "D85"
             }
           }
         }
