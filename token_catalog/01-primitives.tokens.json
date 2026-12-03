@@ -1038,6 +1038,7 @@
             "lifecycle": "promoted",
             "status": "partial",
             "inventoryName": "icon",
+            "kind": "icon",
             "recipeInStaging": true,
             "modes": [
               "dark",
@@ -1451,6 +1452,12 @@
                   "action": "OpenRouter",
                   "meaning": "Model routing service",
                   "source": "assets/brands/openrouter.svg"
+                },
+                {
+                  "glyph": "QwenCloud",
+                  "action": "Qwen Cloud",
+                  "meaning": "Alibaba Cloud model platform",
+                  "source": "assets/brands/qwencloud.svg"
                 },
                 {
                   "glyph": "GitHub",
