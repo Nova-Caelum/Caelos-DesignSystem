@@ -103,9 +103,11 @@ test('(b) one NEW pauses the run, pins the header, and records run.pause', (t) =
   assert.equal(direct.status, 75, direct.stderr);
   assert.equal(message.split('\n')[0], header);
   assert.equal(direct.stdout, message);
-  assert.match(message, /1\. switch-control — proposed NEW kind "switch-control" \(ARIA role: switch\)/u);
+  assert.match(message, /1\. proposed NEW kind "switch" \(ARIA role: switch\)/u);
+  assert.match(message, /Members:\n   - switch-control/u);
   assert.match(message, /Why no reuse: button: role differs \(switch ≠ button\); input: role differs \(switch ≠ textbox\)/u);
-  assert.match(message, /Reference: reference\/switch\.png/u);
+  assert.doesNotMatch(message, /Reference:/u);
+  assert.match(message, /1 decisions covering 1 components \(0 reused automatically\)/u);
   assert.match(message, /deferred-document — REFUSED/u);
   assert.match(message, /Nothing is built until you answer\.\n$/u);
 
@@ -131,7 +133,7 @@ test('(c) engine confirm records an answer and the next run resumes the gate', (
     cwd: repository, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
   });
   assert.equal(confirm.status, 0, confirm.stderr);
-  assert.match(confirm.stdout, /All proposals answered\./u);
+  assert.match(confirm.stdout, /All decisions answered\./u);
 
   const resumed = runJob(folder, { catalogCheck: () => {} });
   assert.deepEqual(resumed, { complete: true, resumed: true });
@@ -145,7 +147,7 @@ test('(c) engine confirm records an answer and the next run resumes the gate', (
   assert.equal(events.filter(({ kind, node }) => kind === 'node.enter' && node === 'kind-gate').length, 2);
 });
 
-test('(d) an invalid answer names the proposal and its allowed answers', (t) => {
+test('(d) an invalid answer names the decision and its allowed answers', (t) => {
   const folder = makeJob(t, [
     match('switch-control', 'switch', 'new', [candidate('button', 'role')]),
   ]);
@@ -155,7 +157,7 @@ test('(d) an invalid answer names the proposal and its allowed answers', (t) => 
   });
 
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /proposal 1/u);
+  assert.match(result.stderr, /decision 1/u);
   assert.match(result.stderr, /new:<kindName> \| reuse:<kind> \| not-now/u);
 });
 
@@ -197,4 +199,83 @@ test('(g) the pinned header lives in exactly one place under engine', () => {
     .filter((file) => statSync(file).isFile());
   const occurrences = files.flatMap((file) => readFileSync(file, 'utf8').split(header).slice(1).map(() => file));
   assert.equal(occurrences.length, 1, occurrences.join('\n'));
+});
+
+test('(h) NEW needs with one role form one decision whose answer applies to every member', (t) => {
+  const folder = makeJob(t, [
+    match('open-file-action', 'menuitem', 'new', [candidate('button', 'role')]),
+    match('close-file-action', 'menuitem', 'new', [candidate('button', 'role')]),
+    match('rename-file-action', 'menuitem', 'new', [candidate('button', 'role')]),
+    match('primary-action', 'button', 'reuse', [candidate('button')], { kind: 'button' }),
+  ]);
+
+  const paused = runGate(folder);
+  const message = readFileSync(path.join(folder, 'kind-confirm.md'), 'utf8');
+
+  assert.equal(paused.status, 75, paused.stderr);
+  assert.equal(message.split('\n')[0], header);
+  assert.match(message, /1 decisions covering 3 components \(1 reused automatically\)/u);
+  assert.equal((message.match(/^\d+\./gmu) ?? []).length, 1);
+  assert.match(message, /1\. proposed NEW kind "menuitem" \(ARIA role: menuitem\)/u);
+  assert.match(message, /Members:\n   - open-file-action\n   - close-file-action\n   - rename-file-action/u);
+  assert.doesNotMatch(message, /Reference:/u);
+
+  const confirm = spawnSync(process.execPath, [cli, 'confirm', '--job', folder, '1=new:menuitem'], {
+    cwd: repository, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  assert.equal(confirm.status, 0, confirm.stderr);
+  assert.equal(runGate(folder).status, 0);
+  assert.deepEqual(decisions(folder), {
+    needs: [
+      { need: 'open-file-action', decision: 'new menuitem' },
+      { need: 'close-file-action', decision: 'new menuitem' },
+      { need: 'rename-file-action', decision: 'new menuitem' },
+      { need: 'primary-action', decision: 'reuse button' },
+    ],
+  });
+});
+
+test('(i) EXTEND needs with the same template and exact additions form one decision', (t) => {
+  const folder = makeJob(t, [
+    match('model-selector', 'button', 'extend', [
+      candidate('button', 'states', { missingStates: ['aria-expanded'], missingParts: [] }),
+    ]),
+    match('attachment-selector', 'button', 'extend', [
+      candidate('button', 'states', { missingStates: ['aria-expanded'], missingParts: [] }),
+    ]),
+  ]);
+
+  const paused = runGate(folder);
+  const message = readFileSync(path.join(folder, 'kind-confirm.md'), 'utf8');
+
+  assert.equal(paused.status, 75, paused.stderr);
+  assert.match(message, /1 decisions covering 2 components \(0 reused automatically\)/u);
+  assert.equal((message.match(/^\d+\./gmu) ?? []).length, 1);
+  assert.match(message, /1\. proposed EXTEND "button" \(add: state aria-expanded\) \(ARIA role: button\)/u);
+  assert.match(message, /Members:\n   - model-selector\n   - attachment-selector/u);
+  assert.equal((message.match(/button: states: missing aria-expanded/gu) ?? []).length, 1);
+});
+
+test('(j) decisions order NEW by group size, then EXTEND, then TIE, then refused needs', (t) => {
+  const folder = makeJob(t, [
+    match('single-switch', 'switch', 'new', [candidate('button', 'role')]),
+    match('first-menu-item', 'menuitem', 'new', [candidate('button', 'role')]),
+    match('second-menu-item', 'menuitem', 'new', [candidate('button', 'role')]),
+    match('expanded-button', 'button', 'extend', [
+      candidate('button', 'states', { missingStates: ['aria-expanded'] }),
+    ]),
+    match('ambiguous-button', 'button', 'confirm-tie', [candidate('button'), candidate('disclosure')]),
+    match('deferred-document', 'graphics-document', 'refused', [], { roleStatus: 'deferred' }),
+  ]);
+
+  const result = runGate(folder);
+  const message = readFileSync(path.join(folder, 'kind-confirm.md'), 'utf8');
+
+  assert.equal(result.status, 75, result.stderr);
+  const menu = message.indexOf('proposed NEW kind "menuitem"');
+  const single = message.indexOf('proposed NEW kind "switch"');
+  const extend = message.indexOf('proposed EXTEND "button"');
+  const tie = message.indexOf('proposed TIE between "button", "disclosure"');
+  const refused = message.indexOf('Refused needs (information only; no answer needed):');
+  assert.ok(menu < single && single < extend && extend < tie && tie < refused, message);
 });
