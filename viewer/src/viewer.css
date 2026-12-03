@@ -189,13 +189,19 @@ h1 {
     var(--sys-space-grid-column-min) +
     var(--sys-space-grid-column-min) +
     var(--sys-space-grid-column-min) +
-    var(--sys-space-inline-cluster) +
-    var(--sys-space-inline-cluster) +
-    var(--sys-space-inline-cluster) +
-    var(--sys-space-inline-cluster) +
-    var(--sys-space-inline-cluster) +
+    var(--base-space-px-20) +
+    var(--base-space-px-20) +
+    var(--base-space-px-20) +
+    var(--base-space-px-20) +
+    var(--base-space-px-20) +
+    var(--base-space-px-20) +
+    var(--base-space-px-20) +
+    var(--base-space-px-20) +
+    var(--base-space-px-20) +
     var(--sys-space-inset-default) +
-    var(--sys-space-inset-default)
+    var(--sys-space-inset-default) +
+    var(--primitives-shared-foundation-separator-thickness) +
+    var(--primitives-shared-foundation-separator-thickness)
   );
 }
 
@@ -222,39 +228,35 @@ h1 {
 
 .state-cards {
   display: grid;
-  gap: var(--sys-space-inline-cluster);
-  grid-template-columns: repeat(auto-fill, minmax(var(--sys-space-grid-column-min), auto));
-  max-width: calc(
-    var(--sys-space-grid-column-min) +
-    var(--sys-space-grid-column-min) +
-    var(--sys-space-grid-column-min) +
-    var(--sys-space-grid-column-min) +
-    var(--sys-space-grid-column-min) +
-    var(--sys-space-inline-cluster) +
-    var(--sys-space-inline-cluster) +
-    var(--sys-space-inline-cluster) +
-    var(--sys-space-inline-cluster) +
-    var(--sys-space-inline-cluster)
-  );
+  gap: var(--base-space-px-20);
+  grid-template-columns: repeat(auto-fill, calc(var(--sys-space-grid-column-min) + var(--base-space-px-20)));
 }
 
 .state-card {
   background: var(--sys-color-elevated-2);
   display: grid;
+  grid-template-columns: minmax(var(--base-space-px-0), auto);
   gap: var(--sys-space-stack);
-  min-width: var(--sys-space-grid-column-min);
-  overflow-wrap: anywhere;
+  min-width: calc(var(--sys-space-grid-column-min) + var(--base-space-px-20));
+  align-content: start;
+  overflow-wrap: normal;
 }
 
 .card-heading {
-  align-items: baseline;
+  align-items: start;
+  flex-direction: column;
   display: flex;
   gap: var(--sys-space-inline-cluster);
   justify-content: space-between;
 }
 
+.card-heading h4 {
+  margin-block-end: var(--base-space-px-0);
+  min-block-size: calc(var(--primitives-shared-typography-line-body) + var(--primitives-shared-typography-line-body));
+}
+
 .live-component {
-  align-items: center;
+  align-items: start;
   background: var(--sys-color-ground);
   border-radius: var(--base-radius-sm);
   display: flex;
@@ -287,7 +289,7 @@ h1 {
 .token-list a {
   display: grid;
   gap: var(--base-space-px-3);
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
   text-decoration: none;
 }
 .token-list span { color: var(--sys-color-text-supporting); }
@@ -299,8 +301,9 @@ h1 {
 
 .inventory-record small { color: var(--sys-color-text-supporting); }
 
-.state-card[data-preview="specimen"] .live-component { min-width: var(--base-space-px-0); overflow: hidden; }
-.specimen { min-width: var(--base-space-px-0); width: stretch; overflow: hidden; }
+.state-card[data-preview="specimen"] .live-component { min-width: var(--base-space-px-0); }
+.specimen { min-width: var(--base-space-px-0); width: stretch; }
+.specimen > code { font-size: var(--primitives-shared-typography-size-caption); }
 .specimen-viewport {
   position: relative;
   overflow: hidden;
@@ -329,7 +332,7 @@ h1 {
 .specimen-blur-ground { position: relative; inline-size: var(--base-size-px-60); block-size: var(--base-size-px-60); background: var(--sys-color-peach-gold); }
 .specimen-blur-ground .specimen-block { position: absolute; inset: var(--base-space-px-12); }
 .specimen-blur-layer { position: absolute; inset: var(--base-space-px-0); }
-.specimen-text { white-space: nowrap; }
+.specimen-text { white-space: normal; }
 .specimen-dot { inline-size: var(--base-size-px-6); block-size: var(--base-size-px-6); border-radius: var(--base-radius-md); }
 .specimen-distance { position: relative; padding: var(--base-space-px-12); }
 .specimen-ghost { position: absolute; inset: var(--base-space-px-12); background: var(--sys-color-peach-gold); }
@@ -359,4 +362,60 @@ h1 {
 .specimen-feature { display: flex; gap: var(--sys-space-inline-cluster); }
 @media (prefers-reduced-motion: reduce) {
   .specimen-motion-dot { animation: none; left: calc(var(--base-size-px-60) - var(--base-size-px-6)); }
+}
+
+.state-card[data-preview="assembled"] .live-component { min-width: var(--base-space-px-0); }
+.assembled-ground {
+  width: stretch;
+  min-width: var(--base-space-px-0);
+  padding: var(--sys-space-inset-default);
+  background: var(--sys-color-ground);
+  border-radius: var(--primitives-shared-surface-card-radius);
+}
+.assembled-material, .assembled-cloud, .assembled-focus {
+  min-width: var(--base-space-px-0);
+  padding: var(--sys-space-inset-default);
+  border-radius: var(--primitives-shared-surface-card-radius);
+}
+.assembled-material, .assembled-cloud { min-height: var(--base-size-px-60); }
+.assembled-focus { border-radius: var(--base-radius-px-27); text-align: center; }
+.glyph-content {
+  display: grid;
+  min-inline-size: var(--base-space-px-0);
+  width: stretch;
+  gap: var(--sys-space-stack);
+}
+.glyph-profiles {
+  display: flex;
+  align-items: start;
+  gap: var(--sys-space-inline-cluster);
+  overflow-wrap: normal;
+}
+.glyph-content figure {
+  margin: var(--base-space-px-0);
+  display: grid;
+  gap: var(--sys-space-stack);
+  font-size: var(--primitives-shared-typography-size-caption);
+  line-height: var(--primitives-shared-typography-line-label);
+}
+.glyph-tile {
+  min-block-size: calc(var(--base-space-px-24) + var(--sys-space-inset-compact) + var(--sys-space-inset-compact));
+  inline-size: fit-content;
+  padding: var(--sys-space-inset-compact);
+  background: var(--sys-color-ground);
+  border-radius: var(--base-radius-sm);
+}
+[data-specimen="glyph"], [data-specimen="text-only"] {
+  color: var(--primitives-shared-icon-ink);
+}
+[data-specimen="glyph"] > svg {
+  display: block;
+  inline-size: inherit;
+  block-size: inherit;
+}
+[data-specimen="glyph"][data-profile="default"] > svg {
+  stroke-width: var(--primitives-shared-icon-stroke-weight-default);
+}
+[data-specimen="glyph"][data-profile="comfortable"] > svg {
+  stroke-width: var(--primitives-shared-icon-stroke-weight-comfortable);
 }

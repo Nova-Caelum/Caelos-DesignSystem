@@ -1,0 +1,2529 @@
+[
+  {
+    "glyph": "Zap",
+    "galleryIndex": 1,
+    "usedBy": "Available glyph · no specific use recorded\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1174",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        17.268,
+        19
+      ],
+      "artOffset": [
+        1.366,
+        0.501
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:865",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        20.722,
+        22.799
+      ],
+      "artOffset": [
+        1.639,
+        0.601
+      ]
+    }
+  },
+  {
+    "glyph": "Flame",
+    "galleryIndex": 2,
+    "usedBy": "General action · Request suggestions\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1185",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        14.438,
+        19
+      ],
+      "artOffset": [
+        2.781,
+        0.5
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:875",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        17.326,
+        22.8
+      ],
+      "artOffset": [
+        3.337,
+        0.6
+      ]
+    }
+  },
+  {
+    "glyph": "Wrench",
+    "galleryIndex": 3,
+    "usedBy": "Other tool action\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1196",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        19
+      ],
+      "artOffset": [
+        0.5,
+        0.5
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:885",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        22.8
+      ],
+      "artOffset": [
+        0.6,
+        0.6
+      ]
+    }
+  },
+  {
+    "glyph": "Globe",
+    "galleryIndex": 4,
+    "usedBy": "Web preview\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1207",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        19
+      ],
+      "artOffset": [
+        0.5,
+        0.501
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:895",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.799,
+        22.799
+      ],
+      "artOffset": [
+        0.6,
+        0.601
+      ]
+    }
+  },
+  {
+    "glyph": "ChevronDown",
+    "galleryIndex": 5,
+    "usedBy": "3 steps · Document · Web preview\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1220",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        18.999,
+        10.333
+      ],
+      "artOffset": [
+        0.5,
+        4.833
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:907",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.799,
+        12.4
+      ],
+      "artOffset": [
+        0.6,
+        5.8
+      ]
+    }
+  },
+  {
+    "glyph": "ChevronRight",
+    "galleryIndex": 6,
+    "usedBy": "Action detail · Next question · Show document tools\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1232",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        10.333,
+        18.999
+      ],
+      "artOffset": [
+        4.833,
+        0.5
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:917",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        12.4,
+        22.799
+      ],
+      "artOffset": [
+        5.8,
+        0.6
+      ]
+    }
+  },
+  {
+    "glyph": "ChevronLeft",
+    "galleryIndex": 7,
+    "usedBy": "Previous question\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1243",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        10.333,
+        18.999
+      ],
+      "artOffset": [
+        4.833,
+        0.5
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:927",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        12.4,
+        22.799
+      ],
+      "artOffset": [
+        5.8,
+        0.6
+      ]
+    }
+  },
+  {
+    "glyph": "ChevronsRight",
+    "galleryIndex": 8,
+    "usedBy": "Collapse document tools\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1254",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        16.111
+      ],
+      "artOffset": [
+        0.5,
+        1.945
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:937",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        19.333
+      ],
+      "artOffset": [
+        0.6,
+        2.334
+      ]
+    }
+  },
+  {
+    "glyph": "Maximize2",
+    "galleryIndex": 9,
+    "usedBy": "Expand preview · Full screen editor\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1266",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        18.999
+      ],
+      "artOffset": [
+        0.5,
+        0.5
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:948",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        22.799
+      ],
+      "artOffset": [
+        0.6,
+        0.601
+      ]
+    }
+  },
+  {
+    "glyph": "Minimize2",
+    "galleryIndex": 10,
+    "usedBy": "Exit full screen\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1280",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        18.999,
+        19
+      ],
+      "artOffset": [
+        0.5,
+        0.5
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:961",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.799,
+        22.8
+      ],
+      "artOffset": [
+        0.601,
+        0.6
+      ]
+    }
+  },
+  {
+    "glyph": "PanelLeft",
+    "galleryIndex": 11,
+    "usedBy": "Toggle left side panel\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1295",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        19
+      ],
+      "artOffset": [
+        0.5,
+        0.5
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:974",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        22.8
+      ],
+      "artOffset": [
+        0.6,
+        0.6
+      ]
+    }
+  },
+  {
+    "glyph": "PanelRight",
+    "galleryIndex": 12,
+    "usedBy": "Toggle right side panel\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1307",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        19
+      ],
+      "artOffset": [
+        0.5,
+        0.5
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:985",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        22.8
+      ],
+      "artOffset": [
+        0.6,
+        0.6
+      ]
+    }
+  },
+  {
+    "glyph": "Pencil",
+    "galleryIndex": 13,
+    "usedBy": "Edit message · Edit document\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1319",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        19
+      ],
+      "artOffset": [
+        0.5,
+        0.501
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:996",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        22.799
+      ],
+      "artOffset": [
+        0.6,
+        0.601
+      ]
+    }
+  },
+  {
+    "glyph": "Check",
+    "galleryIndex": 14,
+    "usedBy": "Save message · Selected answer\nSelected option\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1331",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        13.583
+      ],
+      "artOffset": [
+        0.5,
+        3.208
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1007",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        16.3
+      ],
+      "artOffset": [
+        0.6,
+        3.85
+      ]
+    }
+  },
+  {
+    "glyph": "Copy",
+    "galleryIndex": 15,
+    "usedBy": "Copy response / message / code / document / path / URL\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1342",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        18.999,
+        18.999
+      ],
+      "artOffset": [
+        0.5,
+        0.5
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1017",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.799,
+        22.799
+      ],
+      "artOffset": [
+        0.6,
+        0.601
+      ]
+    }
+  },
+  {
+    "glyph": "Download",
+    "galleryIndex": 16,
+    "usedBy": "Download preview · Export review\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1355",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        18.999,
+        18.999
+      ],
+      "artOffset": [
+        0.501,
+        0.501
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1028",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.798,
+        22.799
+      ],
+      "artOffset": [
+        0.601,
+        0.601
+      ]
+    }
+  },
+  {
+    "glyph": "Undo2",
+    "galleryIndex": 17,
+    "usedBy": "Undo\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1368",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        18.999
+      ],
+      "artOffset": [
+        0.5,
+        0.501
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1040",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        22.799
+      ],
+      "artOffset": [
+        0.6,
+        0.601
+      ]
+    }
+  },
+  {
+    "glyph": "Redo2",
+    "galleryIndex": 18,
+    "usedBy": "Redo\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1380",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        18.998
+      ],
+      "artOffset": [
+        0.5,
+        0.501
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1051",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        22.798
+      ],
+      "artOffset": [
+        0.6,
+        0.601
+      ]
+    }
+  },
+  {
+    "glyph": "RotateCcw",
+    "galleryIndex": 19,
+    "usedBy": "Retry upload / response · Revert document · Reset examples\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1392",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        19
+      ],
+      "artOffset": [
+        0.5,
+        0.5
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1062",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        22.8
+      ],
+      "artOffset": [
+        0.6,
+        0.6
+      ]
+    }
+  },
+  {
+    "glyph": "ThumbsUp",
+    "galleryIndex": 20,
+    "usedBy": "Good response\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1404",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        18.851,
+        19
+      ],
+      "artOffset": [
+        0.575,
+        0.5
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1073",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.621,
+        22.8
+      ],
+      "artOffset": [
+        0.689,
+        0.6
+      ]
+    }
+  },
+  {
+    "glyph": "ThumbsDown",
+    "galleryIndex": 21,
+    "usedBy": "Poor response\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1417",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        18.852,
+        19
+      ],
+      "artOffset": [
+        0.574,
+        0.501
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1084",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.623,
+        22.8
+      ],
+      "artOffset": [
+        0.688,
+        0.601
+      ]
+    }
+  },
+  {
+    "glyph": "ArrowUpRight",
+    "galleryIndex": 22,
+    "usedBy": "Workspace guide · Spacing reference\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1429",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        19
+      ],
+      "artOffset": [
+        0.5,
+        0.5
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1095",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        22.8
+      ],
+      "artOffset": [
+        0.6,
+        0.6
+      ]
+    }
+  },
+  {
+    "glyph": "ArrowDown",
+    "galleryIndex": 23,
+    "usedBy": "Jump to latest\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1441",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        19
+      ],
+      "artOffset": [
+        0.5,
+        0.5
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1106",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        22.8
+      ],
+      "artOffset": [
+        0.6,
+        0.6
+      ]
+    }
+  },
+  {
+    "glyph": "X",
+    "galleryIndex": 24,
+    "usedBy": "Upload interrupted\nRemove goal / instruction\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1453",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        13.942,
+        13.945
+      ],
+      "artOffset": [
+        3.039,
+        3.038
+      ],
+      "derivedFrom": "Plus"
+    },
+    "comfortable": {
+      "nodeId": "816:865",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        16.731,
+        16.734
+      ],
+      "artOffset": [
+        3.648,
+        3.645
+      ],
+      "derivedFrom": "Plus"
+    }
+  },
+  {
+    "glyph": "Play",
+    "galleryIndex": 25,
+    "usedBy": "Play\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1465",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        15.148,
+        19
+      ],
+      "artOffset": [
+        2.426,
+        0.5
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1124",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        18.178,
+        22.8
+      ],
+      "artOffset": [
+        2.911,
+        0.6
+      ]
+    }
+  },
+  {
+    "glyph": "Pause",
+    "galleryIndex": 26,
+    "usedBy": "Pause\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1477",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        14.667,
+        19
+      ],
+      "artOffset": [
+        2.667,
+        0.5
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1134",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        17.6,
+        22.8
+      ],
+      "artOffset": [
+        3.2,
+        0.6
+      ]
+    }
+  },
+  {
+    "glyph": "Folder",
+    "galleryIndex": 27,
+    "usedBy": "File or folder\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1489",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        16.4
+      ],
+      "artOffset": [
+        0.5,
+        1.8
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1145",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        19.68
+      ],
+      "artOffset": [
+        0.6,
+        2.159
+      ]
+    }
+  },
+  {
+    "glyph": "Goal",
+    "galleryIndex": 28,
+    "usedBy": "Goal\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1500",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        17.266,
+        19
+      ],
+      "artOffset": [
+        1.367,
+        0.501
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1155",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        20.719,
+        22.801
+      ],
+      "artOffset": [
+        1.641,
+        0.601
+      ]
+    }
+  },
+  {
+    "glyph": "Captions",
+    "galleryIndex": 29,
+    "usedBy": "Text + voice\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1513",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        15.148
+      ],
+      "artOffset": [
+        0.5,
+        2.426
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1167",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        18.178
+      ],
+      "artOffset": [
+        0.6,
+        2.911
+      ]
+    }
+  },
+  {
+    "glyph": "Hermes",
+    "galleryIndex": 30,
+    "usedBy": "Hermes agent\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1525",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        15.301,
+        19
+      ],
+      "artOffset": [
+        2.349,
+        0.5
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1178",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        18.361,
+        22.8
+      ],
+      "artOffset": [
+        2.819,
+        0.601
+      ]
+    }
+  },
+  {
+    "glyph": "ClaudeCode",
+    "galleryIndex": 31,
+    "usedBy": "Claude Code\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1537",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        11.875
+      ],
+      "artOffset": [
+        0.5,
+        4.063
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1188",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        14.25
+      ],
+      "artOffset": [
+        0.6,
+        4.875
+      ]
+    }
+  },
+  {
+    "glyph": "Codex",
+    "galleryIndex": 32,
+    "usedBy": "Codex\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1548",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        18.999,
+        19
+      ],
+      "artOffset": [
+        0.5,
+        0.5
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1198",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.799,
+        22.8
+      ],
+      "artOffset": [
+        0.601,
+        0.599
+      ]
+    }
+  },
+  {
+    "glyph": "Plus",
+    "galleryIndex": 33,
+    "usedBy": "Add to conversation\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1559",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        19
+      ],
+      "artOffset": [
+        0.5,
+        0.501
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1208",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        22.8
+      ],
+      "artOffset": [
+        0.6,
+        0.601
+      ]
+    }
+  },
+  {
+    "glyph": "Mic",
+    "galleryIndex": 34,
+    "usedBy": "Dictate a message\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1571",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        13.8,
+        19
+      ],
+      "artOffset": [
+        3.1,
+        0.499
+      ]
+    },
+    "comfortable": {
+      "nodeId": "816:880",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        15.5,
+        21.5
+      ],
+      "artOffset": [
+        4.25,
+        1.25
+      ],
+      "strokeNote": "Figma draws this glyph off the profile stroke weight; it renders at the profile weight.",
+      "sourceNote": "Only Comfortable component for this glyph is an unfitted 816:xxx specimen (no 850:xxx exists); exported as-is, not fitted to the 22.8 art box."
+    }
+  },
+  {
+    "glyph": "Brain",
+    "galleryIndex": 35,
+    "usedBy": "Thinking · reasoning\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1584",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        19
+      ],
+      "artOffset": [
+        0.5,
+        0.501
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1226",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        22.8
+      ],
+      "artOffset": [
+        0.6,
+        0.601
+      ]
+    }
+  },
+  {
+    "glyph": "MessageSquare",
+    "galleryIndex": 36,
+    "usedBy": "Text\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1604",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        19
+      ],
+      "artOffset": [
+        0.5,
+        0.501
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1244",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        22.8
+      ],
+      "artOffset": [
+        0.6,
+        0.601
+      ]
+    }
+  },
+  {
+    "glyph": "AudioLines",
+    "galleryIndex": 37,
+    "usedBy": "Live Conversation Mode\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1615",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        17.266
+      ],
+      "artOffset": [
+        0.5,
+        1.366
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1254",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        20.72
+      ],
+      "artOffset": [
+        0.6,
+        1.639
+      ]
+    }
+  },
+  {
+    "glyph": "ArrowUp",
+    "galleryIndex": 38,
+    "usedBy": "Send message\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1631",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        19
+      ],
+      "artOffset": [
+        0.5,
+        0.501
+      ]
+    },
+    "comfortable": {
+      "nodeId": "816:900",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        18.78,
+        18.78
+      ],
+      "artOffset": [
+        2.61,
+        2.61
+      ],
+      "strokeNote": "Figma draws this glyph off the profile stroke weight; it renders at the profile weight.",
+      "sourceNote": "Only Comfortable component for this glyph is an unfitted 816:xxx specimen (no 850:xxx exists); exported as-is, not fitted to the 22.8 art box."
+    }
+  },
+  {
+    "glyph": "Square",
+    "galleryIndex": 39,
+    "usedBy": "Stop response / live conversation\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1643",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        19
+      ],
+      "artOffset": [
+        0.5,
+        0.501
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1276",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        22.8
+      ],
+      "artOffset": [
+        0.6,
+        0.601
+      ]
+    }
+  },
+  {
+    "glyph": "KeyRound",
+    "galleryIndex": 40,
+    "usedBy": "Conversation permissions\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1654",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        19
+      ],
+      "artOffset": [
+        0.5,
+        0.501
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1286",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        22.8
+      ],
+      "artOffset": [
+        0.6,
+        0.601
+      ]
+    }
+  },
+  {
+    "glyph": "Volume2",
+    "galleryIndex": 41,
+    "usedBy": "Voice\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1667",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        15.538
+      ],
+      "artOffset": [
+        0.5,
+        2.231
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1297",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        18.646
+      ],
+      "artOffset": [
+        0.6,
+        2.677
+      ]
+    }
+  },
+  {
+    "glyph": "FileText",
+    "galleryIndex": 42,
+    "usedBy": "Document preview · attachment · PDF\nSession instruction\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1680",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        15.54,
+        19
+      ],
+      "artOffset": [
+        2.23,
+        0.501
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1309",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        18.648,
+        22.8
+      ],
+      "artOffset": [
+        2.676,
+        0.601
+      ]
+    }
+  },
+  {
+    "glyph": "Bot",
+    "galleryIndex": 43,
+    "usedBy": "Athena · checking spacing / Agent session\nAgent\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1695",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        15.529
+      ],
+      "artOffset": [
+        0.5,
+        2.235
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1323",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        18.636
+      ],
+      "artOffset": [
+        0.6,
+        2.682
+      ]
+    }
+  },
+  {
+    "glyph": "Feather",
+    "galleryIndex": 44,
+    "usedBy": "Write a document or artifact\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1711",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        18.994,
+        19
+      ],
+      "artOffset": [
+        0.503,
+        0.5
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1338",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.792,
+        22.801
+      ],
+      "artOffset": [
+        0.604,
+        0.6
+      ]
+    }
+  },
+  {
+    "glyph": "BookOpen",
+    "galleryIndex": 45,
+    "usedBy": "Read documents or files\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1724",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        17.269
+      ],
+      "artOffset": [
+        0.5,
+        1.366
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1350",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        20.722
+      ],
+      "artOffset": [
+        0.6,
+        1.639
+      ]
+    }
+  },
+  {
+    "glyph": "Terminal",
+    "galleryIndex": 46,
+    "usedBy": "Run a Bash or code command\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1737",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        16.834
+      ],
+      "artOffset": [
+        0.5,
+        1.583
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1361",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        20.2
+      ],
+      "artOffset": [
+        0.6,
+        1.9
+      ]
+    }
+  },
+  {
+    "glyph": "Search",
+    "galleryIndex": 47,
+    "usedBy": "Search tool\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1749",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        18.999
+      ],
+      "artOffset": [
+        0.5,
+        0.501
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1372",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        22.798
+      ],
+      "artOffset": [
+        0.6,
+        0.6
+      ]
+    }
+  },
+  {
+    "glyph": "OMP",
+    "galleryIndex": 48,
+    "usedBy": "Oh My Pi\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1761",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        16.15
+      ],
+      "artOffset": [
+        0.5,
+        1.925
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1383",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        19.38
+      ],
+      "artOffset": [
+        0.6,
+        2.31
+      ]
+    }
+  },
+  {
+    "glyph": "Aelpha",
+    "galleryIndex": 49,
+    "usedBy": "Aelpha\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1772",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        17.57,
+        19
+      ],
+      "artOffset": [
+        1.215,
+        0.5
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1393",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        21.084,
+        22.8
+      ],
+      "artOffset": [
+        1.458,
+        0.601
+      ]
+    }
+  },
+  {
+    "glyph": "Claude",
+    "galleryIndex": 50,
+    "usedBy": "Claude\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1784",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        19
+      ],
+      "artOffset": [
+        0.5,
+        0.5
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1404",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        22.8
+      ],
+      "artOffset": [
+        0.6,
+        0.601
+      ]
+    }
+  },
+  {
+    "glyph": "ChatGPT",
+    "galleryIndex": 51,
+    "usedBy": "ChatGPT\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1796",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        18.832
+      ],
+      "artOffset": [
+        0.5,
+        0.584
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1414",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        22.597
+      ],
+      "artOffset": [
+        0.6,
+        0.701
+      ]
+    }
+  },
+  {
+    "glyph": "OpenRouter",
+    "galleryIndex": 52,
+    "usedBy": "OpenRouter\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1807",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        13.426
+      ],
+      "artOffset": [
+        0.5,
+        3.287
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1424",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        16.111
+      ],
+      "artOffset": [
+        0.6,
+        3.944
+      ]
+    }
+  },
+  {
+    "glyph": "PydanticGraph",
+    "galleryIndex": 53,
+    "usedBy": "Pydantic Graph\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1818",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        16.464
+      ],
+      "artOffset": [
+        0.5,
+        1.768
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1434",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        19.757
+      ],
+      "artOffset": [
+        0.6,
+        2.122
+      ]
+    }
+  },
+  {
+    "glyph": "PydanticAgent",
+    "galleryIndex": 54,
+    "usedBy": "Pydantic Agent\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1830",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        16.464
+      ],
+      "artOffset": [
+        0.5,
+        1.768
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1443",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        19.757
+      ],
+      "artOffset": [
+        0.6,
+        2.122
+      ]
+    }
+  },
+  {
+    "glyph": "GitHub",
+    "galleryIndex": 55,
+    "usedBy": "GitHub\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1842",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        18.404
+      ],
+      "artOffset": [
+        0.5,
+        0.798
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1452",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        22.084
+      ],
+      "artOffset": [
+        0.6,
+        0.958
+      ]
+    }
+  },
+  {
+    "glyph": "Settings",
+    "galleryIndex": 56,
+    "usedBy": "Settings\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1854",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        17.296,
+        19
+      ],
+      "artOffset": [
+        1.352,
+        0.5
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1462",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        20.756,
+        22.799
+      ],
+      "artOffset": [
+        1.622,
+        0.601
+      ]
+    }
+  },
+  {
+    "glyph": "TrendingUp",
+    "galleryIndex": 57,
+    "usedBy": "Promote to module\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1866",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        10.333
+      ],
+      "artOffset": [
+        0.5,
+        4.833
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1473",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        12.4
+      ],
+      "artOffset": [
+        0.6,
+        5.8
+      ]
+    }
+  },
+  {
+    "glyph": "FolderOpen",
+    "galleryIndex": 58,
+    "usedBy": "Projects\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1878",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        16.397
+      ],
+      "artOffset": [
+        0.5,
+        1.801
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1484",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        19.677
+      ],
+      "artOffset": [
+        0.6,
+        2.161
+      ]
+    }
+  },
+  {
+    "glyph": "Layers",
+    "galleryIndex": 59,
+    "usedBy": "Modules\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1889",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        18.986
+      ],
+      "artOffset": [
+        0.5,
+        0.506
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1494",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        22.782
+      ],
+      "artOffset": [
+        0.6,
+        0.608
+      ]
+    }
+  },
+  {
+    "glyph": "LayersPlus",
+    "galleryIndex": 60,
+    "usedBy": "New module\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1902",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        18.985
+      ],
+      "artOffset": [
+        0.5,
+        0.506
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1506",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        22.782
+      ],
+      "artOffset": [
+        0.6,
+        0.608
+      ]
+    }
+  },
+  {
+    "glyph": "FolderPen",
+    "galleryIndex": 61,
+    "usedBy": "New project\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1918",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        16.4
+      ],
+      "artOffset": [
+        0.5,
+        1.799
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1520",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        19.68
+      ],
+      "artOffset": [
+        0.6,
+        2.159
+      ]
+    }
+  },
+  {
+    "glyph": "RotateCcwClock",
+    "galleryIndex": 62,
+    "usedBy": "Activity\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1930",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        19
+      ],
+      "artOffset": [
+        0.5,
+        0.5
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1531",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.799,
+        22.799
+      ],
+      "artOffset": [
+        0.6,
+        0.6
+      ]
+    }
+  },
+  {
+    "glyph": "ListFilter",
+    "galleryIndex": 63,
+    "usedBy": "Filter and sort\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1943",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        13.225
+      ],
+      "artOffset": [
+        0.5,
+        3.388
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1543",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        15.869
+      ],
+      "artOffset": [
+        0.6,
+        4.065
+      ]
+    }
+  },
+  {
+    "glyph": "Atom",
+    "galleryIndex": 64,
+    "usedBy": "Model settings\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1956",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        19
+      ],
+      "artOffset": [
+        0.5,
+        0.5
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1555",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        22.8
+      ],
+      "artOffset": [
+        0.6,
+        0.6
+      ]
+    }
+  },
+  {
+    "glyph": "GripVertical",
+    "galleryIndex": 65,
+    "usedBy": "Drag and drop\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1969",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        10.328,
+        19
+      ],
+      "artOffset": [
+        4.836,
+        0.5
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1567",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        12.394,
+        22.8
+      ],
+      "artOffset": [
+        5.803,
+        0.6
+      ]
+    }
+  },
+  {
+    "glyph": "GraphStar",
+    "galleryIndex": 66,
+    "usedBy": "Task Graph views\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:1986",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        19
+      ],
+      "artOffset": [
+        0.5,
+        0.5
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1582",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        22.799
+      ],
+      "artOffset": [
+        0.6,
+        0.601
+      ]
+    }
+  },
+  {
+    "glyph": "Dot",
+    "galleryIndex": 67,
+    "usedBy": "Status bullet\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:2007",
+      "frame": [
+        3.509,
+        3.509
+      ],
+      "art": [
+        3.333,
+        3.333
+      ],
+      "artOffset": [
+        0.088,
+        0.087
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1602",
+      "frame": [
+        4.211,
+        4.211
+      ],
+      "art": [
+        4,
+        4
+      ],
+      "artOffset": [
+        0.105,
+        0.105
+      ]
+    }
+  },
+  {
+    "glyph": "Ellipsis",
+    "galleryIndex": 68,
+    "usedBy": "More options\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:2018",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        3.833
+      ],
+      "artOffset": [
+        0.5,
+        8.083
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1612",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        4.6
+      ],
+      "artOffset": [
+        0.6,
+        9.699
+      ]
+    }
+  },
+  {
+    "glyph": "Bell",
+    "galleryIndex": 69,
+    "usedBy": "Notifications\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:2031",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        17.266,
+        19
+      ],
+      "artOffset": [
+        1.367,
+        0.5
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1624",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        20.719,
+        22.8
+      ],
+      "artOffset": [
+        1.64,
+        0.601
+      ]
+    }
+  },
+  {
+    "glyph": "Star",
+    "galleryIndex": 70,
+    "usedBy": "Favorites\nComfortable control recipes",
+    "default": {
+      "nodeId": "368:2043",
+      "frame": [
+        18.23,
+        18.23
+      ],
+      "art": [
+        17.319,
+        16.592
+      ],
+      "artOffset": [
+        0.455,
+        0.819
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1635",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.801,
+        21.843
+      ],
+      "artOffset": [
+        0.599,
+        1.078
+      ],
+      "strokeNote": "Figma draws this glyph off the profile stroke weight; it renders at the profile weight."
+    }
+  },
+  {
+    "glyph": "StickyNotePlus",
+    "galleryIndex": 71,
+    "usedBy": "Action menus · Add to cycle\nComfortable control recipes",
+    "default": {
+      "nodeId": "690:4674",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        19
+      ],
+      "artOffset": [
+        0.5,
+        0.5
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1645",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        22.8
+      ],
+      "artOffset": [
+        0.6,
+        0.6
+      ]
+    }
+  },
+  {
+    "glyph": "Archive",
+    "galleryIndex": 72,
+    "usedBy": "Action menus · Archive\nComfortable control recipes",
+    "default": {
+      "nodeId": "690:4686",
+      "frame": [
+        20,
+        20
+      ],
+      "art": [
+        19,
+        19
+      ],
+      "artOffset": [
+        0.5,
+        0.5
+      ]
+    },
+    "comfortable": {
+      "nodeId": "850:1658",
+      "frame": [
+        24,
+        24
+      ],
+      "art": [
+        22.8,
+        22.801
+      ],
+      "artOffset": [
+        0.6,
+        0.6
+      ]
+    }
+  }
+]

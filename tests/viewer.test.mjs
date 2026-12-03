@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { materialRecipe } from '../src/material-preset.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const fixtureRoot = path.join(root, 'tests/fixtures/viewer');
@@ -309,27 +310,20 @@ test('(e) the first screen shows the oldest age and all generator gaps', () => {
   assert.match(html, /data-gap-count="2"/u);
 });
 
-test('(f) state cards wrap at their token minimum with a token-only five-column cap', () => {
+test('(f) state cards wrap uniformly at a catalog-token width without a column cap', () => {
   assertBuildPassed();
   const rule = css.match(/\.state-cards\s*\{([^}]*)\}/su)?.[1] ?? '';
   const columns = rule.match(/grid-template-columns:\s*([^;]+);/u)?.[1].trim() ?? '';
-  assert.equal(columns, 'repeat(auto-fill, minmax(var(--sys-space-grid-column-min), auto))');
-
-  const maxWidth = rule.match(/max-width:\s*([^;]+);/u)?.[1].trim() ?? '';
-  assert.match(maxWidth, /^calc\([\s\S]+\)$/u);
-  const terms = maxWidth.slice('calc('.length, -1).split(/\s*\+\s*/u);
-  assert.equal(terms.length, 10);
-  assert.equal(terms.filter((term) => term === 'var(--sys-space-grid-column-min)').length, 5);
-  assert.equal(terms.filter((term) => term === 'var(--sys-space-inline-cluster)').length, 5);
-  assert.ok(terms.every((term) => [
-    'var(--sys-space-grid-column-min)',
-    'var(--sys-space-inline-cluster)',
-  ].includes(term)));
-  assert.doesNotMatch(rule, /overflow-x/u);
+  assert.equal(columns, 'repeat(auto-fill, calc(var(--sys-space-grid-column-min) + var(--base-space-px-20)))');
+  assert.doesNotMatch(rule, /max-width|overflow-x/u);
 
   const cardRule = css.match(/\.state-card\s*\{([^}]*)\}/su)?.[1] ?? '';
   const minWidths = [...cardRule.matchAll(/min-width:\s*([^;]+);/gu)].map((match) => match[1].trim());
-  assert.deepEqual(minWidths, ['var(--sys-space-grid-column-min)']);
+  assert.deepEqual(minWidths, ['calc(var(--sys-space-grid-column-min) + var(--base-space-px-20))']);
+  assert.match(cardRule, /align-content:\s*start/u);
+  assert.match(cardRule, /overflow-wrap:\s*normal/u);
+  // Rendered equal widths, full non-final rows and page containment are checked
+  // at each viewport by viewer-layout.check.mjs and viewer-browser.check.mjs.
 });
 
 test('(g) skipped live entries are named with generator reasons', () => {
@@ -527,7 +521,11 @@ test('the repository live catalog builds in temporary folders with resolved sour
     assert.deepEqual(assertLinkResolves(link, catalog), tokenPath.split('.'));
   }
   for (const { sourcePath, link } of cardSourceLinks(liveHtml)) {
-    assert.deepEqual(assertLinkResolves(link, catalog), sourcePath.split('.'));
+    if (link.includes('/assets/')) {
+      assert.equal(sourcePath, 'primitives.shared.icon');
+      assert.ok(link.includes(`/blob/${catalogRevision}/assets/`));
+      assert.ok(existsSync(path.join(root, link.split(`/blob/${catalogRevision}/`)[1])));
+    } else assert.deepEqual(assertLinkResolves(link, catalog), sourcePath.split('.'));
   }
 });
 
@@ -756,14 +754,14 @@ test('FC-1a (b) semantic space has one row with one resolved alias card per toke
     for (const [position, card] of rows[0].cards.entries()) {
       let alias = tokens[position].node.$value.slice(1, -1);
       while (/^\{[^{}]+\}$/u.test(index.get(alias).$value)) alias = index.get(alias).$value.slice(1, -1);
-      assert.ok(card.replaceAll('<!-- -->', '').includes(`→ ${alias}`), alias);
+      assert.ok(card.replaceAll('<!-- -->', '').replaceAll('<wbr/>', '').includes(`→ ${alias}`), alias);
       assert.match(alias, /^base\./u);
     }
   }
 });
 
-test('FC-1a (c) specimens have exactly one preview and no generator message', () => {
-  const cards = cardMarkup(liveHtml).filter((card) => card.includes('data-preview="specimen"'));
+test('FC-1a (c) token parameter specimens have exactly one preview and no generator message', () => {
+  const cards = cardMarkup(liveHtml).filter((card) => card.includes('data-preview="specimen"') && !/data-specimen="(?:glyph|text-only)"/u.test(card));
   assert.ok(cards.length > 0);
   for (const card of cards) {
     assert.doesNotMatch(card, /not generated/iu);
@@ -783,7 +781,7 @@ test('FC-1a (d) empty records appear once only in their category inventory', () 
     const cards = inventory[0].cards.filter((card) => card.includes(`data-state-card="${record.name}"`));
     assert.equal(cards.length, 1, record.path);
     assert.match(cards[0], /data-preview="none"/u);
-    const text = cards[0].replaceAll('<!-- -->', '').replaceAll('&quot;', '"').replaceAll('&#x27;', "'").replaceAll('&amp;', '&');
+    const text = cards[0].replaceAll('<!-- -->', '').replaceAll('<wbr/>', '').replaceAll('&quot;', '"').replaceAll('&#x27;', "'").replaceAll('&amp;', '&');
     const extension = record.node.$extensions?.['app.caelos'];
     assert.ok(text.includes(`Status: ${extension?.status ?? 'not recorded'}`), record.path);
     if (record.node.$description) assert.ok(text.includes(record.node.$description), record.path);
@@ -804,7 +802,7 @@ test('FC-1a (d) empty records appear once only in their category inventory', () 
 test('FC-1a (e) parameter families cover each record token exactly once', () => {
   const generated = generatedEntries();
   for (const record of liveRecords().filter((record) => record.tokens.length > 0 && !generated.has(record.path))) {
-    const rows = rowsIn(tierMarkup(record.file)).filter((row) => row.path === record.path || row.path.startsWith(`${record.path}.`));
+    const rows = rowsIn(tierMarkup(record.file)).filter((row) => !iconPresentationPaths.includes(row.path) && (row.path === record.path || row.path.startsWith(`${record.path}.`)));
     const actual = rows.flatMap((row) => row.cards.flatMap((card) => tokenSourceLinks(card).map(({ tokenPath }) => tokenPath)));
     assert.deepEqual([...actual].sort(), record.tokens.map(({ path }) => path).sort(), record.path);
     const expectedFamilies = [...new Set(record.tokens.map(({ path }) => path.split('.').slice(0, -1).join('.')))];
@@ -844,7 +842,146 @@ test('FC-1a (g) generated button keeps its declared states and live components',
 test('FC-1a (h) every card declares its preview kind', () => {
   const cards = cardMarkup(liveHtml);
   assert.ok(cards.length > 0);
-  for (const card of cards) assert.match(card, /data-preview="(?:live|specimen|none)"/u);
+  for (const card of cards) assert.match(card, /data-preview="(?:live|specimen|assembled|none)"/u);
+});
+
+const assembledFamilies = [
+  ['Surface finish', 'primitives.shared.glass'],
+  ['Cloud states', 'primitives.shared.cloud'],
+  ['Interaction states', 'primitives.shared.recipes-focus'],
+];
+function assembledRow(title) {
+  assert.equal(liveResult.status, 0, liveResult.stderr || liveResult.stdout);
+  const row = rowsIn(tierMarkup('01-primitives.tokens.json')).find(({ markup }) => markup.includes(`<h3>${title}</h3>`));
+  assert.ok(row, `missing ${title}`);
+  return row;
+}
+
+test('FC-1c (a) Surface finish enumerates recipe textures and reduced blocks', () => {
+  const textures = Object.entries(materialRecipe.variants.texture).filter(([key]) => !['auto', 'cloud'].includes(key));
+  const reduced = textures.filter(([, recipe]) => recipe['@media (prefers-reduced-transparency: reduce)']);
+  const { cards } = assembledRow('Surface finish');
+  assert.equal(cards.length, textures.length + reduced.length);
+  for (const [key] of textures) {
+    const matching = cards.filter((card) => card.includes(`data-texture="${key}"`));
+    assert.equal(matching.length, reduced.some(([name]) => name === key) ? 2 : 1, key);
+    assert.equal(matching.filter((card) => card.includes('data-reduced=')).length, reduced.some(([name]) => name === key) ? 1 : 0, key);
+  }
+});
+
+test('FC-1c (b) Cloud states has three cards and Interaction states has two', () => {
+  assert.equal(assembledRow('Cloud states').cards.length, 3);
+  assert.equal(assembledRow('Interaction states').cards.length, 2);
+});
+
+test('FC-1c (c) assembled families immediately precede their record parameter families', () => {
+  const rows = rowsIn(tierMarkup('01-primitives.tokens.json'));
+  for (const [title, record] of assembledFamilies) {
+    const row = assembledRow(title);
+    const next = rows[rows.findIndex(({ path }) => path === row.path) + 1];
+    assert.ok(next && (next.path === record || next.path.startsWith(`${record}.`)), title);
+  }
+});
+
+test('FC-1c (d) assembled cards name recipes and CSS reads without value tiles or generation warnings', () => {
+  for (const [title] of assembledFamilies) for (const card of assembledRow(title).cards) {
+    const visible = card.replace(/<[^>]*>/gu, '').replaceAll('&quot;', '"');
+    assert.doesNotMatch(visible, /\{"value"|not generated/iu);
+    assert.doesNotMatch(card, /data-specimen="value"/u);
+    assert.match(card, /data-recipe=/u);
+    assert.match(card, /aria-label="Reads"/u);
+    assert.equal(tokenSourceLinks(card).length, 0, title);
+    assert.equal((card.match(/data-specimen=/gu) ?? []).length, 1);
+  }
+});
+
+function assembledConstruction(card) {
+  const element = /<div\b[^>]*data-specimen="(?:material|cloud|focus)"[^>]*>/u.exec(card)?.[0];
+  assert.ok(element, 'assembled element exists');
+  const attributes = new Map([...element.matchAll(/([\w-]+)="([^"]*)"/gu)].map(([, key, value]) => [key, value]));
+  const classes = attributes.get('class').split(/\s+/u);
+  const emitted = readFileSync(path.join(workspace, 'live-dist/app.css'), 'utf8');
+  const declarations = [...emitted.matchAll(/([^{}]+)\{([^{}]*)\}/gu)].flatMap(([, selectors, body]) => {
+    const applies = selectors.trim().split(',').some((selector) => {
+      const plain = selector.trim().replace(/::before$/u, '');
+      const className = /^\.([\w-]+)/u.exec(plain)?.[1];
+      if (!classes.includes(className)) return false;
+      const conditions = [...plain.matchAll(/\[([\w-]+)(?:=(?:"([^"]*)"|([^\]\s]+)))?\]/gu)];
+      if (!conditions.every(([, key, quoted, unquoted]) => attributes.has(key)
+        && (quoted === undefined && unquoted === undefined || attributes.get(key) === (quoted ?? unquoted)))) return false;
+      assert.equal(plain.replace(/^\.[\w-]+/u, '').replace(/\[[^\]]+\]/gu, ''), '', `unsupported specimen selector: ${selector}`);
+      return true;
+    });
+    return applies ? [body] : [];
+  }).join('\n');
+  const reads = (value) => [...value.matchAll(/var\((--[\w-]+)/gu)].map(([, name]) => name);
+  const entries = declarations.split(';').map((declaration) => {
+    const colon = declaration.indexOf(':');
+    return [declaration.slice(0, colon).trim(), declaration.slice(colon + 1)];
+  });
+  const needed = new Set(reads(element));
+  for (const [property, value] of entries) if (!property.startsWith('--')) reads(value).forEach((name) => needed.add(name));
+  let previous;
+  do {
+    previous = needed.size;
+    for (const [property, value] of entries) if (needed.has(property)) reads(value).forEach((name) => needed.add(name));
+  } while (previous !== needed.size);
+  const variables = [...new Set(entries.filter(([property]) => !property.startsWith('--') || needed.has(property))
+    .flatMap(([, value]) => reads(value)).concat(reads(element)))];
+  const list = /<ul[^>]*aria-label="Reads"[^>]*>([\s\S]*?)<\/ul>/u.exec(card)?.[1];
+  assert.ok(list, 'assembled card has a Reads list');
+  const listed = [...list.replaceAll('<wbr/>', '').matchAll(/<code>(--[\w-]+)<\/code>/gu)].map(([, name]) => name);
+  return { variables, listed };
+}
+
+test('FC-1c.1 (a) every assembled Reads list equals its CSS references in first-appearance order', () => {
+  assert.equal(liveResult.status, 0, liveResult.stderr || liveResult.stdout);
+  const cards = cardMarkup(liveHtml).filter((card) => card.includes('data-preview="assembled"'));
+  assert.equal(cards.length, 23, 'all three Surface families plus Cloud and Interaction');
+  for (const card of cards) {
+    const { variables, listed } = assembledConstruction(card);
+    assert.ok(variables.some((name) => name.startsWith('--caelos-material-')));
+    assert.deepEqual(listed, variables, /data-state-card="([^"]+)"/u.exec(card)[1]);
+    assert.equal(tokenSourceLinks(card).length, 0);
+    assert.doesNotMatch(card, /Computed:|Recipe paint:/u);
+  }
+});
+
+test('FC-1c.1 (c) Glass reads blur and base-alpha without graph variables', () => {
+  assert.equal(liveResult.status, 0, liveResult.stderr || liveResult.stdout);
+  const cards = cardMarkup(liveHtml).filter((card) => card.includes('data-texture="glass"') && !card.includes('data-reduced='));
+  assert.equal(cards.length, 3, 'primitives and both semantic themes');
+  for (const card of cards) {
+    const { listed } = assembledConstruction(card);
+    assert.ok(listed.includes('--caelos-material-glass-blur'));
+    assert.ok(listed.includes('--caelos-material-glass-base-alpha'));
+    assert.ok(listed.every((variable) => !variable.startsWith('--caelos-material-graph-')));
+  }
+});
+
+test('FC-1c.1 (d) Plain does not read glass blur', () => {
+  assert.equal(liveResult.status, 0, liveResult.stderr || liveResult.stdout);
+  const cards = cardMarkup(liveHtml).filter((card) => card.includes('data-texture="plain"'));
+  assert.equal(cards.length, 3, 'primitives and both semantic themes');
+  for (const card of cards) {
+    assert.ok(!assembledConstruction(card).listed.includes('--caelos-material-glass-blur'));
+  }
+});
+
+test('FC-1c serializer preserves custom properties, nested selectors and conditional blocks', async () => {
+  const { recipeCss } = await import('../viewer/recipe-css.mjs');
+  const output = recipeCss('.sample', {
+    backgroundColor: 'currentColor', '--sample-ink': 'currentColor',
+    '&:hover, &:focus-visible': { color: 'inherit', '&::before': { opacity: 'var(--base-opacity-fraction-0-23)' } },
+    '@media (prefers-reduced-transparency: reduce)': { backdropFilter: 'none' },
+    '@supports not (backdrop-filter: none)': { backgroundImage: 'none' },
+  });
+  assert.match(output, /background-color:\s*currentColor;/u);
+  assert.match(output, /--sample-ink:\s*currentColor;/u);
+  assert.match(output, /\.sample:hover, \.sample:focus-visible\s*\{\s*color:\s*inherit;/u);
+  assert.match(output, /:is\(\.sample:hover, \.sample:focus-visible\)::before\s*\{\s*opacity:/u);
+  assert.match(output, /@media \(prefers-reduced-transparency: reduce\)\s*\{\s*\.sample\s*\{\s*backdrop-filter:\s*none;/u);
+  assert.match(output, /@supports not \(backdrop-filter: none\)\s*\{\s*\.sample\s*\{\s*background-image:\s*none;/u);
 });
 
 async function kindFunction() {
@@ -856,6 +993,70 @@ async function kindFunction() {
   });
   return (await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`)).specimenKind;
 }
+
+function resolvedCatalogToken(token, index) {
+  const seen = new Set();
+  while (typeof token.node.$value === 'string' && /^\{[^{}]+\}$/u.test(token.node.$value)) {
+    const target = token.node.$value.slice(1, -1);
+    assert.ok(!seen.has(target), `cyclic alias: ${token.path} → ${target}`);
+    seen.add(target);
+    assert.ok(index.has(target), `unresolved alias: ${token.path} → ${target}`);
+    token = index.get(target);
+  }
+  return token;
+}
+
+function liveSpecimens() {
+  assert.equal(liveResult.status, 0, liveResult.stderr || liveResult.stdout);
+  return liveDocuments.flatMap(({ file, document }) => {
+    const index = new Map([...liveDocuments.flatMap((d) => catalogTokens(d.document)), ...catalogTokens(document)]
+      .map((token) => [token.path, token]));
+    const own = new Map(catalogTokens(document).map((token) => [token.path, token]));
+    return rowsIn(tierMarkup(file)).flatMap((row) => row.cards.flatMap((card) => {
+      if (!card.includes('data-preview="specimen"') || iconPresentationPaths.includes(row.path)) return [];
+      const [, kind, tokenPath] = /data-specimen="([^"]+)" data-token-path="([^"]+)"/u.exec(card);
+      const token = own.get(tokenPath);
+      assert.ok(token, tokenPath);
+      return [{ token, base: resolvedCatalogToken(token, index), family: row.path, kind, card, file }];
+    }));
+  });
+}
+
+test('FC-1d (a) live value tiles are limited to unresolved kinds, currently none', async () => {
+  const kind = await kindFunction();
+  const specimens = liveSpecimens();
+  assert.ok(specimens.length > 0);
+  const exceptions = specimens.filter(({ base }) => kind({ path: base.path, type: base.node.$type }) === 'value');
+  assert.deepEqual(exceptions.map(({ token }) => token.path), [], 'current catalog has no base value kinds');
+  const allowed = new Set(exceptions.map(({ token }) => token.path));
+  assert.deepEqual(specimens.filter((specimen) => specimen.kind === 'value' && !allowed.has(specimen.token.path))
+    .map(({ token }) => token.path), []);
+});
+
+test('FC-1d (b) all 17 unmatched aliases draw the kind of their resolved foundation', async () => {
+  const kind = await kindFunction();
+  const specimens = liveSpecimens();
+  const foundations = new Map(specimens.filter(({ file }) => file === '00-foundations.tokens.json')
+    .map((specimen) => [specimen.token.path, specimen]));
+  const aliases = specimens.filter(({ token, base, family, file }) => !file.startsWith('00-') && token.path !== base.path
+    && kind({ path: token.path, type: token.node.$type }, family) === 'value');
+  assert.equal(aliases.length, 17);
+  assert.deepEqual(aliases.map(({ token, base, kind: actual }) => {
+    const foundation = foundations.get(base.path);
+    assert.ok(foundation, base.path);
+    assert.equal(foundation.kind, kind({ path: base.path, type: base.node.$type }), base.path);
+    return { path: token.path, actual, expected: foundation.kind };
+  }).filter(({ actual, expected }) => actual !== expected), []);
+});
+
+test('FC-1d own family and path rules precede the resolved kind, with value as the final fallback', async () => {
+  const kind = await kindFunction();
+  const base = { path: 'base.opacity.fraction', type: 'number' };
+  assert.equal(kind({ path: 'primitives.shared.glass.falloff-strength', type: 'number' }, '', base), 'fraction');
+  assert.equal(kind({ path: 'sample', type: 'number' }, 'scale', base), 'scale');
+  assert.equal(kind({ path: 'sample', type: 'number' }, '', base), kind(base));
+  assert.equal(kind({ path: 'sample', type: 'number' }, '', { path: 'base.unknown', type: 'number' }), 'value');
+});
 
 test('FC-1b kind rules honor specified words, types and precedence', async () => {
   const kind = await kindFunction();
@@ -885,11 +1086,11 @@ test('FC-1b live specimens cover every token kind, variable and semantic alias w
   const kind = await kindFunction();
   const variables = new Set([...readFileSync(path.join(root, 'generated/tokens.css'), 'utf8').matchAll(/^\s*(--[\w-]+):/gmu)].map((m) => m[1]));
   for (const { file, document } of liveDocuments) {
-    const index = new Map(liveDocuments.filter((d) => d.file === file || !d.file.includes('semantic'))
-      .flatMap((d) => catalogTokens(d.document)).map((t) => [t.path, t.node]));
+    const index = new Map([...liveDocuments.flatMap((d) => catalogTokens(d.document)), ...catalogTokens(document)]
+      .map((t) => [t.path, t.node]));
     for (const card of cardMarkup(tierMarkup(file))) {
       assert.doesNotMatch(card.replace(/<[^>]*>/gu, '').replaceAll('&quot;', '"'), /\{"value"/u);
-      if (!card.includes('data-preview="specimen"')) continue;
+      if (!card.includes('data-preview="specimen"') || /data-specimen="(?:glyph|text-only)"/u.test(card)) continue;
       const specimens = [...card.matchAll(/<[^>]+data-specimen="([^"]+)"[^>]*>/gu)];
       assert.equal(specimens.length, 1, card.slice(0, 200));
       const specimen = specimens[0];
@@ -900,14 +1101,109 @@ test('FC-1b live specimens cover every token kind, variable and semantic alias w
         resolvedPath = node.$value.slice(1, -1);
         node = index.get(resolvedPath);
       }
-      // Only semantic cards take the target's kind; other cards keep their own path semantics.
+      // Semantic cards use the base; other cards try their own path before the base.
       const semantic = file.includes('semantic');
       const source = catalogTokens(document).find((t) => t.path === tokenPath)?.node;
-      const expected = kind({ path: semantic ? resolvedPath : tokenPath, type: semantic ? node?.$type : source?.$type }, source?.$extensions?.['app.caelos']?.family);
+      const expected = kind({ path: semantic ? resolvedPath : tokenPath, type: semantic ? node?.$type : source?.$type },
+        source?.$extensions?.['app.caelos']?.family, { path: resolvedPath, type: node?.$type });
       assert.equal(specimen[1], expected, tokenPath);
       const variable = /data-specimen-var="([^"]+)"/u.exec(specimen[0])?.[1];
       assert.ok(variable === 'catalog' || variables.has(variable), `${tokenPath}: ${variable}`);
       if (semantic) assert.match(variable, /^--base-/u, tokenPath);
+    }
+  }
+});
+
+const iconManifest = JSON.parse(readFileSync(path.join(root, 'assets/icons/manifest.json'), 'utf8')).sort((a, b) => a.galleryIndex - b.galleryIndex);
+const iconRecord = JSON.parse(readFileSync(path.join(root, 'token_catalog/01-primitives.tokens.json'), 'utf8')).primitives.shared.icon;
+const iconGlossary = iconRecord.$extensions['app.caelos'].glossary;
+const iconGroups = Object.entries(iconGlossary).filter(([, entries]) => Array.isArray(entries) && entries.some((entry) => entry.glyph));
+const glossaryExtras = [...new Map(iconGroups.flatMap(([, entries]) => entries).filter((entry) => entry.source && !iconManifest.some(({ glyph }) => glyph === entry.glyph)).map((entry) => [entry.glyph, entry])).values()];
+const iconPresentationPaths = ['glyphs', 'text-only', 'status-references'].map((name) => `primitives.shared.icon.${name}`);
+function iconRow(suffix = 'glyphs') {
+  const row = rowsIn(tierMarkup('01-primitives.tokens.json')).find(({ path }) => path === `primitives.shared.icon.${suffix}`);
+  assert.ok(row, `missing icon ${suffix} family`);
+  return row;
+}
+function readableCard(card) {
+  return card.replaceAll('<!-- -->', '').replace(/<[^>]+>/gu, '').replaceAll('&amp;', '&').replaceAll('&quot;', '"').replaceAll('&#x27;', "'");
+}
+test('FC-3b (a) glyph cards follow manifest order then sourced glossary extras', () => {
+  assert.deepEqual(iconRow().cards.map((card) => /data-state-card="([^"]+)"/u.exec(card)[1]), [...iconManifest, ...glossaryExtras].map(({ glyph }) => glyph));
+  const rows = rowsIn(tierMarkup('01-primitives.tokens.json'));
+  const position = rows.findIndex(({ path }) => path === iconPresentationPaths[0]);
+  assert.deepEqual(rows.slice(position, position + iconPresentationPaths.length).map(({ path }) => path), iconPresentationPaths);
+  assert.equal(rows[position + iconPresentationPaths.length].path, 'primitives.shared.icon');
+});
+test('FC-3b (b) every glyph has both inline profile drawings, metrics and icon tokens', () => {
+  for (const card of iconRow().cards) {
+    const glyph = /data-state-card="([^"]+)"/u.exec(card)[1];
+    for (const profile of ['default', 'comfortable']) {
+      assert.equal((card.match(new RegExp(`data-specimen="glyph" data-profile="${profile}"`, 'gu')) ?? []).length, 1, `${glyph} ${profile}`);
+      assert.match(card, new RegExp(`data-specimen="glyph" data-profile="${profile}"[^>]*><svg`, 'u'));
+      const entry = iconManifest.find((entry) => entry.glyph === glyph)?.[profile];
+      if (entry) assert.ok(readableCard(card).includes(`Frame ${entry.frame.join(' × ')} px · Art ${entry.art.join(' × ')} px`), glyph);
+      const source = entry ? `assets/icons/${profile}/${glyph}.svg` : glossaryExtras.find((entry) => entry.glyph === glyph).source;
+      assert.ok(card.includes(readFileSync(path.join(root, source), 'utf8').trim()), `${glyph} original artwork`);
+      assert.ok(card.includes(`/blob/${catalogRevision}/${source}`), source);
+    }
+    assert.deepEqual(tokenSourceLinks(card).map(({ tokenPath }) => tokenPath), ['ink', 'size', 'stroke-weight.default', 'stroke-weight.comfortable', 'artwork-coverage'].map((suffix) => `primitives.shared.icon.${suffix}`));
+  }
+});
+test('FC-3b (c) every glossary action and meaning is shown, including harness status', () => {
+  for (const card of iconRow().cards) {
+    const glyph = /data-state-card="([^"]+)"/u.exec(card)[1];
+    for (const [group, entries] of iconGroups) for (const entry of entries.filter((entry) => entry.glyph === glyph)) {
+      const label = group.replace(/([a-z])([A-Z])/gu, '$1 $2').toLowerCase().replace(/^./u, (letter) => letter.toUpperCase());
+      assert.ok(readableCard(card).includes(`${label}: ${entry.action}${entry.meaning ? ` — ${entry.meaning}` : ''}`), `${glyph} ${group}`);
+      if (group === 'harnesses') assert.ok(readableCard(card).includes(iconGlossary.harnessStatus));
+    }
+  }
+});
+test('FC-3b (d) manifest fitting and stroke notes and glossary-only provenance are visible', () => {
+  for (const card of iconRow().cards) {
+    const glyph = /data-state-card="([^"]+)"/u.exec(card)[1];
+    const entry = iconManifest.find((entry) => entry.glyph === glyph);
+    assert.equal(readableCard(card).includes('Not in the Figma gallery'), !entry, glyph);
+    assert.equal(readableCard(card).includes('Comfortable not fitted in Figma'), Boolean(entry?.comfortable.sourceNote), glyph);
+    for (const profile of ['default', 'comfortable']) if (entry?.[profile].strokeNote) {
+      const profileText = card.match(new RegExp(`<figure data-glyph-profile="${profile}">([\\s\\S]*?)</figure>`, 'u'))?.[1];
+      assert.ok(profileText && readableCard(profileText).includes(entry[profile].strokeNote), `${glyph} ${profile}`);
+    }
+  }
+});
+test('FC-3b (e) text-only and status-reference families match the glossary', () => {
+  assert.deepEqual(iconRow('text-only').cards.map((card) => /data-state-card="([^"]+)"/u.exec(card)[1]), iconGlossary.textOnly);
+  for (const card of iconRow('text-only').cards) assert.match(card, /data-specimen="text-only"/u);
+  assert.deepEqual(iconRow('status-references').cards.map((card) => /data-state-card="([^"]+)"/u.exec(card)[1]), iconGlossary.statusReferences.map(({ component }) => component));
+  for (const card of iconRow('status-references').cards) {
+    assert.match(card, /data-preview="none"/u);
+    const name = /data-state-card="([^"]+)"/u.exec(card)[1];
+    assert.ok(readableCard(card).includes(`Drawn by component ${name}; not a glyph`));
+  }
+});
+test('FC-3b (f) glyph cards are specimens without value tiles or generator messages', () => {
+  for (const card of iconRow().cards) {
+    assert.match(card, /data-preview="specimen"/u);
+    assert.doesNotMatch(readableCard(card), /\{"value"|not generated/iu);
+    assert.doesNotMatch(card, /data-specimen="value"/u);
+  }
+});
+
+test('FC-3c derived profile figures explain their catalog source and turn', () => {
+  const rules = iconRecord.$extensions['app.caelos'].artworkSizing.derivedGlyphs;
+  for (const [glyph, rule] of Object.entries(rules)) for (const profile of ['default', 'comfortable']) {
+    assert.equal(iconManifest.find(entry => entry.glyph === glyph)[profile].derivedFrom, rule.from);
+  }
+  for (const card of iconRow().cards) {
+    const glyph = /data-state-card="([^"]+)"/u.exec(card)[1];
+    for (const profile of ['default', 'comfortable']) {
+      const figure = card.match(new RegExp(`<figure data-glyph-profile="${profile}">([\\s\\S]*?)</figure>`, 'u'))?.[1];
+      assert.ok(figure, `${glyph} ${profile}`);
+      const text = readableCard(figure);
+      const source = iconManifest.find(entry => entry.glyph === glyph)?.[profile].derivedFrom;
+      if (source) assert.ok(text.includes(`Drawn from ${source}, turned ${rules[glyph].degrees}°`), `${glyph} ${profile}`);
+      else assert.ok(!text.includes('Drawn from'), `${glyph} ${profile}`);
     }
   }
 });

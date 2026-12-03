@@ -26,8 +26,14 @@ const rules = [
   ['feature', 'number', ['feature']],
 ] as const;
 
-export function specimenKind(token: Pick<CatalogToken, 'path' | 'type'>, family = '') {
+type KindToken = Pick<CatalogToken, 'path' | 'type'>;
+
+function matchedKind(token: KindToken, family: string) {
   const words = `${family}.${token.path}`.replace(/([a-z])([A-Z])/gu, '$1-$2').toLowerCase();
   return rules.find((rule) => rule[1] === token.type &&
-    (rule.length === 2 || rule[2].some((word) => new RegExp(`(?:^|[.-])${word.replaceAll('.', '\\.')}(?:[.-]|$)`, 'u').test(words))))?.[0] ?? 'value';
+    (rule.length === 2 || rule[2].some((word) => new RegExp(`(?:^|[.-])${word.replaceAll('.', '\\.')}(?:[.-]|$)`, 'u').test(words))))?.[0];
+}
+
+export function specimenKind(token: KindToken, family = '', resolvedBase?: KindToken) {
+  return matchedKind(token, family) ?? (resolvedBase && matchedKind(resolvedBase, '')) ?? 'value';
 }
