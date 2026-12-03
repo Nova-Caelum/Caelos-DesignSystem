@@ -3488,6 +3488,54 @@
       "variantContentFingerprints": {},
       "variants": {}
     },
+    "primitives.shared.canvas": {
+      "contentFingerprint": "ad5d6a6c92b6d7e76785fc5fcf50da194b66f5f715acd7a59341f8aaa80d74dc",
+      "fingerprint": "b03c237f2a8c7e04fcc4c2dff6e79ad635488096c41e92c152ce5fd36aaf18bf",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.canvas.board.background": {
+      "contentFingerprint": "1412efa9b40ce5189aa3035ff18cba631e56978c78eee128c679b5eecc986590",
+      "fingerprint": "8e202eb1178881b9ae5d1448949932da7a1b3e082e75ff3999222f378aa10ad1",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.canvas.edge.stroke": {
+      "contentFingerprint": "30e800161950f95143a2f5c10421bd713fe723b70ba151493455ee8df98abfba",
+      "fingerprint": "0c3c837324e69fe570f43c1cb3cc8670e5ea7de1dad27f4ebe50ffa2c7675701",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.canvas.frame.border": {
+      "contentFingerprint": "79285d418ea316b403d2892ae073206770f0fb2280d1f983f7a7355a17dd99a4",
+      "fingerprint": "d81516f01b5e697999c388a99bc934b11cb135dde5f596569da4505f79e6c3cf",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.canvas.frame.fill": {
+      "contentFingerprint": "ebd21fd5e853cc2401ddf2bf6fa2143891fb6dd979b529494206db4aea5d77fb",
+      "fingerprint": "5bff7d0b9200df88daf10119d5c1cc3e6aca639217690710541806de28fc4ab2",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.canvas.frame.title": {
+      "contentFingerprint": "95c0d6611f2e7b6e0520de032bf618e212232efac633a772ceeee0de3602e946",
+      "fingerprint": "1d199184785f902369557689e12cbbce225025a84a9ba491c2a18dd2bce45338",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.canvas.handle.border": {
+      "contentFingerprint": "79285d418ea316b403d2892ae073206770f0fb2280d1f983f7a7355a17dd99a4",
+      "fingerprint": "d81516f01b5e697999c388a99bc934b11cb135dde5f596569da4505f79e6c3cf",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.canvas.handle.fill": {
+      "contentFingerprint": "3997eb5a47f93a16381da01e09154df52532134cb7c4dd8a012d69da048bd52b",
+      "fingerprint": "a006367038325d8febf91012da20ec90aaec6b95e712ff1522a3efa183e5e0ff",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
     "primitives.shared.centered": {
       "contentFingerprint": "4a0aced35dfea4b95a7d511c438867496b1d73e7b188a54d1f79482594089a1b",
       "empty": true,

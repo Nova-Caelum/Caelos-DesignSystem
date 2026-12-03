@@ -386,6 +386,13 @@
   --primitives-shared-recipes-focus-foreground: var(--sys-color-action-blue-hover); /** Focused text and icon ink on the owning surface. */
   --primitives-shared-recipes-focus-glow-ink: var(--sys-color-action-blue-hover);
   --primitives-shared-graph-ink: var(--sys-material-grid);
+  --primitives-shared-canvas-board-background: var(--sys-color-ground);
+  --primitives-shared-canvas-frame-fill: var(--sys-color-elevated);
+  --primitives-shared-canvas-frame-border: var(--sys-material-grid);
+  --primitives-shared-canvas-frame-title: var(--sys-color-text-supporting);
+  --primitives-shared-canvas-edge-stroke: var(--sys-color-text-tertiary);
+  --primitives-shared-canvas-handle-fill: var(--sys-color-elevated-2);
+  --primitives-shared-canvas-handle-border: var(--sys-material-grid);
   --primitives-shared-glass-body: var(--sys-material-body);
   --primitives-shared-glass-foreground: var(--sys-material-ink);
   --primitives-shared-glass-tint-ink: var(--sys-material-tint-ink);
