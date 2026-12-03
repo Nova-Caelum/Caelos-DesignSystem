@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import * as recipes from '../scripts/check-recipes.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const checker = path.join(root, 'scripts/check-recipes.mjs');
@@ -107,6 +108,7 @@ function trustedFixture(t, requiredFields) {
   mkdirSync(path.join(trusted, 'scripts'), { recursive: true });
   mkdirSync(path.join(trusted, catalog), { recursive: true });
   mkdirSync(path.join(trusted, 'templates'), { recursive: true });
+  symlinkSync(path.join(root, 'node_modules'), path.join(trusted, 'node_modules'), 'dir');
   copyFileSync(checker, path.join(trusted, 'scripts/check-recipes.mjs'));
   for (const file of ['recipe.schema.json', 'paint-families.json']) {
     copyFileSync(path.join(root, catalog, file), path.join(trusted, catalog, file));
@@ -120,6 +122,28 @@ function trustedFixture(t, requiredFields) {
   ].join('\n'));
   return { checkerPath: path.join(trusted, 'scripts/check-recipes.mjs'), marker, trusted };
 }
+
+test('readRequiredFields accepts either quote style and refuses computed values', () => {
+  assert.equal(typeof recipes.readRequiredFields, 'function');
+  assert.deepEqual(recipes.readRequiredFields("export const requiredFields = ['kind', 'layerOrder'];"),
+    ['kind', 'layerOrder']);
+  assert.deepEqual(recipes.readRequiredFields('export const requiredFields = ["kind", "layerOrder"];'),
+    ['kind', 'layerOrder']);
+  assert.deepEqual(recipes.readRequiredFields('export const requiredFields = [`kind`, `layerOrder`];'),
+    ['kind', 'layerOrder']);
+  assert.equal(recipes.readRequiredFields("export const requiredFields = [...base, 'x'];"), undefined);
+  assert.equal(recipes.readRequiredFields('export const requiredFields = fields;'), undefined);
+});
+
+test('check:catalog template reading accepts single-quoted requiredFields', (t) => {
+  const trusted = trustedFixture(t, ['tone']);
+  writeFileSync(path.join(trusted.trusted, 'templates/notice.mjs'),
+    "export const requiredFields = ['tone'];\n");
+  const { entry, run } = fixture(t, { checkerPath: trusted.checkerPath });
+  entry({ kind: 'notice', madeOf: ['primitives.shared.ink'], tone: 'neutral' }, 'changed');
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+});
 
 test('A1 reads tier data from an explicit candidate outside the trusted root', (t) => {
   const { entry, run } = fixture(t);
@@ -146,14 +170,14 @@ test('A2 reads trusted templates statically and never executes candidate or trus
   assert.equal(result.status, 0, result.stderr);
 });
 
-test('A2 refuses a template declaration that is not a JSON string array', (t) => {
+test('A2 refuses a template declaration that is not an array of string literals', (t) => {
   const trusted = trustedFixture(t, ['tone']);
   writeFileSync(path.join(trusted.trusted, 'templates/notice.mjs'), 'export const requiredFields = getFields();\n');
   const { entry, run } = fixture(t, { checkerPath: trusted.checkerPath });
   entry({ kind: 'notice', madeOf: ['primitives.shared.ink'] }, 'changed');
   const result = run();
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /export const requiredFields = \[<JSON array of strings>\];/);
+  assert.match(result.stderr, /export const requiredFields = \[<array of string literals>\];/);
 });
 
 test('A3 refuses an unsupported keyword in the candidate schema', (t) => {

@@ -23,6 +23,20 @@ test('a visual template may render a passive span without an ARIA role', async (
   assert.deepEqual(await checkTemplate(path.join(fixtures, 'visual.mjs'), sample), []);
 });
 
+test('a computed requiredFields declaration fails check 1', async () => {
+  const failures = await checkTemplate(path.join(fixtures, 'bad-1-computed-required-fields.mjs'), sample);
+  assert.ok(failures.length > 0);
+  assert.ok(failures.every((failure) => failure.check === 1));
+  assert.match(failures.map(({ message, fix }) => `${message}\n${fix}`).join('\n'), /array of string literals/u);
+});
+
+test('a requiredFields value that differs after import fails check 1', async () => {
+  const failures = await checkTemplate(path.join(fixtures, 'bad-1-mutated-required-fields.mjs'), sample);
+  assert.ok(failures.length > 0);
+  assert.ok(failures.every((failure) => failure.check === 1));
+  assert.match(failures.map(({ message, fix }) => `${message}\n${fix}`).join('\n'), /differs.*unchanged/su);
+});
+
 for (const [number, fixture, expected] of [
   [1, 'bad-1-exports.mjs', ['requiredFields', 'validate']],
   [2, 'bad-2-contract.mjs', ['abstract', 'roleAt', 'layers', 'not-a-state', 'parts']],
