@@ -27,11 +27,28 @@
       "check": "npm run check:catalog"
     },
     {
+      "step": "template",
+      "kind": "model",
+      "instructions": "engine/contracts/template.instructions.md",
+      "schema": "engine/contracts/template.schema.json",
+      "inputs": ["kind-decisions.json", "kind-matches.json", "wireframe.json", "reference"],
+      "outputs": ["template-drafts.json"],
+      "check": "npm run check:catalog"
+    },
+    {
+      "step": "template-land",
+      "kind": "script",
+      "script": "engine/steps/template-land.mjs",
+      "inputs": ["template-drafts.json"],
+      "outputs": ["template-land.json"],
+      "check": "npm run check:catalog"
+    },
+    {
       "step": "integrate",
       "kind": "model",
       "instructions": "engine/contracts/integrate.instructions.md",
       "schema": "engine/contracts/integrate.schema.json",
-      "inputs": ["job.json", "wireframe.json", "match.json", "recipe-requirements.json", "kind-matches.json", "kind-decisions.json", "reference"],
+      "inputs": ["job.json", "wireframe.json", "match.json", "recipe-requirements.json", "kind-matches.json", "kind-decisions.json", "template-land.json", "reference"],
       "outputs": ["integrate.json"],
       "check": "npm run check:catalog"
     },

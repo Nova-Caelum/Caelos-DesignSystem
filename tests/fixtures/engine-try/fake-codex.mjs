@@ -41,6 +41,7 @@ const values = {
     }],
   },
   'match.json': { matches: [{ need: 'primary-action', match: 'controls.shared.button' }] },
+  'template-drafts.json': { drafts: [] },
 };
 
 if (outputs.includes('integrate.json')) {
@@ -53,6 +54,11 @@ if (outputs.includes('integrate.json')) {
   if (!kindDecisionsFile || !existsSync(kindDecisionsFile)) {
     process.stderr.write('integrate input is missing kind-decisions.json\n');
     process.exit(68);
+  }
+  const templateLandFile = inputs.find((input) => path.basename(input) === 'template-land.json');
+  if (!templateLandFile || !existsSync(templateLandFile)) {
+    process.stderr.write('integrate input is missing template-land.json\n');
+    process.exit(69);
   }
   const jobFile = inputs.find((input) => path.basename(input) === 'job.json');
   const job = JSON.parse(readFileSync(jobFile, 'utf8'));

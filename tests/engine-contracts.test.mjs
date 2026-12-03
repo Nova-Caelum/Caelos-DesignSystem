@@ -231,15 +231,16 @@ test("integrate instructions preserve gap and draft rules", () => {
   assert.match(instructions, /every missing required field/iu);
   assert.match(instructions, /Set `kind` only when every required field/iu);
   assert.match(instructions, /leave `kind` out[^\n]*record the gap/iu);
+  assert.ok(instructions.includes('Take every `kind` from `kind-decisions.json`: a need decided `reuse <kind>` takes that kind; a need decided `new <kind>` or `extend <template>` takes it only if `template-land.json` lists it under `landed`. Any other need gets no `kind` and a gap with `neededKind`. Never choose a kind yourself.'));
 });
 
 const chainOrders = {
-  apply: ["craft", "match", "diagnose", "kind-gate", "integrate", "generate", "assemble", "count-handlers", "land", "finish"],
-  "apply-try": ["craft", "match", "diagnose", "kind-gate", "integrate", "generate", "assemble", "count-handlers", "land"],
-  expand: ["craft", "match", "diagnose", "kind-gate", "integrate", "generate", "finish"],
-  assemble: ["match", "diagnose", "kind-gate", "integrate", "generate", "copy-contract-kit", "assemble", "count-handlers", "finish"],
-  creative: ["craft", "match", "diagnose", "kind-gate", "integrate", "generate", "assemble", "count-handlers", "finish"],
-  "creative-try": ["craft", "match", "diagnose", "kind-gate", "integrate", "generate", "assemble", "count-handlers", "land"],
+  apply: ["craft", "match", "diagnose", "kind-gate", "template", "template-land", "integrate", "generate", "assemble", "count-handlers", "land", "finish"],
+  "apply-try": ["craft", "match", "diagnose", "kind-gate", "template", "template-land", "integrate", "generate", "assemble", "count-handlers", "land"],
+  expand: ["craft", "match", "diagnose", "kind-gate", "template", "template-land", "integrate", "generate", "finish"],
+  assemble: ["match", "diagnose", "kind-gate", "template", "template-land", "integrate", "generate", "copy-contract-kit", "assemble", "count-handlers", "finish"],
+  creative: ["craft", "match", "diagnose", "kind-gate", "template", "template-land", "integrate", "generate", "assemble", "count-handlers", "finish"],
+  "creative-try": ["craft", "match", "diagnose", "kind-gate", "template", "template-land", "integrate", "generate", "assemble", "count-handlers", "land"],
 };
 
 test("every chain validates and each job chain has its required order", async (t) => {
@@ -265,7 +266,7 @@ test("every chain validates and each job chain has its required order", async (t
 });
 
 test("every model step is bound to its contract", () => {
-  const modelSteps = new Set(["craft", "match", "integrate", "assemble"]);
+  const modelSteps = new Set(["craft", "match", "template", "integrate", "assemble"]);
   let count = 0;
   for (const name of Object.keys(chainOrders)) {
     const chain = readJson(`engine/chains/${name}.chain.json`);
@@ -288,7 +289,24 @@ test("every model step is bound to its contract", () => {
       );
     }
   }
-  assert.equal(count, 22);
+  assert.equal(count, 28);
+});
+
+test("every kind gate feeds template landing and Integrate", () => {
+  for (const name of Object.keys(chainOrders)) {
+    const chain = readJson(`engine/chains/${name}.chain.json`);
+    const gateIndex = chain.steps.findIndex((step) => step.step === "kind-gate");
+    const template = chain.steps[gateIndex + 1];
+    const templateLand = chain.steps[gateIndex + 2];
+    const integrate = chain.steps[gateIndex + 3];
+    assert.deepEqual(template.inputs, ["kind-decisions.json", "kind-matches.json", "wireframe.json", "reference"]);
+    assert.deepEqual(template.outputs, ["template-drafts.json"]);
+    assert.equal(templateLand.kind, "script");
+    assert.deepEqual(templateLand.inputs, ["template-drafts.json"]);
+    assert.deepEqual(templateLand.outputs, ["template-land.json"]);
+    assert.ok(integrate.inputs.includes("kind-decisions.json"));
+    assert.ok(integrate.inputs.includes("template-land.json"));
+  }
 });
 
 test("job-specific chain boundaries are explicit", () => {
