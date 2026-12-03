@@ -11,6 +11,8 @@ const packageJsonPath = resolve(root, "package.json");
 const expectedExports = {
   ".": "./generated/components/index.ts",
   "./components": "./generated/components/index.ts",
+  "./canvas": "./src/tier-2/canvas/canvas.tsx",
+  "./canvas.css": "./src/tier-2/canvas/canvas.css",
   "./tailwind-theme.css": "./generated/tailwind-theme.css",
   "./tokens.css": "./generated/tokens.css",
 };
@@ -30,6 +32,7 @@ function packageFiles() {
   try {
     writeFileSync(resolve(packRoot, "package.json"), JSON.stringify(packageJson));
     cpSync(resolve(root, "generated"), resolve(packRoot, "generated"), { recursive: true });
+    cpSync(resolve(root, "src/tier-2/canvas"), resolve(packRoot, "src/tier-2/canvas"), { recursive: true });
 
     const output = execFileSync(
       "npm",
@@ -66,6 +69,7 @@ test("package files include all public export targets", () => {
 
   assert.equal(packageJson.private, true);
   assert.ok(packageJson.files.includes("generated/"));
+  assert.ok(packageJson.files.includes("src/tier-2/canvas/"));
 });
 
 test("a git install runs no lifecycle script of the package", () => {

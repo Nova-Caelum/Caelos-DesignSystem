@@ -1,0 +1,33 @@
+@import "@xyflow/react/dist/base.css";
+
+.caelos-canvas {
+  background: var(--primitives-shared-canvas-board-background);
+  --xy-background-color: var(--primitives-shared-canvas-board-background);
+  --xy-edge-stroke: var(--primitives-shared-canvas-edge-stroke);
+  --xy-edge-stroke-selected: var(--primitives-shared-canvas-edge-stroke);
+  --xy-handle-background-color: var(--primitives-shared-canvas-handle-fill);
+}
+
+.caelos-canvas .react-flow__node-frame {
+  box-sizing: border-box;
+  background: var(--primitives-shared-canvas-frame-fill);
+  border: var(--primitives-shared-foundation-separator-thickness) solid var(--primitives-shared-canvas-frame-border);
+}
+
+.caelos-canvas-frame__title {
+  color: var(--primitives-shared-canvas-frame-title);
+}
+
+.caelos-canvas-frame__body {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.caelos-canvas .caelos-canvas-edge {
+  stroke: var(--primitives-shared-canvas-edge-stroke);
+}
+
+.caelos-canvas .react-flow__handle {
+  background: var(--primitives-shared-canvas-handle-fill);
+  border: var(--primitives-shared-foundation-separator-thickness) solid var(--primitives-shared-canvas-handle-border);
+}

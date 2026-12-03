@@ -1808,6 +1808,101 @@
           }
         }
       },
+      "canvas": {
+        "$description": "Paint for the canvas kit (src/canvas): the board, frame nodes, edges and connection points.",
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "provisional",
+            "inventoryName": "canvas",
+            "kind": "canvas",
+            "modes": [
+              "dark",
+              "light",
+              "reduced-motion",
+              "reduced-transparency"
+            ]
+          }
+        },
+        "board": {
+          "background": {
+            "$type": "color",
+            "$value": "{sys.color.ground}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "provisional"
+              }
+            }
+          }
+        },
+        "frame": {
+          "fill": {
+            "$type": "color",
+            "$value": "{sys.color.elevated}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "provisional"
+              }
+            }
+          },
+          "border": {
+            "$type": "color",
+            "$value": "{sys.material.grid}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "provisional"
+              }
+            }
+          },
+          "title": {
+            "$type": "color",
+            "$value": "{sys.color.text-supporting}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "provisional"
+              }
+            }
+          }
+        },
+        "edge": {
+          "stroke": {
+            "$type": "color",
+            "$value": "{sys.color.text-tertiary}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "provisional"
+              }
+            }
+          }
+        },
+        "handle": {
+          "fill": {
+            "$type": "color",
+            "$value": "{sys.color.elevated-2}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "provisional"
+              }
+            }
+          },
+          "border": {
+            "$type": "color",
+            "$value": "{sys.material.grid}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "provisional"
+              }
+            }
+          }
+        }
+      },
       "glass": {
         "$description": "Provide a translucent surface material.",
         "$extensions": {
