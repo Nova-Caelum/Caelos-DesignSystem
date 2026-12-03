@@ -3,6 +3,7 @@ import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { templateSample } from "./helpers/template-sample.mjs";
 
 // Daniel, 2026-12-02: no generated control may show Chrome's default focus ring.
 // Focus is painted by the catalog (it mirrors hover); the browser outline is always off.
@@ -22,8 +23,7 @@ test("every generated focus rule turns off the browser's default focus outline",
   let checked = 0;
   for (const file of (await readdir(templates)).filter((name) => name.endsWith(".mjs"))) {
     const kind = file.replace(/\.mjs$/u, "");
-    const recipe = recipes[kind];
-    assert.ok(recipe, `no fixture recipe for template ${kind}`);
+    const recipe = templateSample(kind, recipes);
     const template = await import(pathToFileURL(path.join(templates, file)).href);
     const rendered = template.render({ ...recipe, node: {}, parts: kind === "button" || kind === "input" ? [] : [buttonPart], variable });
     for (const [, selector, body] of focusRules(rendered.css)) {

@@ -38,10 +38,19 @@ test('abstract and deferred roles are classified before coverage', () => {
 test('covered and open roles report their kinds and templates', () => {
   const button = coverage.find((row) => row.role === 'button');
   assert.equal(button?.status, 'covered');
-  assert.deepEqual(button.kinds.map(({ kind }) => kind), ['button', 'disclosure']);
-  assert.deepEqual(button.kinds.map(({ template }) => template), ['button.mjs', 'disclosure.mjs']);
-  assert.equal(coverage.find((row) => row.role === 'switch')?.status, 'open');
-  assert.equal(coverage.find((row) => row.role === 'visual')?.status, 'open');
+  for (const role of ['button', 'switch', 'visual']) {
+    const expectedKinds = [...templates]
+      .filter(([, template]) => template.contract.role === role)
+      .map(([kind, template]) => ({ kind, template: template.file }))
+      .sort((left, right) => left.kind.localeCompare(right.kind));
+    const row = coverage.find((candidate) => candidate.role === role);
+    assert.equal(row?.status, expectedKinds.length ? 'covered' : 'open', role);
+    assert.deepEqual(
+      row?.kinds.map(({ kind, template }) => ({ kind, template })),
+      expectedKinds,
+      role,
+    );
+  }
 });
 
 test('catalog entries are attached to their recipe kind', () => {

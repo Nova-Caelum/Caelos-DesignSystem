@@ -32,6 +32,19 @@ function catalogSnapshot(repo) {
   );
 }
 
+function exportedComponents(repo) {
+  const directory = path.join(repo, 'generated', 'components');
+  const index = readFileSync(path.join(directory, 'index.ts'), 'utf8');
+  const exportPattern = /^export \{ ([A-Za-z_$][\w$]*) \} from ['"]\.\/([^'"]+)['"];$/gmu;
+  return [...index.matchAll(exportPattern)].map(([, component, moduleName]) => {
+    const source = readFileSync(path.join(directory, `${moduleName}.tsx`), 'utf8');
+    const entries = [...source.matchAll(/data-entry=["']([^"']+)["']/gu)]
+      .map((match) => match[1]);
+    assert.equal(new Set(entries).size, 1, `${component} must identify one catalog entry`);
+    return { entry: entries[0], component };
+  });
+}
+
 function createWork(t, integrateFixture, prepare) {
   const temporary = mkdtempSync(path.join(tmpdir(), 'engine-generate-step-'));
   t.after(() => rmSync(temporary, { recursive: true, force: true }));
@@ -165,23 +178,19 @@ test('generate step with no drafts preserves the catalog and still records gaps'
 
 test('generate step records exported components and maps needs by entry then kind', (t) => {
   const work = createWork(t, 'empty.json');
+  const expectedComponents = exportedComponents(work.clone);
   requireSuccess(runGenerate(work), 'component-map generate step');
 
   const record = JSON.parse(readFileSync(path.join(work.job, 'generated-components.json'), 'utf8'));
-  assert.deepEqual(
-    { components: record.components, needComponents: record.needComponents },
+  assert.deepEqual(record.components, expectedComponents);
+  assert.deepEqual(record.needComponents, [
     {
-      components: [{ entry: 'controls.shared.button', component: 'Button' }],
-      needComponents: [
-        {
-          need: 'direct-button', component: 'Button', entry: 'controls.shared.button', via: 'entry',
-        },
-        {
-          need: 'fallback-button', component: 'Button', entry: 'controls.shared.button', via: 'kind',
-        },
-      ],
+      need: 'direct-button', component: 'Button', entry: 'controls.shared.button', via: 'entry',
     },
-  );
+    {
+      need: 'fallback-button', component: 'Button', entry: 'controls.shared.button', via: 'kind',
+    },
+  ]);
   assert.equal(record.needComponents.some(({ need }) => need === 'unmapped-input'), false);
 });
 

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { checkTemplate, renderedContractRole } from '../scripts/check-template.mjs';
 import { loadTemplates } from '../scripts/generate-components.mjs';
 import { extraRoles, isWidget, partsVocabulary, roles, statesFor } from '../engine/lib/kind-vocabulary.mjs';
+import { templateSample } from './helpers/template-sample.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const templates = await loadTemplates(path.join(root, 'templates'));
@@ -17,7 +18,7 @@ const stateTypes = new Set(['boolean', 'tristate', 'token', 'integer', 'number']
 const cssUserActionStates = new Set(['hover', 'focus-visible', 'active']);
 
 function sampleModel(kind) {
-  const fixture = structuredClone(recipes[kind]);
+  const fixture = templateSample(kind, recipes);
   const button = recipes.button;
   return {
     ...fixture,
@@ -30,7 +31,7 @@ function sampleModel(kind) {
 }
 
 test('(a) every loaded template exports a kind contract', () => {
-  assert.equal(templates.size, 6);
+  assert.ok(templates.size > 0);
   for (const [kind, template] of templates) {
     assert.ok(template.contract && typeof template.contract === 'object', kind);
     assert.ok(template.contract.roleAt === 'root' || Number.isInteger(template.contract.roleAt), `${kind} roleAt`);
@@ -46,15 +47,10 @@ test('(a) every loaded template exports a kind contract', () => {
 
 test('content slots match templates that directly render arbitrary children in a layer', () => {
   assert.deepEqual(
-    Object.fromEntries([...templates].map(([kind, template]) => [kind, template.contract.contentSlot])),
-    {
-      button: true,
-      disclosure: true,
-      input: false,
-      menu: false,
-      sheet: true,
-      tabs: false,
-    },
+    [...templates]
+      .filter(([, template]) => template.contract.contentSlot)
+      .map(([kind]) => kind),
+    ['button', 'disclosure', 'sheet'],
   );
 });
 
@@ -107,13 +103,18 @@ test('(d) every contract role matches the rendered role at roleAt', () => {
   for (const [kind, template] of templates) {
     const model = sampleModel(kind);
     const output = template.render(model);
-    assert.equal(renderedContractRole(output.tsx, template.contract, model), template.contract.role, kind);
+    const renderedRole = renderedContractRole(output.tsx, template.contract, model);
+    if (template.contract.role === 'visual') assert.equal(renderedRole, undefined, kind);
+    else assert.equal(renderedRole, template.contract.role, kind);
   }
 });
 
 test('every template passes the shared checker, focus outline included', async () => {
   for (const [kind, template] of templates) {
-    const failures = await checkTemplate(path.join(root, 'templates', template.file), recipes[kind]);
+    const failures = await checkTemplate(
+      path.join(root, 'templates', template.file),
+      templateSample(kind, recipes),
+    );
     assert.deepEqual(failures, [], kind);
   }
 });

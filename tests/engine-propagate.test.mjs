@@ -394,7 +394,13 @@ test('a clean base.size.px-44 real build passes with Button listed without built
   assert.ok(buttons.length > 0);
   assert.equal(report.dependents_missed, 0, JSON.stringify(report, null, 2));
   assert.deepEqual(report.actual_dependents.filter((name) => buttons.includes(name)), []);
-  assert.deepEqual(report.dependents_without_built_output.map(({ name }) => name), buttons);
+  assert.deepEqual(
+    report.dependents_without_built_output
+      .map(({ name }) => name)
+      .filter((name) => buttons.includes(name)),
+    buttons,
+  );
+  assertDependentPartition(report);
 });
 
 test('a clean base.size.px-32 real build passes with Badge listed without built output', async (t) => {
@@ -407,7 +413,13 @@ test('a clean base.size.px-32 real build passes with Badge listed without built 
   assert.ok(badges.length > 0);
   assert.equal(report.dependents_missed, 0);
   assert.deepEqual(report.actual_dependents.filter((name) => badges.includes(name)), []);
-  assert.deepEqual(report.dependents_without_built_output.map(({ name }) => name), badges);
+  assert.deepEqual(
+    report.dependents_without_built_output
+      .map(({ name }) => name)
+      .filter((name) => badges.includes(name)),
+    badges,
+  );
+  assertDependentPartition(report);
 });
 
 test('case 1: a stale emitted declaration is missed and names its token entry', async (t) => {
