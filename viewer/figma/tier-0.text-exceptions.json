@@ -1,0 +1,250 @@
+{
+ "note": "Tier 0 card blocks whose viewer text differs from Figma, with the reason for each. Every other block equals Figma exactly. Viewer rules: title = displayName, else the last path segment; readout = colour \"Approved palette — HEX\", dimension and duration \"value unit\", cubic-bezier \"cubic-bezier\\n a, b, c, d\", opacity as a percentage to four decimals, anything else the raw value; status = catalog status in capitals; source = \"Figma · figmaName\\nCatalog · path\"; evidence = \"Evidence · decision\"; used-by = \"Used by\" then every catalog path that aliases the token, deduplicated and sorted, one per line, absent when none; former = \"Former names\" then formerPaths in order, absent when formerPaths names only the token itself.",
+ "entries": [
+  {
+   "card": "base.opacity.fraction-0-15",
+   "block": "used-by",
+   "figma": "Used by\nprimitives.shared.cloud.wash-end-alpha\nprimitives.shared.scrollArea.opacity-rest\nsys.material.menu.tint\nsys.material.panel.tint",
+   "viewer": "Used by\nprimitives.shared.cloud.wash-end-alpha\nprimitives.shared.scrollArea.opacity-rest\nsys.material.glass.tint",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.opacity.fraction-0-23",
+   "block": "used-by",
+   "figma": "Used by\nprimitives.shared.cloud.wash-hover\nprimitives.shared.cloud.wash-start-alpha\nprimitives.shared.recipes-focus.glow-opacity\nprimitives.shared.scrollArea.opacity-drag\nsys.material.menu.base-alpha\nsys.material.menu.tint\nsys.material.panel.base-alpha\nsys.material.panel.tint",
+   "viewer": "Used by\nprimitives.shared.cloud.wash-hover\nprimitives.shared.cloud.wash-start-alpha\nprimitives.shared.recipes-focus.glow-opacity\nprimitives.shared.scrollArea.opacity-drag\nprimitives.shared.surface.button.lens-rest-alpha\nsys.material.glass.base-alpha\nsys.material.glass.tint",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.opacity.fraction-0-396078431372549",
+   "block": "used-by",
+   "figma": "Used by\nprimitives.shared.cloud.body-alpha",
+   "viewer": "Used by\nprimitives.shared.cloud.body-alpha\nprimitives.shared.surface.button.lens-engaged-alpha",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.opacity.fraction-0-55",
+   "block": "used-by",
+   "figma": null,
+   "viewer": "Used by\nprimitives.shared.surface.button.halo-rest-outer-alpha",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.opacity.fraction-0-76",
+   "block": "used-by",
+   "figma": "Used by\nsys.material.menu.base-alpha\nsys.material.panel.base-alpha",
+   "viewer": "Used by\nprimitives.shared.surface.button.halo-engaged-outer-alpha\nsys.material.glass.base-alpha",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.opacity.fraction-0-8",
+   "block": "used-by",
+   "figma": "Used by\noverlays.shared.tooltip.fill-opacity\nprimitives.shared.glass.sage-opacity",
+   "viewer": "Used by\noverlays.shared.tooltip.fill-opacity\nprimitives.shared.glass.sage-opacity\nprimitives.shared.surface.button.halo-rest-inner-alpha",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.opacity.fraction-1",
+   "block": "used-by",
+   "figma": "Used by\nprimitives.shared.cloud.wash-focus\nprimitives.shared.glass.opaque",
+   "viewer": "Used by\nprimitives.shared.cloud.wash-focus\nprimitives.shared.glass.opaque\nprimitives.shared.surface.button.halo-engaged-inner-alpha",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.space.px-2",
+   "block": "used-by",
+   "figma": "Used by\nunits.chat.composer-root.dock-gap",
+   "viewer": "Used by\ncontrols.shared.tabTrigger.underline\nprimitives.shared.graph.dot-size\nunits.chat.composer-root.dock-gap",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.space.px-4",
+   "block": "used-by",
+   "figma": "Used by\nunits.chat.composer-root.dock-pad",
+   "viewer": "Used by\ncontrols.shared.tabTrigger.pad-y\nunits.chat.composer-root.dock-pad",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.space.px-9",
+   "block": "used-by",
+   "figma": "Used by\ncontrols.shared.input.block-inset\noverlays.shared.alert.icon-gap\nprimitives.shared.recipes-focus.glow-blur\nsys.space.action-row\nsys.space.alert.icon-gap\nsys.space.inline-cluster\nunits.chat.composer-root.option-inset",
+   "viewer": "Used by\ncontrols.shared.avatar.status-size.md\ncontrols.shared.avatar.status-size.sm\ncontrols.shared.input.block-inset\noverlays.shared.alert.icon-gap\nprimitives.shared.recipes-focus.glow-blur\nsys.space.action-row\nsys.space.alert.icon-gap\nsys.space.inline-cluster\nunits.chat.composer-root.option-inset",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.space.px-12",
+   "block": "used-by",
+   "figma": "Used by\nsys.space.header.trailing-inset\nsys.space.section-intro.compact\nsys.space.stack",
+   "viewer": "Used by\ncontrols.shared.avatar.status-size.lg\ncontrols.shared.avatar.status-size.xl\nsys.space.header.trailing-inset\nsys.space.section-intro.compact\nsys.space.stack",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.space.px-14",
+   "block": "used-by",
+   "figma": "Used by\nunits.chat.composer-root.shell-inline",
+   "viewer": "Used by\ncontrols.shared.avatar.status-size.xxl\nunits.chat.composer-root.shell-inline",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.space.px-15",
+   "block": "used-by",
+   "figma": "Used by\nsys.space.alert.padding-top\nsys.space.header.vertical-inset\nsys.space.section-intro.default",
+   "viewer": "Used by\ncontrols.shared.tabTrigger.pad-x\nsys.space.alert.padding-top\nsys.space.header.vertical-inset\nsys.space.section-intro.default",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.space.px-24",
+   "block": "used-by",
+   "figma": "Used by\nsys.space.field-group.comfortable\nsys.space.grid-gap\nsys.space.header.content-gap\nsys.space.header.leading-inset\nsys.space.inset.comfortable\nsys.space.question.answer-label-pad\nsys.space.section-stack.compact",
+   "viewer": "Used by\ncontrols.shared.avatar.size.sm\ncontrols.shared.nova-horizonloader.size.px-24\nsys.space.field-group.comfortable\nsys.space.grid-gap\nsys.space.header.content-gap\nsys.space.header.leading-inset\nsys.space.inset.comfortable\nsys.space.question.answer-label-pad\nsys.space.section-stack.compact",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.size.px-16",
+   "block": "used-by",
+   "figma": "Used by\noverlays.shared.alert.icon-size",
+   "viewer": "Used by\ncontrols.shared.nova-horizonloader.size.px-16\noverlays.shared.alert.icon-size",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.size.px-32",
+   "block": "used-by",
+   "figma": null,
+   "viewer": "Used by\ncontrols.shared.avatar.size.md",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.size.px-40",
+   "block": "used-by",
+   "figma": null,
+   "viewer": "Used by\ncontrols.shared.avatar.size.lg\ncontrols.shared.nova-horizonloader.size.px-40",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.size.px-44",
+   "block": "used-by",
+   "figma": "Used by\ncontrols.shared.input.min-height",
+   "viewer": "Used by\ncontrols.shared.input.min-height\ncontrols.shared.tabTrigger.height",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.size.px-48",
+   "block": "used-by",
+   "figma": null,
+   "viewer": "Used by\ncontrols.shared.avatar.size.xl",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.size.px-54",
+   "block": "used-by",
+   "figma": null,
+   "viewer": "Used by\ncontrols.shared.avatar.size.xxl",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.ratio.fraction-0-95",
+   "block": "readout",
+   "figma": "0.95 · 95%",
+   "viewer": "0.95",
+   "reason": "Figma prints a hand-shortened summary of the catalog decision (\"0.95 · 95%\", \"Daniel, 2026-11-12 / 95% artwork fit\"); the viewer prints the catalog record."
+  },
+  {
+   "card": "base.ratio.fraction-0-95",
+   "block": "evidence",
+   "figma": "Evidence · Daniel, 2026-11-12\n95% artwork fit",
+   "viewer": "Evidence · Daniel — 2026-11-12: glyph artwork occupies 95% of its frame; tap target is separate.",
+   "reason": "Figma prints a hand-shortened summary of the catalog decision (\"0.95 · 95%\", \"Daniel, 2026-11-12 / 95% artwork fit\"); the viewer prints the catalog record."
+  },
+  {
+   "card": "base.type.weight.medium",
+   "block": "used-by",
+   "figma": "Used by\ncontrols.shared.input.text-weight\nunits.chat.composer-root.weight",
+   "viewer": "Used by\ncontrols.shared.input.text-weight\ncontrols.shared.tabTrigger.type-weight\nunits.chat.composer-root.weight",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.radius.sm",
+   "block": "used-by",
+   "figma": null,
+   "viewer": "Used by\ncontrols.shared.avatar.square-radius.sm",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.radius.md",
+   "block": "used-by",
+   "figma": "Used by\ncontrols.shared.button.radius\ncontrols.shared.input.radius\nunits.chat.composer-root.control-radius",
+   "viewer": "Used by\ncontrols.shared.avatar.square-radius.lg\ncontrols.shared.avatar.square-radius.md\ncontrols.shared.input.radius\nunits.chat.composer-root.control-radius",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.radius.lg",
+   "block": "used-by",
+   "figma": null,
+   "viewer": "Used by\ncontrols.shared.avatar.square-radius.xl\ncontrols.shared.avatar.square-radius.xxl",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.radius.px-27",
+   "block": "used-by",
+   "figma": "Used by\nunits.chat.composer-root.shell-radius",
+   "viewer": "Used by\ncontrols.shared.tabTrigger.radius\nunits.chat.composer-root.shell-radius",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.border.px-1",
+   "block": "used-by",
+   "figma": "Used by\noverlays.shared.alert.edge-width\noverlays.shared.tooltip.edge-width\nprimitives.shared.foundation.separator.thickness\nprimitives.shared.graph.line\nunits.chat.composer-root.hairline",
+   "viewer": "Used by\noverlays.shared.alert.edge-width\noverlays.shared.tooltip.edge-width\nprimitives.shared.foundation.separator.thickness\nunits.chat.composer-root.hairline",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.border.px-2",
+   "block": "used-by",
+   "figma": null,
+   "viewer": "Used by\nprimitives.shared.icon.stroke-weight.comfortable",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.blur.px-2",
+   "block": "used-by",
+   "figma": "Used by\nsys.material.glass-blur\nsys.material.menu.blur\nsys.material.panel.blur",
+   "viewer": "Used by\nprimitives.shared.surface.button.halo-inner-blur\nsys.material.glass.blur",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.blur.px-6",
+   "block": "used-by",
+   "figma": null,
+   "viewer": "Used by\nprimitives.shared.menuFeather.blur\nprimitives.shared.surface.button.halo-outer-blur",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.blur.px-19",
+   "block": "used-by",
+   "figma": "Used by\nsys.material.glass-blur\nsys.material.menu.blur\nsys.material.panel.blur",
+   "viewer": "Used by\nsys.material.glass.blur",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.saturation.factor-1-25",
+   "block": "readout",
+   "figma": "125%",
+   "viewer": "1.25",
+   "reason": "Figma prints a hand-written summary (\"125%\" and a note \"Replaces former 120% panel and 135% portal values\") where the catalog has the raw value and the former paths."
+  },
+  {
+   "card": "base.saturation.factor-1-25",
+   "block": "former",
+   "figma": null,
+   "viewer": "Former names\nbase.material.saturation.panel\nbase.material.saturation.menu\nbase.saturation.factor-1-2\nbase.saturation.factor-1-35",
+   "reason": "Figma prints a hand-written summary (\"125%\" and a note \"Replaces former 120% panel and 135% portal values\") where the catalog has the raw value and the former paths."
+  },
+  {
+   "card": "base.angle.degrees-135",
+   "block": "used-by",
+   "figma": "Used by\nprimitives.shared.cloud.angle",
+   "viewer": "Used by\nprimitives.shared.cloud.angle\nprimitives.shared.surface.button.wash-angle",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+  }
+ ]
+}

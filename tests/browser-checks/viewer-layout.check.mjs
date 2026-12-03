@@ -25,9 +25,12 @@ async function serve(route) {
   }
 }
 
-// I7 (card sections aligned across a row) is measured and reported but not yet
-// enforced: aligning every section needs a construction decision still open.
-const reportOnly = new Set(['I7']);
+// Every invariant is enforced. I7 (card sections aligned across a row) follows Daniel's
+// 2026-12-03 ruling: "every block is uniform and aligned, but blocks that go over can be
+// expanded. And collapsed." Each tab is measured with every card's provenance collapsed,
+// with the first card of each family opened, and with all of them opened.
+const reportOnly = new Set();
+const disclosureStates = ['collapsed', 'first-open', 'all-open'];
 
 // Builds the viewer from the current source into a temporary folder, so the
 // check never depends on an earlier build (CI runs no build first).
@@ -62,161 +65,171 @@ test('FC-4 every tab has uniform rows, aligned drawings and sections, and unbrok
           return panel && !panel.hasAttribute('data-inactive') &&
             [...panel.querySelectorAll('.react-flow__node')].every((node) => node.style.visibility === 'visible');
         }, tab);
-        // Allow React measurements and the canvas layout to settle before reading.
-        await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-        const result = await page.evaluate((id) => {
-          const panel = document.querySelector(`[aria-labelledby="${id}"]`);
-          const spread = (values) => Math.max(...values) - Math.min(...values);
-          const out = [];
-          const segmenter = new Intl.Segmenter('en', { granularity: 'word' });
-          const contentBox = (element) => {
-            const rect = element.getBoundingClientRect();
-            const style = getComputedStyle(element);
-            return {
-              left: rect.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft),
-              right: rect.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight),
-              top: rect.top + parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop),
-              bottom: rect.bottom - parseFloat(style.borderBottomWidth) - parseFloat(style.paddingBottom),
-            };
-          };
-          for (const family of panel.querySelectorAll('[data-family]')) {
-            const grouped = new Map();
-            const widths = [];
-            for (const card of family.querySelectorAll('.state-card')) {
-              const box = card.getBoundingClientRect();
-              if (!box.height) continue;
-              const content = contentBox(card);
-              widths.push(box.width);
-              const top = Math.round(box.top);
-              const live = card.querySelector('.live-component');
-              const liveContent = live && contentBox(live);
-              const drawing = live?.querySelector('[data-specimen], svg, button, figure') ?? live;
-              const broken = [];
-              // A word can span several text nodes when <wbr> splits it, so
-              // words are read across each run of text nodes and <wbr>.
-              const runs = [];
-              for (const element of [card, ...card.querySelectorAll('*')]) {
-                let run = [];
-                for (const child of element.childNodes) {
-                  if (child.nodeType === Node.TEXT_NODE) run.push(child);
-                  else if (child.nodeName !== 'WBR') { if (run.length) runs.push(run); run = []; }
-                }
-                if (run.length) runs.push(run);
-              }
-              for (const nodes of runs) {
-                let text = '';
-                const starts = nodes.map((node) => { const start = text.length; text += node.textContent; return start; });
-                const at = (offset) => { let i = starts.length - 1; while (i > 0 && starts[i] > offset) i--; return [nodes[i], offset - starts[i]]; };
-                const tops = (from, to) => {
-                  const range = document.createRange();
-                  range.setStart(...at(from));
-                  range.setEnd(...at(to));
-                  return [...range.getClientRects()].filter((rect) => rect.height && rect.width).map((rect) => rect.top);
-                };
-                for (const word of segmenter.segment(text)) {
-                  if (!word.isWordLike) continue;
-                  const whole = tops(word.index, word.index + word.segment.length);
-                  if (!whole.length || spread(whole) <= 1) continue;
-                  // A word may change line only at a code-identifier boundary:
-                  // before . - _ / (never a . between digits), after - or /,
-                  // or at a lower-to-upper camel-case step.
-                  const s = word.segment;
-                  let line = tops(word.index, word.index + 1)[0];
-                  for (let k = 1; k < s.length; k++) {
-                    const top = tops(word.index + k, word.index + k + 1)[0];
-                    if (top === undefined || Math.abs(top - line) <= 1) continue;
-                    const allowed = '-_/'.includes(s[k]) || '-/'.includes(s[k - 1]) ||
-                      (s[k] === '.' && !(/\d/.test(s[k - 1]) && /\d/.test(s[k + 1] ?? ''))) ||
-                      (/[a-z]/.test(s[k - 1]) && /[A-Z]/.test(s[k]));
-                    if (!allowed) { broken.push({ word: s, at: k }); break; }
-                    line = top;
-                  }
-                }
-              }
-              // FC-3b's four-edge containment check, against the content box
-              // and applied to every descendant.
-              // Respect existing specimen viewports (e.g. a deliberately clipped
-              // size sample); never use the card itself to conceal overflow.
-              const overflow = [...card.querySelectorAll('*')].flatMap((node) => {
-                const rect = node.getBoundingClientRect();
-                if (!rect.width || !rect.height) return [];
-                let { left, right, top, bottom } = rect;
-                for (let parent = node.parentElement; parent && parent !== card; parent = parent.parentElement) {
-                  const style = getComputedStyle(parent);
-                  const clip = parent.getBoundingClientRect();
-                  if (['hidden', 'clip', 'auto', 'scroll'].includes(style.overflowX)) {
-                    left = Math.max(left, clip.left);
-                    right = Math.min(right, clip.right);
-                  }
-                  if (['hidden', 'clip', 'auto', 'scroll'].includes(style.overflowY)) {
-                    top = Math.max(top, clip.top);
-                    bottom = Math.min(bottom, clip.bottom);
-                  }
-                }
-                if (left >= right || top >= bottom) return [];
-                // What sits in the drawing box stays inside that box's content box.
-                const bounds = live && node !== live && live.contains(node) ? liveContent : content;
-                return left < bounds.left - 1 || right > bounds.right + 1 || top < bounds.top - 1 || bottom > bounds.bottom + 1
-                  ? [{ element: node.tagName + '.' + node.getAttribute('class'), rect: { left, right, top, bottom } }] : [];
+        for (const disclosure of disclosureStates) {
+          await page.evaluate(({ id, disclosure }) => {
+            const panel = document.querySelector(`[aria-labelledby="${id}"]`);
+            for (const family of panel.querySelectorAll('[data-family]')) {
+              family.querySelectorAll('.state-card details').forEach((element, index) => {
+                element.open = disclosure === 'all-open' || (disclosure === 'first-open' && index === 0);
               });
-              const profiles = [...card.querySelectorAll('[data-glyph-profile]')].map((figure) => {
-                const tile = figure.querySelector('.glyph-tile').getBoundingClientRect();
-                return { top: tile.top, height: tile.height, textTop: figure.querySelector('p').getBoundingClientRect().top };
-              });
-              const measurement = {
-                state: card.dataset.stateCard, top: box.top, height: box.height, width: box.width,
-                drawing: drawing ? drawing.getBoundingClientRect().top - box.top : null,
-                heading: card.querySelector('.card-heading').getBoundingClientRect().height,
-                // Each section of the card, keyed by its class or data attribute.
-                sections: Object.fromEntries([...card.children].map((child) => [
-                  child.classList[0] ?? `${child.tagName}${Object.keys(child.dataset).map((key) => `[${key}]`).join('')}`,
-                  child.getBoundingClientRect().top - box.top,
-                ])),
-                liveHeight: live ? live.getBoundingClientRect().height : null,
-                broken, overflow, profiles,
+            }
+          }, { id: tab, disclosure });
+          // Allow React measurements and the canvas layout to settle before reading.
+          await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+          const result = await page.evaluate((id) => {
+            const panel = document.querySelector(`[aria-labelledby="${id}"]`);
+            const spread = (values) => Math.max(...values) - Math.min(...values);
+            const out = [];
+            const segmenter = new Intl.Segmenter('en', { granularity: 'word' });
+            const contentBox = (element) => {
+              const rect = element.getBoundingClientRect();
+              const style = getComputedStyle(element);
+              return {
+                left: rect.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft),
+                right: rect.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight),
+                top: rect.top + parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop),
+                bottom: rect.bottom - parseFloat(style.borderBottomWidth) - parseFloat(style.paddingBottom),
               };
-              grouped.set(top, [...(grouped.get(top) ?? []), measurement]);
+            };
+            for (const family of panel.querySelectorAll('[data-family]')) {
+              const grouped = new Map();
+              const widths = [];
+              for (const card of family.querySelectorAll('.state-card')) {
+                const box = card.getBoundingClientRect();
+                if (!box.height) continue;
+                const content = contentBox(card);
+                widths.push(box.width);
+                const top = Math.round(box.top);
+                const live = card.querySelector('.live-component');
+                const liveContent = live && contentBox(live);
+                const drawing = live?.querySelector('[data-specimen], svg, button, figure') ?? live;
+                const broken = [];
+                // A word can span several text nodes when <wbr> splits it, so
+                // words are read across each run of text nodes and <wbr>.
+                const runs = [];
+                for (const element of [card, ...card.querySelectorAll('*')]) {
+                  let run = [];
+                  for (const child of element.childNodes) {
+                    if (child.nodeType === Node.TEXT_NODE) run.push(child);
+                    else if (child.nodeName !== 'WBR') { if (run.length) runs.push(run); run = []; }
+                  }
+                  if (run.length) runs.push(run);
+                }
+                for (const nodes of runs) {
+                  let text = '';
+                  const starts = nodes.map((node) => { const start = text.length; text += node.textContent; return start; });
+                  const at = (offset) => { let i = starts.length - 1; while (i > 0 && starts[i] > offset) i--; return [nodes[i], offset - starts[i]]; };
+                  const tops = (from, to) => {
+                    const range = document.createRange();
+                    range.setStart(...at(from));
+                    range.setEnd(...at(to));
+                    return [...range.getClientRects()].filter((rect) => rect.height && rect.width).map((rect) => rect.top);
+                  };
+                  for (const word of segmenter.segment(text)) {
+                    if (!word.isWordLike) continue;
+                    const whole = tops(word.index, word.index + word.segment.length);
+                    if (!whole.length || spread(whole) <= 1) continue;
+                    // A word may change line only at a code-identifier boundary:
+                    // before . - _ / (never a . between digits), after - or /,
+                    // or at a lower-to-upper camel-case step.
+                    const s = word.segment;
+                    let line = tops(word.index, word.index + 1)[0];
+                    for (let k = 1; k < s.length; k++) {
+                      const top = tops(word.index + k, word.index + k + 1)[0];
+                      if (top === undefined || Math.abs(top - line) <= 1) continue;
+                      const allowed = '-_/'.includes(s[k]) || '-/'.includes(s[k - 1]) ||
+                        (s[k] === '.' && !(/\d/.test(s[k - 1]) && /\d/.test(s[k + 1] ?? ''))) ||
+                        (/[a-z]/.test(s[k - 1]) && /[A-Z]/.test(s[k]));
+                      if (!allowed) { broken.push({ word: s, at: k }); break; }
+                      line = top;
+                    }
+                  }
+                }
+                // FC-3b's four-edge containment check, against the content box
+                // and applied to every descendant.
+                // Respect existing specimen viewports (e.g. a deliberately clipped
+                // size sample); never use the card itself to conceal overflow.
+                const overflow = [...card.querySelectorAll('*')].flatMap((node) => {
+                  const rect = node.getBoundingClientRect();
+                  if (!rect.width || !rect.height) return [];
+                  let { left, right, top, bottom } = rect;
+                  for (let parent = node.parentElement; parent && parent !== card; parent = parent.parentElement) {
+                    const style = getComputedStyle(parent);
+                    const clip = parent.getBoundingClientRect();
+                    if (['hidden', 'clip', 'auto', 'scroll'].includes(style.overflowX)) {
+                      left = Math.max(left, clip.left);
+                      right = Math.min(right, clip.right);
+                    }
+                    if (['hidden', 'clip', 'auto', 'scroll'].includes(style.overflowY)) {
+                      top = Math.max(top, clip.top);
+                      bottom = Math.min(bottom, clip.bottom);
+                    }
+                  }
+                  if (left >= right || top >= bottom) return [];
+                  // What sits in the drawing box stays inside that box's content box.
+                  const bounds = live && node !== live && live.contains(node) ? liveContent : content;
+                  return left < bounds.left - 1 || right > bounds.right + 1 || top < bounds.top - 1 || bottom > bounds.bottom + 1
+                    ? [{ element: node.tagName + '.' + node.getAttribute('class'), rect: { left, right, top, bottom } }] : [];
+                });
+                const profiles = [...card.querySelectorAll('[data-glyph-profile]')].map((figure) => {
+                  const tile = figure.querySelector('.glyph-tile').getBoundingClientRect();
+                  return { top: tile.top, height: tile.height, textTop: figure.querySelector('p').getBoundingClientRect().top };
+                });
+                const measurement = {
+                  state: card.dataset.stateCard, top: box.top, height: box.height, width: box.width,
+                  drawing: drawing ? drawing.getBoundingClientRect().top - box.top : null,
+                  heading: card.querySelector('.card-heading').getBoundingClientRect().height,
+                  // Each section of the card, keyed by its class or data attribute.
+                  sections: Object.fromEntries([...card.children].map((child) => [
+                    child.classList[0] ?? `${child.tagName}${Object.keys(child.dataset).map((key) => `[${key}]`).join('')}`,
+                    child.getBoundingClientRect().top - box.top,
+                  ])),
+                  liveHeight: live ? live.getBoundingClientRect().height : null,
+                  broken, overflow, profiles,
+                };
+                grouped.set(top, [...(grouped.get(top) ?? []), measurement]);
+              }
+              const familyRows = [...grouped.values()];
+              const capacity = getComputedStyle(family.querySelector('.state-cards')).gridTemplateColumns.split(' ').length;
+              for (const [index, row] of familyRows.entries()) {
+                const failed = [];
+                if (spread(widths) > 1 || spread(row.map((card) => card.top)) > 1 || spread(row.map((card) => card.height)) > 1 ||
+                    (index < familyRows.length - 1 && row.length !== capacity)) failed.push('I1');
+                if (row.some((card) => card.drawing === null) || spread(row.map((card) => card.drawing)) > 1) failed.push('I2');
+                if (spread(row.map((card) => card.heading)) > 1) failed.push('I3');
+                if (row.some((card) => card.broken.length)) failed.push('I4');
+                if (row.some((card) => card.profiles.length && ['top', 'height', 'textTop'].some((key) => spread(card.profiles.map((profile) => profile[key])) > 1))) failed.push('I5');
+                if (row.some((card) => card.overflow.length)) failed.push('I6');
+                const sectionKeys = new Set(row.flatMap((card) => Object.keys(card.sections)));
+                if ([...sectionKeys].some((key) => spread(row.flatMap((card) => key in card.sections ? [card.sections[key]] : [])) > 1) ||
+                    spread(row.map((card) => card.liveHeight ?? 0)) > 1) failed.push('I7');
+                out.push({ family: family.dataset.family, index, capacity, failed, row });
+              }
             }
-            const familyRows = [...grouped.values()];
-            const capacity = getComputedStyle(family.querySelector('.state-cards')).gridTemplateColumns.split(' ').length;
-            for (const [index, row] of familyRows.entries()) {
-              const failed = [];
-              if (spread(widths) > 1 || spread(row.map((card) => card.top)) > 1 || spread(row.map((card) => card.height)) > 1 ||
-                  (index < familyRows.length - 1 && row.length !== capacity)) failed.push('I1');
-              if (row.some((card) => card.drawing === null) || spread(row.map((card) => card.drawing)) > 1) failed.push('I2');
-              if (spread(row.map((card) => card.heading)) > 1) failed.push('I3');
-              if (row.some((card) => card.broken.length)) failed.push('I4');
-              if (row.some((card) => card.profiles.length && ['top', 'height', 'textTop'].some((key) => spread(card.profiles.map((profile) => profile[key])) > 1))) failed.push('I5');
-              if (row.some((card) => card.overflow.length)) failed.push('I6');
-              const sectionKeys = new Set(row.flatMap((card) => Object.keys(card.sections)));
-              if ([...sectionKeys].some((key) => spread(row.flatMap((card) => key in card.sections ? [card.sections[key]] : [])) > 1) ||
-                  spread(row.map((card) => card.liveHeight ?? 0)) > 1) failed.push('I7');
-              out.push({ family: family.dataset.family, index, capacity, failed, row });
-            }
+            return { rows: out, page: { scrollWidth: document.documentElement.scrollWidth, innerWidth } };
+          }, tab);
+          assert.ok(result.rows.length > 0, `${width}px / ${tab}: no rows measured`);
+          families += new Set(result.rows.map((row) => row.family)).size;
+          const tabFailures = [];
+          for (const row of result.rows) {
+            rows++;
+            cards += row.row.length;
+            if (row.row.length > 1) multiCardRows++;
+            layouts.add(`${row.capacity} columns / ${row.row[0].width.toFixed(2)}px`);
+            for (const invariant of row.failed) counts[invariant]++;
+            if (row.failed.some((invariant) => !reportOnly.has(invariant))) tabFailures.push({ width, tab, disclosure, ...row });
           }
-          return { rows: out, page: { scrollWidth: document.documentElement.scrollWidth, innerWidth } };
-        }, tab);
-        assert.ok(result.rows.length > 0, `${width}px / ${tab}: no rows measured`);
-        families += new Set(result.rows.map((row) => row.family)).size;
-        const tabFailures = [];
-        for (const row of result.rows) {
-          rows++;
-          cards += row.row.length;
-          if (row.row.length > 1) multiCardRows++;
-          layouts.add(`${row.capacity} columns / ${row.row[0].width.toFixed(2)}px`);
-          for (const invariant of row.failed) counts[invariant]++;
-          if (row.failed.some((invariant) => !reportOnly.has(invariant))) tabFailures.push({ width, tab, ...row });
+          if (result.page.scrollWidth > result.page.innerWidth) {
+            counts.I6++;
+            tabFailures.push({ width, tab, disclosure, family: 'document', failed: ['I6'], ...result.page });
+          }
+          // First five offending rows per tab, with bounded text/overflow samples.
+          for (const failure of tabFailures.slice(0, 5)) t.diagnostic(JSON.stringify(failure, (key, value) =>
+            ['broken', 'overflow'].includes(key) ? value.slice(0, 5) : value));
+          failures.push(...tabFailures.map(({ width, tab, family, index, failed }) => ({ width, tab, disclosure, family, index, failed })));
         }
-        if (result.page.scrollWidth > result.page.innerWidth) {
-          counts.I6++;
-          tabFailures.push({ width, tab, family: 'document', failed: ['I6'], ...result.page });
-        }
-        // First five offending rows per tab, with bounded text/overflow samples.
-        for (const failure of tabFailures.slice(0, 5)) t.diagnostic(JSON.stringify(failure, (key, value) =>
-          ['broken', 'overflow'].includes(key) ? value.slice(0, 5) : value));
-        failures.push(...tabFailures.map(({ width, tab, family, index, failed }) => ({ width, tab, family, index, failed })));
       }
-      t.diagnostic(`${width}px: ${families} families, ${rows} rows (${multiCardRows} multi-card), ${cards} cards; failing rows ${JSON.stringify(counts)} (report only: ${[...reportOnly].join(', ')}); ${[...layouts].join('; ')}`);
+      t.diagnostic(`${width}px, summed over ${disclosureStates.length} disclosure states: ${families} families, ${rows} rows (${multiCardRows} multi-card), ${cards} cards; failing rows ${JSON.stringify(counts)} (report only: ${[...reportOnly].join(', ')}); ${[...layouts].join('; ')}`);
     }
     assert.equal(failures.length, 0, `${failures.length} offending rows/pages; ${JSON.stringify(failures.slice(0, 5))}`);
   } finally {

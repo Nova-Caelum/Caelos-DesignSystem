@@ -1,0 +1,147 @@
+// Writes done-proof checks that compare a viewer tier with its generated Figma reference page.
+//
+// Daniel, 2026-12-03: the viewer must be "pixel identical to Figma's organizational system",
+// not to Figma's pixels; every card block uniform and aligned, with the lower provenance
+// blocks collapsed. So these checks compare only numbers that do not depend on how tall a
+// card's lower blocks are: everything is measured inside its nearest structural parent,
+// and vertical positions only where nothing of variable height sits above them. Cards are
+// paired by slot (line k, place j), because catalog-only entries shift later cards one
+// slot along; the blocks inside a card are paired by catalog path.
+//
+// The viewer side of the contract (markup the viewer must carry):
+//   [data-figma-page=<page id>]                    the tier's board
+//     [data-figma-guide] > [data-block=guide-title|guide-summary|guide-reading]
+//     [data-figma-category=<name>] > [data-block=heading|description|status]
+//       [data-figma-family=<name>] > [data-block=identity] > [data-block=identity-name|identity-lines]
+//                                  > [data-block=variants] > [data-line=<k>] > [data-slot=<j>]
+//         [data-figma-card=<catalog path>] > [data-block=title|readout|specimen|status|source|details]
+//           [data-block=specimen] > [data-specimen-mark]
+import { writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { readManifest } from './manifest.mjs';
+
+const pageIds = { 'tier-0': '234:6889', 'tier-1': '362:4233', 'tier-2': '377:6179' };
+const text = ['x', 'y', 'width', 'height', 'color', 'font-size', 'font-weight', 'line-height', 'letter-spacing'];
+const radii = ['border-top-left-radius', 'border-top-right-radius', 'border-bottom-right-radius', 'border-bottom-left-radius'];
+// Families whose Figma specimen draws the value itself; elsewhere Figma prints placeholder
+// words ("Static parameter", "Parameter") and the viewer keeps its own drawing.
+const drawnFamilies = new Set(['color', 'space', 'size', 'radius', 'opacity', 'type / size', 'type / line', 'type / weight']);
+
+const q = (value) => JSON.stringify(String(value));
+const ref = (figmaId) => `[data-figma-id=${q(figmaId)}]`;
+
+export async function tierChecks(tier, { targetUrl, referenceUrl, snapshot }) {
+  const manifest = await readManifest(tier);
+  const indexOf = new Map(snapshot.nodes.map((node, index) => [node.id, index]));
+  const childrenOf = (figmaId) => snapshot.nodes.filter((node) => node.p === indexOf.get(figmaId));
+  const page = `[data-figma-page=${q(pageIds[tier])}]`;
+  const guideFigma = snapshot.nodes.find((node) => node.p === -1 && /Review guide/u.test(node.n));
+  const guide = `${page} [data-figma-guide]`;
+  const within = (delivered, reference) => ({ within: { delivered, reference } });
+  const pair = (delivered, reference, scope) => ({ delivered, reference, ...(scope ? within(...scope) : {}) });
+  const groups = Object.fromEntries(['page', 'guide', 'columnTops', 'categories', 'categoryText', 'firstFamilies', 'families',
+    'familyColumns', 'identityText', 'firstLines', 'lines', 'slots', 'cardText', 'specimens', 'marks'].map((key) => [key, []]));
+
+  groups.page.push(pair(page, 'body'));
+  if (guideFigma) {
+    const children = childrenOf(guideFigma.id);
+    ['guide-title', 'guide-summary', 'guide-reading'].forEach((block, index) => {
+      if (children[index]) groups.guide.push(pair(`${guide} [data-block=${q(block)}]`, ref(children[index].id), [guide, ref(guideFigma.id)]));
+    });
+  }
+  const topOfColumn = new Set();
+  for (const category of manifest.categories) {
+    const frame = `${page} [data-figma-category=${q(category.name)}]`;
+    const scope = guideFigma ? [guide, ref(guideFigma.id)] : undefined;
+    groups.categories.push(pair(frame, ref(category.figmaId), scope));
+    if (!topOfColumn.has(category.column)) { topOfColumn.add(category.column); groups.columnTops.push(pair(frame, ref(category.figmaId), scope)); }
+    const headerIds = childrenOf(category.figmaId).filter((node) => node.t === 'TEXT');
+    ['heading', 'description', 'status'].forEach((block, index) => {
+      if (headerIds[index]) groups.categoryText.push(pair(`${frame} [data-block=${q(block)}]`, ref(headerIds[index].id), [frame, ref(category.figmaId)]));
+    });
+    category.families.forEach((family, familyIndex) => {
+      const familyFrame = `${page} [data-figma-family=${q(family.name)}]`;
+      (familyIndex === 0 ? groups.firstFamilies : groups.families).push(pair(familyFrame, ref(family.figmaId), [frame, ref(category.figmaId)]));
+      const identity = `${familyFrame} [data-block="identity"]`;
+      const variants = `${familyFrame} [data-block="variants"]`;
+      groups.familyColumns.push(pair(identity, ref(family.identity.figmaId), [familyFrame, ref(family.figmaId)]));
+      groups.familyColumns.push(pair(variants, ref(family.variantsFigmaId), [familyFrame, ref(family.figmaId)]));
+      const identityTexts = childrenOf(family.identity.figmaId);
+      ['identity-name', 'identity-lines'].forEach((block, index) => {
+        if (identityTexts[index]) groups.identityText.push(pair(`${identity} [data-block=${q(block)}]`, ref(identityTexts[index].id), [identity, ref(family.identity.figmaId)]));
+      });
+      family.lines.forEach((line, lineIndex) => {
+        const lineFrame = `${variants} [data-line="${lineIndex + 1}"]`;
+        (lineIndex === 0 ? groups.firstLines : groups.lines).push(pair(lineFrame, ref(line.figmaId), [variants, ref(family.variantsFigmaId)]));
+        line.cards.forEach((card, slotIndex) => {
+          groups.slots.push(pair(`${lineFrame} [data-slot="${slotIndex + 1}"]`, ref(card.figmaId), [lineFrame, ref(line.figmaId)]));
+          const cardFrame = `${page} [data-figma-card=${q(card.key)}]`;
+          for (const block of ['title', 'readout', 'status', 'source']) {
+            if (card.blocks[block]) groups.cardText.push(pair(`${cardFrame} [data-block=${q(block)}]`, ref(card.blocks[block].figmaId), [cardFrame, ref(card.figmaId)]));
+          }
+          if (card.blocks.specimen) {
+            const bed = `${cardFrame} [data-block="specimen"]`;
+            groups.specimens.push(pair(bed, ref(card.blocks.specimen.figmaId), [cardFrame, ref(card.figmaId)]));
+            const [markFigma] = childrenOf(card.blocks.specimen.figmaId);
+            if (drawnFamilies.has(family.name) && markFigma && !(family.name === 'space' && markFigma.t === 'TEXT')) {
+              groups.marks.push(pair(`${bed} [data-specimen-mark]`, ref(markFigma.id), [bed, ref(card.blocks.specimen.figmaId)]));
+            }
+          }
+        });
+      });
+    });
+  }
+
+  const check = (id, category, claim, pairs, properties) => ({ id: `${tier}-${id}`, claim, author: 'human', category, type: 'matches_reference', pairs, properties });
+  const checks = [
+    check('page', 'color', 'The board background is the Figma page background', groups.page, ['background-color']),
+    check('guide', 'typography', 'The review guide text sits and reads as in Figma', groups.guide, text),
+    check('column-tops', 'geometry', 'Each column starts where Figma starts it, relative to the review guide', groups.columnTops, ['x', 'y', 'width']),
+    check('categories', 'shape', 'Every category frame has Figma\'s column, width, fill and corners', groups.categories, ['x', 'width', 'background-color', ...radii]),
+    check('category-text', 'typography', 'Category heading, description and status line match Figma', groups.categoryText, text),
+    check('first-families', 'spacing', 'The first family sits where Figma puts it inside its category', groups.firstFamilies, ['x', 'y', 'width']),
+    check('families', 'spacing', 'Every later family has Figma\'s x and width inside its category', groups.families, ['x', 'width']),
+    check('family-columns', 'geometry', 'Identity column and variants column match Figma inside each family', groups.familyColumns, ['x', 'y', 'width']),
+    check('identity-text', 'typography', 'Family name and identity lines match Figma', groups.identityText, text),
+    check('first-lines', 'spacing', 'The first variant line of each family sits where Figma puts it', groups.firstLines, ['x', 'y', 'width']),
+    check('lines', 'spacing', 'Every later variant line has Figma\'s x and width', groups.lines, ['x', 'width']),
+    check('slots', 'geometry', 'Every card slot has Figma\'s position and width inside its line', groups.slots, ['x', 'y', 'width']),
+    check('card-text', 'typography', 'Title, readout, status and source blocks match Figma inside each card', groups.cardText, text),
+    check('specimens', 'shape', 'Every specimen bed has Figma\'s place, size, fill and corners inside its card', groups.specimens, ['x', 'y', 'width', 'height', 'background-color', ...radii]),
+    check('marks', 'color', 'Specimens that draw their value match Figma\'s drawing', groups.marks, ['x', 'y', 'width', 'height', 'background-color', 'opacity', ...radii]),
+  ].filter((entry) => entry.pairs.length);
+  const firstCard = manifest.categories[0]?.families[0]?.lines[0]?.cards[0];
+  const interaction = firstCard ? [{
+    id: `${tier}-expand`, claim: 'A card\'s collapsed provenance opens on click', author: 'human', category: 'interaction', type: 'click_then',
+    click: `${page} [data-figma-card=${q(firstCard.key)}] [data-block="details"] summary`,
+    expect: { selector: `${page} [data-figma-card=${q(firstCard.key)}] [data-block="details"][open] [data-block="evidence"]` },
+  }] : [];
+  const all = [...checks, ...interaction];
+  const ids = (category) => all.filter((entry) => entry.category === category).map((entry) => entry.id);
+  const coverage = Object.fromEntries(['geometry', 'shape', 'spacing', 'typography', 'color', 'motion', 'interaction', 'function'].map((category) => [category,
+    ids(category).length ? { checks: ids(category) } : { not_applicable: category === 'motion'
+      ? 'The clean pages are static; canvas wheel, pan and zoom are proven by viewer-canvas.check.mjs.'
+      : 'Contents links and tab routing are proven by viewer-browser.check.mjs on the same build.' }]));
+  const pairsCount = all.reduce((sum, entry) => sum + (entry.pairs?.length ?? 0), 0);
+  return {
+    checks: { item: `figma-parity-${tier}`, target: { url: targetUrl }, reference: { url: referenceUrl, label: `Figma ${manifest.page.name} (generated from snapshot)`, source: 'figma' },
+      viewport: { width: 1600, height: 1200 }, coverage, checks: all },
+    counts: { pairs: pairsCount, slots: groups.slots.length, cards: manifest.categories.reduce((sum, category) => sum + category.families.reduce((inner, family) => inner + family.lines.reduce((lines, line) => lines + line.cards.length, 0), 0), 0) },
+  };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const [tier = 'tier-0', targetUrl, referenceUrl, out] = process.argv.slice(2);
+  if (!targetUrl || !referenceUrl || !out) {
+    process.stderr.write('usage: node scripts/figma-reference/checks.mjs <tier> <viewer url with #tier hash> <reference url> <out.json>\n');
+    process.exit(2);
+  }
+  const root = fileURLToPath(new URL('../..', import.meta.url));
+  const { readFile } = await import('node:fs/promises');
+  const snapshot = JSON.parse(await readFile(path.join(root, 'viewer/figma', `${tier}.json`), 'utf8'));
+  const { checks, counts } = await tierChecks(tier, { targetUrl, referenceUrl, snapshot });
+  if (counts.slots !== counts.cards) throw new Error(`slot pairs ${counts.slots} differ from Figma cards ${counts.cards}`);
+  await writeFile(out, `${JSON.stringify(checks, null, 2)}\n`);
+  process.stdout.write(`${checks.checks.length} checks, ${counts.pairs} pairs, ${counts.slots} slots = ${counts.cards} Figma cards\n`);
+}
