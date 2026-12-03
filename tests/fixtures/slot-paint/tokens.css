@@ -1,0 +1,4 @@
+:root {
+  --units-chat-fixture-composer-send-fill: var(--units-chat-composer-root-send-fill);
+  --units-chat-fixture-composer-disabled: var(--units-chat-composer-root-disabled);
+}
