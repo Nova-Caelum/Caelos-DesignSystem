@@ -13,12 +13,17 @@ const expectedExports = {
   "./components": "./generated/components/index.ts",
   "./canvas": "./src/tier-2/canvas/canvas.tsx",
   "./canvas.css": "./src/tier-2/canvas/canvas.css",
+  "./slots/*": "./generated/slots/*",
   "./tailwind-theme.css": "./generated/tailwind-theme.css",
   "./tokens.css": "./generated/tokens.css",
 };
 
 function readPackageJson() {
   return JSON.parse(readFileSync(packageJsonPath, "utf8"));
+}
+
+function targetRoot(target) {
+  return target.includes("*") ? target.slice(0, target.indexOf("*")) : target;
 }
 
 function packageFiles() {
@@ -58,7 +63,7 @@ test("every public export targets an existing package file", () => {
   }
 
   for (const target of Object.values(expectedExports)) {
-    const absoluteTarget = resolve(root, target);
+    const absoluteTarget = resolve(root, targetRoot(target));
     assert.equal(relative(root, absoluteTarget).startsWith(".."), false);
     assert.equal(existsSync(absoluteTarget), true, `${target} must exist`);
   }
@@ -87,6 +92,12 @@ test("npm pack includes every public export target", () => {
 
   for (const target of new Set(Object.values(expectedExports))) {
     const packedPath = target.replace(/^\.\//, "");
-    assert.ok(packedFiles.includes(packedPath), `${target} is missing from npm pack`);
+    const packedRoot = targetRoot(packedPath);
+    assert.ok(
+      target.includes("*")
+        ? packedFiles.some((file) => file.startsWith(packedRoot))
+        : packedFiles.includes(packedPath),
+      `${target} is missing from npm pack`,
+    );
   }
 });

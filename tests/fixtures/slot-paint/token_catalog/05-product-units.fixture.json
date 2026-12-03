@@ -1,0 +1,38 @@
+{
+  "units": {
+    "chat": {
+      "fixture-composer": {
+        "$extensions": {
+          "app.caelos": {
+            "status": "partial",
+            "slotRoles": {
+              "toolbar": {
+                "sendFill": "fixture/send-fill",
+                "senddisabled": "fixture/disabled",
+                "mysteryGlow": "fixture/send-fill"
+              }
+            }
+          }
+        },
+        "send-fill": {
+          "$type": "color",
+          "$value": "{sys.color.action-blue}",
+          "$extensions": {
+            "app.caelos": {
+              "figmaName": "fixture/send-fill"
+            }
+          }
+        },
+        "disabled": {
+          "$type": "color",
+          "$value": "{sys.color.text-faint}",
+          "$extensions": {
+            "app.caelos": {
+              "figmaName": "fixture/disabled"
+            }
+          }
+        }
+      }
+    }
+  }
+}
