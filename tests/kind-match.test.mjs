@@ -41,11 +41,11 @@ function candidate(match, kind) {
 
 test('diagnose writes reuse, extend, new, and refused kind matches from real contracts', async (t) => {
   const folder = jobWith([
-    need('button-need', 'button', ['active'], ['label']),
+    need('button-need', 'button', ['active'], []),
     need('disclosure-need', 'button', ['aria-expanded'], ['trigger', 'panel']),
     need('switch-need', 'switch', ['aria-checked'], []),
     need('graphics-need', 'graphics-document', [], []),
-    need('pressed-button-need', 'button', ['aria-pressed'], ['label']),
+    need('pressed-button-need', 'button', ['aria-pressed'], []),
   ]);
   t.after(() => rmSync(folder, { recursive: true, force: true }));
 
@@ -79,6 +79,8 @@ test('diagnose writes reuse, extend, new, and refused kind matches from real con
     extend: 1,
     new: 1,
     partOf: 0,
+    partOfNeed: 0,
+    markup: 0,
     tie: 0,
     refused: 1,
   });
@@ -86,7 +88,7 @@ test('diagnose writes reuse, extend, new, and refused kind matches from real con
 
 test('diagnose reports a confirm-tie when two fixture contracts pass every gate', async (t) => {
   const folder = jobWith([
-    need('tied-button-need', 'button', ['active'], ['label']),
+    need('tied-button-need', 'button', ['active'], []),
   ]);
   t.after(() => rmSync(folder, { recursive: true, force: true }));
   const contract = {
@@ -116,9 +118,53 @@ test('diagnose reports a confirm-tie when two fixture contracts pass every gate'
     extend: 0,
     new: 0,
     partOf: 0,
+    partOfNeed: 0,
+    markup: 0,
     tie: 1,
     refused: 0,
   });
+});
+
+test('partOf and markup skip matching while child and new parts fold into the parent', async (t) => {
+  const parent = need('message', 'visual', [], ['content']);
+  parent.newParts = ['bubble'];
+  const child = need('message-author', 'visual', [], []);
+  child.partOf = 'message';
+  child.newParts = ['author'];
+  const layout = need('message-layout', 'visual', [], []);
+  layout.markup = true;
+  const folder = jobWith([parent, child, layout]);
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+
+  await diagnose({ jobFolder: folder, catalog: { entries: [] } });
+  const result = JSON.parse(readFileSync(path.join(folder, 'kind-matches.json'), 'utf8'));
+  const matches = Object.fromEntries(result.needs.map((row) => [row.need, row]));
+
+  assert.equal(matches.message.outcome, 'new');
+  assert.deepEqual(matches.message.parts, ['author', 'bubble', 'content']);
+  assert.equal(matches['message-author'].outcome, 'part-of-need');
+  assert.equal(matches['message-author'].partOf, 'message');
+  assert.deepEqual(matches['message-author'].candidates, []);
+  assert.equal(matches['message-layout'].outcome, 'markup');
+  assert.deepEqual(matches['message-layout'].candidates, []);
+  assert.equal(result.counts.partOfNeed, 1);
+  assert.equal(result.counts.markup, 1);
+});
+
+test('newParts participate in matching and make an otherwise reusable need extend', async (t) => {
+  const visual = need('status-card', 'visual', [], ['content']);
+  visual.newParts = ['icon'];
+  const folder = jobWith([visual]);
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const templates = new Map([['card', {
+    contract: { role: 'visual', roleAt: 'root', layers: 'fixed', states: [], parts: ['content'], innerRoles: [] },
+    file: 'card.mjs', requiredFields: [],
+  }]]);
+
+  await diagnose({ jobFolder: folder, catalog: { entries: [] }, templates });
+  const result = JSON.parse(readFileSync(path.join(folder, 'kind-matches.json'), 'utf8'));
+  assert.equal(result.needs[0].outcome, 'extend');
+  assert.deepEqual(candidate(result.needs[0], 'card').missingParts, ['icon']);
 });
 
 test('composite inner-role needs are part of their unique owning template', async (t) => {

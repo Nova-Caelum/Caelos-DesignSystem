@@ -44,7 +44,7 @@ const values = {
       purpose: 'Run the primary action',
       role: 'button',
       states: ['active'],
-      parts: ['label'],
+      parts: [],
       triggers: ['run-primary-action'],
     }],
   },

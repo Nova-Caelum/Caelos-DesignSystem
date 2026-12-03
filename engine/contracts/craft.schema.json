@@ -49,6 +49,13 @@
             "uniqueItems": true,
             "items": { "type": "string", "minLength": 1 }
           },
+          "newParts": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "partOf": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$" },
+          "markup": { "const": true },
           "observedAs": {
             "type": "object",
             "required": ["role", "name"],

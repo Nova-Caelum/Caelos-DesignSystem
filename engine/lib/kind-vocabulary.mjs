@@ -10,6 +10,7 @@ const ariaStateTypes = new Set(['boolean', 'tristate', 'token', 'integer', 'numb
 const compareCodeUnits = (left, right) => left < right ? -1 : left > right ? 1 : 0;
 
 export const deferredRoleFamilies = ['graphics-', 'doc-'];
+export const extraRoles = ['visual'];
 
 export class UnknownRoleError extends Error {
   constructor(role) {
@@ -25,10 +26,11 @@ function roleDefinition(role) {
 }
 
 export function roles() {
-  return [...ariaRoles.keys()].sort(compareCodeUnits);
+  return [...ariaRoles.keys(), ...extraRoles].sort(compareCodeUnits);
 }
 
 export function statesFor(role) {
+  if (extraRoles.includes(role)) return [];
   const definition = roleDefinition(role);
   const ariaStates = Object.keys(definition.props)
     .filter((attribute) => ariaStateTypes.has(aria.get(attribute).type));
@@ -36,6 +38,7 @@ export function statesFor(role) {
 }
 
 export function isWidget(role) {
+  if (extraRoles.includes(role)) return false;
   return roleDefinition(role).superClass.some((chain) => chain.includes('widget'));
 }
 
@@ -67,9 +70,9 @@ export function roleCoverage({ templates, catalog }) {
   }
 
   return roles().map((role) => {
-    const definition = roleDefinition(role);
+    const definition = ariaRoles.get(role);
     const kinds = kindsByRole.get(role) ?? [];
-    const status = definition.abstract ? 'abstract'
+    const status = definition?.abstract ? 'abstract'
       : deferredRoleFamilies.some((prefix) => role.startsWith(prefix)) ? 'deferred'
         : kinds.length ? 'covered'
           : 'open';

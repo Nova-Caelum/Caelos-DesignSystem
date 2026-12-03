@@ -19,6 +19,10 @@ test('a conforming template passes every check', async () => {
   assert.match(result.stdout, /^PASS /u);
 });
 
+test('a visual template may render a passive span without an ARIA role', async () => {
+  assert.deepEqual(await checkTemplate(path.join(fixtures, 'visual.mjs'), sample), []);
+});
+
 for (const [number, fixture, expected] of [
   [1, 'bad-1-exports.mjs', ['requiredFields', 'validate']],
   [2, 'bad-2-contract.mjs', ['abstract', 'roleAt', 'layers', 'not-a-state', 'parts']],

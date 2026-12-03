@@ -18,7 +18,7 @@ function jobWithMatches(t, matches, {
     purpose: 'Run the primary action',
     role: 'button',
     states: ['aria-pressed'],
-    parts: ['label'],
+    parts: [],
     triggers: ['run-primary-action'],
   },
   behaviours = {
@@ -73,7 +73,7 @@ test('diagnose accepts a valid need signature', (t) => {
       purpose: 'Run the primary action',
       role: 'button',
       states: ['aria-pressed'],
-      parts: ['label'],
+      parts: [],
       observedAs: { role: 'button', name: 'Run' },
       triggers: ['run-primary-action'],
     },
@@ -96,6 +96,48 @@ test('diagnose refuses an unknown role and names the allowed values', (t) => {
   assert.match(error, /allowed values:/u);
 });
 
+test('diagnose refuses generic and names the four valid alternatives', (t) => {
+  const job = jobWithMatches(t, [], {
+    need: {
+      id: 'passive-card', what: 'A passive card', purpose: 'Test generic refusal',
+      role: 'generic', states: [], parts: [], triggers: ['none'],
+    },
+  });
+
+  const error = diagnoseFailure(job);
+  assert.match(error, /role.*"generic"/u);
+  assert.match(error, /visual/u);
+  assert.match(error, /semantic role/u);
+  assert.match(error, /partOf/u);
+  assert.match(error, /markup/u);
+});
+
+test('diagnose refuses prose in parts and directs it to newParts', (t) => {
+  const job = jobWithMatches(t, [], {
+    need: {
+      id: 'message', what: 'A message', purpose: 'Test closed parts',
+      role: 'visual', states: [], parts: ['messages icon'], triggers: ['none'],
+    },
+  });
+
+  const error = diagnoseFailure(job);
+  assert.match(error, /need "message" field "parts"/u);
+  assert.match(error, /messages icon/u);
+  assert.match(error, /newParts/u);
+});
+
+for (const [partOf, expected] of [['missing', /names no need/u], ['self-piece', /cannot name itself/u]]) {
+  test(`diagnose refuses invalid partOf ${partOf}`, (t) => {
+    const job = jobWithMatches(t, [], {
+      need: {
+        id: 'self-piece', what: 'A piece', purpose: 'Test an invalid owner',
+        role: 'visual', states: [], parts: [], partOf, triggers: ['none'],
+      },
+    });
+    assert.match(diagnoseFailure(job), expected);
+  });
+}
+
 test('diagnose refuses an abstract role and names the fix', (t) => {
   const job = jobWithMatches(t, [], {
     need: {
@@ -114,7 +156,7 @@ test('diagnose refuses a state outside statesFor(role)', (t) => {
   const job = jobWithMatches(t, [], {
     need: {
       id: 'primary-action', what: 'A button', purpose: 'Test an invalid state',
-      role: 'button', states: ['checked'], parts: ['label'], triggers: ['none'],
+      role: 'button', states: ['checked'], parts: [], triggers: ['none'],
     },
   });
 
@@ -128,7 +170,7 @@ test('diagnose refuses observedAs.role when it differs from role', (t) => {
   const job = jobWithMatches(t, [], {
     need: {
       id: 'primary-action', what: 'A button', purpose: 'Test an observed role mismatch',
-      role: 'button', states: [], parts: ['label'],
+      role: 'button', states: [], parts: [],
       observedAs: { role: 'link', name: 'Run' }, triggers: ['none'],
     },
   });
@@ -142,7 +184,7 @@ test('diagnose refuses observedAs absent from the behaviour list', (t) => {
   const job = jobWithMatches(t, [], {
     need: {
       id: 'primary-action', what: 'A button', purpose: 'Test a missing observed element',
-      role: 'button', states: [], parts: ['label'],
+      role: 'button', states: [], parts: [],
       observedAs: { role: 'button', name: 'Missing' }, triggers: ['none'],
     },
   });

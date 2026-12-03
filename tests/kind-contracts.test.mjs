@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { checkTemplate, renderedContractRole } from '../scripts/check-template.mjs';
 import { loadTemplates } from '../scripts/generate-components.mjs';
-import { isWidget, partsVocabulary, roles, statesFor } from '../engine/lib/kind-vocabulary.mjs';
+import { extraRoles, isWidget, partsVocabulary, roles, statesFor } from '../engine/lib/kind-vocabulary.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const templates = await loadTemplates(path.join(root, 'templates'));
@@ -79,6 +79,13 @@ test('(c) every contract state is supported by its declared role', () => {
   assert.equal(isWidget('dialog'), false);
   assert.throws(() => statesFor('not-an-aria-role'), { name: 'UnknownRoleError' });
   assert.throws(() => isWidget('not-an-aria-role'), { name: 'UnknownRoleError' });
+});
+
+test('visual is the sole extra role and has no widget states', () => {
+  assert.deepEqual(extraRoles, ['visual']);
+  assert.ok(roles().includes('visual'));
+  assert.deepEqual(statesFor('visual'), []);
+  assert.equal(isWidget('visual'), false);
 });
 
 test('(d) every contract role matches the rendered role at roleAt', () => {

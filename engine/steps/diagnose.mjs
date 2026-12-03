@@ -5,7 +5,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { loadTemplates } from '../../scripts/generate-components.mjs';
-import { roleCoverage, roles, statesFor } from '../lib/kind-vocabulary.mjs';
+import {
+  partsVocabulary, roleCoverage, roles, statesFor,
+} from '../lib/kind-vocabulary.mjs';
 import { catalogFiles, entryMatches } from './generate.mjs';
 
 const appExtension = 'app.caelos';
@@ -57,7 +59,7 @@ function observedPairs(behaviours) {
     .map((step) => JSON.stringify([step.role, step.name])));
 }
 
-function validateNeedSignatures(jobFolder) {
+function validateNeedSignatures(jobFolder, templates) {
   const wireframe = readJson(jobFolder, 'wireframe.json');
   if (!object(wireframe) || !Array.isArray(wireframe.needs)) {
     throw new DiagnoseInputError('wireframe.json field "needs" must be an array; fix wireframe.json');
@@ -66,10 +68,17 @@ function validateNeedSignatures(jobFolder) {
   const pairs = existsSync(behavioursFile)
     ? observedPairs(readJson(jobFolder, 'behaviours.json'))
     : null;
+  const needIds = new Set(wireframe.needs.map(({ id }) => id));
+  const allowedParts = new Set(partsVocabulary(templates));
 
   for (const [index, need] of wireframe.needs.entries()) {
     const name = typeof need?.id === 'string' && need.id ? need.id : `needs[${index}]`;
     const label = `need ${JSON.stringify(name)}`;
+    if (need?.role === 'generic') {
+      throw new DiagnoseInputError(
+        `${label} field "role" is "generic"; use "visual", a semantic role, partOf, or markup`,
+      );
+    }
     if (!object(need) || typeof need.role !== 'string' || !roleSet.has(need.role)) {
       throw new DiagnoseInputError(
         `${label} field "role" is ${JSON.stringify(need?.role)}; allowed values: ${concreteRoles.join(', ')}`,
@@ -79,6 +88,24 @@ function validateNeedSignatures(jobFolder) {
       throw new DiagnoseInputError(
         `${label} field "role" is abstract (${JSON.stringify(need.role)}); choose a concrete WAI-ARIA role`,
       );
+    }
+    const invalidPart = Array.isArray(need.parts)
+      ? need.parts.find((part) => !allowedParts.has(part))
+      : need.parts;
+    if (!Array.isArray(need.parts) || invalidPart !== undefined) {
+      throw new DiagnoseInputError(
+        `${label} field "parts" contains ${JSON.stringify(invalidPart)} outside the template parts vocabulary; move it to "newParts"`,
+      );
+    }
+    if (need.partOf !== undefined) {
+      if (need.partOf === need.id) {
+        throw new DiagnoseInputError(`${label} field "partOf" cannot name itself`);
+      }
+      if (!needIds.has(need.partOf)) {
+        throw new DiagnoseInputError(
+          `${label} field "partOf" names no need ${JSON.stringify(need.partOf)}`,
+        );
+      }
     }
     const allowedStates = statesFor(need.role);
     const invalidState = Array.isArray(need.states)
@@ -106,6 +133,31 @@ function validateNeedSignatures(jobFolder) {
   return { needs: wireframe.needs, behaviourPairs: pairs ?? new Set() };
 }
 
+function effectiveNeeds(needs) {
+  const partsByNeed = new Map(needs.map((need) => [
+    need.id,
+    new Set([...(need.parts ?? []), ...(need.newParts ?? [])]),
+  ]));
+  let changed;
+  do {
+    changed = false;
+    for (const need of needs) {
+      if (typeof need.partOf !== 'string') continue;
+      const ownerParts = partsByNeed.get(need.partOf);
+      for (const part of partsByNeed.get(need.id)) {
+        if (!ownerParts.has(part)) {
+          ownerParts.add(part);
+          changed = true;
+        }
+      }
+    }
+  } while (changed);
+  return needs.map((need) => ({
+    ...need,
+    parts: [...partsByNeed.get(need.id)].sort(compareCodeUnits),
+  }));
+}
+
 function missingValues(requested, available) {
   const allowed = new Set(available);
   return requested.filter((value) => !allowed.has(value));
@@ -116,6 +168,27 @@ function compareCodeUnits(left, right) {
 }
 
 function kindMatch(need, templates, roleStatus) {
+  if (typeof need.partOf === 'string') {
+    return {
+      need: need.id,
+      role: need.role,
+      parts: need.parts,
+      outcome: 'part-of-need',
+      partOf: need.partOf,
+      candidates: [],
+      roleStatus,
+    };
+  }
+  if (need.markup === true) {
+    return {
+      need: need.id,
+      role: need.role,
+      parts: need.parts,
+      outcome: 'markup',
+      candidates: [],
+      roleStatus,
+    };
+  }
   let candidates = [...templates]
     .sort(([left], [right]) => compareCodeUnits(left, right))
     .map(([kind, template]) => {
@@ -173,6 +246,7 @@ function kindMatch(need, templates, roleStatus) {
   return {
     need: need.id,
     role: need.role,
+    parts: need.parts,
     outcome,
     ...(kind === undefined ? {} : { kind }),
     candidates,
@@ -180,7 +254,8 @@ function kindMatch(need, templates, roleStatus) {
   };
 }
 
-function kindMatches(needs, templates, catalog, behaviourPairs) {
+function kindMatches(rawNeeds, templates, catalog, behaviourPairs) {
+  const needs = effectiveNeeds(rawNeeds);
   const coverageCatalog = Array.isArray(catalog?.entries) ? catalog : { entries: [] };
   const statuses = new Map(
     roleCoverage({ templates, catalog: coverageCatalog }).map(({ role, status }) => [role, status]),
@@ -191,12 +266,15 @@ function kindMatches(needs, templates, catalog, behaviourPairs) {
     extend: 0,
     new: 0,
     partOf: 0,
+    partOfNeed: 0,
+    markup: 0,
     tie: 0,
     refused: 0,
   };
   for (const match of matchedNeeds) {
     const count = match.outcome === 'confirm-tie' ? 'tie'
       : match.outcome === 'part-of' ? 'partOf'
+        : match.outcome === 'part-of-need' ? 'partOfNeed'
         : match.outcome;
     counts[count] += 1;
   }
@@ -229,9 +307,9 @@ function empty(value) {
 }
 
 export async function diagnose({ jobFolder, catalog = catalogFiles(), templates: suppliedTemplates }) {
-  const { needs, behaviourPairs } = validateNeedSignatures(jobFolder);
-  const matches = readMatch(jobFolder);
   const templates = suppliedTemplates ?? await loadTemplates(path.join(repositoryRoot, 'templates'));
+  const { needs, behaviourPairs } = validateNeedSignatures(jobFolder, templates);
+  const matches = readMatch(jobFolder);
   const entries = [];
   const seen = new Set();
 

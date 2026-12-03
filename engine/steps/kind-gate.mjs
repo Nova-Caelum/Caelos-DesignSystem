@@ -73,7 +73,10 @@ function proposalsFor(needs) {
     .filter(({ failedGate }) => failedGate === undefined)
     .map(({ kind }) => kind)
     .sort());
-  const newest = collect(proposed.filter(({ match }) => match.outcome === 'new'), ({ role }) => role)
+  const newest = collect(proposed.filter(({ match }) => match.outcome === 'new'), (match) =>
+    match.role === 'visual'
+      ? JSON.stringify([match.role, [...new Set(match.parts ?? [])].sort()])
+      : match.role)
     .sort((left, right) => right.members.length - left.members.length || left.firstIndex - right.firstIndex);
   const extensions = collect(proposed.filter(({ match }) => match.outcome === 'extend'), additionsKey);
   const ties = collect(proposed.filter(({ match }) => match.outcome === 'confirm-tie'), tieKey);
@@ -191,9 +194,12 @@ function proposalTitle(proposal) {
 function confirmationMessage(jobFolder, job, needs, proposals, now) {
   const proposedComponents = proposals.reduce((total, { members }) => total + members.length, 0);
   const reused = needs.filter(({ outcome }) => outcome === 'reuse').length;
+  const partOf = needs.filter(({ outcome }) => outcome === 'part-of').length;
+  const informational = needs.filter(({ outcome }) =>
+    outcome === 'part-of' || outcome === 'part-of-need' || outcome === 'markup');
   const lines = [
     confirmationHeader,
-    `${proposals.length} decisions covering ${proposedComponents} components (${reused} reused automatically)`,
+    `${proposals.length} decisions covering ${proposedComponents + informational.length} components (${reused} reused automatically, ${partOf} part of an existing kind)`,
     `Job: ${job.id ?? path.basename(jobFolder)} · Screen: ${screenName(jobFolder, job)} · Paused at: ${now.toISOString()}`,
     '',
   ];
@@ -209,6 +215,28 @@ function confirmationMessage(jobFolder, job, needs, proposals, now) {
       }
     }
     lines.push(`   Answer: ${answerChoices(proposal)}`, '');
+  }
+  if (informational.length) {
+    lines.push('Information only (no answer needed):');
+    const grouped = (matches, keyFor, labelFor) => {
+      const groups = new Map();
+      for (const match of matches) {
+        const key = keyFor(match);
+        const members = groups.get(key);
+        if (members) members.push(match.need);
+        else groups.set(key, [match.need]);
+      }
+      for (const [key, members] of groups) {
+        lines.push(`${labelFor(key)} (${members.length}): ${members.join(', ')}`);
+      }
+    };
+    grouped(informational.filter(({ outcome }) => outcome === 'part-of'),
+      ({ kind }) => kind, (kind) => `Part of ${kind}`);
+    grouped(informational.filter(({ outcome }) => outcome === 'part-of-need'),
+      ({ partOf: owner }) => owner, (owner) => `Part of need ${owner}`);
+    grouped(informational.filter(({ outcome }) => outcome === 'markup'),
+      () => 'markup', () => 'Markup');
+    lines.push('');
   }
   const refused = needs.filter(({ outcome }) => outcome === 'refused');
   if (refused.length) {
@@ -227,6 +255,9 @@ function confirmationMessage(jobFolder, job, needs, proposals, now) {
 
 function decision(match, answer) {
   if (match.outcome === 'reuse') return `reuse ${match.kind}`;
+  if (match.outcome === 'part-of') return `part-of ${match.kind}`;
+  if (match.outcome === 'part-of-need') return `part-of-need ${match.partOf}`;
+  if (match.outcome === 'markup') return 'markup';
   if (match.outcome === 'refused') return 'not-now';
   if (answer === 'not-now') return answer;
   if (answer === 'extend') return `extend ${extensionCandidate(match).kind}`;

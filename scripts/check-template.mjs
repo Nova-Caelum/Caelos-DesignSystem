@@ -86,9 +86,7 @@ function renderedRoles(source, model) {
 export function renderedContractRole(source, contract, model) {
   const parsed = ts.createSourceFile('template-check.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const openings = openingsBelow(parsed);
-  const target = contract.roleAt === 'root'
-    ? openings.find((opening) => attribute(opening, 'data-entry') && attribute(opening, 'data-layer') === undefined)
-    : openings.find((opening) => attribute(opening, 'data-layer') === model.record.layerOrder[contract.roleAt]);
+  const target = openingAtRole(openings, contract, model);
   if (!target) return undefined;
   const direct = roleOf(target, model);
   if (direct) return direct;
@@ -96,6 +94,26 @@ export function renderedContractRole(source, contract, model) {
     .filter((opening) => opening !== target)
     .map((opening) => roleOf(opening, model))
     .find(Boolean);
+}
+
+function openingAtRole(openings, contract, model) {
+  return contract.roleAt === 'root'
+    ? openings.find((opening) => attribute(opening, 'data-entry') && attribute(opening, 'data-layer') === undefined)
+    : openings.find((opening) => attribute(opening, 'data-layer') === model.record.layerOrder[contract.roleAt]);
+}
+
+function passiveVisualAtRole(source, contract, model) {
+  const parsed = ts.createSourceFile('template-check.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const target = openingAtRole(openingsBelow(parsed), contract, model);
+  if (!target) return false;
+  const elementName = tagName(target);
+  if (!/^[a-z][a-z0-9-]*$/u.test(elementName)) return false;
+  const explicitRole = jsxAttribute(target, 'role');
+  if (explicitRole && attribute(target, 'role') !== 'generic') return false;
+  if (['button', 'input', 'select', 'summary', 'textarea'].includes(elementName)) return false;
+  if (['a', 'area'].includes(elementName) && jsxAttribute(target, 'href')) return false;
+  if (['audio', 'video'].includes(elementName) && jsxAttribute(target, 'controls')) return false;
+  return true;
 }
 
 function declarations(css) {
@@ -280,7 +298,8 @@ export async function checkTemplate(templateFile, sampleInput) {
 
   if (output && contract && roleVocabulary.has(contract.role) &&
     (contract.roleAt === 'root' || (Number.isInteger(contract.roleAt) && contract.roleAt >= 0))) {
-    const actualRole = renderedContractRole(output.tsx, contract, model);
+    const visualPasses = contract.role === 'visual' && passiveVisualAtRole(output.tsx, contract, model);
+    const actualRole = visualPasses ? contract.role : renderedContractRole(output.tsx, contract, model);
     if (actualRole !== contract.role) {
       add(failures, 4,
         actualRole

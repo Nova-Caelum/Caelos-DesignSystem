@@ -13,7 +13,7 @@
       "purpose": "Run the primary action",
       "role": "button",
       "states": ["active"],
-      "parts": ["label"],
+      "parts": [],
       "observedAs": { "role": "button", "name": "Run" },
       "triggers": ["run-primary-action"]
     }

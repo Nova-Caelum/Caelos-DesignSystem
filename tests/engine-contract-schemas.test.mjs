@@ -111,3 +111,19 @@ test('craft rejects a need without a role', () => {
     rmSync(temporary, { recursive: true, force: true });
   }
 });
+
+test('craft accepts partOf, markup, and newParts', () => {
+  const temporary = mkdtempSync(path.join(tmpdir(), 'craft-extra-fields-'));
+  const outputFile = path.join(temporary, 'wireframe.json');
+  const value = JSON.parse(readFileSync(path.join(fixtures, 'wireframe.json'), 'utf8'));
+  value.needs[0].partOf = 'container';
+  value.needs[0].markup = true;
+  value.needs[0].newParts = ['icon'];
+
+  try {
+    writeFileSync(outputFile, `${JSON.stringify(value, null, 2)}\n`);
+    assert.doesNotThrow(() => validateJsonOutput(outputFile, loadValidator('craft')));
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
+});

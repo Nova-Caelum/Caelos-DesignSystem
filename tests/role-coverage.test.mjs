@@ -41,6 +41,7 @@ test('covered and open roles report their kinds and templates', () => {
   assert.deepEqual(button.kinds.map(({ kind }) => kind), ['button', 'disclosure']);
   assert.deepEqual(button.kinds.map(({ template }) => template), ['button.mjs', 'disclosure.mjs']);
   assert.equal(coverage.find((row) => row.role === 'switch')?.status, 'open');
+  assert.equal(coverage.find((row) => row.role === 'visual')?.status, 'open');
 });
 
 test('catalog entries are attached to their recipe kind', () => {
