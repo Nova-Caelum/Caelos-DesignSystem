@@ -815,13 +815,14 @@
         20
       ],
       "art": [
-        18.999,
-        18.999
+        13.942,
+        13.945
       ],
       "artOffset": [
-        0.5,
-        0.5
-      ]
+        3.039,
+        3.038
+      ],
+      "derivedFrom": "Plus"
     },
     "comfortable": {
       "nodeId": "816:865",
@@ -830,15 +831,14 @@
         24
       ],
       "art": [
-        17.2,
-        17.2
+        16.731,
+        16.734
       ],
       "artOffset": [
-        3.4,
-        3.4
+        3.648,
+        3.645
       ],
-      "strokeNote": "Figma draws this glyph off the profile stroke weight; it renders at the profile weight.",
-      "sourceNote": "Only Comfortable component for this glyph is an unfitted 816:xxx specimen (no 850:xxx exists); exported as-is, not fitted to the 22.8 art box."
+      "derivedFrom": "Plus"
     }
   },
   {

@@ -28,6 +28,8 @@ export type CatalogCard = {
       sourceHref: string;
       sourceNote?: string;
       strokeNote?: string;
+      derivedFrom?: string;
+      degrees?: number;
     }>;
   };
   specimen?: {

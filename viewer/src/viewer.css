@@ -381,6 +381,12 @@ h1 {
   min-inline-size: var(--base-space-px-0);
   gap: var(--sys-space-stack);
 }
+.glyph-profiles {
+  display: flex;
+  align-items: start;
+  gap: var(--sys-space-inline-cluster);
+  overflow-wrap: normal;
+}
 .glyph-content figure {
   margin: var(--base-space-px-0);
   display: grid;

@@ -1196,3 +1196,21 @@ test('FC-3b (f) glyph cards are specimens without value tiles or generator messa
     assert.doesNotMatch(card, /data-specimen="value"/u);
   }
 });
+
+test('FC-3c derived profile figures explain their catalog source and turn', () => {
+  const rules = iconRecord.$extensions['app.caelos'].artworkSizing.derivedGlyphs;
+  for (const [glyph, rule] of Object.entries(rules)) for (const profile of ['default', 'comfortable']) {
+    assert.equal(iconManifest.find(entry => entry.glyph === glyph)[profile].derivedFrom, rule.from);
+  }
+  for (const card of iconRow().cards) {
+    const glyph = /data-state-card="([^"]+)"/u.exec(card)[1];
+    for (const profile of ['default', 'comfortable']) {
+      const figure = card.match(new RegExp(`<figure data-glyph-profile="${profile}">([\\s\\S]*?)</figure>`, 'u'))?.[1];
+      assert.ok(figure, `${glyph} ${profile}`);
+      const text = readableCard(figure);
+      const source = iconManifest.find(entry => entry.glyph === glyph)?.[profile].derivedFrom;
+      if (source) assert.ok(text.includes(`Drawn from ${source}, turned ${rules[glyph].degrees}°`), `${glyph} ${profile}`);
+      else assert.ok(!text.includes('Drawn from'), `${glyph} ${profile}`);
+    }
+  }
+});

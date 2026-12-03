@@ -388,6 +388,7 @@ async function glyphCards(recordPath, extension, tokenIndex, repository, revisio
         inlineSize: dimensions[0], blockSize: dimensions[1], frame, art: metrics?.art,
         source, sourceHref: `${repository}/blob/${revision}/${source}`,
         sourceNote: metrics?.sourceNote, strokeNote: metrics?.strokeNote,
+        derivedFrom: metrics?.derivedFrom, degrees: extension.artworkSizing.derivedGlyphs[entry.glyph]?.degrees,
       };
     }));
     const meanings = groups.flatMap(([group, entries]) => entries.filter(({ glyph }) => glyph === entry.glyph)

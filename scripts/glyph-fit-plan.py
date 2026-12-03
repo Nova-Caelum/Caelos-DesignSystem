@@ -12,7 +12,7 @@ def glyph_plan():
     for part in path.split('.'):
         resolved = resolved[part]
     policy = icon['$extensions']['app.caelos']['artworkSizing']
-    return dict(**policy['figmaScope'], intrinsicGlyphs=policy['intrinsicGlyphs'],
+    return dict(**policy['figmaScope'], intrinsicGlyphs=policy['intrinsicGlyphs'], derivedGlyphs=policy['derivedGlyphs'],
                 coverage=resolved['$value'], foundationName=resolved['$extensions']['app.caelos']['figmaName'],
                 primitiveName='primitives/shared/icon/artwork-coverage')
 if __name__ == '__main__':

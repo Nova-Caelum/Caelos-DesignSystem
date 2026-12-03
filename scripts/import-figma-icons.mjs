@@ -176,12 +176,68 @@ function importSvg(svg, metadata, label, weight) {
   return { svg: result, offProfile: stripped.offProfile, dropped: unclipped.dropped };
 }
 
+export function turnPathPoints(d, degrees, center, label) {
+  assert.ok(Number.isFinite(degrees), `${label}: non-finite turn`);
+  const tokens = d.match(/[A-Za-z]|[-+]?(?:\d*\.\d+|\d+\.?\d*)(?:[eE][-+]?\d+)?/g) ?? [];
+  assert.ok(d.replace(/[A-Za-z]|[-+]?(?:\d*\.\d+|\d+\.?\d*)(?:[eE][-+]?\d+)?|[\s,]/g, '') === '', `${label}: invalid path data`);
+  const points = [];
+  let command, pen = [0, 0];
+  const radians = degrees * Math.PI / 180;
+  for (let i = 0; i < tokens.length;) {
+    if (/^[A-Za-z]$/.test(tokens[i])) {
+      command = tokens[i++];
+      assert.ok(['M', 'L', 'H', 'V'].includes(command), `${label}: unsupported command ${command}`);
+    }
+    assert.ok(command && (points.length || command === 'M'), `${label}: path must start with M`);
+    const count = command === 'M' || command === 'L' ? 2 : 1;
+    const values = tokens.slice(i, i + count).map(Number);
+    assert.ok(values.length === count && values.every(Number.isFinite), `${label}: missing coordinates for ${command}`);
+    i += count;
+    pen = command === 'H' ? [values[0], pen[1]] : command === 'V' ? [pen[0], values[0]] : values;
+    const [dx, dy] = pen.map((value, axis) => value - center[axis]);
+    points.push({ command: command === 'M' ? 'M' : 'L', point: [
+      center[0] + dx * Math.cos(radians) - dy * Math.sin(radians),
+      center[1] + dx * Math.sin(radians) + dy * Math.cos(radians),
+    ] });
+    if (command === 'M') command = 'L';
+  }
+  assert.ok(points.length, `${label}: empty path`);
+  return points;
+}
+
+function derivedSvg(source, degrees, label, weight) {
+  const box = attributes(source.match(/<svg\b[^>]*>/)[0]).viewBox.split(/[\s,]+/).map(Number);
+  const center = [box[0] + box[2] / 2, box[1] + box[3] / 2];
+  const points = [];
+  const svg = source.replace(/<path\b[^>]*>/g, tag => {
+    const attrs = attributes(tag);
+    assert.ok(attrs['stroke-linecap'] === 'round' && attrs['stroke-linejoin'] === 'round', `${label}: expected round caps and joins`);
+    const turned = turnPathPoints(attrs.d, degrees, center, label);
+    points.push(...turned.map(({ point }) => point));
+    const data = turned.map(({ command, point }) => `${command} ${point.map(value => Number(value.toFixed(4))).join(' ')}`).join(' ');
+    return tag.replace(/(\sd\s*=\s*)(["'])(.*?)\2/s, (_, prefix, quote) => `${prefix}${quote}${data}${quote}`);
+  });
+  assert.ok(points.length, `${label}: no source paths`);
+  const low = [0, 1].map(axis => Math.min(...points.map(point => point[axis])) - weight / 2);
+  const high = [0, 1].map(axis => Math.max(...points.map(point => point[axis])) + weight / 2);
+  const rounded = value => Number(value.toFixed(3));
+  return { svg, art: low.map((value, axis) => rounded(high[axis] - value)), artOffset: low.map((value, axis) => rounded(value - box[axis])) };
+}
+
 function main() {
   assert.equal(process.argv.length, 3, 'Usage: node scripts/import-figma-icons.mjs <exportDir>');
   const exportDir = path.resolve(process.argv[2]);
   const rows = JSON.parse(readFileSync(path.join(exportDir, 'manifest.json'), 'utf8'));
   assert.ok(Array.isArray(rows) && rows.length > 0, 'Expected nonempty manifest rows');
   rows.sort((a, b) => a.order - b.order);
+  const catalog = JSON.parse(readFileSync(path.join(catalogDirectory, '01-primitives.tokens.json'), 'utf8'));
+  const rules = catalog.primitives.shared.icon.$extensions['app.caelos'].artworkSizing.derivedGlyphs;
+  for (const [glyph, rule] of Object.entries(rules)) {
+    assert.ok(rows.some(row => row.glyph === glyph), `${glyph}: derived glyph missing from export`);
+    assert.ok(rows.some(row => row.glyph === rule.from), `${glyph}: source missing from export: ${rule.from}`);
+    assert.ok(!Object.hasOwn(rules, rule.from), `${glyph}: source is itself derived: ${rule.from}`);
+    assert.ok(Number.isFinite(rule.degrees), `${glyph}: degrees must be finite`);
+  }
   const seen = new Set();
   const writes = [];
   const dropped = [];
@@ -198,12 +254,16 @@ function main() {
       const label = `${profile}/${row.glyph}.svg`;
       const metadata = row[profile];
       assert.ok(metadata, `${label}: missing profile metadata`);
+      assert.match(metadata.nodeId, /^\d+:\d+$/, `${label}: invalid node ID`);
+      if (Object.hasOwn(rules, row.glyph)) {
+        output[profile] = { nodeId: metadata.nodeId };
+        continue;
+      }
       const svg = readFileSync(path.join(exportDir, label), 'utf8');
       const imported = importSvg(svg, metadata, label, weights[profile]);
       writes.push([label, imported.svg]);
       if (imported.dropped) dropped.push(`${profile}:${row.glyph}`);
       const { nodeId, frame, art, artOffset } = metadata;
-      assert.match(nodeId, /^\d+:\d+$/, `${label}: invalid node ID`);
       output[profile] = { nodeId, frame, art, artOffset };
       if (imported.offProfile) {
         output[profile].strokeNote = 'Figma draws this glyph off the profile stroke weight; it renders at the profile weight.';
@@ -216,6 +276,18 @@ function main() {
     }
     return output;
   });
+  const importedSvgs = new Map(writes);
+  for (const [glyph, rule] of Object.entries(rules)) {
+    const output = manifest.find(row => row.glyph === glyph);
+    const source = manifest.find(row => row.glyph === rule.from);
+    for (const profile of profiles) {
+      const sourceLabel = `${profile}/${rule.from}.svg`;
+      const derived = derivedSvg(importedSvgs.get(sourceLabel), rule.degrees, sourceLabel, weights[profile]);
+      writes.push([`${profile}/${glyph}.svg`, derived.svg]);
+      output[profile] = { nodeId: output[profile].nodeId, frame: source[profile].frame,
+        art: derived.art, artOffset: derived.artOffset, derivedFrom: rule.from };
+    }
+  }
   const manifestText = JSON.stringify(manifest, null, 2) + '\n';
   publicText(manifestText, 'manifest.json');
   // Validate the entire export before writing any output.
@@ -225,6 +297,7 @@ function main() {
   console.log(`Computed strokeNote pairs: ${strokeNotes.join(', ')}`);
   console.log(`Dropped clips: ${dropped.join(', ')}`);
   console.log(`Imported ${manifest.length} glyphs (${writes.length} SVGs) into assets/icons.`);
+  console.log(`Derived glyphs: ${Object.entries(rules).map(([glyph, rule]) => `${glyph} from ${rule.from}`).join(', ')}`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

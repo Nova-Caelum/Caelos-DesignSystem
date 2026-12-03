@@ -26,8 +26,12 @@ OMP and Aelpha are original artwork; see [the harness artwork](../harnesses/).
 Hermes, ClaudeCode and Codex identify third-party products and are their owners'
 trademarks; their artwork is as drawn in the Canon library.
 
-X, Mic and ArrowUp are not yet fitted in the Comfortable profile in Figma; their
+Mic and ArrowUp are not yet fitted in the Comfortable profile in Figma; their
 exported artwork is preserved as-is and their manifest entries retain the source notes.
+
+The derived glyph X is not imported from its own Figma drawing: it is Plus turned
+about the frame centre, as `artworkSizing.derivedGlyphs` records, and its art box
+follows from that turn.
 
 To refresh, export the Canon gallery again with its manifest, then run
 `node scripts/import-figma-icons.mjs <exportDir>` from the repository root.

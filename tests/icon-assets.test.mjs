@@ -190,9 +190,76 @@ test('(k) strokeNote marks exactly the off-profile Figma exports', t => {
       actual.push(`${profile}:${row.glyph}`);
     }
   }
-  const expected = ['comfortable:X', 'comfortable:Mic', 'comfortable:ArrowUp', 'comfortable:Star'].sort();
+  const expected = ['comfortable:Mic', 'comfortable:ArrowUp', 'comfortable:Star'].sort();
   t.diagnostic(`Computed strokeNote pairs: ${actual.sort().join(', ')}`);
   assert.deepEqual(actual, expected);
+});
+
+// Independent expansion: each absolute command contributes its endpoint.
+function independentPoints(d) {
+  const points = [];
+  let pen = [0, 0];
+  for (const [, command, values] of d.matchAll(/([MLHV])([^MLHV]*)/g)) {
+    const numbers = values.trim().split(/[\s,]+|(?=-)/).filter(Boolean).map(Number);
+    const stride = command === 'M' || command === 'L' ? 2 : 1;
+    for (let i = 0; i < numbers.length; i += stride) {
+      pen = command === 'H' ? [numbers[i], pen[1]] : command === 'V' ? [pen[0], numbers[i]] : numbers.slice(i, i + 2);
+      assert.ok(pen.length === 2 && pen.every(Number.isFinite));
+      points.push(pen);
+    }
+  }
+  return points;
+}
+
+test('(m) derived drawings and painted bounds follow the catalog turn independently', async () => {
+  const catalog = JSON.parse(read(path.join(root, 'token_catalog/01-primitives.tokens.json')));
+  const rules = catalog.primitives.shared.icon.$extensions['app.caelos'].artworkSizing.derivedGlyphs;
+  const { resolveStrokeWeight } = await import('../scripts/import-figma-icons.mjs');
+  for (const [glyph, rule] of Object.entries(rules)) for (const profile of profiles) {
+    const source = read(svgPath(profile, rule.from));
+    const derived = read(svgPath(profile, glyph));
+    const box = viewBox(source);
+    assert.deepEqual(viewBox(derived), box);
+    const center = [box[0] + box[2] / 2, box[1] + box[3] / 2];
+    const radians = rule.degrees * Math.PI / 180;
+    const paths = svg => [...svg.matchAll(/<path\b[^>]*>/g)].map(match => attributes(match[0]));
+    const sourcePaths = paths(source), derivedPaths = paths(derived);
+    assert.equal(derivedPaths.length, sourcePaths.length);
+    const turned = [];
+    sourcePaths.forEach((sourcePath, index) => {
+      const actual = independentPoints(derivedPaths[index].d);
+      const expected = independentPoints(sourcePath.d).map(([x, y]) => [
+        center[0] + (x - center[0]) * Math.cos(radians) - (y - center[1]) * Math.sin(radians),
+        center[1] + (x - center[0]) * Math.sin(radians) + (y - center[1]) * Math.cos(radians),
+      ]);
+      assert.equal(actual.length, expected.length);
+      expected.forEach((point, p) => point.forEach((value, axis) => near(actual[p][axis], value, 0.001, `${profile}/${glyph} path ${index} point ${p}`)));
+      assert.deepEqual({ ...derivedPaths[index], d: undefined }, { ...sourcePath, d: undefined });
+      turned.push(...expected);
+    });
+    assert.equal(derived.replace(/\sd="[^"]*"/g, ''), source.replace(/\sd="[^"]*"/g, ''));
+    const metrics = manifest().find(row => row.glyph === glyph)[profile];
+    const weight = resolveStrokeWeight(profile);
+    for (const axis of [0, 1]) {
+      const low = Math.min(...turned.map(point => point[axis])) - weight / 2;
+      const high = Math.max(...turned.map(point => point[axis])) + weight / 2;
+      near(metrics.art[axis], high - low, 0.01, `${profile}/${glyph} art`);
+      near(metrics.artOffset[axis], low - box[axis], 0.01, `${profile}/${glyph} offset`);
+    }
+    assert.equal(metrics.derivedFrom, rule.from);
+    assert.ok(!Object.hasOwn(metrics, 'strokeNote'));
+    assert.ok(!Object.hasOwn(metrics, 'sourceNote'));
+  }
+});
+
+test('(n) point turning rejects curves, arcs and relative commands', async () => {
+  const { turnPathPoints } = await import('../scripts/import-figma-icons.mjs');
+  assert.equal(typeof turnPathPoints, 'function');
+  const rules = JSON.parse(read(path.join(root, 'token_catalog/01-primitives.tokens.json'))).primitives.shared.icon.$extensions['app.caelos'].artworkSizing.derivedGlyphs;
+  const { degrees } = Object.values(rules)[0];
+  for (const d of ['M 0 0 C 1 2 3 4 5 6', 'M 0 0 A 1 1 0 0 0 2 2', 'M 0 0 Q 1 2 3 4', 'M 0 0 l 1 1']) {
+    assert.throws(() => turnPathPoints(d, degrees, [0, 0], 'unsupported.svg'), /unsupported.svg/);
+  }
 });
 
 test('(l) the resolver follows the profile alias in a copied catalog', async () => {

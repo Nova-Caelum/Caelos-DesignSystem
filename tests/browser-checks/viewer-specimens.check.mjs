@@ -438,3 +438,32 @@ test('FC-3b (l m) drawings and text fit their cards with five cards per line', a
   assert.notEqual(result[5].top, result[0].top);
   t.diagnostic(`${result.length} glyph cards; five columns; card width ${result[0].extent}px; no drawing/text overflow`);
 });
+test('FC-3d (a) each glyph card shows its profiles side by side, in manifest order', async (t) => {
+  const page = await glyphPage(t);
+  const result = await page.locator(`${glyphFamily} .state-card`).evaluateAll((cards) => cards.map((card) => ({
+    glyph: card.dataset.stateCard,
+    figures: [...card.querySelectorAll('figure[data-glyph-profile]')].map((figure) => {
+      const rect = figure.getBoundingClientRect();
+      return { profile: figure.dataset.glyphProfile, top: rect.top, left: rect.left, right: rect.right };
+    }),
+  })));
+  assert.ok(result.length > 5);
+  for (const { glyph, figures } of result) {
+    assert.ok(figures.length > 1, glyph);
+    for (let index = 1; index < figures.length; index++) {
+      assert.ok(Math.abs(figures[index].top - figures[0].top) < 1, `${glyph} ${figures[index].profile}: not on the first figure's row`);
+      assert.ok(figures[index].left >= figures[index - 1].right, `${glyph} ${figures[index].profile}: not to the right of ${figures[index - 1].profile}`);
+    }
+  }
+  t.diagnostic(`${result.length} glyph cards with profiles in one row`);
+});
+test('FC-3d (b) profile captions break only between words', async (t) => {
+  const page = await glyphPage(t);
+  const captions = await page.locator(`${glyphFamily} figure[data-glyph-profile] figcaption`).evaluateAll((nodes) => nodes.map((node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return { text: node.textContent, lines: new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size, words: node.textContent.trim().split(/\s+/u).length };
+  }));
+  assert.ok(captions.length > 5);
+  for (const caption of captions) assert.ok(caption.lines <= caption.words, `${caption.text}: ${caption.lines} lines for ${caption.words} words`);
+});
