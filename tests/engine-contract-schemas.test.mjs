@@ -128,6 +128,67 @@ test('craft accepts partOf, markup, and newParts', () => {
   }
 });
 
+test('craft accepts region needs and their parented needs', () => {
+  const temporary = mkdtempSync(path.join(tmpdir(), 'craft-region-fields-'));
+  const outputFile = path.join(temporary, 'wireframe.json');
+  const value = JSON.parse(readFileSync(path.join(fixtures, 'wireframe.json'), 'utf8'));
+  value.needs.unshift({
+    id: 'composer',
+    what: 'The message composer',
+    purpose: 'Compose and send a message',
+    role: 'region',
+    region: true,
+    states: [],
+    parts: [],
+    triggers: ['none'],
+  });
+  value.needs[1].parent = 'composer';
+
+  try {
+    writeFileSync(outputFile, `${JSON.stringify(value, null, 2)}\n`);
+    assert.doesNotThrow(() => validateJsonOutput(outputFile, loadValidator('craft')));
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
+});
+
+test('match accepts the identity examples and rejects non-object roles', () => {
+  const temporary = mkdtempSync(path.join(tmpdir(), 'match-identity-fields-'));
+  const outputFile = path.join(temporary, 'match.json');
+  const value = {
+    matches: [
+      {
+        need: 'composer', match: 'units.chat.composer-root', region: true, tier: 5,
+      },
+      {
+        need: 'send-message-button', match: 'units.chat.composer-root',
+        parent: 'composer', slot: 'toolbar.send', tier: 5,
+        roles: {
+          rest: {
+            'background-color': 'toolbar.sendFill',
+            color: 'toolbar.sendForeground',
+          },
+          disabled: { color: 'toolbar.disabled' },
+        },
+      },
+    ],
+  };
+
+  try {
+    writeFileSync(outputFile, `${JSON.stringify(value, null, 2)}\n`);
+    assert.doesNotThrow(() => validateJsonOutput(outputFile, loadValidator('match')));
+
+    value.matches[1].roles = ['toolbar.sendFill'];
+    writeFileSync(outputFile, `${JSON.stringify(value, null, 2)}\n`);
+    assert.throws(
+      () => validateJsonOutput(outputFile, loadValidator('match')),
+      (error) => error.message.includes('matches.1.roles'),
+    );
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
+});
+
 test('assemble accepts kept markup reasons', () => {
   const temporary = mkdtempSync(path.join(tmpdir(), 'assemble-kept-markup-'));
   const outputFile = path.join(temporary, 'assemble.json');

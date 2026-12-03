@@ -317,12 +317,58 @@ function empty(value) {
   return value === undefined || value === null;
 }
 
+function rolePaths(rolesByState) {
+  if (!object(rolesByState)) return [];
+  return Object.values(rolesByState)
+    .filter(object)
+    .flatMap((properties) => Object.values(properties).filter((value) => typeof value === 'string'));
+}
+
+function verifyRegionIdentity(matches, recipesByEntry) {
+  const unverified = new Set();
+  const partsByRegion = new Map();
+  for (const row of matches) {
+    if (typeof row?.parent !== 'string') continue;
+    const parts = partsByRegion.get(row.parent) ?? [];
+    parts.push(row);
+    partsByRegion.set(row.parent, parts);
+  }
+
+  for (const region of matches.filter((row) => row?.region === true)) {
+    const currentRecipe = recipesByEntry.get(region.match);
+    if (currentRecipe === undefined) continue;
+    if (!object(currentRecipe.slotRoles)) {
+      unverified.add(region.match);
+      continue;
+    }
+    for (const part of partsByRegion.get(region.need) ?? []) {
+      if (typeof part.slot === 'string') {
+        const [slot] = part.slot.split('.');
+        if (!Object.hasOwn(currentRecipe.slotRoles, slot)) {
+          throw new DiagnoseInputError(
+            `region ${JSON.stringify(region.need)} part ${JSON.stringify(part.need)} is missing slotRoles path ${JSON.stringify(slot)}`,
+          );
+        }
+      }
+      for (const rolePath of rolePaths(part.roles)) {
+        if (fieldValue(currentRecipe.slotRoles, rolePath) === undefined) {
+          throw new DiagnoseInputError(
+            `region ${JSON.stringify(region.need)} part ${JSON.stringify(part.need)} is missing slotRoles path ${JSON.stringify(rolePath)}`,
+          );
+        }
+      }
+    }
+  }
+  return unverified;
+}
+
 export async function diagnose({ jobFolder, catalog = catalogFiles(), templates: suppliedTemplates }) {
   const templates = suppliedTemplates ?? await loadTemplates(path.join(repositoryRoot, 'templates'));
   const { needs, behaviourPairs } = validateNeedSignatures(jobFolder, templates);
   const matches = readMatch(jobFolder);
   const entries = [];
   const seen = new Set();
+  const recipesByEntry = new Map();
 
   for (const row of matches) {
     if (!object(row) || typeof row.match !== 'string') {
@@ -340,6 +386,7 @@ export async function diagnose({ jobFolder, catalog = catalogFiles(), templates:
     const currentRecipe = object(entry?.$extensions?.[appExtension])
       ? structuredClone(entry.$extensions[appExtension])
       : {};
+    recipesByEntry.set(row.match, currentRecipe);
     const kind = typeof currentRecipe.kind === 'string' ? currentRecipe.kind : null;
     const template = kind === null ? null : templates.get(kind);
     const requiredFields = template ? [...template.requiredFields] : null;
@@ -355,6 +402,11 @@ export async function diagnose({ jobFolder, catalog = catalogFiles(), templates:
       ...(unknownKind ? { unknownKind: true } : {}),
       currentRecipe,
     });
+  }
+
+  const unverifiedIdentity = verifyRegionIdentity(matches, recipesByEntry);
+  for (const entry of entries) {
+    if (unverifiedIdentity.has(entry.entry)) entry.identity = 'unverified';
   }
 
   const result = {

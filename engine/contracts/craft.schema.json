@@ -34,6 +34,16 @@
         "type": "object",
         "required": ["id", "what", "purpose", "role", "states", "parts", "triggers"],
         "additionalProperties": false,
+        "allOf": [
+          {
+            "if": { "required": ["region"] },
+            "then": {
+              "properties": {
+                "role": { "enum": ["region", "form", "toolbar", "banner", "navigation"] }
+              }
+            }
+          }
+        ],
         "properties": {
           "id": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$" },
           "what": { "type": "string", "minLength": 1 },
@@ -55,6 +65,8 @@
             "items": { "type": "string", "minLength": 1 }
           },
           "partOf": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$" },
+          "parent": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$" },
+          "region": { "const": true },
           "markup": { "const": true },
           "observedAs": {
             "type": "object",

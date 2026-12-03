@@ -4,6 +4,26 @@
   "type": "object",
   "required": ["matches"],
   "additionalProperties": false,
+  "$defs": {
+    "needId": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$" },
+    "slot": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]*\\.[A-Za-z][A-Za-z0-9_-]*$"
+    },
+    "tier": { "type": "integer", "minimum": 0, "maximum": 5 },
+    "roles": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "minProperties": 1,
+        "additionalProperties": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*(?:\\.[A-Za-z][A-Za-z0-9_-]*)+$"
+        }
+      }
+    }
+  },
   "properties": {
     "matches": {
       "type": "array",
@@ -15,11 +35,16 @@
             "required": ["need", "match"],
             "additionalProperties": false,
             "properties": {
-              "need": { "type": "string", "minLength": 1 },
+              "need": { "$ref": "#/$defs/needId" },
               "match": {
                 "type": "string",
                 "pattern": "^(?!none$)(?!none, new kind$)[A-Za-z][A-Za-z0-9_-]*(?:\\.[A-Za-z][A-Za-z0-9_-]*)+$"
-              }
+              },
+              "region": { "const": true },
+              "parent": { "$ref": "#/$defs/needId" },
+              "slot": { "$ref": "#/$defs/slot" },
+              "tier": { "$ref": "#/$defs/tier" },
+              "roles": { "$ref": "#/$defs/roles" }
             }
           },
           {
@@ -27,8 +52,13 @@
             "required": ["need", "match"],
             "additionalProperties": false,
             "properties": {
-              "need": { "type": "string", "minLength": 1 },
-              "match": { "const": "none" }
+              "need": { "$ref": "#/$defs/needId" },
+              "match": { "const": "none" },
+              "region": { "const": true },
+              "parent": { "$ref": "#/$defs/needId" },
+              "slot": { "$ref": "#/$defs/slot" },
+              "tier": { "$ref": "#/$defs/tier" },
+              "roles": { "$ref": "#/$defs/roles" }
             }
           },
           {
@@ -36,9 +66,14 @@
             "required": ["need", "match", "kind"],
             "additionalProperties": false,
             "properties": {
-              "need": { "type": "string", "minLength": 1 },
+              "need": { "$ref": "#/$defs/needId" },
               "match": { "const": "none, new kind" },
-              "kind": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$" }
+              "kind": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$" },
+              "region": { "const": true },
+              "parent": { "$ref": "#/$defs/needId" },
+              "slot": { "$ref": "#/$defs/slot" },
+              "tier": { "$ref": "#/$defs/tier" },
+              "roles": { "$ref": "#/$defs/roles" }
             }
           }
         ]
