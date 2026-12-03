@@ -11,20 +11,94 @@ html {
 body { margin: var(--base-space-px-0); }
 a { color: var(--sys-color-action-blue-hover); }
 
-main {
-  display: grid;
-  gap: var(--sys-space-section-stack-comfortable);
-  padding: var(--sys-space-inset-comfortable);
-}
-
 .viewer-shell {
+  position: fixed;
+  inset: var(--base-space-px-0);
+  display: grid;
+  grid-template-rows: max-content minmax(var(--base-space-px-0), auto);
+  overflow: hidden;
   font-size: var(--primitives-shared-typography-size-body);
   line-height: var(--primitives-shared-typography-line-body);
 }
 
-.first-screen,
-.table-of-contents,
-.tier-page {
+.tier-tabs {
+  display: flex;
+  gap: var(--sys-space-inline-cluster);
+  overflow-x: auto;
+  padding: var(--sys-space-inset-default);
+  background: var(--sys-color-ground);
+}
+
+.tier-tabs [role="tab"] {
+  flex: none;
+  padding: var(--sys-space-inset-compact);
+  border-block-end: var(--primitives-shared-foundation-separator-thickness) solid transparent;
+}
+
+.tier-tabs [aria-selected="true"] {
+  border-block-end-color: var(--sys-color-action-blue-hover);
+}
+
+.viewer-workspace {
+  display: grid;
+  grid-template-columns: var(--base-size-px-240) minmax(var(--base-space-px-0), auto);
+  min-height: var(--base-space-px-0);
+}
+
+.viewer-sidebar { overflow: auto; }
+
+.contents {
+  display: grid;
+  gap: var(--sys-space-stack);
+  padding: var(--sys-space-inset-default);
+  background: var(--sys-color-ground);
+  overflow-wrap: anywhere;
+}
+
+.contents h2 {
+  font-size: var(--primitives-shared-typography-size-body);
+  line-height: var(--primitives-shared-typography-line-body);
+}
+
+.contents [aria-current="true"] h2 { color: var(--sys-color-golden-sand); }
+
+.contents ul {
+  display: grid;
+  gap: var(--sys-space-inline-cluster);
+  list-style: none;
+  margin: var(--base-space-px-0);
+  padding: var(--base-space-px-0);
+}
+
+.tier-boards {
+  display: grid;
+  grid-template-areas: "board";
+  grid-template-columns: minmax(var(--base-space-px-0), auto);
+  grid-template-rows: minmax(var(--base-space-px-0), auto);
+  min-width: var(--base-space-px-0);
+  overflow: hidden;
+}
+
+.tier-panel {
+  grid-area: board;
+  display: grid;
+  min-width: var(--base-space-px-0);
+  min-height: var(--base-space-px-0);
+}
+
+[data-inactive] { visibility: hidden; }
+
+[data-inactive] .react-flow__node,
+[data-inactive] .react-flow__edge {
+  visibility: hidden !important;
+}
+
+[data-inactive],
+[data-inactive] * {
+  pointer-events: none !important;
+}
+
+.first-screen {
   background: var(--sys-color-ground);
   border: var(--base-border-px-1) solid var(--sys-color-structural-violet);
   border-radius: var(--base-radius-xl);
@@ -53,13 +127,10 @@ h1 {
   display: grid;
   gap: var(--sys-space-inline-cluster);
   grid-template-columns:
-    minmax(var(--base-space-px-0), auto)
-    minmax(var(--base-space-px-0), auto)
     minmax(var(--base-space-px-0), auto);
 }
 
 .summary-card,
-.category-section,
 .family-identity,
 .state-card,
 .gap-list {
@@ -75,14 +146,45 @@ h1 {
 }
 
 .gap-list { margin-block-start: var(--sys-space-stack); }
-.table-of-contents ol, .gap-list ul, .token-list {
+.gap-list ul, .token-list {
   display: grid;
   gap: var(--base-space-px-6);
 }
 
-.tier-page, .category-section {
+.tier-page {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sys-space-section-stack-default);
+}
+
+.tier-heading {
+  width: var(--base-size-px-240);
+  flex: none;
+}
+
+.category-section {
   display: grid;
   gap: var(--sys-space-section-stack-default);
+  background: var(--primitives-shared-canvas-frame-fill);
+  border: var(--primitives-shared-foundation-separator-thickness) solid var(--primitives-shared-canvas-frame-border);
+  padding: var(--sys-space-inset-default);
+  flex: none;
+  width: calc(
+    var(--base-size-px-240) +
+    var(--sys-space-grid-gap) +
+    var(--sys-space-grid-column-min) +
+    var(--sys-space-grid-column-min) +
+    var(--sys-space-grid-column-min) +
+    var(--sys-space-grid-column-min) +
+    var(--sys-space-grid-column-min) +
+    var(--sys-space-inline-cluster) +
+    var(--sys-space-inline-cluster) +
+    var(--sys-space-inline-cluster) +
+    var(--sys-space-inline-cluster) +
+    var(--sys-space-inline-cluster) +
+    var(--sys-space-inset-default) +
+    var(--sys-space-inset-default)
+  );
 }
 
 .tier-heading, .category-title {
