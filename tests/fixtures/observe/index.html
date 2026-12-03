@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Observe fixture</title>
+  </head>
+  <body>
+    <label>
+      Message
+      <input aria-label="Message" type="text" />
+    </label>
+    <button id="composer-action" aria-label="Compose" disabled>Compose</button>
+    <button id="mode-action" aria-label="Start">Mode</button>
+    <button aria-label="Duplicate">First duplicate</button>
+    <button aria-label="Duplicate">Second duplicate</button>
+    <script>
+      const input = document.querySelector('input');
+      const composerAction = document.querySelector('#composer-action');
+      const modeAction = document.querySelector('#mode-action');
+
+      composerAction.style.boxSizing = 'border-box';
+      composerAction.style.width = '34px';
+      composerAction.style.height = '34px';
+      composerAction.style.padding = '4px 6px';
+      composerAction.style.border = '1px solid rgb(70, 70, 80)';
+      composerAction.style.borderRadius = '8px';
+      composerAction.style.backgroundColor = 'rgb(37, 37, 46)';
+      composerAction.style.color = 'rgb(230, 230, 235)';
+      composerAction.style.fontSize = '14px';
+      composerAction.style.fontWeight = '600';
+      composerAction.style.lineHeight = '20px';
+      composerAction.style.opacity = '0.5';
+
+      input.addEventListener('input', () => {
+        const hasDraft = input.value.length > 0;
+        composerAction.disabled = !hasDraft;
+        composerAction.style.backgroundColor = hasDraft
+          ? 'rgb(103, 139, 236)'
+          : 'rgb(37, 37, 46)';
+        composerAction.style.opacity = hasDraft ? '1' : '0.5';
+        modeAction.setAttribute('aria-label', hasDraft ? 'Send' : 'Start');
+      });
+    </script>
+  </body>
+</html>
