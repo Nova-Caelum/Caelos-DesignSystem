@@ -1013,50 +1013,6 @@
               "decision": "D85"
             }
           }
-        },
-        "glyph-halo-edge-blur": {
-          "$type": "dimension",
-          "$value": "{primitives.shared.surface.button.glyph-halo-edge-blur}",
-          "$extensions": {
-            "app.caelos": {
-              "lifecycle": "promoted",
-              "status": "canon",
-              "decision": "D85"
-            }
-          }
-        },
-        "glyph-halo-outer-blur": {
-          "$type": "dimension",
-          "$value": "{primitives.shared.surface.button.glyph-halo-outer-blur}",
-          "$extensions": {
-            "app.caelos": {
-              "lifecycle": "promoted",
-              "status": "canon",
-              "decision": "D85"
-            }
-          }
-        },
-        "glyph-halo-rest-outer-alpha": {
-          "$type": "number",
-          "$value": "{primitives.shared.surface.button.glyph-halo-rest-outer-alpha}",
-          "$extensions": {
-            "app.caelos": {
-              "lifecycle": "promoted",
-              "status": "canon",
-              "decision": "D85"
-            }
-          }
-        },
-        "glyph-halo-engaged-outer-alpha": {
-          "$type": "number",
-          "$value": "{primitives.shared.surface.button.glyph-halo-engaged-outer-alpha}",
-          "$extensions": {
-            "app.caelos": {
-              "lifecycle": "promoted",
-              "status": "canon",
-              "decision": "D85"
-            }
-          }
         }
       },
       "input": {
