@@ -358,3 +358,24 @@ test('badge examples share reusable tones and the existing centred glow', () => 
   assert.equal(badge.basePaint.blur, '{primitives.shared.glass.blur}');
   assert.deepEqual(badge.states, []);
 });
+
+test('icon stroke weight: an edge width between px-1 and px-2, one per icon profile', () => {
+  const border = load('00-foundations.tokens.json').base.border;
+  assert.deepEqual(Object.keys(border).filter((key) => !key.startsWith('$')), ['px-1', 'px-1-667', 'px-2']);
+  const weight = border['px-1-667'];
+  assert.equal(weight.$type, 'dimension');
+  assert.deepEqual(weight.$value, { value: 1.667, unit: 'px' });
+  const meta = weight.$extensions[EXT];
+  assert.equal(meta.figmaName, 'border/px-1-667');
+  assert.equal(meta.family, 'base.border');
+  assert.equal(meta.lifecycle, 'promoted');
+  assert.deepEqual(meta.formerPaths, []);
+  const stroke = load('01-primitives.tokens.json').primitives.shared.icon['stroke-weight'];
+  assert.equal(stroke.default.$value, '{base.border.px-1-667}');
+  assert.equal(stroke.comfortable.$value, '{base.border.px-2}');
+  const css = readFileSync(path.join(DIR, '..', 'generated', 'tokens.css'), 'utf8');
+  const at = (name) => css.indexOf(`${name}:`);
+  assert.ok(at('--base-border-px-1') < at('--base-border-px-1-667') && at('--base-border-px-1-667') < at('--base-border-px-2'));
+  assert.match(css, /--primitives-shared-icon-stroke-weight-default: var\(--base-border-px-1-667\);/u);
+  assert.match(css, /--primitives-shared-icon-stroke-weight-comfortable: var\(--base-border-px-2\);/u);
+});

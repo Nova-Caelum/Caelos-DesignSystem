@@ -2790,6 +2790,24 @@
         },
         "$description": "Reusable border value. Original applications and evidence are retained in provenance."
       },
+      "px-1-667": {
+        "$type": "dimension",
+        "$value": {
+          "value": 1.667,
+          "unit": "px"
+        },
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "decision": "Daniel — 2026-12-03: the Default (20 px) icon profile strokes at 1.667 px; Comfortable (24 px) strokes at px-2.",
+            "figmaName": "border/px-1-667",
+            "formerPaths": [],
+            "family": "base.border"
+          }
+        },
+        "$description": "Reusable border value."
+      },
       "px-2": {
         "$type": "dimension",
         "$value": {
