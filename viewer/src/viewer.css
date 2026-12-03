@@ -291,3 +291,71 @@ h1 {
   text-decoration: none;
 }
 .token-list span { color: var(--sys-color-text-supporting); }
+
+[data-specimen="value"],
+.inventory-record {
+  min-width: var(--base-space-px-0);
+}
+
+.inventory-record small { color: var(--sys-color-text-supporting); }
+
+.state-card[data-preview="specimen"] .live-component { min-width: var(--base-space-px-0); overflow: hidden; }
+.specimen { min-width: var(--base-space-px-0); width: stretch; overflow: hidden; }
+.specimen-viewport {
+  position: relative;
+  overflow: hidden;
+  height: var(--base-size-px-60);
+  margin-block-end: var(--sys-space-inline-cluster);
+  isolation: isolate;
+}
+.specimen-block, .specimen-square, .specimen-sized, .specimen-dot, .specimen-fill {
+  display: block;
+  background: var(--sys-color-action-blue-hover);
+}
+.specimen-square, .specimen-outline { inline-size: var(--base-size-px-44); block-size: var(--base-size-px-44); }
+.specimen-sized { position: absolute; inset-inline-end: var(--base-space-px-0); }
+.specimen-block { inline-size: var(--base-size-px-20); block-size: var(--base-size-px-20); flex: none; }
+.specimen-gap { display: flex; position: relative; width: max-content; }
+.specimen-bracket {
+  position: absolute;
+  inset-inline-start: var(--base-size-px-20);
+  inset-block-start: var(--base-size-px-28);
+  block-size: var(--base-size-px-6);
+  border: var(--base-border-px-1) solid var(--sys-color-text-primary);
+  border-block-start: none;
+}
+.specimen-border { border-style: solid; border-color: var(--sys-color-peach-gold); background: transparent; }
+.specimen-blur-ground { position: relative; inline-size: var(--base-size-px-60); block-size: var(--base-size-px-60); background: var(--sys-color-peach-gold); }
+.specimen-blur-ground .specimen-block { position: absolute; inset: var(--base-space-px-12); }
+.specimen-blur-layer { position: absolute; inset: var(--base-space-px-0); }
+.specimen-text { white-space: nowrap; }
+.specimen-dot { inline-size: var(--base-size-px-6); block-size: var(--base-size-px-6); border-radius: var(--base-radius-md); }
+.specimen-distance { position: relative; padding: var(--base-space-px-12); }
+.specimen-ghost { position: absolute; inset: var(--base-space-px-12); background: var(--sys-color-peach-gold); }
+.specimen-track { inline-size: var(--base-size-px-60); position: relative; block-size: var(--base-size-px-6); background: var(--sys-color-structural-violet); }
+.specimen-motion-dot {
+  position: relative;
+  animation-name: specimen-cross;
+  animation-duration: var(--base-motion-duration-ms-1800);
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+@keyframes specimen-cross {
+  from { left: var(--base-space-px-0); }
+  to { left: calc(var(--base-size-px-60) - var(--base-size-px-6)); }
+}
+.specimen-plot { display: block; inline-size: var(--base-size-px-60); block-size: var(--base-size-px-44); }
+.specimen-plot path { fill: none; stroke: var(--sys-color-action-blue-hover); stroke-width: var(--base-border-px-1); vector-effect: non-scaling-stroke; }
+.specimen-contrast { width: max-content; background: linear-gradient(to right, var(--sys-color-peach-gold), var(--sys-color-ground)); }
+.specimen-strip { inline-size: var(--base-size-px-60); block-size: var(--base-size-px-20); background: linear-gradient(to right, var(--sys-color-peach-gold), var(--sys-color-action-blue), var(--sys-color-success)); }
+.specimen-arrow { width: max-content; font-size: var(--base-type-size-px-28); margin: var(--base-space-px-9); }
+.specimen-fill { block-size: stretch; }
+.specimen-outline { border: var(--base-border-px-1) solid var(--sys-color-peach-gold); margin: var(--base-space-px-6); }
+.specimen-stack { position: relative; isolation: isolate; }
+.specimen-stack .specimen-block { background: var(--sys-color-peach-gold); }
+.specimen-stack .specimen-square { position: absolute; inset: var(--base-space-px-9); }
+.specimen-feature { display: flex; gap: var(--sys-space-inline-cluster); }
+@media (prefers-reduced-motion: reduce) {
+  .specimen-motion-dot { animation: none; left: calc(var(--base-size-px-60) - var(--base-size-px-6)); }
+}

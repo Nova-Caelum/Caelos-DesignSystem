@@ -112,9 +112,49 @@ test('(d) no tier hash targets an element for native fragment scrolling', () => 
   for (const element of withAttribute('id')) assert.ok(!tierIds.includes(element.attrs.id), element.attrs.id);
 });
 
-test('(e) the unchanged fixture baseline retains all 24 families and 29 cards', () => {
-  assert.equal(withAttribute('data-family').length, 24);
-  assert.equal(withAttribute('data-state-card').length, 29);
+test('(e) grouped fixtures retain every token, inventory record, and live state', () => {
+  const entries = (node) => Object.entries(node).filter(([key]) => !key.startsWith('$'));
+  function tokensIn(node, segments) {
+    if (Object.hasOwn(node, '$value')) return [{ path: segments.join('.'), family: node.$extensions?.['app.caelos']?.family }];
+    return entries(node).flatMap(([key, value]) => tokensIn(value, [...segments, key]));
+  }
+  for (const file of tierFiles) {
+    const document = JSON.parse(readFileSync(path.join(fixtures, file.replace('.tokens.json', '.fixture.json')), 'utf8'));
+    const families = new Set();
+    const sources = [];
+    for (const [rootName, rootNode] of entries(document)) {
+      for (const [category, categoryNode] of entries(rootNode)) {
+        const categoryPath = `${rootName}.${category}`;
+        if (file.startsWith('00-')) {
+          for (const token of tokensIn(categoryNode, [rootName, category])) {
+            families.add(token.family ?? categoryPath);
+            sources.push(token.path);
+          }
+          continue;
+        }
+        for (const [name, record] of entries(categoryNode)) {
+          const recordPath = `${categoryPath}.${name}`;
+          const tokens = tokensIn(record, [rootName, category, name]);
+          if (recordPath === 'controls.shared.Button') {
+            families.add(recordPath);
+            sources.push(...record.$extensions['app.caelos'].states.map(() => recordPath));
+          } else if (tokens.length) {
+            for (const token of tokens) {
+              families.add(token.path === recordPath ? recordPath : token.path.split('.').slice(0, -1).join('.'));
+              sources.push(token.path);
+            }
+          } else {
+            families.add(`${categoryPath}.open-inventory`);
+            sources.push(recordPath);
+          }
+        }
+      }
+    }
+    const belongs = (element) => element.ancestors.some((ancestor) => ancestor.attrs['data-tier-file'] === file);
+    assert.deepEqual(withAttribute('data-family').filter(belongs).map((element) => element.attrs['data-family']).sort(), [...families].sort());
+    assert.equal(withAttribute('data-state-card').filter(belongs).length, sources.length);
+    assert.deepEqual(withAttribute('data-source-path').filter(belongs).map((element) => element.attrs['data-source-path']).sort(), sources.sort());
+  }
 });
 
 test('(f) bundled CSS keeps inactive nodes hidden and frames at their token-only fixed width', () => {

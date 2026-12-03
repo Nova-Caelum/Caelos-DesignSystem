@@ -9,6 +9,8 @@ export function FamilyRow({ family, components }: { family: CatalogFamily; compo
         <h3>{family.title}</h3>
         <code>{family.path}</code>
         {family.lifecycle && <p data-lifecycle={family.lifecycle}>Lifecycle: {family.lifecycle}</p>}
+        {family.inventory && <p>{family.states.length} records</p>}
+        {family.skipReason && <p className="unavailable">Component not generated: {family.skipReason}</p>}
         {family.incomplete && <p className="unavailable">incomplete record</p>}
         <details className="recipe-preview">
           <summary>Recipe preview</summary>
