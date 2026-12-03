@@ -35,6 +35,16 @@ for category in manifest:
 `);
 });
 
+test('edge widths list px-1, px-1-667 and px-2 in that order', () => {
+  python(`
+import runpy
+manifest = runpy.run_path('scripts/foundation-sheet.py')['manifest']()
+border = next(c for c in manifest if c['key'] == 'border')
+assert border['title'] == 'Edge widths'
+assert [i['path'] for r in border['rows'] for i in r['items']] == ['base.border.px-1', 'base.border.px-1-667', 'base.border.px-2']
+`);
+});
+
 test('migration metadata is excluded from live comparison without hiding alias drift', () => {
   python(`
 import copy, runpy

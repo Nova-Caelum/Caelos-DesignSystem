@@ -1743,6 +1743,31 @@
             }
           }
         },
+        "stroke-weight": {
+          "$description": "Icon stroke weight per profile: Default draws in a 20 px frame, Comfortable in a 24 px frame.",
+          "default": {
+            "$type": "dimension",
+            "$value": "{base.border.px-1-667}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "Daniel — 2026-12-03: icon stroke weight is set per profile from the edge widths."
+              }
+            }
+          },
+          "comfortable": {
+            "$type": "dimension",
+            "$value": "{base.border.px-2}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "Daniel — 2026-12-03: icon stroke weight is set per profile from the edge widths."
+              }
+            }
+          }
+        },
         "picker-size": {
           "$type": "dimension",
           "$value": "{base.size.px-17}",
