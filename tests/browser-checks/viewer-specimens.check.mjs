@@ -226,7 +226,10 @@ test('FC-1c (e) Glass uses blur and Reduced uses the recipe fallback fill withou
   assert.equal(await reduced.evaluate((el) => getComputedStyle(el).backdropFilter), 'none');
   const [actual, expected] = await paintProbe(reduced, 'backgroundColor', materialRecipe.variants.texture.glass['@media (prefers-reduced-transparency: reduce)'].backgroundColor);
   assert.equal(actual, expected);
-  assert.notEqual(expected, 'rgba(0, 0, 0, 0)');
+  // The reduced-transparency fill must be visible: its alpha is above zero.
+  const channels = expected.match(/[\d.]+/gu).map(Number);
+  const alpha = channels.length > 3 ? channels[3] : 1;
+  assert.ok(alpha > 0, `reduced fill ${expected} is transparent`);
 });
 test('FC-1c (f) Graph uses the recipe dots and catalog pitch on both axes', async (t) => {
   const page = await assembledPage(t);
@@ -312,7 +315,32 @@ test('FC-1c (i) semantic light panel scopes material variables and plain finish'
   }
   assert.notEqual(paints[0], paints[1]);
 });
-test('FC-1c (j) every assembled specimen stays in its card and keeps five cards per line', async (t) => {
+async function assertUniformFamilyRows(page, families) {
+  const layouts = await families.evaluateAll((nodes) => nodes.map((family) => {
+    const grid = family.querySelector('.state-cards');
+    const cards = [...grid.querySelectorAll('.state-card')].map((card) => {
+      const bounds = card.getBoundingClientRect();
+      return { top: Math.round(bounds.top), extent: bounds.width };
+    });
+    const rows = new Map();
+    for (const card of cards) rows.set(card.top, (rows.get(card.top) ?? 0) + 1);
+    return {
+      family: family.dataset.family,
+      widths: cards.map((card) => card.extent),
+      capacity: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+      rows: [...rows.values()],
+    };
+  }));
+  assert.ok(layouts.length > 0, 'must exercise families');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways page scroll');
+  for (const layout of layouts) {
+    assert.ok(Math.max(...layout.widths) - Math.min(...layout.widths) <= 1, `${layout.family}: uniform card widths`);
+    for (const count of layout.rows.slice(0, -1)) assert.equal(count, layout.capacity, `${layout.family}: full non-final row`);
+  }
+  return layouts;
+}
+
+test('FC-1c (j) every assembled specimen stays in its card with uniform widths and full non-final lines', async (t) => {
   const page = await assembledPage(t);
   const specimens = page.locator('[data-preview="assembled"] [data-specimen]');
   assert.ok(await specimens.count() > 0);
@@ -322,10 +350,9 @@ test('FC-1c (j) every assembled specimen stays in its card and keeps five cards 
       ? [{ kind: node.dataset.specimen, box: box.toJSON(), card: card.toJSON() }] : [];
   }));
   assert.deepEqual(overflow, []);
-  const lines = await page.locator(`${primitivesPanel} .family-row`).filter({ has: page.locator('[data-specimen="material"]') }).locator('.state-card').evaluateAll((cards) => cards.map((card) => card.offsetTop));
-  assert.ok(lines.length > 5);
-  assert.equal(new Set(lines.slice(0, 5)).size, 1);
-  assert.notEqual(lines[5], lines[0]);
+  const layouts = await assertUniformFamilyRows(page,
+    page.locator(`${primitivesPanel} .family-row`).filter({ has: page.locator('[data-specimen="material"]') }));
+  t.diagnostic(`Uniform surface rows: ${JSON.stringify(layouts)}`);
   const surfaces = await page.locator('.family-row').filter({ has: page.locator('[data-specimen="material"]') })
     .evaluateAll((rows) => rows.map((row) => ({ tier: row.closest('.tier-panel').id, height: row.offsetHeight })));
   t.diagnostic(`Surface finish row heights (layout px): ${JSON.stringify(surfaces)}`);
@@ -422,7 +449,7 @@ test('FC-3b (o) every SVG receives a profile stroke token, never the browser def
   }
   assert.equal(new Set(strokes.map(({ stroke }) => stroke)).size, 2);
 });
-test('FC-3b (l m) drawings and text fit their cards with five cards per line', async (t) => {
+test('FC-3b (l m) drawings and text fit their cards with uniform widths and full non-final lines', async (t) => {
   const page = await glyphPage(t);
   const result = await page.locator(`${glyphFamily} .state-card`).evaluateAll((cards) => cards.map((card) => {
     const bounds = card.getBoundingClientRect();
@@ -432,11 +459,10 @@ test('FC-3b (l m) drawings and text fit their cards with five cards per line', a
     }).map((node) => node.textContent);
     return { glyph: card.dataset.stateCard, top: card.offsetTop, extent: bounds.width, overflow };
   }));
-  assert.ok(result.length > 5);
+  assert.ok(result.length > 0);
   for (const card of result) assert.deepEqual(card.overflow, [], `${card.glyph}: card ${card.extent}px`);
-  assert.equal(new Set(result.slice(0, 5).map(({ top }) => top)).size, 1);
-  assert.notEqual(result[5].top, result[0].top);
-  t.diagnostic(`${result.length} glyph cards; five columns; card width ${result[0].extent}px; no drawing/text overflow`);
+  const layouts = await assertUniformFamilyRows(page, page.locator(glyphFamily));
+  t.diagnostic(`${result.length} glyph cards; ${JSON.stringify(layouts)}; no drawing/text overflow or sideways page scroll`);
 });
 test('FC-3d (a) each glyph card shows its profiles side by side, in manifest order', async (t) => {
   const page = await glyphPage(t);

@@ -310,27 +310,20 @@ test('(e) the first screen shows the oldest age and all generator gaps', () => {
   assert.match(html, /data-gap-count="2"/u);
 });
 
-test('(f) state cards wrap at their token minimum with a token-only five-column cap', () => {
+test('(f) state cards wrap uniformly at a catalog-token width without a column cap', () => {
   assertBuildPassed();
   const rule = css.match(/\.state-cards\s*\{([^}]*)\}/su)?.[1] ?? '';
   const columns = rule.match(/grid-template-columns:\s*([^;]+);/u)?.[1].trim() ?? '';
-  assert.equal(columns, 'repeat(auto-fill, minmax(var(--sys-space-grid-column-min), auto))');
-
-  const maxWidth = rule.match(/max-width:\s*([^;]+);/u)?.[1].trim() ?? '';
-  assert.match(maxWidth, /^calc\([\s\S]+\)$/u);
-  const terms = maxWidth.slice('calc('.length, -1).split(/\s*\+\s*/u);
-  assert.equal(terms.length, 10);
-  assert.equal(terms.filter((term) => term === 'var(--sys-space-grid-column-min)').length, 5);
-  assert.equal(terms.filter((term) => term === 'var(--sys-space-inline-cluster)').length, 5);
-  assert.ok(terms.every((term) => [
-    'var(--sys-space-grid-column-min)',
-    'var(--sys-space-inline-cluster)',
-  ].includes(term)));
-  assert.doesNotMatch(rule, /overflow-x/u);
+  assert.equal(columns, 'repeat(auto-fill, calc(var(--sys-space-grid-column-min) + var(--base-space-px-20)))');
+  assert.doesNotMatch(rule, /max-width|overflow-x/u);
 
   const cardRule = css.match(/\.state-card\s*\{([^}]*)\}/su)?.[1] ?? '';
   const minWidths = [...cardRule.matchAll(/min-width:\s*([^;]+);/gu)].map((match) => match[1].trim());
-  assert.deepEqual(minWidths, ['var(--sys-space-grid-column-min)']);
+  assert.deepEqual(minWidths, ['calc(var(--sys-space-grid-column-min) + var(--base-space-px-20))']);
+  assert.match(cardRule, /align-content:\s*start/u);
+  assert.match(cardRule, /overflow-wrap:\s*normal/u);
+  // Rendered equal widths, full non-final rows and page containment are checked
+  // at each viewport by viewer-layout.check.mjs and viewer-browser.check.mjs.
 });
 
 test('(g) skipped live entries are named with generator reasons', () => {
@@ -761,7 +754,7 @@ test('FC-1a (b) semantic space has one row with one resolved alias card per toke
     for (const [position, card] of rows[0].cards.entries()) {
       let alias = tokens[position].node.$value.slice(1, -1);
       while (/^\{[^{}]+\}$/u.test(index.get(alias).$value)) alias = index.get(alias).$value.slice(1, -1);
-      assert.ok(card.replaceAll('<!-- -->', '').includes(`→ ${alias}`), alias);
+      assert.ok(card.replaceAll('<!-- -->', '').replaceAll('<wbr/>', '').includes(`→ ${alias}`), alias);
       assert.match(alias, /^base\./u);
     }
   }
@@ -788,7 +781,7 @@ test('FC-1a (d) empty records appear once only in their category inventory', () 
     const cards = inventory[0].cards.filter((card) => card.includes(`data-state-card="${record.name}"`));
     assert.equal(cards.length, 1, record.path);
     assert.match(cards[0], /data-preview="none"/u);
-    const text = cards[0].replaceAll('<!-- -->', '').replaceAll('&quot;', '"').replaceAll('&#x27;', "'").replaceAll('&amp;', '&');
+    const text = cards[0].replaceAll('<!-- -->', '').replaceAll('<wbr/>', '').replaceAll('&quot;', '"').replaceAll('&#x27;', "'").replaceAll('&amp;', '&');
     const extension = record.node.$extensions?.['app.caelos'];
     assert.ok(text.includes(`Status: ${extension?.status ?? 'not recorded'}`), record.path);
     if (record.node.$description) assert.ok(text.includes(record.node.$description), record.path);
@@ -937,7 +930,7 @@ function assembledConstruction(card) {
     .flatMap(([, value]) => reads(value)).concat(reads(element)))];
   const list = /<ul[^>]*aria-label="Reads"[^>]*>([\s\S]*?)<\/ul>/u.exec(card)?.[1];
   assert.ok(list, 'assembled card has a Reads list');
-  const listed = [...list.matchAll(/<code>(--[\w-]+)<\/code>/gu)].map(([, name]) => name);
+  const listed = [...list.replaceAll('<wbr/>', '').matchAll(/<code>(--[\w-]+)<\/code>/gu)].map(([, name]) => name);
   return { variables, listed };
 }
 

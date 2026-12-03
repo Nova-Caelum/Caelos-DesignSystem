@@ -2,7 +2,6 @@ import type { CatalogCard } from './catalog';
 
 export function Glyph({ glyph }: { glyph: NonNullable<CatalogCard['glyph']> }) {
   return <div className="glyph-content">
-    {!glyph.inGallery && <p>Not in the Figma gallery</p>}
     <div className="glyph-profiles">{glyph.profiles.map((profile) => <figure data-glyph-profile={profile.profile} key={profile.profile}>
       <figcaption>{profile.label}</figcaption>
       <div className="glyph-tile">
@@ -16,6 +15,7 @@ export function Glyph({ glyph }: { glyph: NonNullable<CatalogCard['glyph']> }) {
       {profile.strokeNote && <p>{profile.strokeNote}</p>}
       {profile.derivedFrom && <p>Drawn from {profile.derivedFrom}, turned {profile.degrees}°</p>}
     </figure>)}</div>
+    {!glyph.inGallery && <p>Not in the Figma gallery</p>}
     {glyph.meanings.map((meaning) => <p key={meaning}>{meaning}</p>)}
     {glyph.harnessStatus && <p>{glyph.harnessStatus}</p>}
   </div>;

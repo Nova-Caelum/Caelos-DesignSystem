@@ -167,8 +167,9 @@ test('(f) bundled CSS keeps inactive nodes hidden and frames at their token-only
   assert.deepEqual(terms.sort(), [
     'var(--base-size-px-240)', 'var(--sys-space-grid-gap)',
     ...Array(5).fill('var(--sys-space-grid-column-min)'),
-    ...Array(5).fill('var(--sys-space-inline-cluster)'),
+    ...Array(9).fill('var(--base-space-px-20)'),
     ...Array(2).fill('var(--sys-space-inset-default)'),
+    ...Array(2).fill('var(--primitives-shared-foundation-separator-thickness)'),
   ].sort());
   assert.match(css, /\.react-flow__viewport/u);
   assert.match(css, /\.caelos-canvas\b/u);

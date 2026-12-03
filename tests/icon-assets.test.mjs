@@ -47,27 +47,17 @@ test('(b) each SVG viewBox and intrinsic dimensions match its frame', () => {
   }
 });
 
-test('(c) paints use currentColor or none, with white only inside clipPath', () => {
+test('(c) paints use currentColor or none', () => {
   for (const row of manifest()) for (const profile of profiles) {
     const label = `${profile}/${row.glyph}.svg`;
     const svg = read(svgPath(profile, row.glyph));
-    let clipDepth = 0;
     assert.doesNotMatch(svg, /<style\b|\sstyle\s*=/i, `${label}: unsupported CSS paints`);
-    for (const match of svg.matchAll(/<\/?([\w:-]+)\b[^>]*>/g)) {
-      const tag = match[0];
-      const closing = tag.startsWith('</');
-      if (closing && match[1] === 'clipPath') clipDepth--;
-      if (closing) continue;
-      // A clipPath's own paint is not inside that clipPath.
-      for (const [key, value] of Object.entries(attributes(tag))) {
+    for (const match of svg.matchAll(/<([\w:-]+)\b[^>]*>/g)) {
+      for (const [key, value] of Object.entries(attributes(match[0]))) {
         if (key !== 'fill' && key !== 'stroke') continue;
-        assert.ok(value === 'currentColor' || value === 'none' || (value === 'white' && clipDepth > 0),
-          `(c) ${label}: forbidden ${key}=${value}`);
+        assert.ok(value === 'currentColor' || value === 'none', `(c) ${label}: forbidden ${key}=${value}`);
       }
-      if (match[1] === 'clipPath' && !tag.endsWith('/>')) clipDepth++;
-      assert.ok(clipDepth >= 0, label);
     }
-    assert.equal(clipDepth, 0, label);
   }
 });
 

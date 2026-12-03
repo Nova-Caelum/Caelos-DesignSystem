@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import type { CatalogCard } from './catalog';
 import { specimenKind } from './specimenKind';
 import { tokenCssVariable } from './tokenVar';
+import { identifierText } from './Identifier';
 
 export function formatTokenValue(raw: unknown, type?: string, unit = ''): string {
   if (typeof raw === 'string') {
@@ -111,7 +112,7 @@ export function Specimen({ card, family }: { card: CatalogCard; family: string }
   return <div className="specimen" data-specimen={kind} data-token-path={token.path} data-specimen-var={catalog ? 'catalog' : variable}>
     {content && <div className="specimen-viewport" ref={viewport}>{content}</div>}
     {clipped && <small>clipped</small>}
-    <code>{formatTokenValue(raw, source?.type ?? token.type)}</code>
-    {card.alias && <p>→ {card.alias}</p>}
+    <code>{identifierText(formatTokenValue(raw, source?.type ?? token.type))}</code>
+    {card.alias && <p>→ {identifierText(card.alias)}</p>}
   </div>;
 }
