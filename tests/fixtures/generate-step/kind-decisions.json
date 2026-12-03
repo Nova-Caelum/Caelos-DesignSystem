@@ -5,7 +5,7 @@
       "decision": "not-now"
     },
     {
-      "need": "fallback-button",
+      "need": "composer-root",
       "decision": "reuse button"
     },
     {

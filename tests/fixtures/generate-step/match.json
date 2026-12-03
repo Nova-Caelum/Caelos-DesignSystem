@@ -5,8 +5,8 @@
       "match": "controls.shared.button"
     },
     {
-      "need": "fallback-button",
-      "match": "controls.shared.input"
+      "need": "composer-root",
+      "match": "units.chat.composer-root"
     },
     {
       "need": "unmapped-input",

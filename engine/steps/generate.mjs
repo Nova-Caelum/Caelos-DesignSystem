@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildLockContext } from '../../scripts/build-lock.mjs';
 import { shrinkKindBaseline } from '../../scripts/check-kinds.mjs';
+import { loadTemplates } from '../../scripts/generate-components.mjs';
 
 const appExtension = 'app.caelos';
 const repositoryRoot = realpathSync(fileURLToPath(new URL('../..', import.meta.url)));
@@ -372,19 +373,36 @@ function generatedFiles(drafts) {
   }).sort();
 }
 
-function exportedComponents() {
+function cssHasOnlyComments(source) {
+  return source.replace(/\/\*[\s\S]*?\*\//gu, '').trim() === '';
+}
+
+function exportedComponents(catalog, templates) {
   const directory = path.join(repositoryRoot, 'generated', 'components');
   const index = readFileSync(path.join(directory, 'index.ts'), 'utf8');
   const exportPattern = /^export \{ ([A-Za-z_$][\w$]*) \} from ['"]\.\/([^'"]+)['"];$/gmu;
-  return [...index.matchAll(exportPattern)].map(([, component, moduleName]) => {
+  const components = [];
+  const usableComponents = [];
+  const emptyComponents = [];
+  for (const [, component, moduleName] of index.matchAll(exportPattern)) {
     const source = readFileSync(path.join(directory, `${moduleName}.tsx`), 'utf8');
     const entries = [...source.matchAll(/data-entry=["']([^"']+)["']/gu)].map((match) => match[1]);
     const uniqueEntries = [...new Set(entries)];
     if (uniqueEntries.length !== 1) {
       fail(`generated component ${component} must contain exactly one data-entry value; fix the component generator and run generate again`);
     }
-    return { entry: uniqueEntries[0], component };
-  });
+    const record = { entry: uniqueEntries[0], component };
+    const kind = componentKind(catalog, record);
+    const template = templates.get(kind);
+    const css = readFileSync(path.join(directory, `${moduleName}.css`), 'utf8');
+    const empty = template?.contract?.contentSlot !== true
+      && !/<svg(?:\s|>)/iu.test(source)
+      && cssHasOnlyComments(css);
+    components.push(record);
+    if (empty) emptyComponents.push(record);
+    else usableComponents.push(record);
+  }
+  return { components, usableComponents, emptyComponents };
 }
 
 function componentKind(catalog, component) {
@@ -415,9 +433,10 @@ function mapNeeds(catalog, components, matchOutput, kindDecisions) {
     }
     const kind = /^(?:reuse|extend|new) (.+)$/u.exec(decisions.get(need) ?? '')?.[1];
     const kindComponent = byKind.get(kind);
-    return kindComponent
-      ? [{ need, component: kindComponent.component, entry: kindComponent.entry, via: 'kind' }]
-      : [];
+    if (kindComponent && kindComponent.entry === match) {
+      return [{ need, component: kindComponent.component, entry: kindComponent.entry, via: 'kind' }];
+    }
+    return [{ need, entry: match, via: 'kept' }];
   });
 }
 
@@ -462,12 +481,14 @@ async function runAsStep(args) {
     if (!Array.isArray(generatorResult.gaps) || !Array.isArray(generatorResult.generated)) {
       fail('component generator job mode returned JSON without generated and gaps arrays; fix the generator output and run generate again');
     }
-    const components = exportedComponents();
+    const templates = await loadTemplates(path.join(repositoryRoot, 'templates'));
+    const { components, usableComponents, emptyComponents } = exportedComponents(catalog, templates);
     const result = {
       jobId: job.id,
       generated: generatedFiles(landedDrafts),
       components,
-      needComponents: mapNeeds(catalog, components, matchOutput, kindDecisions),
+      emptyComponents,
+      needComponents: mapNeeds(catalog, usableComponents, matchOutput, kindDecisions),
       gaps: generatorResult.gaps,
       refusedDrafts,
       kindBaselineRemoved: [],

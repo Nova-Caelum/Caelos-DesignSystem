@@ -89,12 +89,14 @@ if (output === 'wireframe.json') {
     path: 'app/new-kind/page.tsx',
     source: "import { Switch } from 'caelos-design-system-catalog/components';\n\nexport default function Page() {\n  function handleToggle() {}\n  return <div onClick={handleToggle} role=\"switch\" aria-label=\"Enable\"><Switch /></div>;\n}\n",
     importedEntries: ['controls.shared.switch'],
+    slotStylesheets: [],
     handlers: ['handleToggle'],
     keptMarkup: [],
   } : {
     path: 'app/new-kind/page.tsx',
     source: "import { Button } from 'caelos-design-system-catalog/components';\n\nexport default function Page() {\n  function handleToggle() {}\n  return <div><Button>Deferred</Button><div onClick={handleToggle} role=\"switch\" aria-label=\"Enable\" /></div>;\n}\n",
     importedEntries: ['controls.shared.button'],
+    slotStylesheets: [],
     handlers: ['handleToggle'],
     keptMarkup: [{ need: 'switch-control', reason: 'No catalog component was generated for the deferred switch.' }],
   });
