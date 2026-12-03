@@ -1020,51 +1020,6 @@
                 "decision": "D85"
               }
             }
-          },
-          "glyph-halo-edge-blur": {
-            "$type": "dimension",
-            "$value": "{base.blur.px-1}",
-            "$extensions": {
-              "app.caelos": {
-                "lifecycle": "promoted",
-                "status": "canon",
-                "decision": "D85"
-              }
-            },
-            "$description": "Send glyph halo (D85): a tight Elevated 2 edge instead of the diffuse label halo, so the circular icon-only button stays clean. CSS chains drop-shadow(edge-blur, halo-ink) twice, then drop-shadow(outer-blur, halo-ink at the rest or engaged outer alpha); the arrow takes the full chain, Stop and Live (closed or dense glyphs) take the two edge passes only. Figma stacks shadows independently with a narrower blur, so the canon uses its own recipe on the glyph layer: Default radius 3/1, 3/1, 5/1, 8/0.5; Hover, Pressed and Focus 3/1, 3/1, 5/1, 8/0.8 (Elevated 2, show behind node). Glyph-ring p10, app DPR2: 4.27 rest, 3.85 hover; Figma 2x: 3.70 to 4.25 across 34 and 44 states."
-          },
-          "glyph-halo-outer-blur": {
-            "$type": "dimension",
-            "$value": "{base.blur.px-2-5}",
-            "$extensions": {
-              "app.caelos": {
-                "lifecycle": "promoted",
-                "status": "canon",
-                "decision": "D85"
-              }
-            }
-          },
-          "glyph-halo-rest-outer-alpha": {
-            "$type": "number",
-            "$value": "{base.opacity.fraction-0-6}",
-            "$extensions": {
-              "app.caelos": {
-                "lifecycle": "promoted",
-                "status": "canon",
-                "decision": "D85"
-              }
-            }
-          },
-          "glyph-halo-engaged-outer-alpha": {
-            "$type": "number",
-            "$value": "{base.opacity.fraction-0-75}",
-            "$extensions": {
-              "app.caelos": {
-                "lifecycle": "promoted",
-                "status": "canon",
-                "decision": "D85"
-              }
-            }
           }
         }
       },
