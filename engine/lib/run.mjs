@@ -117,12 +117,45 @@ function defaultCatalogCheck() {
 }
 
 function resumeIndex(chain, events) {
-  const exits = events.filter(({ kind }) => kind === 'node.exit');
-  if (!exits.length) return 0;
-  const last = exits.at(-1).node;
-  const index = chain.steps.findIndex(({ step }) => step === last);
-  if (index < 0) throw new Error(`events.jsonl names finished step ${last}, which is not in chain.json; restore matching files`);
-  return index + 1;
+  const finished = finishedSteps(events);
+  const names = new Set(chain.steps.map(({ step }) => step));
+  const unknown = [...finished].find((step) => !names.has(step));
+  if (unknown) throw new Error(`events.jsonl names finished step ${unknown}, which is not in chain.json; restore matching files`);
+  const index = chain.steps.findIndex(({ step }) => !finished.has(step));
+  return index < 0 ? chain.steps.length : index;
+}
+
+function currentPause(events) {
+  const boundary = events.findLastIndex(({ kind }) => kind === 'run.start' || kind === 'run.resume');
+  if (boundary < 0) return null;
+  const terminal = events.slice(boundary + 1).findLast(({ kind }) => (
+    kind === 'run.pause' || kind === 'run.stop' || kind === 'run.end'
+  ));
+  return terminal?.kind === 'run.pause' ? terminal : null;
+}
+
+export function rewindJob(folder, step) {
+  const jobFolder = path.resolve(folder);
+  const job = readJob(jobFolder);
+  const chain = materializeChain(jobFolder, job.chain);
+  const index = chain.steps.findIndex((row) => row.step === step);
+  if (index < 0) {
+    throw new Error(`step ${step} is not in chain ${chain.chain}; choose a named step from chain.json and try again`);
+  }
+  const previous = readEvents(jobFolder);
+  const pause = currentPause(previous);
+  if (pause) {
+    const pauseIndex = chain.steps.findIndex((row) => row.step === pause.step);
+    if (pauseIndex < 0) {
+      throw new Error(`run is paused at ${pause.step}, which is not in chain ${chain.chain}; restore matching files and try again`);
+    }
+    if (pauseIndex < index) {
+      throw new Error(`run is paused at ${pause.step}, before ${step}; resume the run through ${step} before rewinding and try again`);
+    }
+  }
+  const steps = chain.steps.slice(index).map((row) => row.step);
+  createEventWriter(jobFolder, previous).emit('run.rewind', null, { step, steps });
+  return { step, steps };
 }
 
 function failMessage(step, reason, folder) {

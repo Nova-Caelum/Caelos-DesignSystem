@@ -5,12 +5,29 @@ import path from 'node:path';
 
 import { jobFoldersUnder, recomputeCrossJobEvidence } from './lib/evidence.mjs';
 import { readEvents } from './lib/events.mjs';
-import { executeStep, runJob } from './lib/run.mjs';
+import { executeStep, rewindJob, runJob } from './lib/run.mjs';
 import { confirmKindAnswers } from './steps/kind-gate.mjs';
 import { tryJob } from './lib/try.mjs';
 
 function usage() {
-  return 'usage: engine run --job <folder> [--model <id>] | engine confirm --job <folder> <n>=<answer> ... | engine try (--screen <app-relative path> | --brief <file>) --id <job id> --jobs-root <folder> --app-repo <folder> --app-commit <sha> [--behaviours <file>] [--reference <folder>] [--model <id>] [--runs-root <folder>] | engine try --resume --id <job id> --jobs-root <folder> [--runs-root <folder>] [--model <id>] | engine step <name> --job <folder> [--model <id>] | engine evidence (--job <folder> ... | --jobs-root <folder>) --evidence <folder>';
+  return 'usage: engine run --job <folder> [--model <id>] | engine rewind --job <folder> --to <step> | engine confirm --job <folder> <n>=<answer> ... | engine try (--screen <app-relative path> | --brief <file>) --id <job id> --jobs-root <folder> --app-repo <folder> --app-commit <sha> [--behaviours <file>] [--reference <folder>] [--model <id>] [--runs-root <folder>] | engine try --resume --id <job id> --jobs-root <folder> [--runs-root <folder>] [--model <id>] | engine step <name> --job <folder> [--model <id>] | engine evidence (--job <folder> ... | --jobs-root <folder>) --evidence <folder>';
+}
+
+function rewindSettings(args) {
+  if (args.length !== 4) throw Object.assign(new Error(usage()), { exitCode: 2 });
+  const settings = new Map();
+  for (let index = 0; index < args.length; index += 2) {
+    const flag = args[index];
+    const value = args[index + 1];
+    if (!['--job', '--to'].includes(flag) || !value || value.startsWith('--') || settings.has(flag)) {
+      throw Object.assign(new Error(usage()), { exitCode: 2 });
+    }
+    settings.set(flag, value);
+  }
+  if (!settings.has('--job') || !settings.has('--to')) {
+    throw Object.assign(new Error(usage()), { exitCode: 2 });
+  }
+  return { folder: settings.get('--job'), step: settings.get('--to') };
 }
 
 function confirmSettings(args) {
@@ -115,6 +132,9 @@ try {
     if (!result.complete && pause?.step === 'kind-gate' && existsSync(confirmation)) {
       process.stdout.write(readFileSync(confirmation, 'utf8'));
     } else console.log(JSON.stringify(result));
+  } else if (command === 'rewind') {
+    const { folder, step } = rewindSettings(args);
+    console.log(JSON.stringify(rewindJob(folder, step)));
   } else if (command === 'confirm') {
     const { folder, assignments } = confirmSettings(args);
     process.stdout.write(confirmKindAnswers(folder, assignments));

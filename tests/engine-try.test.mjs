@@ -243,6 +243,36 @@ test('engine try resumes a confirmed job, reports ok, and syncs package files', 
   );
 });
 
+test('engine try --resume honors a rewind to generate', (t) => {
+  const context = setup(t);
+  const initial = tryCommand(context, 'rewound-job', ['--brief', path.join(fixtures, 'brief.md')]);
+  assert.equal(initial.status, 0, initial.stderr);
+  const summary = jsonOutput(initial);
+  const rewind = run(process.execPath, [
+    path.join(summary.designSystemWorktree, 'engine', 'cli.mjs'),
+    'rewind', '--job', summary.jobFolder, '--to', 'generate',
+  ], summary.designSystemWorktree, context.env);
+  assert.equal(rewind.status, 0, rewind.stderr);
+  assert.deepEqual(JSON.parse(rewind.stdout), {
+    step: 'generate',
+    steps: ['generate', 'assemble', 'count-handlers', 'land'],
+  });
+
+  const resumed = resumeTryCommand(context, 'rewound-job', {
+    env: { CAELOS_FAKE_ASSEMBLE_MARKER: 'rewound' },
+  });
+  assert.equal(resumed.status, 0, resumed.stderr);
+  assert.equal(jsonOutput(resumed).status, 'ok');
+  const events = readFileSync(path.join(summary.jobFolder, 'events.jsonl'), 'utf8')
+    .trim().split('\n').map(JSON.parse);
+  const boundary = events.findLastIndex(({ kind }) => kind === 'run.rewind');
+  assert.deepEqual(
+    events.slice(boundary + 1).filter(({ kind }) => kind === 'node.enter').map(({ node }) => node),
+    ['generate', 'assemble', 'count-handlers', 'land'],
+  );
+  assert.match(readFileSync(path.join(summary.appWorktree, 'app', 'engine-try', 'page.tsx'), 'utf8'), /^\/\/ rewound/mu);
+});
+
 test('engine try fails by name when a zero-exit run has no terminal outcome event', (t) => {
   const context = setup(t, { omitSuccessfulRunEnd: true });
   const result = tryCommand(context, 'incomplete-job', ['--brief', path.join(fixtures, 'brief.md')]);
