@@ -52,6 +52,8 @@ test('apply-try runs the real Apply script steps end to end', async (t) => {
   const gitEnv = { ...process.env, GIT_AUTHOR_NAME: 'wiring-test', GIT_AUTHOR_EMAIL: 'wiring-test@example.invalid', GIT_COMMITTER_NAME: 'wiring-test', GIT_COMMITTER_EMAIL: 'wiring-test@example.invalid' };
   for (const key of Object.keys(gitEnv)) if (key.startsWith('GIT_') && !key.startsWith('GIT_AUTHOR_') && !key.startsWith('GIT_COMMITTER_')) delete gitEnv[key];
   requireSuccess(run('git', ['init', '--quiet'], clone, gitEnv), 'git init');
+  requireSuccess(run('git', ['config', 'gc.auto', '0'], clone, gitEnv), 'git config gc.auto');
+  requireSuccess(run('git', ['config', 'maintenance.auto', 'false'], clone, gitEnv), 'git config maintenance.auto');
   requireSuccess(run('git', ['config', 'user.name', 'wiring-test'], clone, gitEnv), 'git config user.name');
   requireSuccess(run('git', ['config', 'user.email', 'wiring-test@example.invalid'], clone, gitEnv), 'git config user.email');
   requireSuccess(run('git', ['add', '--all'], clone, gitEnv), 'git add');
@@ -66,6 +68,8 @@ test('apply-try runs the real Apply script steps end to end', async (t) => {
   }
   writeFileSync(path.join(app, 'gate-baseline.json'), '{}\n');
   requireSuccess(run('git', ['init', '--quiet'], app, gitEnv), 'app git init');
+  requireSuccess(run('git', ['config', 'gc.auto', '0'], app, gitEnv), 'app git config gc.auto');
+  requireSuccess(run('git', ['config', 'maintenance.auto', 'false'], app, gitEnv), 'app git config maintenance.auto');
   requireSuccess(run('git', ['config', 'user.name', 'wiring-test'], app, gitEnv), 'app git config user.name');
   requireSuccess(run('git', ['config', 'user.email', 'wiring-test@example.invalid'], app, gitEnv), 'app git config user.email');
   requireSuccess(run('git', ['add', '--all'], app, gitEnv), 'app git add');

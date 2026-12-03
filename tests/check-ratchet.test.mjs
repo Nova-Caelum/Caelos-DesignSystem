@@ -410,6 +410,10 @@ test('I baseline mode reads no catalog or exceptions data and works outside the 
   writeFileSync(path.join(gitRoot, 'gate.json'), JSON.stringify({ file: { rule: 2 } }));
   let result = spawnSync('git', ['init', '-q'], { cwd: gitRoot, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
+  result = spawnSync('git', ['config', 'gc.auto', '0'], { cwd: gitRoot, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  result = spawnSync('git', ['config', 'maintenance.auto', 'false'], { cwd: gitRoot, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
   result = spawnSync('git', ['add', '.'], { cwd: gitRoot, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
   result = spawnSync('git', ['write-tree'], { cwd: gitRoot, encoding: 'utf8' });
