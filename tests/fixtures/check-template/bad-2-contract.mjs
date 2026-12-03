@@ -6,6 +6,7 @@ export const contract = {
   states: ['not-a-state'],
   parts: ['control', 42],
   innerRoles: [],
+  contentSlot: false,
 };
 
 export function validate() {

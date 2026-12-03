@@ -82,6 +82,40 @@ function renderedRoles(source, model) {
   return found;
 }
 
+function openContentExpression(node) {
+  if (ts.isIdentifier(node)) return node.text === 'children' || node.text === 'contents';
+  if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isNonNullExpression(node)) {
+    return openContentExpression(node.expression);
+  }
+  if (ts.isBinaryExpression(node) &&
+    [ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.BarBarToken].includes(node.operatorToken.kind)) {
+    return openContentExpression(node.left) || openContentExpression(node.right);
+  }
+  if (ts.isConditionalExpression(node)) {
+    return openContentExpression(node.whenTrue) || openContentExpression(node.whenFalse);
+  }
+  return false;
+}
+
+function rendersOpenContentInLayer(source) {
+  const parsed = ts.createSourceFile('template-check.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  let found = false;
+  function visit(node, insideLayer = false) {
+    if (found) return;
+    const opening = ts.isJsxElement(node) ? node.openingElement
+      : ts.isJsxSelfClosingElement(node) ? node
+        : undefined;
+    const nextInsideLayer = insideLayer || (opening !== undefined && jsxAttribute(opening, 'data-layer') !== undefined);
+    if (insideLayer && ts.isJsxExpression(node) && node.expression && openContentExpression(node.expression)) {
+      found = true;
+      return;
+    }
+    ts.forEachChild(node, (child) => visit(child, nextInsideLayer));
+  }
+  visit(parsed);
+  return found;
+}
+
 /** Return the explicit or implicit role at contract.roleAt, including its first role-bearing descendant. */
 export function renderedContractRole(source, contract, model) {
   const parsed = ts.createSourceFile('template-check.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -230,6 +264,10 @@ export async function checkTemplate(templateFile, sampleInput) {
       add(failures, 2, 'contract.layers must be "record" or "fixed"',
         'Declare whether layers come from the recipe record or are fixed by the template.');
     }
+    if (typeof contract.contentSlot !== 'boolean') {
+      add(failures, 2, 'contract.contentSlot must be true or false',
+        'Set contentSlot to true only when render places arbitrary children or contents in a data-layer element; otherwise set it to false.');
+    }
     if (!Array.isArray(contract.states)) {
       add(failures, 2, 'contract.states must be an array',
         'Export contract.states as an array containing only states supported by the role.');
@@ -317,6 +355,11 @@ export async function checkTemplate(templateFile, sampleInput) {
           `Render ${JSON.stringify(role)} explicitly or with a native element whose implicit role is ${JSON.stringify(role)}, or remove it from innerRoles.`);
       }
     }
+  }
+
+  if (output && contract?.contentSlot === true && !rendersOpenContentInLayer(output.tsx)) {
+    add(failures, 4, 'contract.contentSlot is true but rendering the sample with an extra child would not show that child in a layer',
+      'Render children or contents directly in a data-layer element, or set contentSlot to false.');
   }
 
   if (output) {

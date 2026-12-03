@@ -151,6 +151,55 @@ test('partOf and markup skip matching while child and new parts fold into the pa
   assert.equal(result.counts.markup, 1);
 });
 
+test('widget partOf is recorded but matching still reuses widgets and owned composite roles', async (t) => {
+  const parent = need('dialog-shell', 'dialog', [], ['dialog', 'title', 'close', 'content']);
+  const button = need('nested-button', 'button', ['active'], []);
+  button.partOf = 'dialog-shell';
+  const menu = need('actions-menu', 'menu', [], ['trigger', 'content', 'item']);
+  menu.partOf = 'dialog-shell';
+  const menuitem = need('nested-menuitem', 'menuitem', [], []);
+  menuitem.partOf = 'actions-menu';
+  const visual = need('nested-visual', 'visual', [], []);
+  visual.partOf = 'dialog-shell';
+  const folder = jobWith([parent, button, menu, menuitem, visual]);
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+
+  await diagnose({ jobFolder: folder, catalog: { entries: [] } });
+  const result = JSON.parse(readFileSync(path.join(folder, 'kind-matches.json'), 'utf8'));
+  const matches = Object.fromEntries(result.needs.map((row) => [row.need, row]));
+
+  assert.deepEqual(
+    [matches['nested-button'].outcome, matches['nested-button'].kind],
+    ['reuse', 'button'],
+  );
+  assert.equal(matches['nested-button'].partOfIgnored, 'dialog-shell');
+  assert.equal(
+    matches['nested-button'].partOfIgnoredReason,
+    'widget roles are components even when nested',
+  );
+  assert.deepEqual(
+    [matches['nested-menuitem'].outcome, matches['nested-menuitem'].kind],
+    ['part-of', 'menu'],
+  );
+  assert.equal(matches['nested-menuitem'].partOfIgnored, 'actions-menu');
+  assert.equal(matches['nested-visual'].outcome, 'part-of-need');
+  assert.equal(matches['nested-visual'].partOf, 'dialog-shell');
+});
+
+test('open content slots accept extra parts and record them as content', async (t) => {
+  const dialog = need('file-sheet', 'dialog', [], ['dialog', 'title', 'close', 'content']);
+  dialog.newParts = ['editor', 'filename'];
+  const folder = jobWith([dialog]);
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+
+  await diagnose({ jobFolder: folder, catalog: { entries: [] } });
+  const result = JSON.parse(readFileSync(path.join(folder, 'kind-matches.json'), 'utf8'));
+  const [match] = result.needs;
+
+  assert.deepEqual([match.outcome, match.kind], ['reuse', 'sheet']);
+  assert.deepEqual(match.asContent, ['editor', 'filename']);
+});
+
 test('newParts participate in matching and make an otherwise reusable need extend', async (t) => {
   const visual = need('status-card', 'visual', [], ['content']);
   visual.newParts = ['icon'];

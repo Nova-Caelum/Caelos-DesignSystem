@@ -56,3 +56,10 @@ test('an inner role that the sample does not render fails check 4', async () => 
   assert.ok(failures.every((failure) => failure.check === 4));
   assert.match(failures.map(({ message }) => message).join('\n'), /innerRoles.*tab/u);
 });
+
+test('a template claiming an open content slot must render an extra child in a layer', async () => {
+  const failures = await checkTemplate(path.join(fixtures, 'bad-4-content-slot.mjs'), sample);
+  assert.ok(failures.length > 0);
+  assert.ok(failures.every((failure) => failure.check === 4));
+  assert.match(failures.map(({ message }) => message).join('\n'), /contentSlot.*extra child/u);
+});

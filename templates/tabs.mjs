@@ -6,6 +6,7 @@ export const contract = {
   states: ['aria-disabled'],
   parts: ['tablist', 'tab', 'tabpanel'],
   innerRoles: ['tab', 'tabpanel'],
+  contentSlot: false,
 };
 
 const quote = (value) => JSON.stringify(value);

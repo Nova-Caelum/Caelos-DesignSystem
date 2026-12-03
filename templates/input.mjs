@@ -7,6 +7,7 @@ export const contract = {
   states: ['hover', 'focus-visible', 'active', 'aria-disabled', 'aria-invalid', 'aria-multiline'],
   parts: [],
   innerRoles: [],
+  contentSlot: false,
 };
 
 const quote = (value) => JSON.stringify(value);

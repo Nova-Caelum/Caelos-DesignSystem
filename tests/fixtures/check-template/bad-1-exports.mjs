@@ -6,6 +6,7 @@ export const contract = {
   states: [],
   parts: [],
   innerRoles: [],
+  contentSlot: false,
 };
 
 export function render({ name }) {

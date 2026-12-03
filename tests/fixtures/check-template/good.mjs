@@ -6,6 +6,7 @@ export const contract = {
   states: ['focus-visible'],
   parts: [],
   innerRoles: [],
+  contentSlot: false,
 };
 
 export function validate() {

@@ -38,9 +38,24 @@ test('(a) every loaded template exports a kind contract', () => {
     assert.ok(Array.isArray(template.contract.states), `${kind} states`);
     assert.ok(Array.isArray(template.contract.parts), `${kind} parts`);
     assert.ok(Array.isArray(template.contract.innerRoles), `${kind} innerRoles`);
+    assert.equal(typeof template.contract.contentSlot, 'boolean', `${kind} contentSlot`);
     assert.equal(template.contract.parts.includes('children'), false, `${kind}: children is not a part`);
     assert.equal(template.contract.parts.includes('layers'), false, `${kind}: layers is not a part`);
   }
+});
+
+test('content slots match templates that directly render arbitrary children in a layer', () => {
+  assert.deepEqual(
+    Object.fromEntries([...templates].map(([kind, template]) => [kind, template.contract.contentSlot])),
+    {
+      button: true,
+      disclosure: true,
+      input: false,
+      menu: false,
+      sheet: true,
+      tabs: false,
+    },
+  );
 });
 
 test('(b) every contract role comes from aria-query', () => {

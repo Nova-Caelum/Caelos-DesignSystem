@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 import { loadTemplates } from '../../scripts/generate-components.mjs';
 import {
-  partsVocabulary, roleCoverage, roles, statesFor,
+  isWidget, partsVocabulary, roleCoverage, roles, statesFor,
 } from '../lib/kind-vocabulary.mjs';
 import { catalogFiles, entryMatches } from './generate.mjs';
 
@@ -168,7 +168,8 @@ function compareCodeUnits(left, right) {
 }
 
 function kindMatch(need, templates, roleStatus) {
-  if (typeof need.partOf === 'string') {
+  const partOfIgnored = typeof need.partOf === 'string' && isWidget(need.role);
+  if (typeof need.partOf === 'string' && !partOfIgnored) {
     return {
       need: need.id,
       role: need.role,
@@ -196,9 +197,10 @@ function kindMatch(need, templates, roleStatus) {
       if (need.role !== contract.role) return { kind, failedGate: 'role' };
 
       const missingStates = missingValues(need.states, contract.states);
-      const missingParts = contract.layers === 'record'
+      const unsupportedParts = contract.layers === 'record'
         ? []
         : missingValues(need.parts, contract.parts);
+      const missingParts = contract.contentSlot ? [] : unsupportedParts;
       if (missingStates.length > 0) {
         return {
           kind, failedGate: 'states', missingStates, missingParts,
@@ -243,12 +245,21 @@ function kindMatch(need, templates, roleStatus) {
   } else {
     outcome = roleStatus === 'abstract' || roleStatus === 'deferred' ? 'refused' : 'new';
   }
+  const selectedContract = kind === undefined ? undefined : templates.get(kind)?.contract;
+  const asContent = outcome === 'reuse' && selectedContract?.contentSlot
+    ? missingValues(need.parts, selectedContract.parts)
+    : [];
   return {
     need: need.id,
     role: need.role,
     parts: need.parts,
     outcome,
     ...(kind === undefined ? {} : { kind }),
+    ...(asContent.length === 0 ? {} : { asContent }),
+    ...(partOfIgnored ? {
+      partOfIgnored: need.partOf,
+      partOfIgnoredReason: 'widget roles are components even when nested',
+    } : {}),
     candidates,
     roleStatus,
   };
