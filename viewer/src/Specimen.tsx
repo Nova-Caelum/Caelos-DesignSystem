@@ -78,7 +78,7 @@ export function Specimen({ card, family }: { card: CatalogCard; family: string }
       content = drawing('specimen-gap', { gap: css }, <>{block}{block}<span className="specimen-bracket" style={{ inlineSize: css }} /></>);
       break;
     case 'radius': content = drawing('specimen-square', { borderRadius: css }); break;
-    case 'border': content = drawing('specimen-square specimen-border', { borderWidth: css }); break;
+    case 'border': content = <svg className="specimen-square specimen-edge" data-specimen-drawing="" style={{ strokeWidth: css }} aria-label="Edge width"><rect /></svg>; break;
     case 'blur': content = <div className="specimen-blur-ground">{block}{drawing('specimen-blur-layer', { backdropFilter: `blur(${css})` })}</div>; break;
     case 'font-size': content = drawing('specimen-text', { fontSize: css }, 'Aa'); break;
     case 'line-height': content = drawing('specimen-text', { lineHeight: css }, <>Sample text<br />Sample text</>); break;

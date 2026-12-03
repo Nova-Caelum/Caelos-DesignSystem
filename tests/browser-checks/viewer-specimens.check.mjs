@@ -46,7 +46,7 @@ async function open(t) {
   await page.waitForFunction(() => [...document.querySelectorAll('.react-flow__node')].every((n) => n.style.visibility === 'visible'));
   return page;
 }
-const properties = { gap: 'gap', radius: 'borderTopLeftRadius', size: 'inlineSize', border: 'borderTopWidth', opacity: 'opacity', 'font-size': 'fontSize', blur: 'backdropFilter', duration: 'animationDuration' };
+const properties = { gap: 'gap', radius: 'borderTopLeftRadius', size: 'inlineSize', border: 'strokeWidth', opacity: 'opacity', 'font-size': 'fontSize', blur: 'backdropFilter', duration: 'animationDuration' };
 for (const [kind, property] of Object.entries(properties)) {
   test(`FC-1b ${kind}: catalog value equals specimen and var probe, differs from control`, async (t) => {
     const token = tokens.find((token) => token.path.startsWith('base.') && specimenKind(token) === kind && ![0, 1].includes(token.raw?.value ?? token.raw));
