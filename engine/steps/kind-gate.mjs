@@ -1,5 +1,5 @@
 import {
-  existsSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync,
+  existsSync, readFileSync, realpathSync, writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +14,6 @@ const templates = existsSync(templateDirectory)
 const confirmationHeader = 'INTEGRATE STEP: RUN PAUSED — CONFIRM NEW TEMPLATE ADDITION';
 const proposalOutcomes = new Set(['extend', 'new', 'confirm-tie']);
 const kindNamePattern = /^[A-Za-z0-9][A-Za-z0-9_-]*$/u;
-const imageExtension = /\.(?:gif|jpe?g|png|svg|webp)$/iu;
 
 class KindGateError extends Error {
   constructor(message, exitCode = 2) {
@@ -53,8 +52,33 @@ function readMatches(jobFolder) {
 }
 
 function proposalsFor(needs) {
-  return needs.filter(({ outcome }) => proposalOutcomes.has(outcome))
-    .map((match, index) => ({ number: index + 1, match }));
+  const proposed = needs
+    .map((match, index) => ({ match, index }))
+    .filter(({ match }) => proposalOutcomes.has(match.outcome));
+  const collect = (items, keyFor) => {
+    const groups = new Map();
+    for (const item of items) {
+      const key = keyFor(item.match);
+      const group = groups.get(key);
+      if (group) group.members.push(item.match);
+      else groups.set(key, { match: item.match, members: [item.match], firstIndex: item.index });
+    }
+    return [...groups.values()];
+  };
+  const additionsKey = (match) => {
+    const candidate = extensionCandidate(match);
+    return JSON.stringify([candidate.kind, candidate.missingStates ?? [], candidate.missingParts ?? []]);
+  };
+  const tieKey = (match) => JSON.stringify(match.candidates
+    .filter(({ failedGate }) => failedGate === undefined)
+    .map(({ kind }) => kind)
+    .sort());
+  const newest = collect(proposed.filter(({ match }) => match.outcome === 'new'), ({ role }) => role)
+    .sort((left, right) => right.members.length - left.members.length || left.firstIndex - right.firstIndex);
+  const extensions = collect(proposed.filter(({ match }) => match.outcome === 'extend'), additionsKey);
+  const ties = collect(proposed.filter(({ match }) => match.outcome === 'confirm-tie'), tieKey);
+  return [...newest, ...extensions, ...ties]
+    .map((proposal, index) => ({ ...proposal, number: index + 1 }));
 }
 
 function existingKinds(needs) {
@@ -72,7 +96,7 @@ function answerChoices({ match }) {
 
 function invalidAnswer(proposal, answer) {
   return new KindGateError(
-    `proposal ${proposal.number} answer ${JSON.stringify(answer)} is invalid; allowed answers: ${answerChoices(proposal)}`,
+    `decision ${proposal.number} answer ${JSON.stringify(answer)} is invalid; allowed answers: ${answerChoices(proposal)}`,
   );
 }
 
@@ -107,7 +131,7 @@ function confirmationAnswers(jobFolder, proposals, kinds) {
   for (const [number, answer] of Object.entries(answers)) {
     const proposal = proposalByNumber.get(number);
     if (!proposal) {
-      throw new KindGateError(`proposal ${number} does not exist; answer only proposals 1-${proposals.length}`);
+      throw new KindGateError(`decision ${number} does not exist; answer only decisions 1-${proposals.length}`);
     }
     validated[number] = validateAnswer(proposal, answer, kinds);
   }
@@ -127,11 +151,6 @@ function additions(candidate) {
   ];
 }
 
-function proposedKind(need) {
-  const normalized = need.trim().toLowerCase().replace(/[^a-z0-9_-]+/gu, '-').replace(/^-+|-+$/gu, '');
-  return kindNamePattern.test(normalized) ? normalized : 'new-kind';
-}
-
 function candidateReason(candidate, role) {
   if (candidate.failedGate === undefined) return `${candidate.kind}: all gates pass (tie)`;
   if (candidate.failedGate === 'role') {
@@ -147,29 +166,6 @@ function candidateReason(candidate, role) {
   return `${candidate.kind}: ${candidate.failedGate} failed`;
 }
 
-function referenceImages(jobFolder) {
-  const root = path.join(jobFolder, 'reference');
-  if (!existsSync(root)) return [];
-  if (statSync(root).isFile()) return ['reference'];
-  const found = [];
-  function visit(folder, relative) {
-    for (const entry of readdirSync(folder, { withFileTypes: true })
-      .sort((left, right) => left.name.localeCompare(right.name, 'en'))) {
-      const nextRelative = path.join(relative, entry.name);
-      if (entry.isDirectory()) visit(path.join(folder, entry.name), nextRelative);
-      else if (entry.isFile() && imageExtension.test(entry.name)) found.push(nextRelative.split(path.sep).join('/'));
-    }
-  }
-  visit(root, 'reference');
-  return found;
-}
-
-function referenceFor(images, need) {
-  if (!images.length) return null;
-  const needle = need.toLowerCase().replace(/[^a-z0-9]+/gu, '');
-  return images.find((file) => file.toLowerCase().replace(/[^a-z0-9]+/gu, '').includes(needle)) ?? images[0];
-}
-
 function screenName(jobFolder, job) {
   if (typeof job.screen === 'string' && job.screen) return job.screen;
   if (typeof job.source === 'string' && job.source) return job.source;
@@ -181,29 +177,37 @@ function screenName(jobFolder, job) {
 function proposalTitle(proposal) {
   const { match } = proposal;
   if (match.outcome === 'new') {
-    return `${proposal.number}. ${match.need} — proposed NEW kind "${proposedKind(match.need)}" (ARIA role: ${match.role})`;
+    return `${proposal.number}. proposed NEW kind "${match.role}" (ARIA role: ${match.role})`;
   }
   if (match.outcome === 'extend') {
     const candidate = extensionCandidate(match);
     const add = additions(candidate);
-    return `${proposal.number}. ${match.need} — proposed EXTEND "${candidate.kind}" (add: ${add.join(', ')}) (ARIA role: ${match.role})`;
+    return `${proposal.number}. proposed EXTEND "${candidate.kind}" (add: ${add.join(', ')}) (ARIA role: ${match.role})`;
   }
   const tied = match.candidates.filter(({ failedGate }) => failedGate === undefined).map(({ kind }) => `"${kind}"`);
-  return `${proposal.number}. ${match.need} — proposed TIE between ${tied.join(', ')} (ARIA role: ${match.role})`;
+  return `${proposal.number}. proposed TIE between ${tied.join(', ')} (ARIA role: ${match.role})`;
 }
 
 function confirmationMessage(jobFolder, job, needs, proposals, now) {
-  const images = referenceImages(jobFolder);
+  const proposedComponents = proposals.reduce((total, { members }) => total + members.length, 0);
+  const reused = needs.filter(({ outcome }) => outcome === 'reuse').length;
   const lines = [
     confirmationHeader,
+    `${proposals.length} decisions covering ${proposedComponents} components (${reused} reused automatically)`,
     `Job: ${job.id ?? path.basename(jobFolder)} · Screen: ${screenName(jobFolder, job)} · Paused at: ${now.toISOString()}`,
     '',
   ];
   for (const proposal of proposals) {
-    const reference = referenceFor(images, proposal.match.need);
     lines.push(proposalTitle(proposal));
-    lines.push(`   Why no reuse: ${proposal.match.candidates.map((candidate) => candidateReason(candidate, proposal.match.role)).join('; ')}`);
-    if (reference) lines.push(`   Reference: ${reference}`);
+    lines.push('   Members:', ...proposal.members.map(({ need }) => `   - ${need}`));
+    const reasons = [...new Set(proposal.members.flatMap((match) => match.candidates
+      .map((candidate) => candidateReason(candidate, match.role))))];
+    lines.push(`   Why no reuse: ${reasons.join('; ')}`);
+    for (const match of proposal.members) {
+      if (typeof match.reference === 'string' && match.reference) {
+        lines.push(`   Reference (${match.need}): ${match.reference}`);
+      }
+    }
     lines.push(`   Answer: ${answerChoices(proposal)}`, '');
   }
   const refused = needs.filter(({ outcome }) => outcome === 'refused');
@@ -254,10 +258,12 @@ export function kindGate(jobFolder, options = {}) {
   }
 
   ensureConfirmationFiles(folder, answers, { clearMessage: proposals.length === 0 });
+  const answerByNeed = new Map(proposals.flatMap((proposal) => proposal.members
+    .map((match) => [match, answers[String(proposal.number)]])));
   writeFileSync(path.join(folder, 'kind-decisions.json'), `${JSON.stringify({
     needs: needs.map((match) => ({
       need: match.need,
-      decision: decision(match, answers[String(proposals.find(({ match: item }) => item === match)?.number)]),
+      decision: decision(match, answerByNeed.get(match)),
     })),
   }, null, 2)}\n`);
   return { paused: false };
@@ -276,8 +282,8 @@ export function confirmKindAnswers(jobFolder, assignments) {
     if (!parsed) throw new KindGateError(`invalid confirmation ${JSON.stringify(assignment)}; use <n>=<answer>`);
     const [, number, answer] = parsed;
     const proposal = proposalByNumber.get(number);
-    if (!proposal) throw new KindGateError(`proposal ${number} does not exist; answer only proposals 1-${proposals.length}`);
-    if (supplied.has(number)) throw new KindGateError(`proposal ${number} was answered more than once`);
+    if (!proposal) throw new KindGateError(`decision ${number} does not exist; answer only decisions 1-${proposals.length}`);
+    if (supplied.has(number)) throw new KindGateError(`decision ${number} was answered more than once`);
     supplied.add(number);
     answers[number] = validateAnswer(proposal, answer, kinds);
   }
@@ -285,8 +291,8 @@ export function confirmKindAnswers(jobFolder, assignments) {
   const unanswered = proposals.filter(({ number }) => !Object.hasOwn(answers, String(number)))
     .map(({ number }) => number);
   return unanswered.length
-    ? `Still unanswered: ${unanswered.join(', ')}.\n`
-    : 'All proposals answered.\n';
+    ? `Still unanswered decisions: ${unanswered.join(', ')}.\n`
+    : 'All decisions answered.\n';
 }
 
 function runAsStep(args) {
