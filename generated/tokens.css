@@ -151,9 +151,14 @@
   --base-opacity-fraction-0-2: 0.2; /** Reusable opacity value. Original applications and evidence are retained in provenance. */
   --base-opacity-fraction-59-of-255: 0.23137254901960785;
   --base-opacity-fraction-36-of-255: 0.1411764705882353;
+  --base-opacity-fraction-0-9: 0.9;
+  --base-opacity-fraction-0-91: 0.91;
   --base-saturation-factor-1: 1; /** Reusable saturation value. Original applications and evidence are retained in provenance. */
   --base-saturation-factor-1-25: 1.25; /** Reusable saturation value. Original applications and evidence are retained in provenance. */
   --base-position-fraction-0-72: 0.72; /** Reusable position value. Original applications and evidence are retained in provenance. */
+  --base-position-fraction-0-48: 0.48;
+  --base-position-fraction-0-58: 0.58;
+  --base-position-fraction-0-8: 0.8;
   --base-coverage-clear: 0; /** Reusable coverage value. Original applications and evidence are retained in provenance. */
   --base-coverage-covered: 1; /** Reusable coverage value. Original applications and evidence are retained in provenance. */
   --base-angle-degrees-135: 135; /** Reusable angle value. Original applications and evidence are retained in provenance. */
@@ -182,6 +187,22 @@
   --primitives-shared-surface-card-radius: var(--base-radius-xl);
   --primitives-shared-surface-button-tint: var(--base-opacity-fraction-0-5);
   --primitives-shared-surface-button-glow-offset: var(--base-space-px-0);
+  --primitives-shared-surface-button-rest-mix: var(--base-opacity-fraction-0-9);
+  --primitives-shared-surface-button-engaged-mix: var(--base-opacity-fraction-0-91);
+  --primitives-shared-surface-button-wash-angle: var(--base-angle-degrees-135);
+  --primitives-shared-surface-button-wash-clear-at: var(--base-position-fraction-0-48);
+  --primitives-shared-surface-button-wash-rest-alpha: var(--base-opacity-fraction-36-of-255);
+  --primitives-shared-surface-button-wash-engaged-alpha: var(--base-opacity-fraction-59-of-255);
+  --primitives-shared-surface-button-lens-rest-alpha: var(--base-opacity-fraction-0-23);
+  --primitives-shared-surface-button-lens-engaged-alpha: var(--base-opacity-fraction-0-396078431372549);
+  --primitives-shared-surface-button-lens-radius-x: var(--base-position-fraction-0-58);
+  --primitives-shared-surface-button-lens-radius-y: var(--base-position-fraction-0-8);
+  --primitives-shared-surface-button-halo-inner-blur: var(--base-blur-px-2);
+  --primitives-shared-surface-button-halo-outer-blur: var(--base-blur-px-6);
+  --primitives-shared-surface-button-halo-rest-inner-alpha: var(--base-opacity-fraction-0-8);
+  --primitives-shared-surface-button-halo-rest-outer-alpha: var(--base-opacity-fraction-0-55);
+  --primitives-shared-surface-button-halo-engaged-inner-alpha: var(--base-opacity-fraction-1);
+  --primitives-shared-surface-button-halo-engaged-outer-alpha: var(--base-opacity-fraction-0-76);
   --primitives-shared-icon-size: var(--base-size-px-20);
   --primitives-shared-icon-picker-size: var(--base-size-px-17);
   --primitives-shared-icon-harness-monogram-size: var(--base-space-px-30);
@@ -382,6 +403,10 @@
   --primitives-shared-surface-button-pressed: var(--sys-color-structural-violet);
   --primitives-shared-surface-button-success: var(--sys-color-success);
   --primitives-shared-surface-button-disabled-bed: var(--sys-color-elevated-2);
+  --primitives-shared-surface-button-wash-start: var(--sys-color-ready);
+  --primitives-shared-surface-button-wash-end: var(--sys-color-success);
+  --primitives-shared-surface-button-lens-ink: var(--sys-color-elevated-2);
+  --primitives-shared-surface-button-halo-ink: var(--sys-color-elevated-2);
   --primitives-shared-icon-ink: var(--sys-color-text-primary);
   --primitives-shared-recipes-focus-foreground: var(--sys-color-action-blue-hover); /** Focused text and icon ink on the owning surface. */
   --primitives-shared-recipes-focus-glow-ink: var(--sys-color-action-blue-hover);
@@ -405,6 +430,22 @@
   --controls-shared-button-focus-glow-blur: var(--primitives-shared-recipes-focus-glow-blur);
   --controls-shared-button-focus-glow-opacity: var(--primitives-shared-recipes-focus-glow-opacity);
   --controls-shared-button-glow-offset: var(--primitives-shared-surface-button-glow-offset);
+  --controls-shared-button-rest-mix: var(--primitives-shared-surface-button-rest-mix);
+  --controls-shared-button-engaged-mix: var(--primitives-shared-surface-button-engaged-mix);
+  --controls-shared-button-wash-angle: var(--primitives-shared-surface-button-wash-angle);
+  --controls-shared-button-wash-clear-at: var(--primitives-shared-surface-button-wash-clear-at);
+  --controls-shared-button-wash-rest-alpha: var(--primitives-shared-surface-button-wash-rest-alpha);
+  --controls-shared-button-wash-engaged-alpha: var(--primitives-shared-surface-button-wash-engaged-alpha);
+  --controls-shared-button-lens-rest-alpha: var(--primitives-shared-surface-button-lens-rest-alpha);
+  --controls-shared-button-lens-engaged-alpha: var(--primitives-shared-surface-button-lens-engaged-alpha);
+  --controls-shared-button-lens-radius-x: var(--primitives-shared-surface-button-lens-radius-x);
+  --controls-shared-button-lens-radius-y: var(--primitives-shared-surface-button-lens-radius-y);
+  --controls-shared-button-halo-inner-blur: var(--primitives-shared-surface-button-halo-inner-blur);
+  --controls-shared-button-halo-outer-blur: var(--primitives-shared-surface-button-halo-outer-blur);
+  --controls-shared-button-halo-rest-inner-alpha: var(--primitives-shared-surface-button-halo-rest-inner-alpha);
+  --controls-shared-button-halo-rest-outer-alpha: var(--primitives-shared-surface-button-halo-rest-outer-alpha);
+  --controls-shared-button-halo-engaged-inner-alpha: var(--primitives-shared-surface-button-halo-engaged-inner-alpha);
+  --controls-shared-button-halo-engaged-outer-alpha: var(--primitives-shared-surface-button-halo-engaged-outer-alpha);
   --controls-shared-input-label-gap: var(--sys-space-field-interior);
   --controls-shared-input-description-gap: var(--sys-space-field-interior);
   --controls-shared-input-focus-glow-blur: var(--primitives-shared-recipes-focus-glow-blur);
@@ -460,6 +501,10 @@
   --controls-shared-button-success: var(--primitives-shared-surface-button-success);
   --controls-shared-button-focus-glow-ink: var(--primitives-shared-recipes-focus-glow-ink);
   --controls-shared-button-disabled-bed: var(--primitives-shared-surface-button-disabled-bed);
+  --controls-shared-button-wash-start: var(--primitives-shared-surface-button-wash-start);
+  --controls-shared-button-wash-end: var(--primitives-shared-surface-button-wash-end);
+  --controls-shared-button-lens-ink: var(--primitives-shared-surface-button-lens-ink);
+  --controls-shared-button-halo-ink: var(--primitives-shared-surface-button-halo-ink);
   --controls-shared-input-surface: var(--primitives-shared-cloud-body);
   --controls-shared-input-hover-surface: var(--primitives-shared-cloud-body);
   --controls-shared-input-foreground: var(--primitives-shared-typography-tone-muted);

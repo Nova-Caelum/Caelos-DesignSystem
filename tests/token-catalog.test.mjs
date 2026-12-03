@@ -304,7 +304,7 @@ test('each button state directly references lower-tier ingredients and text butt
         for (const lower of lowerByMode) {
           const token = lower.get(target);
           assert.ok(token, variant + ' ' + state + ' references missing or non-lower-tier ' + role);
-          const expectedType = /Opacity$|Alpha$|^(angle|falloffAt|falloffStrength|saturation|overlapClear|overlapCovered|saturationNeutral)$/.test(slot)
+          const expectedType = /Opacity$|Alpha$|^(angle|falloffAt|falloffStrength|saturation|overlapClear|overlapCovered|saturationNeutral|washClearAt|lensRadiusX|lensRadiusY)$/.test(slot)
             ? 'number' : /Blur$|Offset$|^blur$/.test(slot) ? 'dimension' : 'color';
           assert.equal(token.$type, expectedType);
         }

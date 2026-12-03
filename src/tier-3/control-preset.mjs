@@ -10,6 +10,12 @@ const writer = tokenWriter(dark);
 writeCloudVars(fieldGroup, input.cloud, writer);
 for (const key of ['foreground','focus-foreground','disabled-foreground','bed','default','hover','pressed','success','disabled-bed','tint'])
   writer.add('button-' + key, button[key], key === 'tint');
+// D85 primary material: Action Blue mix, Ready-to-Sage wash, Elevated 2 lens and label halo.
+for (const key of ['rest-mix','engaged-mix','wash-start','wash-end','wash-angle','wash-clear-at','wash-rest-alpha','wash-engaged-alpha',
+  'lens-ink','lens-rest-alpha','lens-engaged-alpha','lens-radius-x','lens-radius-y','halo-ink','halo-inner-blur','halo-outer-blur',
+  'halo-rest-inner-alpha','halo-rest-outer-alpha','halo-engaged-inner-alpha','halo-engaged-outer-alpha'])
+  writer.add('button-' + key, button[key], /mix$|alpha$|clear-at$|radius-[xy]$/.test(key));
+writer.values['--caelos-material-button-wash-angle'] += 'deg';
 const glow = group => {
   const role = key => ref(group + '-' + key);
   return [role('inset'), role('inset'), role('focus-glow-blur'),
@@ -37,15 +43,27 @@ export const fieldSurfaceRecipe = { className: 'caelos-field-surface', base: {
     { color: ref('field-hover-foreground') }),
 } };
 const buttonFill = state => 'color-mix(in srgb, ' + ref('button-' + state) + ' ' + ref('button-tint') + ', ' + ref('button-bed') + ')';
+const primaryFill = (ink, mix) => 'color-mix(in srgb, ' + ref('button-' + ink) + ' ' + ref('button-' + mix) + ', ' + ref('button-bed') + ')';
+const tinted = (ink, alpha) => 'color-mix(in srgb, ' + ref('button-' + ink) + ' ' + ref('button-' + alpha) + ', transparent)';
+const primaryMaterial = state => [
+  'radial-gradient(ellipse ' + ref('button-lens-radius-x') + ' ' + ref('button-lens-radius-y') + ' at 50% 50%, ' +
+    tinted('lens-ink', 'lens-' + state + '-alpha') + ', transparent 100%)',
+  'linear-gradient(' + ref('button-wash-angle') + ', ' + tinted('wash-start', 'wash-' + state + '-alpha') + ', transparent ' +
+    ref('button-wash-clear-at') + ', ' + tinted('wash-end', 'wash-' + state + '-alpha') + ')',
+].join(', ');
+const labelHalo = state => ['inner', 'outer'].map(layer =>
+  '0 0 ' + ref('button-halo-' + layer + '-blur') + ' ' + tinted('halo-ink', 'halo-' + state + '-' + layer + '-alpha')).join(', ');
 export const primaryButtonInkRecipe = { className: 'caelos-primary-button-ink', base: {
-  color: ref('button-foreground'), backgroundColor: buttonFill('default'),
-  backgroundImage: wash, boxShadow: restingGlow,
+  color: ref('button-foreground'), backgroundColor: primaryFill('default', 'rest-mix'),
+  backgroundImage: primaryMaterial('rest'), boxShadow: restingGlow, textShadow: labelHalo('rest'),
+  // D85: Hover and Focus keep the cream label on a brighter fill; the blue-label treatment belongs to Tonal and Text.
   '&:is(:hover, :focus-visible):not(:active, :disabled, [data-state=success])': {
-    color: ref('button-focus-foreground'), backgroundColor: ref('button-bed'), boxShadow: glow('button'),
+    backgroundColor: primaryFill('hover', 'engaged-mix'), backgroundImage: primaryMaterial('engaged'),
+    boxShadow: glow('button'), textShadow: labelHalo('engaged'),
   },
-  '&:active:not(:disabled)': {backgroundColor: buttonFill('pressed')},
-  '&[data-state=success]:not(:active, :disabled)': {backgroundColor: buttonFill('success'), backgroundImage: 'none', boxShadow: 'none'},
-  '&:disabled': { color: ref('button-disabled-foreground'), backgroundColor: ref('button-disabled-bed'), backgroundImage: 'none', boxShadow: 'none' },
+  '&:active:not(:disabled)': {backgroundColor: buttonFill('pressed'), backgroundImage: wash, textShadow: 'none'},
+  '&[data-state=success]:not(:active, :disabled)': {backgroundColor: buttonFill('success'), backgroundImage: 'none', boxShadow: 'none', textShadow: 'none'},
+  '&:disabled': { color: ref('button-disabled-foreground'), backgroundColor: ref('button-disabled-bed'), backgroundImage: 'none', boxShadow: 'none', textShadow: 'none' },
 } };
 // Each paint parameter comes directly from the catalog's lower-tier references.
 const statePaints = button.$extensions['app.caelos'].statePaints;
