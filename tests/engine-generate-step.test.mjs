@@ -32,6 +32,19 @@ function catalogSnapshot(repo) {
   );
 }
 
+function exportedComponents(repo) {
+  const directory = path.join(repo, 'generated', 'components');
+  const index = readFileSync(path.join(directory, 'index.ts'), 'utf8');
+  const exportPattern = /^export \{ ([A-Za-z_$][\w$]*) \} from ['"]\.\/([^'"]+)['"];$/gmu;
+  return [...index.matchAll(exportPattern)].map(([, component, moduleName]) => {
+    const source = readFileSync(path.join(directory, `${moduleName}.tsx`), 'utf8');
+    const entries = [...source.matchAll(/data-entry=["']([^"']+)["']/gu)]
+      .map((match) => match[1]);
+    assert.equal(new Set(entries).size, 1, `${component} must identify one catalog entry`);
+    return { entry: entries[0], component };
+  });
+}
+
 function createWork(t, integrateFixture, prepare) {
   const temporary = mkdtempSync(path.join(tmpdir(), 'engine-generate-step-'));
   t.after(() => rmSync(temporary, { recursive: true, force: true }));
@@ -60,6 +73,8 @@ function createWork(t, integrateFixture, prepare) {
   mkdirSync(job);
   copyFileSync(path.join(fixtures, 'job.json'), path.join(job, 'job.json'));
   copyFileSync(path.join(fixtures, integrateFixture), path.join(job, 'integrate.json'));
+  copyFileSync(path.join(fixtures, 'match.json'), path.join(job, 'match.json'));
+  copyFileSync(path.join(fixtures, 'kind-decisions.json'), path.join(job, 'kind-decisions.json'));
   prepare?.({ clone, job });
   return { clone, job };
 }
@@ -159,6 +174,24 @@ test('generate step with no drafts preserves the catalog and still records gaps'
   assert.deepEqual(record.generated, []);
   // Any entry still without a kind is a gap; do not name one, since a run may give it a kind.
   assert.ok(record.gaps.some((gap) => gap.reason === 'missing required field "kind"'), JSON.stringify(record.gaps.slice(0, 3)));
+});
+
+test('generate step records exported components and maps needs by entry then kind', (t) => {
+  const work = createWork(t, 'empty.json');
+  const expectedComponents = exportedComponents(work.clone);
+  requireSuccess(runGenerate(work), 'component-map generate step');
+
+  const record = JSON.parse(readFileSync(path.join(work.job, 'generated-components.json'), 'utf8'));
+  assert.deepEqual(record.components, expectedComponents);
+  assert.deepEqual(record.needComponents, [
+    {
+      need: 'direct-button', component: 'Button', entry: 'controls.shared.button', via: 'entry',
+    },
+    {
+      need: 'fallback-button', component: 'Button', entry: 'controls.shared.button', via: 'kind',
+    },
+  ]);
+  assert.equal(record.needComponents.some(({ need }) => need === 'unmapped-input'), false);
 });
 
 test('generate step commit passes the real generated-output catalog check', (t) => {

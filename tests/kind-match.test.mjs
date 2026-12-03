@@ -5,8 +5,23 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { diagnose } from '../engine/steps/diagnose.mjs';
+import { loadTemplates } from '../scripts/generate-components.mjs';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const loadedTemplates = await loadTemplates(path.join(root, 'templates'));
+const matchingTemplates = new Map(
+  ['button', 'disclosure', 'input', 'menu', 'sheet', 'tabs']
+    .map((kind) => {
+      const template = loadedTemplates.get(kind);
+      return [kind, { ...template, contract: structuredClone(template.contract) }];
+    }),
+);
+matchingTemplates.get('button').contract.states = ['active', 'aria-disabled'];
+matchingTemplates.get('button').contract.contentSlot = false;
+matchingTemplates.get('disclosure').contract.states = ['aria-disabled', 'aria-expanded'];
 
 function writeJson(folder, name, value) {
   writeFileSync(path.join(folder, name), `${JSON.stringify(value, null, 2)}\n`);
@@ -39,7 +54,7 @@ function candidate(match, kind) {
   return match.candidates.find((row) => row.kind === kind);
 }
 
-test('diagnose writes reuse, extend, new, and refused kind matches from real contracts', async (t) => {
+test('diagnose writes reuse, extend, new, and refused kind matches from fixture contracts', async (t) => {
   const folder = jobWith([
     need('button-need', 'button', ['active'], []),
     need('disclosure-need', 'button', ['aria-expanded'], ['trigger', 'panel']),
@@ -49,7 +64,7 @@ test('diagnose writes reuse, extend, new, and refused kind matches from real con
   ]);
   t.after(() => rmSync(folder, { recursive: true, force: true }));
 
-  await diagnose({ jobFolder: folder, catalog: { entries: [] } });
+  await diagnose({ jobFolder: folder, catalog: { entries: [] }, templates: matchingTemplates });
   const result = JSON.parse(readFileSync(path.join(folder, 'kind-matches.json'), 'utf8'));
   const matches = Object.fromEntries(result.needs.map((match) => [match.need, match]));
 
@@ -136,7 +151,7 @@ test('partOf and markup skip matching while child and new parts fold into the pa
   const folder = jobWith([parent, child, layout]);
   t.after(() => rmSync(folder, { recursive: true, force: true }));
 
-  await diagnose({ jobFolder: folder, catalog: { entries: [] } });
+  await diagnose({ jobFolder: folder, catalog: { entries: [] }, templates: matchingTemplates });
   const result = JSON.parse(readFileSync(path.join(folder, 'kind-matches.json'), 'utf8'));
   const matches = Object.fromEntries(result.needs.map((row) => [row.need, row]));
 

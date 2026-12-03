@@ -56,7 +56,7 @@
       "step": "generate",
       "kind": "script",
       "script": "engine/steps/generate.mjs",
-      "inputs": ["integrate.json"],
+      "inputs": ["integrate.json", "match.json", "kind-decisions.json"],
       "outputs": ["generated-components.json"],
       "check": "npm run check:catalog"
     },

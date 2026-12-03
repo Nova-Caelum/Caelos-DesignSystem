@@ -1,0 +1,16 @@
+{
+  "matches": [
+    {
+      "need": "direct-button",
+      "match": "controls.shared.button"
+    },
+    {
+      "need": "fallback-button",
+      "match": "controls.shared.input"
+    },
+    {
+      "need": "unmapped-input",
+      "match": "controls.shared.input"
+    }
+  ]
+}

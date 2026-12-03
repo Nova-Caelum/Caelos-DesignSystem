@@ -3,7 +3,7 @@ import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const eventKinds = new Set([
-  'run.start', 'run.pause', 'run.resume', 'run.stop', 'run.end',
+  'run.start', 'run.pause', 'run.resume', 'run.rewind', 'run.stop', 'run.end',
   'node.enter', 'node.exit', 'node.fail',
 ]);
 
@@ -20,6 +20,15 @@ function validateEvent(event, line, expectedSequence) {
     if (typeof event.node !== 'string' || !event.node) fail('has no node name');
   } else if (event.node !== null) {
     fail('must use a null node for a run event');
+  }
+  if (event.kind === 'run.rewind') {
+    if (typeof event.step !== 'string' || !event.step) fail('has no rewind step');
+    if (!Array.isArray(event.steps) || event.steps.length === 0
+      || event.steps.some((step) => typeof step !== 'string' || !step)) {
+      fail('must name the rewound steps');
+    }
+    if (event.steps[0] !== event.step) fail('must list the rewind step first');
+    if (new Set(event.steps).size !== event.steps.length) fail('repeats a rewound step');
   }
   return event;
 }
@@ -64,5 +73,12 @@ export function createEventWriter(folder, previous) {
 }
 
 export function finishedSteps(events) {
-  return new Set(events.filter(({ kind }) => kind === 'node.exit').map(({ node }) => node));
+  const finished = new Set();
+  for (const event of events) {
+    if (event.kind === 'node.exit') finished.add(event.node);
+    else if (event.kind === 'run.rewind') {
+      for (const step of event.steps) finished.delete(step);
+    }
+  }
+  return finished;
 }

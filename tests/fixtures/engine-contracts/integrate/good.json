@@ -13,8 +13,8 @@
         "kind": "banner",
         "madeOf": ["colors.shared.prioritySurface"],
         "contents": {
-          "label": "primitives.shared.lettering",
-          "dismissAction": "controls.shared.button"
+          "label": "lettering",
+          "dismiss-action": "button"
         },
         "layerOrder": ["surface", "content"],
         "gapFill": "reference",
