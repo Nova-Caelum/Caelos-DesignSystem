@@ -4,17 +4,20 @@
   "exports": {
     ".": "./generated/components/index.ts",
     "./components": "./generated/components/index.ts",
+    "./canvas": "./src/tier-2/canvas/canvas.tsx",
+    "./canvas.css": "./src/tier-2/canvas/canvas.css",
     "./tailwind-theme.css": "./generated/tailwind-theme.css",
     "./tokens.css": "./generated/tokens.css"
   },
   "files": [
-    "generated/"
+    "generated/",
+    "src/tier-2/canvas/"
   ],
   "scripts": {
     "hooks": "husky",
     "roles:map": "node scripts/roles-map.mjs",
     "test": "node --test",
-    "test:browser": "node --test tests/browser-checks/behaviour-browser.check.mjs tests/browser-checks/viewer-browser.check.mjs tests/browser-checks/templates-browser.check.mjs",
+    "test:browser": "node --test tests/browser-checks/behaviour-browser.check.mjs tests/browser-checks/viewer-browser.check.mjs tests/browser-checks/templates-browser.check.mjs tests/browser-checks/viewer-canvas.check.mjs tests/browser-checks/viewer-stale-banner.check.mjs",
     "build:tokens": "node style-dictionary.config.mjs",
     "build:components": "node scripts/generate-components.mjs",
     "build:viewer": "node viewer/build.mjs",
@@ -30,7 +33,17 @@
     "check:recipes": "node scripts/check-recipes.mjs",
     "check:ratchet": "node scripts/check-ratchet.mjs"
   },
+  "peerDependencies": {
+    "@xyflow/react": "^13.0.3"
+  },
+  "peerDependenciesMeta": {
+    "@xyflow/react": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@dagrejs/dagre": "3.1.4",
+    "@xyflow/react": "13.0.3",
     "ajv": "8.20.0",
     "aria-query": "5.3.2",
     "esbuild": "0.28.2",

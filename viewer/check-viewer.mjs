@@ -189,6 +189,11 @@ export async function createPlaywrightDriver(baseUrl, { chromium: injectedChromi
     async inspectEntry(entry) {
       const row = await rowFor(entry);
       if (!row) return { found: false, states: [], cards: [], sideBySide: false };
+      const inactiveTab = await row.evaluate((node) => node.closest('[role="tabpanel"][data-inactive]')?.getAttribute('aria-labelledby'));
+      if (inactiveTab) {
+        await page.locator(`[role="tab"][id="${inactiveTab}"]`).click();
+        await row.waitFor({ state: 'visible' });
+      }
       const declaredStates = await row.getAttribute('data-states');
       let states = [];
       let statesValid = false;

@@ -602,6 +602,7 @@
             "lifecycle": "promoted",
             "status": "partial",
             "inventoryName": "surface",
+            "kind": "surface",
             "recipeInStaging": true,
             "variants": {
               "layer": [
@@ -797,6 +798,226 @@
               "app.caelos": {
                 "lifecycle": "promoted",
                 "status": "provisional"
+              }
+            }
+          },
+          "rest-mix": {
+            "$type": "number",
+            "$value": "{base.opacity.fraction-0-9}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "engaged-mix": {
+            "$type": "number",
+            "$value": "{base.opacity.fraction-0-91}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "wash-start": {
+            "$type": "color",
+            "$value": "{sys.color.ready}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "wash-end": {
+            "$type": "color",
+            "$value": "{sys.color.success}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "wash-angle": {
+            "$type": "number",
+            "$value": "{base.angle.degrees-135}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "wash-clear-at": {
+            "$type": "number",
+            "$value": "{base.position.fraction-0-48}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "wash-rest-alpha": {
+            "$type": "number",
+            "$value": "{base.opacity.fraction-36-of-255}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "wash-engaged-alpha": {
+            "$type": "number",
+            "$value": "{base.opacity.fraction-59-of-255}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "lens-ink": {
+            "$type": "color",
+            "$value": "{sys.color.elevated-2}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "lens-rest-alpha": {
+            "$type": "number",
+            "$value": "{base.opacity.fraction-0-23}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "lens-engaged-alpha": {
+            "$type": "number",
+            "$value": "{base.opacity.fraction-0-396078431372549}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "lens-radius-x": {
+            "$type": "number",
+            "$value": "{base.position.fraction-0-58}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "lens-radius-y": {
+            "$type": "number",
+            "$value": "{base.position.fraction-0-8}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "halo-ink": {
+            "$type": "color",
+            "$value": "{sys.color.elevated-2}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "halo-inner-blur": {
+            "$type": "dimension",
+            "$value": "{base.blur.px-2}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "halo-outer-blur": {
+            "$type": "dimension",
+            "$value": "{base.blur.px-6}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "halo-rest-inner-alpha": {
+            "$type": "number",
+            "$value": "{base.opacity.fraction-0-8}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "halo-rest-outer-alpha": {
+            "$type": "number",
+            "$value": "{base.opacity.fraction-0-55}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "halo-engaged-inner-alpha": {
+            "$type": "number",
+            "$value": "{base.opacity.fraction-1}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
+              }
+            }
+          },
+          "halo-engaged-outer-alpha": {
+            "$type": "number",
+            "$value": "{base.opacity.fraction-0-76}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "canon",
+                "decision": "D85"
               }
             }
           }
@@ -1038,6 +1259,7 @@
             "lifecycle": "promoted",
             "status": "partial",
             "inventoryName": "icon",
+            "kind": "icon",
             "recipeInStaging": true,
             "modes": [
               "dark",
@@ -1453,6 +1675,12 @@
                   "source": "assets/brands/openrouter.svg"
                 },
                 {
+                  "glyph": "QwenCloud",
+                  "action": "Qwen Cloud",
+                  "meaning": "Alibaba Cloud model platform",
+                  "source": "assets/brands/qwencloud.svg"
+                },
+                {
                   "glyph": "GitHub",
                   "action": "GitHub",
                   "meaning": "Repository hosting and collaboration",
@@ -1804,6 +2032,101 @@
             "app.caelos": {
               "lifecycle": "promoted",
               "status": "provisional"
+            }
+          }
+        }
+      },
+      "canvas": {
+        "$description": "Paint for the canvas kit (src/canvas): the board, frame nodes, edges and connection points.",
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "provisional",
+            "inventoryName": "canvas",
+            "kind": "canvas",
+            "modes": [
+              "dark",
+              "light",
+              "reduced-motion",
+              "reduced-transparency"
+            ]
+          }
+        },
+        "board": {
+          "background": {
+            "$type": "color",
+            "$value": "{sys.color.ground}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "provisional"
+              }
+            }
+          }
+        },
+        "frame": {
+          "fill": {
+            "$type": "color",
+            "$value": "{sys.color.elevated}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "provisional"
+              }
+            }
+          },
+          "border": {
+            "$type": "color",
+            "$value": "{sys.material.grid}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "provisional"
+              }
+            }
+          },
+          "title": {
+            "$type": "color",
+            "$value": "{sys.color.text-supporting}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "provisional"
+              }
+            }
+          }
+        },
+        "edge": {
+          "stroke": {
+            "$type": "color",
+            "$value": "{sys.color.text-tertiary}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "provisional"
+              }
+            }
+          }
+        },
+        "handle": {
+          "fill": {
+            "$type": "color",
+            "$value": "{sys.color.elevated-2}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "provisional"
+              }
+            }
+          },
+          "border": {
+            "$type": "color",
+            "$value": "{sys.material.grid}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "promoted",
+                "status": "provisional"
+              }
             }
           }
         }

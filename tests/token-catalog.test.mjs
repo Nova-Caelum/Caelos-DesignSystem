@@ -196,7 +196,7 @@ test('provider and framework glyphs resolve to their own monochrome artwork', ()
   const { glossary } = load('01-primitives.tokens.json').primitives.shared.icon.$extensions[EXT];
   const marks = glossary.providersAndFrameworks;
   for (const [glyph, artwork] of Object.entries({
-    Claude: 'claude', ChatGPT: 'chatgpt', OpenRouter: 'openrouter', GitHub: 'github',
+    Claude: 'claude', ChatGPT: 'chatgpt', OpenRouter: 'openrouter', QwenCloud: 'qwencloud', GitHub: 'github',
     PydanticGraph: 'pydantic', PydanticAgent: 'pydantic',
   })) {
     const rows = marks.filter(row => row.glyph === glyph);
@@ -304,7 +304,7 @@ test('each button state directly references lower-tier ingredients and text butt
         for (const lower of lowerByMode) {
           const token = lower.get(target);
           assert.ok(token, variant + ' ' + state + ' references missing or non-lower-tier ' + role);
-          const expectedType = /Opacity$|Alpha$|^(angle|falloffAt|falloffStrength|saturation|overlapClear|overlapCovered|saturationNeutral)$/.test(slot)
+          const expectedType = /Opacity$|Alpha$|^(angle|falloffAt|falloffStrength|saturation|overlapClear|overlapCovered|saturationNeutral|washClearAt|lensRadiusX|lensRadiusY)$/.test(slot)
             ? 'number' : /Blur$|Offset$|^blur$/.test(slot) ? 'dimension' : 'color';
           assert.equal(token.$type, expectedType);
         }

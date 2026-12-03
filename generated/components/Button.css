@@ -1,26 +1,73 @@
 /* Generated token references for controls.shared.button. */
 .caelos-controls-shared-button[data-variant="primary"] {
+  --caelos-paint-angle: var(--primitives-shared-surface-button-wash-angle);
   background-color: var(--primitives-shared-surface-button-bed);
   color: var(--primitives-shared-typography-tone-default);
+  --caelos-paint-halo-ink: var(--primitives-shared-surface-button-halo-ink);
+  --caelos-paint-halo-inner-blur: var(--primitives-shared-surface-button-halo-inner-blur);
+  --caelos-paint-halo-inner-opacity: var(--primitives-shared-surface-button-halo-rest-inner-alpha);
+  --caelos-paint-halo-outer-blur: var(--primitives-shared-surface-button-halo-outer-blur);
+  --caelos-paint-halo-outer-opacity: var(--primitives-shared-surface-button-halo-rest-outer-alpha);
+  --caelos-paint-lens-ink: var(--primitives-shared-surface-button-lens-ink);
+  --caelos-paint-lens-opacity: var(--primitives-shared-surface-button-lens-rest-alpha);
+  --caelos-paint-lens-radius-x: var(--primitives-shared-surface-button-lens-radius-x);
+  --caelos-paint-lens-radius-y: var(--primitives-shared-surface-button-lens-radius-y);
   --caelos-paint-tint-ink: var(--primitives-shared-surface-button-default);
-  --caelos-paint-tint-opacity: var(--primitives-shared-surface-button-tint);
+  --caelos-paint-tint-opacity: var(--primitives-shared-surface-button-rest-mix);
+  --caelos-paint-wash-clear-at: var(--primitives-shared-surface-button-wash-clear-at);
+  --caelos-paint-wash-end: var(--primitives-shared-surface-button-wash-end);
+  --caelos-paint-wash-end-alpha: var(--primitives-shared-surface-button-wash-rest-alpha);
+  --caelos-paint-wash-start: var(--primitives-shared-surface-button-wash-start);
+  --caelos-paint-wash-start-alpha: var(--primitives-shared-surface-button-wash-rest-alpha);
 }
 
 .caelos-controls-shared-button[data-variant="primary"][data-state="default"] {
+  --caelos-paint-angle: var(--primitives-shared-surface-button-wash-angle);
   background-color: var(--primitives-shared-surface-button-bed);
   color: var(--primitives-shared-typography-tone-default);
+  --caelos-paint-halo-ink: var(--primitives-shared-surface-button-halo-ink);
+  --caelos-paint-halo-inner-blur: var(--primitives-shared-surface-button-halo-inner-blur);
+  --caelos-paint-halo-inner-opacity: var(--primitives-shared-surface-button-halo-rest-inner-alpha);
+  --caelos-paint-halo-outer-blur: var(--primitives-shared-surface-button-halo-outer-blur);
+  --caelos-paint-halo-outer-opacity: var(--primitives-shared-surface-button-halo-rest-outer-alpha);
+  --caelos-paint-lens-ink: var(--primitives-shared-surface-button-lens-ink);
+  --caelos-paint-lens-opacity: var(--primitives-shared-surface-button-lens-rest-alpha);
+  --caelos-paint-lens-radius-x: var(--primitives-shared-surface-button-lens-radius-x);
+  --caelos-paint-lens-radius-y: var(--primitives-shared-surface-button-lens-radius-y);
   --caelos-paint-tint-ink: var(--primitives-shared-surface-button-default);
-  --caelos-paint-tint-opacity: var(--primitives-shared-surface-button-tint);
+  --caelos-paint-tint-opacity: var(--primitives-shared-surface-button-rest-mix);
+  --caelos-paint-wash-clear-at: var(--primitives-shared-surface-button-wash-clear-at);
+  --caelos-paint-wash-end: var(--primitives-shared-surface-button-wash-end);
+  --caelos-paint-wash-end-alpha: var(--primitives-shared-surface-button-wash-rest-alpha);
+  --caelos-paint-wash-start: var(--primitives-shared-surface-button-wash-start);
+  --caelos-paint-wash-start-alpha: var(--primitives-shared-surface-button-wash-rest-alpha);
 }
 
 .caelos-controls-shared-button[data-variant="primary"][data-state="hover"],
 .caelos-controls-shared-button[data-variant="primary"]:hover:not(:disabled) {
+  --caelos-paint-angle: var(--primitives-shared-surface-button-wash-angle);
   background-color: var(--primitives-shared-surface-button-bed);
-  color: var(--primitives-shared-recipes-focus-foreground);
+  color: var(--primitives-shared-typography-tone-default);
   --caelos-paint-glow-blur: var(--primitives-shared-recipes-focus-glow-blur);
   --caelos-paint-glow-ink: var(--primitives-shared-recipes-focus-glow-ink);
   --caelos-paint-glow-offset: var(--primitives-shared-surface-button-glow-offset);
   --caelos-paint-glow-opacity: var(--primitives-shared-recipes-focus-glow-opacity);
+  --caelos-paint-halo-ink: var(--primitives-shared-surface-button-halo-ink);
+  --caelos-paint-halo-inner-blur: var(--primitives-shared-surface-button-halo-inner-blur);
+  --caelos-paint-halo-inner-opacity: var(--primitives-shared-surface-button-halo-engaged-inner-alpha);
+  --caelos-paint-halo-outer-blur: var(--primitives-shared-surface-button-halo-outer-blur);
+  --caelos-paint-halo-outer-opacity: var(--primitives-shared-surface-button-halo-engaged-outer-alpha);
+  --caelos-paint-lens-ink: var(--primitives-shared-surface-button-lens-ink);
+  --caelos-paint-lens-opacity: var(--primitives-shared-surface-button-lens-engaged-alpha);
+  --caelos-paint-lens-radius-x: var(--primitives-shared-surface-button-lens-radius-x);
+  --caelos-paint-lens-radius-y: var(--primitives-shared-surface-button-lens-radius-y);
+  --caelos-paint-tint-ink: var(--primitives-shared-surface-button-hover);
+  --caelos-paint-tint-opacity: var(--primitives-shared-surface-button-engaged-mix);
+  --caelos-paint-wash-clear-at: var(--primitives-shared-surface-button-wash-clear-at);
+  --caelos-paint-wash-end: var(--primitives-shared-surface-button-wash-end);
+  --caelos-paint-wash-end-alpha: var(--primitives-shared-surface-button-wash-engaged-alpha);
+  --caelos-paint-wash-start: var(--primitives-shared-surface-button-wash-start);
+  --caelos-paint-wash-start-alpha: var(--primitives-shared-surface-button-wash-engaged-alpha);
 }
 
 .caelos-controls-shared-button[data-variant="primary"][data-state="pressed"],
@@ -40,12 +87,29 @@
 
 .caelos-controls-shared-button[data-variant="primary"][data-state="focus"],
 .caelos-controls-shared-button[data-variant="primary"]:focus-visible {
+  --caelos-paint-angle: var(--primitives-shared-surface-button-wash-angle);
   background-color: var(--primitives-shared-surface-button-bed);
-  color: var(--primitives-shared-recipes-focus-foreground);
+  color: var(--primitives-shared-typography-tone-default);
   --caelos-paint-glow-blur: var(--primitives-shared-recipes-focus-glow-blur);
   --caelos-paint-glow-ink: var(--primitives-shared-recipes-focus-glow-ink);
   --caelos-paint-glow-offset: var(--primitives-shared-surface-button-glow-offset);
   --caelos-paint-glow-opacity: var(--primitives-shared-recipes-focus-glow-opacity);
+  --caelos-paint-halo-ink: var(--primitives-shared-surface-button-halo-ink);
+  --caelos-paint-halo-inner-blur: var(--primitives-shared-surface-button-halo-inner-blur);
+  --caelos-paint-halo-inner-opacity: var(--primitives-shared-surface-button-halo-engaged-inner-alpha);
+  --caelos-paint-halo-outer-blur: var(--primitives-shared-surface-button-halo-outer-blur);
+  --caelos-paint-halo-outer-opacity: var(--primitives-shared-surface-button-halo-engaged-outer-alpha);
+  --caelos-paint-lens-ink: var(--primitives-shared-surface-button-lens-ink);
+  --caelos-paint-lens-opacity: var(--primitives-shared-surface-button-lens-engaged-alpha);
+  --caelos-paint-lens-radius-x: var(--primitives-shared-surface-button-lens-radius-x);
+  --caelos-paint-lens-radius-y: var(--primitives-shared-surface-button-lens-radius-y);
+  --caelos-paint-tint-ink: var(--primitives-shared-surface-button-hover);
+  --caelos-paint-tint-opacity: var(--primitives-shared-surface-button-engaged-mix);
+  --caelos-paint-wash-clear-at: var(--primitives-shared-surface-button-wash-clear-at);
+  --caelos-paint-wash-end: var(--primitives-shared-surface-button-wash-end);
+  --caelos-paint-wash-end-alpha: var(--primitives-shared-surface-button-wash-engaged-alpha);
+  --caelos-paint-wash-start: var(--primitives-shared-surface-button-wash-start);
+  --caelos-paint-wash-start-alpha: var(--primitives-shared-surface-button-wash-engaged-alpha);
   outline: none;
 }
 
