@@ -46,6 +46,9 @@ function createWork(t, integrateFixture, prepare) {
     if (key.startsWith('GIT_') && !key.startsWith('GIT_AUTHOR_') && !key.startsWith('GIT_COMMITTER_')) delete gitEnv[key];
   }
   requireSuccess(run('git', ['init', '--quiet'], clone, gitEnv), 'git init');
+  // No detached auto-gc writing into .git while the test deletes the folder.
+  requireSuccess(run('git', ['config', 'gc.auto', '0'], clone, gitEnv), 'git gc.auto');
+  requireSuccess(run('git', ['config', 'maintenance.auto', 'false'], clone, gitEnv), 'git maintenance.auto');
   requireSuccess(run('git', ['config', 'user.name', 'generate-step-test'], clone, gitEnv), 'git config user.name');
   requireSuccess(run('git', ['config', 'user.email', 'generate-step-test@example.invalid'], clone, gitEnv), 'git config user.email');
   requireSuccess(run('git', ['add', '--all'], clone, gitEnv), 'git add');
@@ -72,6 +75,13 @@ function removeButtonKind(clone) {
   writeFileSync(catalogFile, `${JSON.stringify(catalog, null, 2)}\n`);
 }
 
+function baselineButtonWithoutKind(clone) {
+  const baselineFile = path.join(clone, 'token_catalog', 'kind-baseline.json');
+  const baseline = JSON.parse(readFileSync(baselineFile, 'utf8'));
+  baseline.push('no-kind controls.shared.button');
+  writeFileSync(baselineFile, `${JSON.stringify(baseline, null, 2)}\n`);
+}
+
 const menuRefusalReasons = [
   'tier 3 entry overlays.shared.menu: template requires contents; supply the structured recipe field',
   'tier 3 entry overlays.shared.menu: template requires layerOrder; supply the structured recipe field',
@@ -88,7 +98,10 @@ const contextMenuRefusalReasons = [
 ];
 
 test('generate step lands Integrate drafts, builds, and records generated components', (t) => {
-  const work = createWork(t, 'complete-existing.json', ({ clone }) => removeButtonKind(clone));
+  const work = createWork(t, 'complete-existing.json', ({ clone }) => {
+    removeButtonKind(clone);
+    baselineButtonWithoutKind(clone);
+  });
 
   const beforeHead = run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim();
   const result = runGenerate(work);
@@ -125,6 +138,11 @@ test('generate step lands Integrate drafts, builds, and records generated compon
   assert.equal(record.jobId, 'try-gen');
   assert.ok(record.generated.includes('generated/components/Button.tsx'));
   assert.ok(Array.isArray(record.gaps));
+  assert.deepEqual(record.kindBaselineRemoved, ['no-kind controls.shared.button']);
+  requireSuccess(
+    run(process.execPath, ['scripts/check-kinds.mjs', '--candidate', work.clone], work.clone),
+    'kind baseline check after generate',
+  );
 });
 
 test('generate step with no drafts preserves the catalog and still records gaps', (t) => {
