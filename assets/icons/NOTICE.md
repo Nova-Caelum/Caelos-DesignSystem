@@ -41,5 +41,9 @@ To refresh, export the Canon gallery again with its manifest, then run
 The files carry no stroke thickness. A consumer sets `stroke-width` on the `<svg>`
 from `primitives.shared.icon.stroke-weight.default` (20 px frame) or
 `primitives.shared.icon.stroke-weight.comfortable` (24 px frame). Without it, a
-browser draws the strokes at 1 px. Glyphs with a `strokeNote` render at the profile
-weight even though Figma draws them differently.
+browser draws the strokes at 1 px.
+
+In Figma, each glyph's strokes are bound to its profile's stroke-weight variable.
+Every Comfortable glyph is drawn at the Comfortable stroke weight. If a later export
+draws a glyph at another weight, the importer gives it a `strokeNote`, and it still
+renders at the profile weight.
