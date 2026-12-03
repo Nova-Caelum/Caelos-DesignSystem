@@ -358,6 +358,45 @@ function numericTokenValue(token) {
   return typeof value === 'number' || (typeof value === 'string' && value.trim() !== '') ? Number(value) : NaN;
 }
 
+async function glyphCards(recordPath, extension, tokenIndex, repository, revision) {
+  const manifest = JSON.parse(await readFile(path.join(root, 'assets/icons/manifest.json'), 'utf8'))
+    .sort((left, right) => left.galleryIndex - right.galleryIndex);
+  const glossary = extension.glossary;
+  const groups = Object.entries(glossary).filter(([, entries]) => Array.isArray(entries) && entries.some((entry) => entry.glyph));
+  const extras = [...new Map(groups.flatMap(([, entries]) => entries)
+    .filter((entry) => entry.source && !manifest.some(({ glyph }) => glyph === entry.glyph))
+    .map((entry) => [entry.glyph, entry])).values()];
+  const frameTokens = { default: `${recordPath}.size`, comfortable: 'base.space.px-24' };
+  const frameValues = Object.fromEntries(Object.entries(frameTokens).map(([profile, tokenPath]) =>
+    [profile, tokenCard(tokenIndex.get(tokenPath), tokenIndex).specimen.rawValue.value]));
+  const ordinary = manifest.find(({ glyph }) => !extension.artworkSizing.intrinsicGlyphs.includes(glyph));
+  if (frameValues.default !== ordinary.default.frame[0]) {
+    throw new Error(`Catalog-against-Figma mismatch: ${recordPath}.size resolves to ${frameValues.default} px; manifest Default frame is ${ordinary.default.frame[0]} px`);
+  }
+  const sentenceCase = (key) => key.replace(/([a-z])([A-Z])/gu, '$1 $2').toLowerCase().replace(/^./u, (letter) => letter.toUpperCase());
+  return Promise.all([...manifest, ...extras].map(async (entry) => {
+    const inGallery = entry.galleryIndex !== undefined;
+    const intrinsic = extension.artworkSizing.intrinsicGlyphs.includes(entry.glyph);
+    const profiles = await Promise.all(Object.entries(frameTokens).map(async ([profile, tokenPath]) => {
+      const metrics = inGallery ? entry[profile] : undefined;
+      const source = inGallery ? `assets/icons/${profile}/${entry.glyph}.svg` : entry.source;
+      const frame = metrics?.frame ?? [frameValues[profile], frameValues[profile]];
+      const dimensions = frame.map((extent) => intrinsic || extent !== frameValues[profile]
+        ? `${extent}px` : `var(--${tokenPath.replaceAll('.', '-')})`);
+      return {
+        profile, label: sentenceCase(profile), markup: (await readFile(path.join(root, source), 'utf8')).trim(),
+        inlineSize: dimensions[0], blockSize: dimensions[1], frame, art: metrics?.art,
+        source, sourceHref: `${repository}/blob/${revision}/${source}`,
+        sourceNote: metrics?.sourceNote, strokeNote: metrics?.strokeNote,
+      };
+    }));
+    const meanings = groups.flatMap(([group, entries]) => entries.filter(({ glyph }) => glyph === entry.glyph)
+      .map(({ action, meaning }) => `${sentenceCase(group)}: ${action}${meaning ? ` — ${meaning}` : ''}`));
+    const harness = glossary.harnesses.some(({ glyph }) => glyph === entry.glyph);
+    return { name: entry.glyph, profiles, meanings, inGallery, harnessStatus: harness ? glossary.harnessStatus : undefined };
+  }));
+}
+
 async function catalogData(options, generation, files) {
   const revision = optionalCommand('rev-parse', 'HEAD');
   if (!revision) throw new Error("cannot read the build's Git commit for source links");
@@ -441,6 +480,23 @@ async function catalogData(options, generation, files) {
               tokens: recordTokens, source: `${file}:L${line}`, sourceHref: `${sourceUrl}#L${line}`,
               sourcePath: recordPath, lifecycle: familyLifecycle(recordNode),
             };
+            if (recordPath === 'primitives.shared.icon' && extension?.glossary) {
+              const family = familyFor(`${recordPath}.glyphs`, 'Glyphs · Default + Comfortable', recordNode);
+              const glyphTokens = ['ink', 'size', 'stroke-weight.default', 'stroke-weight.comfortable', 'artwork-coverage']
+                .map((suffix) => tokenIndex.get(`${recordPath}.${suffix}`));
+              for (const glyph of await glyphCards(recordPath, extension, tokenIndex, repository, revision)) {
+                addCard(family, glyph.name, { ...recordCard, tokens: glyphTokens, glyph,
+                  source: glyph.profiles[0].source, sourceHref: glyph.profiles[0].sourceHref });
+              }
+              const textFamily = familyFor(`${recordPath}.text-only`, 'Text-only actions', recordNode);
+              for (const word of extension.glossary.textOnly) addCard(textFamily, word, {
+                ...recordCard, tokens: [tokenIndex.get(`${recordPath}.ink`)], textOnly: word,
+              });
+              const statusFamily = familyFor(`${recordPath}.status-references`, 'Status references', recordNode);
+              for (const reference of extension.glossary.statusReferences) addCard(statusFamily, reference.component, {
+                ...recordCard, tokens: [], statusReference: reference,
+              });
+            }
             if (recordPath === 'primitives.shared.glass') {
               addAssembled('material', 'Surface finish', `${categoryPath}.surface-finish`, recordNode, recordCard);
             } else if (recordPath === 'primitives.shared.cloud') {

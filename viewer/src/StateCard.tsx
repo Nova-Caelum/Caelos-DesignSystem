@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { CatalogFamily, ComponentCatalog } from './catalog';
 import { Assembled } from './Assembled';
+import { Glyph } from './Glyph';
 import { Specimen, formatTokenValue } from './Specimen';
 
 export function StateCard({ family, state, components }: {
@@ -42,7 +43,11 @@ export function StateCard({ family, state, components }: {
       <header className="card-heading"><h4>{state}</h4><span>{size}</span></header>
       {card.title && <p className="card-title">{card.title}</p>}
       <div className="live-component" ref={liveRef}>
-        {card.assembled ? (
+        {card.glyph ? <Glyph glyph={card.glyph} /> : card.textOnly ? (
+          <span data-specimen="text-only">{card.textOnly}</span>
+        ) : card.statusReference ? (
+          <div><p>Drawn by component {card.statusReference.component}; not a glyph</p><p>{card.statusReference.action}</p></div>
+        ) : card.assembled ? (
           <Assembled specimen={card.assembled} />
         ) : Component ? (
           <Component
@@ -79,7 +84,9 @@ export function StateCard({ family, state, components }: {
       <p className="lifecycle" data-lifecycle={card.lifecycle}>
         {`Lifecycle: ${card.lifecycle === 'not-recorded' ? 'not recorded' : card.lifecycle}`}
       </p>
-      <p className="source-line">Source: <a href={card.sourceHref} data-source-path={card.sourcePath}>{card.source}</a></p>
+      <p className="source-line">Source: <a href={card.sourceHref} data-source-path={card.sourcePath}>{card.source}</a>
+        {card.glyph?.profiles.slice(1).map((profile) => <span key={profile.profile}> · <a href={profile.sourceHref} data-source-path={card.sourcePath}>{profile.source}</a></span>)}
+      </p>
       {card.assembled ? <div>
         <p>Reads</p>
         <ul className="token-list" aria-label="Reads">

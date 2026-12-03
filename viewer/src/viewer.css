@@ -376,3 +376,33 @@ h1 {
 }
 .assembled-material, .assembled-cloud { min-height: var(--base-size-px-60); }
 .assembled-focus { border-radius: var(--base-radius-px-27); text-align: center; }
+.glyph-content {
+  display: grid;
+  min-inline-size: var(--base-space-px-0);
+  gap: var(--sys-space-stack);
+}
+.glyph-content figure {
+  margin: var(--base-space-px-0);
+  display: grid;
+  gap: var(--sys-space-stack);
+}
+.glyph-tile {
+  inline-size: fit-content;
+  padding: var(--sys-space-inset-compact);
+  background: var(--sys-color-ground);
+  border-radius: var(--base-radius-sm);
+}
+[data-specimen="glyph"], [data-specimen="text-only"] {
+  color: var(--primitives-shared-icon-ink);
+}
+[data-specimen="glyph"] > svg {
+  display: block;
+  inline-size: inherit;
+  block-size: inherit;
+}
+[data-specimen="glyph"][data-profile="default"] > svg {
+  stroke-width: var(--primitives-shared-icon-stroke-weight-default);
+}
+[data-specimen="glyph"][data-profile="comfortable"] > svg {
+  stroke-width: var(--primitives-shared-icon-stroke-weight-comfortable);
+}

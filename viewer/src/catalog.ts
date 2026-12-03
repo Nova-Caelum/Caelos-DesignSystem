@@ -9,6 +9,27 @@ export type CatalogCard = {
   lifecycle: string;
   title?: string;
   alias?: string;
+  textOnly?: string;
+  statusReference?: { component: string; action: string };
+  glyph?: {
+    name: string;
+    inGallery: boolean;
+    meanings: string[];
+    harnessStatus?: string;
+    profiles: Array<{
+      profile: string;
+      label: string;
+      markup: string;
+      inlineSize: string;
+      blockSize: string;
+      frame: number[];
+      art?: number[];
+      source: string;
+      sourceHref: string;
+      sourceNote?: string;
+      strokeNote?: string;
+    }>;
+  };
   specimen?: {
     path: string;
     type?: string;

@@ -11,6 +11,7 @@ import { materialPreset, materialRecipe } from '../../src/material-preset.mjs';
 import { tonalButtonInkRecipe } from '../../src/tier-3/control-preset.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
+const glyphManifest = JSON.parse(await readFile(path.join(root, 'assets/icons/manifest.json'), 'utf8'));
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const { outputFiles } = await require('esbuild').build({ entryPoints: [path.join(root, 'viewer/src/specimenKind.ts')], bundle: true, platform: 'node', format: 'esm', write: false });
@@ -350,4 +351,90 @@ test('FC-1c.1 (e) assembled grounds use the plain token-specimen tile', async (t
     assert.equal(ground.image, 'none');
     assert.equal(ground.colour, tokenTile);
   }
+});
+
+const glyphFamily = `${primitivesPanel} [data-family="primitives.shared.icon.glyphs"]`;
+async function glyphPage(t) {
+  const page = await assembledPage(t);
+  assert.equal(await page.locator(glyphFamily).count(), 1, 'glyph family exists');
+  return page;
+}
+function glyphSelector(glyph, profile) {
+  return `${glyphFamily} [data-state-card="${glyph}"] [data-specimen="glyph"][data-profile="${profile}"]`;
+}
+test('FC-3b (g h i n) Plus frame, ink and distinct stroke weights equal token probes', async (t) => {
+  const page = await glyphPage(t);
+  const plus = glyphManifest.find(({ glyph }) => glyph === 'Plus');
+  for (const profile of ['default', 'comfortable']) {
+    const framePath = profile === 'default' ? 'primitives.shared.icon.size' : 'base.space.px-24';
+    const strokePath = `primitives.shared.icon.stroke-weight.${profile}`;
+    const variable = (path) => `--${path.replaceAll('.', '-')}`;
+    const actual = await page.locator(glyphSelector(plus.glyph, profile)).evaluate((drawing, variables) => {
+      const svg = drawing.querySelector('svg');
+      const probe = document.createElement('div');
+      probe.style.inlineSize = `var(${variables.frame})`;
+      probe.style.color = `var(${variables.ink})`;
+      probe.style.strokeWidth = `var(${variables.stroke})`;
+      document.body.append(probe);
+      const computed = getComputedStyle(svg), target = getComputedStyle(probe);
+      const result = { frame: getComputedStyle(drawing).inlineSize, probeFrame: target.inlineSize, ink: computed.color, probeInk: target.color, stroke: computed.strokeWidth, probeStroke: target.strokeWidth };
+      probe.remove();
+      return result;
+    }, { frame: variable(framePath), ink: variable('primitives.shared.icon.ink'), stroke: variable(strokePath) });
+    assert.equal(actual.frame, `${plus[profile].frame[0]}px`);
+    assert.equal(actual.frame, actual.probeFrame);
+    assert.equal(actual.ink, actual.probeInk);
+    assert.equal(actual.stroke, actual.probeStroke);
+    const expected = resolved(tokens.find(({ path }) => path === strokePath)).raw;
+    assert.equal(actual.stroke, `${expected.value}${expected.unit}`);
+    assert.equal(actual.stroke, profile === 'default' ? '1.667px' : '2px');
+  }
+});
+test('FC-3b (j) Plus Default painted path union matches manifest art within 0.05 px', async (t) => {
+  const page = await glyphPage(t);
+  const plus = glyphManifest.find(({ glyph }) => glyph === 'Plus');
+  const painted = await page.locator(`${glyphSelector(plus.glyph, 'default')} svg`).evaluate((svg) => {
+    const points = [...svg.querySelectorAll('path')].flatMap((path) => {
+      const box = path.getBBox(), matrix = path.getCTM();
+      return [new DOMPoint(box.x, box.y), new DOMPoint(box.x + box.width, box.y + box.height)].map((point) => point.matrixTransform(matrix));
+    });
+    const stroke = parseFloat(getComputedStyle(svg).strokeWidth);
+    return ['x', 'y'].map((axis) => Math.max(...points.map((p) => p[axis])) - Math.min(...points.map((p) => p[axis])) + stroke);
+  });
+  painted.forEach((extent, axis) => assert.ok(Math.abs(extent - plus.default.art[axis]) <= 0.05, `${extent} vs ${plus.default.art[axis]}`));
+});
+test('FC-3b (k) intrinsic Dot frame comes from manifest data', async (t) => {
+  const page = await glyphPage(t);
+  const dot = glyphManifest.find(({ glyph }) => glyph === 'Dot');
+  for (const profile of ['default', 'comfortable']) {
+    const actual = await page.locator(glyphSelector(dot.glyph, profile)).evaluate((node) => parseFloat(getComputedStyle(node).inlineSize));
+    assert.ok(Math.abs(actual - dot[profile].frame[0]) < 0.02, `${actual} vs ${dot[profile].frame[0]}`);
+  }
+});
+test('FC-3b (o) every SVG receives a profile stroke token, never the browser default', async (t) => {
+  const page = await glyphPage(t);
+  const strokes = await page.locator(`${glyphFamily} [data-specimen="glyph"]`).evaluateAll((drawings) => drawings.map((drawing) => ({ profile: drawing.dataset.profile, stroke: getComputedStyle(drawing.querySelector('svg')).strokeWidth })));
+  assert.ok(strokes.length > 0);
+  for (const { profile, stroke } of strokes) {
+    assert.notEqual(stroke, '1px');
+    const expected = resolved(tokens.find(({ path }) => path === `primitives.shared.icon.stroke-weight.${profile}`)).raw;
+    assert.equal(stroke, `${expected.value}${expected.unit}`);
+  }
+  assert.equal(new Set(strokes.map(({ stroke }) => stroke)).size, 2);
+});
+test('FC-3b (l m) drawings and text fit their cards with five cards per line', async (t) => {
+  const page = await glyphPage(t);
+  const result = await page.locator(`${glyphFamily} .state-card`).evaluateAll((cards) => cards.map((card) => {
+    const bounds = card.getBoundingClientRect();
+    const overflow = [...card.querySelectorAll('[data-specimen="glyph"], .glyph-content p, .glyph-content small')].filter((node) => {
+      const rect = node.getBoundingClientRect();
+      return rect.left < bounds.left || rect.right > bounds.right || rect.top < bounds.top || rect.bottom > bounds.bottom;
+    }).map((node) => node.textContent);
+    return { glyph: card.dataset.stateCard, top: card.offsetTop, extent: bounds.width, overflow };
+  }));
+  assert.ok(result.length > 5);
+  for (const card of result) assert.deepEqual(card.overflow, [], `${card.glyph}: card ${card.extent}px`);
+  assert.equal(new Set(result.slice(0, 5).map(({ top }) => top)).size, 1);
+  assert.notEqual(result[5].top, result[0].top);
+  t.diagnostic(`${result.length} glyph cards; five columns; card width ${result[0].extent}px; no drawing/text overflow`);
 });
