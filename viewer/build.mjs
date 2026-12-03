@@ -255,6 +255,15 @@ function tokenCard(token, tokenIndex) {
     target = next;
   }
   return {
+    specimen: {
+      path: target.path,
+      type: target.type,
+      rawValue: (() => { try { return JSON.parse(target.value); } catch { return target.value; } })(),
+      ...(target.path.split('.').includes('spring') ? { spring: Object.fromEntries(
+        ['stiffness', 'damping', 'mass'].map((parameter) => [parameter,
+          Number(tokenIndex.get(`${target.path.split('.').slice(0, -1).join('.')}.${parameter}`)?.value)]),
+      ) } : {}),
+    },
     tokens: [token], source: token.source, sourceHref: token.href, sourcePath: token.path,
     lifecycle: token.lifecycle,
     ...(token.type === 'color' && token.displayName ? { title: token.displayName } : {}),

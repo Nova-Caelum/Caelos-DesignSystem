@@ -363,13 +363,13 @@ test('(swatches b) every swatch uses a generated token custom property', () => {
   }
 });
 
-test('(swatches c) a non-colour token has its own raw value tile without swatches', () => {
+test('(swatches c) a non-colour token has its own drawn gap with formatted value', () => {
   assertBuildPassed();
   const family = html.match(/<section[^>]+data-family="base\.space"[\s\S]*?<\/section>/u)?.[0] ?? '';
   const card = cardMarkup(family).find((card) => /data-state-card="repeat"/u.test(card));
   assert.ok(card);
-  assert.match(card, /data-specimen="value" data-token-path="base\.space\.repeat"/u);
-  assert.match(card, /&quot;value&quot;:1,&quot;unit&quot;:&quot;px&quot;/u);
+  assert.match(card, /data-specimen="gap" data-token-path="base\.space\.repeat"/u);
+  assert.match(card, /<code>1px<\/code>/u);
   assert.doesNotMatch(card, /not generated|data-swatch/u);
 });
 
@@ -767,7 +767,7 @@ test('FC-1a (c) specimens have exactly one preview and no generator message', ()
   assert.ok(cards.length > 0);
   for (const card of cards) {
     assert.doesNotMatch(card, /not generated/iu);
-    assert.equal((card.match(/data-specimen=|class="swatch-list"/gu) ?? []).length, 1);
+    assert.equal((card.match(/data-specimen=/gu) ?? []).length, 1);
     assert.equal(tokenSourceLinks(card).length, 1);
   }
 });
@@ -845,4 +845,69 @@ test('FC-1a (h) every card declares its preview kind', () => {
   const cards = cardMarkup(liveHtml);
   assert.ok(cards.length > 0);
   for (const card of cards) assert.match(card, /data-preview="(?:live|specimen|none)"/u);
+});
+
+async function kindFunction() {
+  const { createRequire } = await import('node:module');
+  const require = createRequire(import.meta.url);
+  const { outputFiles } = await require('esbuild').build({
+    entryPoints: [path.join(root, 'viewer/src/specimenKind.ts')], bundle: true,
+    platform: 'node', format: 'esm', write: false,
+  });
+  return (await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`)).specimenKind;
+}
+
+test('FC-1b kind rules honor specified words, types and precedence', async () => {
+  const kind = await kindFunction();
+  const cases = [
+    ['color', 'space.blue', 'swatch'],
+    ['dimension', 'space.radius', 'gap'], ['dimension', 'radius.edge', 'radius'],
+    ['dimension', 'stroke.blur', 'border'], ['dimension', 'blur.optical', 'blur'],
+    ['dimension', 'type.size.body', 'font-size'], ['dimension', 'initials-size', 'font-size'],
+    ['dimension', 'type.line.body', 'line-height'], ['dimension', 'distance', 'distance'],
+    ['dimension', 'width', 'size'], ['fontFamily', 'body', 'font-family'],
+    ['fontWeight', 'body', 'font-weight'], ['duration', 'motion', 'duration'],
+    ['cubicBezier', 'motion', 'easing'], ['number', 'alpha', 'opacity'],
+    ['number', 'saturation', 'saturation'], ['number', 'degrees', 'angle'],
+    ['number', 'falloff', 'fraction'], ['number', 'factor', 'scale'],
+    ['number', 'stack', 'stack'], ['number', 'spring.mass', 'spring'],
+    ['number', 'tracking', 'tracking'], ['number', 'word-spacing', 'word-spacing'],
+    ['number', 'feature.zero', 'feature'], ['number', 'unclassified', 'value'],
+    ['number', 'platform', 'value'], ['string', 'opacity', 'value'],
+  ];
+  for (const [type, path, expected] of cases) assert.equal(kind({ type, path }), expected, path);
+  assert.equal(kind({ type: 'dimension', path: 'small' }, 'field-group'), 'gap');
+  assert.equal(kind({ type: 'dimension', path: 'opticalSize' }), 'font-size');
+});
+
+test('FC-1b live specimens cover every token kind, variable and semantic alias without raw JSON', async () => {
+  assert.equal(liveResult.status, 0, liveResult.stderr || liveResult.stdout);
+  const kind = await kindFunction();
+  const variables = new Set([...readFileSync(path.join(root, 'generated/tokens.css'), 'utf8').matchAll(/^\s*(--[\w-]+):/gmu)].map((m) => m[1]));
+  for (const { file, document } of liveDocuments) {
+    const index = new Map(liveDocuments.filter((d) => d.file === file || !d.file.includes('semantic'))
+      .flatMap((d) => catalogTokens(d.document)).map((t) => [t.path, t.node]));
+    for (const card of cardMarkup(tierMarkup(file))) {
+      assert.doesNotMatch(card.replace(/<[^>]*>/gu, '').replaceAll('&quot;', '"'), /\{"value"/u);
+      if (!card.includes('data-preview="specimen"')) continue;
+      const specimens = [...card.matchAll(/<[^>]+data-specimen="([^"]+)"[^>]*>/gu)];
+      assert.equal(specimens.length, 1, card.slice(0, 200));
+      const specimen = specimens[0];
+      const tokenPath = /data-token-path="([^"]+)"/u.exec(specimen[0])?.[1];
+      let node = index.get(tokenPath);
+      let resolvedPath = tokenPath;
+      while (typeof node?.$value === 'string' && /^\{.*\}$/u.test(node.$value)) {
+        resolvedPath = node.$value.slice(1, -1);
+        node = index.get(resolvedPath);
+      }
+      // Only semantic cards take the target's kind; other cards keep their own path semantics.
+      const semantic = file.includes('semantic');
+      const source = catalogTokens(document).find((t) => t.path === tokenPath)?.node;
+      const expected = kind({ path: semantic ? resolvedPath : tokenPath, type: semantic ? node?.$type : source?.$type }, source?.$extensions?.['app.caelos']?.family);
+      assert.equal(specimen[1], expected, tokenPath);
+      const variable = /data-specimen-var="([^"]+)"/u.exec(specimen[0])?.[1];
+      assert.ok(variable === 'catalog' || variables.has(variable), `${tokenPath}: ${variable}`);
+      if (semantic) assert.match(variable, /^--base-/u, tokenPath);
+    }
+  }
 });

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { CatalogFamily, ComponentCatalog } from './catalog';
-import { tokenCssVariable } from './tokenVar';
+import { Specimen, formatTokenValue } from './Specimen';
 
 export function StateCard({ family, state, components }: {
   family: CatalogFamily;
@@ -12,7 +12,6 @@ export function StateCard({ family, state, components }: {
   const [events, setEvents] = useState({ click: 0, key: 0 });
   const Component = family.componentName ? components[family.componentName] : undefined;
   const card = family.cards[state];
-  const colorTokens = card.tokens.filter((token) => token.type === 'color');
   const disabled = state === 'disabled';
 
   function handleClick() {
@@ -51,27 +50,8 @@ export function StateCard({ family, state, components }: {
           >
             {family.title}
           </Component>
-        ) : colorTokens.length > 0 ? (
-          <>
-            <ul className="swatch-list">
-              {colorTokens.map((token) => (
-                <li
-                  key={token.path}
-                  className="swatch"
-                  data-swatch=""
-                  data-token-path={token.path}
-                  aria-label={token.path}
-                  style={{ background: `var(${tokenCssVariable(token.path)})` }}
-                />
-              ))}
-            </ul>
-            {card.alias && <p>→ {card.alias}</p>}
-          </>
         ) : card.tokens.length > 0 ? (
-          <div data-specimen="value" data-token-path={card.tokens[0].path}>
-            <code>{card.tokens[0].value}</code>
-            {card.alias && <p>→ {card.alias}</p>}
-          </div>
+          <Specimen card={card} family={family.path} />
         ) : card.record ? (
           <div className="inventory-record">
             {card.record.description && <small>{card.record.description}</small>}
@@ -98,7 +78,7 @@ export function StateCard({ family, state, components }: {
         {card.tokens.map((token) => (
           <li key={token.path}>
             <a href={token.href} data-token-path={token.path} data-token-value={token.value} data-token-tier={token.tier}>
-              <code>{token.path}</code><span>{token.value}</span><span>Tier {token.tier}</span>
+              <code>{token.path}</code><span>{formatTokenValue(token.value, token.type)}</span><span>Tier {token.tier}</span>
             </a>
           </li>
         ))}

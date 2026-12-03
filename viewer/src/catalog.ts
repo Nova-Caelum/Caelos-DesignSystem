@@ -9,6 +9,12 @@ export type CatalogCard = {
   lifecycle: string;
   title?: string;
   alias?: string;
+  specimen?: {
+    path: string;
+    type?: string;
+    rawValue: unknown;
+    spring?: Record<string, number>;
+  };
   record?: {
     description?: string;
     status: string;
