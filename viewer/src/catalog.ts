@@ -17,6 +17,7 @@ export type CatalogFamily = {
 export type CatalogCategory = { name: string; families: CatalogFamily[] };
 export type CatalogTier = { file: string; id: string; title: string; categories: CatalogCategory[] };
 export type ViewerCatalog = {
+  build: { commit: string; repository: string };
   tiers: CatalogTier[];
   draftCount: number;
   oldestDraftDays: number | null;

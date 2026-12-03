@@ -287,7 +287,7 @@ async function catalogData(options, generation, files) {
   const now = new Date(options.now).getTime();
   const dates = allDrafts.map((value) => Date.parse(value)).filter(Number.isFinite);
   const oldestDraftDays = dates.length === 0 ? null : Math.floor((now - Math.min(...dates)) / 86_400_000);
-  return { tiers, draftCount: allDrafts.length, oldestDraftDays, gaps: generation.gaps };
+  return { build: { commit: revision, repository }, tiers, draftCount: allDrafts.length, oldestDraftDays, gaps: generation.gaps };
 }
 
 function dataPlugin(catalog, generated) {
