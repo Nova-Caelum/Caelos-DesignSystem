@@ -30,19 +30,61 @@ function jobWithMatches(t, matches, {
       steps: [{ do: 'click', role: 'button', name: 'Run' }],
     }],
   },
+  needs,
 } = {}) {
   const job = mkdtempSync(path.join(tmpdir(), 'engine-diagnose-step-'));
   t.after(() => rmSync(job, { recursive: true, force: true }));
+  const jobNeeds = needs ?? [need];
   writeFileSync(path.join(job, 'match.json'), `${JSON.stringify({ matches }, null, 2)}\n`);
   writeFileSync(path.join(job, 'wireframe.json'), `${JSON.stringify({
     container: 'plain',
-    arrangement: [{ region: 'main', needs: [need.id] }],
-    needs: [need],
+    arrangement: [{ region: 'main', needs: jobNeeds.map(({ id }) => id) }],
+    needs: jobNeeds,
   }, null, 2)}\n`);
   if (behaviours !== null) {
     writeFileSync(path.join(job, 'behaviours.json'), `${JSON.stringify(behaviours, null, 2)}\n`);
   }
   return job;
+}
+
+const composerNeeds = [
+  {
+    id: 'composer', what: 'The message composer', purpose: 'Compose and send a message',
+    role: 'region', region: true, states: [], parts: [], triggers: ['none'],
+  },
+  {
+    id: 'send-message-button', what: 'The send control', purpose: 'Send the draft message',
+    role: 'button', parent: 'composer', states: [], parts: [], triggers: ['none'],
+  },
+];
+
+function composerCatalog(slotRoles) {
+  return [{
+    tier: 5,
+    value: {
+      units: {
+        chat: {
+          'composer-root': {
+            $extensions: {
+              'app.caelos': slotRoles === undefined ? {} : { slotRoles },
+            },
+          },
+        },
+      },
+    },
+  }];
+}
+
+function composerMatches(part = {}) {
+  return [
+    { need: 'composer', match: 'units.chat.composer-root', region: true, tier: 5 },
+    {
+      need: 'send-message-button', match: 'units.chat.composer-root', parent: 'composer',
+      slot: 'toolbar.send', tier: 5,
+      roles: { rest: { 'background-color': 'toolbar.sendFill' } },
+      ...part,
+    },
+  ];
 }
 
 function runDiagnose(job) {
@@ -263,4 +305,57 @@ test('diagnose reports an unknown kind without throwing', async (t) => {
     unknownKind: true,
     currentRecipe: { kind: 'foo' },
   });
+});
+
+test('diagnose fails when a composer part names a missing parent slot', async (t) => {
+  const job = jobWithMatches(t, composerMatches({ slot: 'footer.send' }), {
+    needs: composerNeeds,
+    behaviours: null,
+  });
+
+  await assert.rejects(
+    diagnose({
+      jobFolder: job,
+      catalog: composerCatalog({ toolbar: { sendFill: 'composer/send-fill' } }),
+    }),
+    (error) => error.message.includes('composer')
+      && error.message.includes('send-message-button')
+      && error.message.includes('footer'),
+  );
+});
+
+test('diagnose fails when a composer part names a missing role path', async (t) => {
+  const job = jobWithMatches(t, composerMatches({
+    roles: { rest: { 'background-color': 'toolbar.missing' } },
+  }), {
+    needs: composerNeeds,
+    behaviours: null,
+  });
+
+  await assert.rejects(
+    diagnose({
+      jobFolder: job,
+      catalog: composerCatalog({ toolbar: { sendFill: 'composer/send-fill' } }),
+    }),
+    (error) => error.message.includes('composer')
+      && error.message.includes('send-message-button')
+      && error.message.includes('toolbar.missing'),
+  );
+});
+
+test('diagnose passes a composer whose slots and role paths are covered', async (t) => {
+  const job = jobWithMatches(t, composerMatches(), { needs: composerNeeds, behaviours: null });
+
+  await assert.doesNotReject(diagnose({
+    jobFolder: job,
+    catalog: composerCatalog({ toolbar: { sendFill: 'composer/send-fill' } }),
+  }));
+});
+
+test('diagnose marks a region without slotRoles as identity unverified', async (t) => {
+  const job = jobWithMatches(t, composerMatches(), { needs: composerNeeds, behaviours: null });
+
+  const requirements = await diagnose({ jobFolder: job, catalog: composerCatalog() });
+
+  assert.equal(requirements.entries[0].identity, 'unverified');
 });
