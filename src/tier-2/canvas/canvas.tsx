@@ -88,8 +88,8 @@ export const edgeTypes = { canvas: CanvasEdge };
 export type CanvasBoardProps<NodeType extends Node = Node, EdgeType extends Edge = Edge> =
   Omit<ReactFlowProps<NodeType, EdgeType>, 'nodes' | 'defaultNodes' | 'width' | 'height'> & {
     nodes: NodeType[];
-    width: number;
-    height: number;
+    width?: number;
+    height?: number;
   };
 
 export function CanvasBoard<NodeType extends Node = Node, EdgeType extends Edge = Edge>({

@@ -1,6 +1,7 @@
 # Canvas kit API
 
 Status: frozen (CLS-121, 2026-12-02)
+Amended: optional board size (2026-12-02), before the kit's first merge.
 
 The package subpath `./canvas` exports the runtime values and TypeScript types
 below. `./canvas.css` is a separate side-effect stylesheet, with no JavaScript
@@ -26,7 +27,7 @@ All `Node`, `Edge`, `NodeProps`, `EdgeProps`, `ReactFlowProps`, `XYPosition`, an
 
 | Export | Signature or fields | Contract |
 | --- | --- | --- |
-| `CanvasBoard` | `<N extends Node = Node, E extends Edge = Edge>(props: CanvasBoardProps<N, E>) => JSX.Element` | Controlled `nodes: N[]`; required `width: number`, `height: number` in pixels. `edges?: E[]` defaults to `[]`. Registers the kit renderers and spreads `figmaControls` and `readOnly`. All remaining ReactFlow props are forwarded last, allowing caller overrides. Does not perform layout or update nodes itself. |
+| `CanvasBoard` | `<N extends Node = Node, E extends Edge = Edge>(props: CanvasBoardProps<N, E>) => JSX.Element` | Controlled `nodes: N[]`; optional `width?: number`, `height?: number` in pixels. Given, they fix the wrapper's size and are passed to ReactFlow, which is how a server-rendered board gets a fixed size. Omitted, the wrapper carries no inline size and the page's CSS must give it a definite size (for example a grid cell that stretches it). `edges?: E[]` defaults to `[]`. Registers the kit renderers and spreads `figmaControls` and `readOnly`. All remaining ReactFlow props are forwarded last, allowing caller overrides. Does not perform layout or update nodes itself. |
 | `NodeFrame` | `(props: NodeFrameProps) => JSX.Element` | Renders `data.title` when not null, then `data.children`. When `data.handles` is truthy, renders a top target and bottom source handle. Register through `nodeTypes`, rather than rendering outside a flow context. |
 | `frameNode` | `(options: FrameNodeOptions) => FrameNode` | Preserves supplied ID, top-left position, dimensions and children. Sets `type: 'frame'` and `data: { title, children, handles }`. `handles` defaults to false; false also sets the node-level `handles: []`. True leaves node-level handle discovery to xyflow. |
 | `CanvasEdge` | `(props: CanvasEdgeProps) => JSX.Element` | Calls `getSmoothStepPath(props)` and renders `BaseEdge` with class `caelos-canvas-edge`. Forwards ID, markers, interaction width, label and label styling/background props, and style; label coordinates come from the path. Register edges with `type: 'canvas'`. |
@@ -58,7 +59,7 @@ positions by subtracting half the frame width and height.
 | `NodeFrameProps` | `NodeProps<FrameNode>` (xyflow renderer props, including `data: FrameNodeData`) |
 | `FrameNodeOptions` | `FrameNodeData & { id: string; position: XYPosition; width: number; height: number }`; `XYPosition` is `{ x: number; y: number }` in canvas coordinates. |
 | `CanvasEdgeProps` | `EdgeProps` from xyflow: includes `id: string`, endpoint coordinates `sourceX`, `sourceY`, `targetX`, `targetY: number`, endpoint positions, and optional markers, labels, interaction and style fields. The full upstream type is retained. |
-| `CanvasBoardProps` | `<N extends Node = Node, E extends Edge = Edge> = Omit<ReactFlowProps<N, E>, 'nodes' \| 'defaultNodes' \| 'width' \| 'height'> & { nodes: N[]; width: number; height: number }` |
+| `CanvasBoardProps` | `<N extends Node = Node, E extends Edge = Edge> = Omit<ReactFlowProps<N, E>, 'nodes' \| 'defaultNodes' \| 'width' \| 'height'> & { nodes: N[]; width?: number; height?: number }` |
 
 ## Stylesheet export `./canvas.css`
 

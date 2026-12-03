@@ -172,6 +172,21 @@ test('SSR retains usable frame children with nodrag and nopan, never nowheel (tr
   assert.ok(protectedButton, 'button must descend from the frame and its nodrag nopan body');
 });
 
+test('board without width and height leaves its size to page CSS and still renders every frame', () => {
+  const nodes = ['first', 'second'].map(id => kit.frameNode({
+    id, position: { x, y }, ...dimensions(frameWidth, frameHeight),
+    title: id, children: createElement('span', null, `${id}-body`),
+  }));
+  const html = renderToString(createElement(kit.CanvasBoard, { nodes }));
+  const wrapper = html.match(/<div class="caelos-canvas"[^>]*>/)?.[0];
+  assert.ok(wrapper, 'board wrapper rendered');
+  assert.doesNotMatch(wrapper, /\bstyle=/, 'no inline size on the wrapper');
+  assert.equal((html.match(/react-flow__node-frame/g) ?? []).length, nodes.length);
+  for (const id of ['first', 'second']) assert.ok(html.includes(`${id}-body`));
+  const sized = renderToString(createElement(kit.CanvasBoard, { nodes, ...dimensions(boardWidth, boardHeight) }));
+  assert.match(sized.match(/<div class="caelos-canvas"[^>]*>/)[0], /style="width:\d+px;height:\d+px"/);
+});
+
 test('canvas edge delegates a smooth-step path and markers to BaseEdge', () => {
   const sourceX = 0;
   const sourceY = 0;
