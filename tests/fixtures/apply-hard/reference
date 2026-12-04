@@ -1,0 +1,1 @@
+Use controls.shared.button for the controls and units.chat.composer-root for the editor and toolbar slots. Preserve labelled-control width while applying the shared toolbar height.

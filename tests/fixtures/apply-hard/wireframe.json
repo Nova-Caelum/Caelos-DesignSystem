@@ -1,0 +1,28 @@
+{
+  "container": "plain",
+  "arrangement": [
+    {
+      "region": "screen",
+      "needs": [
+        "message-editor",
+        "open-commands-control",
+        "model-control",
+        "live-control",
+        "send-control",
+        "copy-message-control",
+        "attach-file-item",
+        "voice-reply-item"
+      ]
+    }
+  ],
+  "needs": [
+    { "id": "message-editor", "what": "Message editor", "purpose": "Enter a message", "role": "textbox", "states": [], "parts": [], "observedAs": { "role": "textbox", "name": "Message" }, "triggers": ["open-commands"] },
+    { "id": "open-commands-control", "what": "Icon-only commands control", "purpose": "Reveal commands", "role": "button", "states": ["hover", "focus-visible", "active"], "parts": [], "observedAs": { "role": "button", "name": "Open commands" }, "triggers": ["open-commands"] },
+    { "id": "model-control", "what": "Labelled model pill", "purpose": "Show the selected model", "role": "button", "states": ["hover", "focus-visible", "active"], "parts": [], "observedAs": { "role": "button", "name": "Sonnet 5" }, "triggers": ["open-commands"] },
+    { "id": "live-control", "what": "Unavailable live control", "purpose": "Show live mode availability", "role": "button", "states": ["focus-visible", "aria-disabled"], "parts": [], "observedAs": { "role": "button", "name": "Live" }, "triggers": ["open-commands"] },
+    { "id": "send-control", "what": "Icon-only send control", "purpose": "Send the message", "role": "button", "states": ["hover", "focus-visible", "active", "aria-disabled"], "parts": [], "observedAs": { "role": "button", "name": "Send" }, "triggers": ["open-commands"] },
+    { "id": "copy-message-control", "what": "Repeated copy controls", "purpose": "Copy a message", "role": "button", "states": ["hover", "focus-visible", "active"], "parts": [], "observedAs": { "role": "button", "name": "Copy message" }, "triggers": ["open-commands"] },
+    { "id": "attach-file-item", "what": "Attach file command", "purpose": "Attach a file", "role": "menuitem", "states": [], "parts": [], "observedAs": { "role": "menuitem", "name": "Attach file" }, "triggers": ["open-commands"] },
+    { "id": "voice-reply-item", "what": "Voice reply command", "purpose": "Start a voice reply", "role": "menuitem", "states": [], "parts": [], "observedAs": { "role": "menuitem", "name": "Voice reply" }, "triggers": ["open-commands"] }
+  ]
+}

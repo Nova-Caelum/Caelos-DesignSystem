@@ -1,0 +1,21 @@
+{
+  "screen": "source-screen",
+  "componentRoles": { "Button": "button" },
+  "lines": [
+    {
+      "id": "open-commands",
+      "kind": "action",
+      "handler": "openCommands",
+      "steps": [
+        { "do": "click", "role": "button", "name": "Open commands" },
+        { "do": "expect", "role": "menuitem", "name": "Attach file", "expect": "visible" },
+        { "do": "expect", "role": "menuitem", "name": "Voice reply", "expect": "visible" },
+        { "do": "expect", "role": "textbox", "name": "Message", "expect": "visible" },
+        { "do": "expect", "role": "button", "name": "Sonnet 5", "expect": "visible" },
+        { "do": "expect", "role": "button", "name": "Live", "expect": "visible" },
+        { "do": "expect", "role": "button", "name": "Send", "expect": "visible" },
+        { "do": "expect", "role": "button", "name": "Copy message", "expect": "visible" }
+      ]
+    }
+  ]
+}

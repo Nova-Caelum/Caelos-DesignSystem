@@ -1,0 +1,11 @@
+:root {
+  --units-chat-composer-root-editor-inset: var(--base-space-px-7);
+  --units-chat-composer-root-editor-size: var(--base-type-size-px-14);
+  --units-chat-composer-root-editor-line: var(--base-type-line-px-24);
+  --units-chat-composer-root-control-size: var(--base-size-px-34);
+  --units-chat-composer-root-control-radius: var(--base-radius-md);
+  --units-chat-composer-root-supporting: var(--base-color-text-supporting);
+  --units-chat-composer-root-disabled: var(--base-color-text-faint);
+  --units-chat-composer-root-send-fill: var(--base-color-action-blue);
+  --controls-shared-button-foreground: var(--base-color-text-primary);
+}
