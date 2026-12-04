@@ -7,11 +7,16 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { serveStatic } from '../../scripts/behaviour-check/run-behaviours.mjs';
+import { readManifest } from '../../scripts/figma-reference/manifest.mjs';
 import { materialPreset, materialRecipe } from '../../src/material-preset.mjs';
 import { tonalButtonInkRecipe } from '../../src/tier-3/control-preset.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const glyphManifest = JSON.parse(await readFile(path.join(root, 'assets/icons/manifest.json'), 'utf8'));
+const tierOneManifest = await readManifest('tier-1');
+const tierOneFamilies = tierOneManifest.categories.flatMap((category) => category.families);
+const glyphFigmaFamily = tierOneFamilies.find((family) => family.name === 'Glyph / Default + Comfortable');
+const tierOneCards = (family) => family.items.flatMap((item) => item.kind === 'line' ? item.cards : item.kind === 'card' ? [item.card] : []);
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const { outputFiles } = await require('esbuild').build({ entryPoints: [path.join(root, 'viewer/src/specimenKind.ts')], bundle: true, platform: 'node', format: 'esm', write: false });
@@ -235,7 +240,9 @@ test('FC-1c (e) Glass uses blur and Reduced uses the recipe fallback fill withou
 });
 test('FC-1c (f) Graph uses the recipe dots and catalog pitch on both axes', async (t) => {
   const page = await assembledPage(t);
-  const graph = page.locator(`${primitivesPanel} [data-specimen="material"][data-texture="graph"]`);
+  const graphFamily = tierOneFamilies.find((family) => family.name === 'Surface finish / Graph');
+  const graphCard = tierOneCards(graphFamily).find(({ key }) => key === 'Finish=Graph, Transparency=Standard');
+  const graph = page.locator(`${primitivesPanel} [data-figma-card="${graphCard.id}"] [data-specimen="material"][data-texture="graph"]`);
   assert.equal(await graph.count(), 1);
   assert.match(await graph.evaluate((el) => getComputedStyle(el).backgroundImage), /radial-gradient/u);
   const pitch = '--caelos-material-graph-pitch';
@@ -360,7 +367,7 @@ test('FC-1c (j) every assembled specimen stays in its card with uniform widths a
   t.diagnostic(`Surface finish row heights (layout px): ${JSON.stringify(surfaces)}`);
   const reads = await page.locator('[data-preview="assembled"]').evaluateAll((cards) => cards.map((card) => ({
     tier: card.closest('.tier-panel').id,
-    family: card.closest('.family-row').querySelector('h3').textContent,
+    family: card.closest('.family-row').dataset.figmaFamily ?? card.closest('.family-row').querySelector('h3')?.textContent,
     card: card.dataset.stateCard,
     reads: card.querySelectorAll('[aria-label="Reads"] li').length,
   })));
@@ -382,14 +389,16 @@ test('FC-1c.1 (e) assembled grounds use the plain token-specimen tile', async (t
   }
 });
 
-const glyphFamily = `${primitivesPanel} [data-family="primitives.shared.icon.glyphs"]`;
+const glyphFamily = `${primitivesPanel} [data-figma-family="${glyphFigmaFamily.name}"]`;
 async function glyphPage(t) {
   const page = await assembledPage(t);
   assert.equal(await page.locator(glyphFamily).count(), 1, 'glyph family exists');
   return page;
 }
 function glyphSelector(glyph, profile) {
-  return `${glyphFamily} [data-state-card="${glyph}"] [data-specimen="glyph"][data-profile="${profile}"]`;
+  const card = tierOneCards(glyphFigmaFamily).find(({ key }) => key === `Glyph=${glyph}`);
+  assert.ok(card, `${glyph} exists in the Tier 1 Figma manifest`);
+  return `${glyphFamily} [data-figma-card="${card.id}"] [data-specimen="glyph"][data-profile="${profile}"]`;
 }
 test('FC-3b (g h i n) Plus frame, ink and distinct stroke weights equal token probes', async (t) => {
   const page = await glyphPage(t);
@@ -455,7 +464,7 @@ test('FC-3b (l m) drawings and text fit their cards with uniform widths and full
   const page = await glyphPage(t);
   const result = await page.locator(`${glyphFamily} .state-card`).evaluateAll((cards) => cards.map((card) => {
     const bounds = card.getBoundingClientRect();
-    const overflow = [...card.querySelectorAll('[data-specimen="glyph"], .glyph-content p, .glyph-content small')].filter((node) => {
+    const overflow = [...card.querySelectorAll('[data-specimen="glyph"], .glyph-content figcaption, .glyph-content small')].filter((node) => {
       const rect = node.getBoundingClientRect();
       return rect.left < bounds.left || rect.right > bounds.right || rect.top < bounds.top || rect.bottom > bounds.bottom;
     }).map((node) => node.textContent);

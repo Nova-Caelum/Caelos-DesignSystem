@@ -219,7 +219,14 @@ test('Tier 0 matches the Figma clean page in membership, order and text', async 
 const laterTiers = [
   {
     tier: 'tier-1', file: '01-primitives.tokens.json', hash: '#tier-01-primitives-tokens-json',
-    catalogOnlyFamilies: new Map([['Surfaces', ['canvas']], ['Materials', ['menuFeather']]]),
+    catalogOnlyFamilies: new Map([['Surfaces', ['canvas']], ['Materials', ['menuFeather']], ['Icons', ['Text-only actions', 'Status references']]]),
+    // The icon record's glossary lists actions drawn as words and statuses drawn by components.
+    // Figma has no cards for them; they stay on the board as catalog-only families.
+    glossaryIds: (document) => {
+      const { glossary } = document.primitives.shared.icon.$extensions['app.caelos'];
+      return [...glossary.textOnly.map((word) => `Text-only actions / ${word}`),
+        ...glossary.statusReferences.map(({ component }) => `Status references / ${component}`)];
+    },
   },
   {
     tier: 'tier-2', file: '02-controls.tokens.json', hash: '#tier-02-controls-tokens-json',
@@ -276,6 +283,7 @@ async function inspectLaterTier(page, board, variantsGaps) {
       if (element.matches('[data-figma-block]')) return {
         kind: 'block', index: Number(element.dataset.figmaBlock),
         texts: [...element.querySelectorAll('[data-block^="block-text-"]')].map((text) => text.innerText),
+        textRoles: [...element.querySelectorAll('[data-block^="block-text-"]')].map((text) => text.dataset.block),
       };
       return { kind: 'unknown', html: element.outerHTML.slice(0, 200) };
     };
@@ -367,7 +375,7 @@ for (const config of laterTiers) test(`${config.tier.replace('-', ' ').replace('
 
     const seen = await inspectLaterTier(page, board, variantsGaps);
     const boardIds = seen.cards.map((card) => card.id);
-    const membership = new Set([...tokens.keys(), ...records, ...figmaIds]);
+    const membership = new Set([...tokens.keys(), ...records, ...figmaIds, ...(config.glossaryIds?.(document) ?? [])]);
     for (const id of membership) assert.equal(boardIds.filter((candidate) => candidate === id).length, 1, `${id}: appears exactly once on the board`);
     assert.deepEqual([...new Set(boardIds)].sort(), [...membership].sort(), 'the board has exactly the tier catalog and Figma cards');
 
@@ -436,7 +444,8 @@ for (const config of laterTiers) test(`${config.tier.replace('-', ' ').replace('
         const expected = [...tokens.keys(), ...records].filter((id) => id === prefix || id.startsWith(`${prefix}.`));
         const order = shown.items.flatMap((item) => item.kind === 'line' ? item.cards.map((card) => card.id) : item.kind === 'card' ? [item.id] : []);
         assert.equal(shown.kind, 'standard', `${category.name}/${familyName}: catalog-only family kind`);
-        assert.deepEqual(order, expected, `${category.name}/${familyName}: catalog-only cards keep catalog order`);
+        const glossary = (config.glossaryIds?.(document) ?? []).filter((id) => id.startsWith(`${familyName} / `));
+        assert.deepEqual(order, glossary.length ? glossary : expected, `${category.name}/${familyName}: catalog-only cards keep catalog order`);
       }
     }
     const seenCards = new Map(seen.cards.map((card) => [card.id, card]));
@@ -458,6 +467,10 @@ for (const config of laterTiers) test(`${config.tier.replace('-', ' ').replace('
       const expectedBlocks = family.items.filter((item) => item.kind === 'block');
       assert.deepEqual(labels.map((item) => item.text), expectedLabels.map((item) => item.text), `${family.name}: label text`);
       assert.deepEqual(blocks.map((item) => item.texts), expectedBlocks.map((item) => item.texts.map((text) => text.text)), `${family.name}: block text`);
+      // The checks address labels, blocks and block texts by their 1-based place among their own kind.
+      assert.deepEqual(labels.map((item) => item.index), expectedLabels.map((_, index) => index + 1), `${family.name}: label numbering`);
+      assert.deepEqual(blocks.map((item) => item.index), expectedBlocks.map((_, index) => index + 1), `${family.name}: block numbering`);
+      assert.deepEqual(blocks.map((item) => item.textRoles), expectedBlocks.map((item) => item.texts.map((_, index) => `block-text-${index + 1}`)), `${family.name}: block text numbering`);
       compared += expectedLabels.length + expectedBlocks.reduce((sum, item) => sum + item.texts.length, 0);
       snapshotSourced += expectedLabels.length + expectedBlocks.reduce((sum, item) => sum + item.texts.length, 0);
     }
