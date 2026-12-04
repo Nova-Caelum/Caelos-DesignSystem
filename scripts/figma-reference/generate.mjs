@@ -14,17 +14,16 @@ const weights = { Thin: 100, ExtraLight: 200, Light: 300, Regular: 400, Medium: 
 const escape = (text) => String(text).replace(/[&<>"]/gu, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[character]);
 const px = (value) => `${Math.round(value * 1000) / 1000}px`;
 
-function rgba(hex, alpha = 1) {
-  const value = Number.parseInt(hex.slice(1), 16);
-  return `rgba(${value >> 16}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`;
-}
+// #RRGGBBAA, so the alpha rides along. The snapshot holds palette colours only (snapshot.py)
+// and null for any other; a null colour draws nothing.
+const colour = (hex, alpha = 1) => hex && `${hex}${Math.round(alpha * 255).toString(16).padStart(2, '0').toUpperCase()}`;
 
 function paint(fill) {
   if (!fill) return undefined;
   const layers = fill.map((entry) => {
-    if (entry.k === 'solid') return rgba(entry.c, entry.o ?? 1);
-    if (entry.k.startsWith('gradient') && entry.stops) {
-      const stops = entry.stops.map(([hex, alpha, at]) => `${rgba(hex, alpha)} ${Math.round(at * 1000) / 10}%`).join(', ');
+    if (entry.k === 'solid') return colour(entry.c, entry.o ?? 1);
+    if (entry.k.startsWith('gradient') && entry.stops?.every(([hex]) => hex)) {
+      const stops = entry.stops.map(([hex, alpha, at]) => `${colour(hex, alpha)} ${Math.round(at * 1000) / 10}%`).join(', ');
       return entry.k === 'gradient_radial' ? `radial-gradient(${stops})` : `linear-gradient(${stops})`;
     }
     return undefined;
@@ -40,7 +39,7 @@ function textStyle(segment) {
   const transform = { UPPER: 'uppercase', LOWER: 'lowercase', TITLE: 'capitalize' }[segment.tc];
   if (transform) style.push(`text-transform: ${transform}`);
   const fill = segment.fill?.find((entry) => entry.k === 'solid');
-  if (fill) style.push(`color: ${rgba(fill.c, fill.o ?? 1)}`);
+  if (fill?.c) style.push(`color: ${colour(fill.c, fill.o ?? 1)}`);
   return style.join('; ');
 }
 
@@ -51,7 +50,7 @@ function render(node, parent, children) {
   const fills = node.t === 'TEXT' ? undefined : paint(node.fill);
   if (fills?.length) {
     const [solid, ...rest] = [...fills].reverse();
-    if (solid.startsWith('rgba')) style.push(`background-color: ${solid}`);
+    if (solid.startsWith('#')) style.push(`background-color: ${solid}`);
     else style.push(`background-image: ${solid}`);
     if (rest.length) style.push(`background-image: ${rest.reverse().join(', ')}`);
   }
@@ -61,10 +60,10 @@ function render(node, parent, children) {
   }
   if (node.t === 'ELLIPSE') style.push('border-radius: 50%');
   const stroke = node.stroke?.find((entry) => entry.k === 'solid');
-  if (stroke && typeof node.sw === 'number' && node.sw > 0) {
+  if (stroke?.c && typeof node.sw === 'number' && node.sw > 0) {
     const inset = node.sa === 'INSIDE' ? 'inset ' : '';
     const spread = node.sa === 'CENTER' ? node.sw / 2 : node.sw;
-    style.push(`box-shadow: ${inset}0 0 0 ${px(spread)} ${rgba(stroke.c, stroke.o ?? 1)}`);
+    style.push(`box-shadow: ${inset}0 0 0 ${px(spread)} ${colour(stroke.c, stroke.o ?? 1)}`);
   }
   if (node.op !== undefined) style.push(`opacity: ${node.op}`);
   if (node.clip) style.push('overflow: hidden');
@@ -97,7 +96,7 @@ export function referenceHtml(snapshot) {
 <html lang="en"><head><meta charset="utf-8"><title>Figma reference · ${escape(snapshot.page.name)}</title>
 <meta name="figma-file" content="${escape(snapshot.file)}"><meta name="figma-page" content="${escape(snapshot.page.id)}">
 <link rel="stylesheet" href="../fonts/fonts.css">
-<style>html, body { margin: 0; } body { background: ${snapshot.page.bg[0] ?? '#FFFFFF'}; } .figma-page { position: relative; width: ${px(right - left)}; height: ${px(bottom - top)}; }</style>
+<style>html, body { margin: 0; } ${snapshot.page.bg[0] ? `body { background: ${snapshot.page.bg[0]}; } ` : ''}.figma-page { position: relative; width: ${px(right - left)}; height: ${px(bottom - top)}; }</style>
 </head><body><main class="figma-page" data-figma-page="${escape(snapshot.page.id)}" data-figma-origin="${left},${top}">
 ${body}
 </main></body></html>

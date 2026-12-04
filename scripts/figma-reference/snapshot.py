@@ -11,6 +11,11 @@ four, L.pad = [top, right, bottom, left]; parent and layout mode spelled out) so
 file holds no keys named like CSS properties, which the tier-drift check would read
 as raw style values.
 
+Colours are kept only when they are in the product palette (src/tokens.ts); any other
+colour (Figma's page backgrounds, white mask gradients, draft artwork) is stored as
+null, so the repository holds no colour the palette check refuses. The reference page
+draws nothing for a null colour, and those nodes are Figma defects to report.
+
 Usage: CAELOS_FIGMA_FILE=<file key> python3 scripts/figma-reference/snapshot.py [tier ...]
 """
 import importlib.util
@@ -23,14 +28,38 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 PAGES = {"tier-0": "234:6889", "tier-1": "362:4233", "tier-2": "377:6179"}
 BUDGET = 40000
+PALETTE = set(re.findall(r"^\s*'[\w-]+': '(#[0-9A-F]{6})',$", (ROOT / "src/tokens.ts").read_text(), re.M))
+if not PALETTE:
+    raise RuntimeError("no palette colours read from src/tokens.ts: its format changed, so every colour would be dropped")
 
 spec = importlib.util.spec_from_file_location("figma_catalog", ROOT / "scripts/figma-catalog.py")
 figma_catalog = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(figma_catalog)
 
 
+def on_palette(colour):
+    return colour if colour and colour.upper() in PALETTE else None
+
+
+def paints(fill):
+    out = []
+    for entry in fill:
+        entry = dict(entry)
+        if "c" in entry:
+            entry["c"] = on_palette(entry["c"])
+        if "stops" in entry:
+            entry["stops"] = [[on_palette(stop[0]), *stop[1:]] for stop in entry["stops"]]
+        out.append(entry)
+    return out
+
+
 def stored(record):
     record = dict(record)
+    for key in ("fill", "stroke"):
+        if key in record:
+            record[key] = paints(record[key])
+    if "seg" in record:
+        record["seg"] = [dict(segment, fill=paints(segment["fill"])) if segment.get("fill") else segment for segment in record["seg"]]
     if "p" in record:
         record["parent"] = record.pop("p")
     if "x" in record:
@@ -51,7 +80,8 @@ def stored(record):
 def write(tier, document):
     out = ROOT / "viewer/figma" / f"{tier}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
-    document = dict(document, nodes=[stored(record) for record in document["nodes"]])
+    page = dict(document["page"], bg=[colour for colour in document["page"].get("bg", []) if on_palette(colour)])
+    document = dict(document, page=page, nodes=[stored(record) for record in document["nodes"]])
     out.write_text(json.dumps(document, ensure_ascii=False, separators=(",", ":")) + "\n")
     return out
 
