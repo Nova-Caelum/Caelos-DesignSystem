@@ -9,10 +9,7 @@ These stylesheets are generated from eligible catalog entries and their canonica
 - `units.chat.composer-root` `dock.gap` — not painted: unknown role suffix.
 - `units.chat.composer-root` `dock.reserve` — not painted: unknown role suffix.
 - `units.chat.composer-root` `editor.font` — not painted: unknown role suffix.
-- `units.chat.composer-root` `editor.inset` — not painted: unknown role suffix.
-- `units.chat.composer-root` `editor.lineHeight` — not painted: unknown role suffix.
 - `units.chat.composer-root` `editor.placeholder` — not painted: unknown role suffix.
-- `units.chat.composer-root` `editor.size` — not painted: unknown role suffix.
 - `units.chat.composer-root` `editor.weight` — not painted: unknown role suffix.
 - `units.chat.composer-root` `menuMotion.closeCurve` — not painted: unknown role suffix.
 - `units.chat.composer-root` `menuMotion.closeDuration` — not painted: unknown role suffix.
@@ -35,4 +32,3 @@ These stylesheets are generated from eligible catalog entries and their canonica
 - `units.chat.composer-root` `toolbar.gap` — not painted: unknown role suffix.
 - `units.chat.composer-root` `toolbar.glyph` — not painted: unknown role suffix.
 - `units.chat.composer-root` `toolbar.offset` — not painted: unknown role suffix.
-- `units.chat.composer-root` `toolbar.supporting` — not painted: unknown role suffix.

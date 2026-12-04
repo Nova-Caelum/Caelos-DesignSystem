@@ -382,6 +382,14 @@ test("assemble instructions preserve mapped components and original app-kit mark
   assert.match(instructions, /apply[^\n]*kit-input/iu);
   assert.match(instructions, /only (?:match|tokenize|fill)[^\n]*unchanged/iu);
   assert.match(instructions, /slotStylesheets[^\n]*one per entry/iu);
+  assert.ok(instructions.includes('An apply-row element with no visible text (its name comes only from `aria-label` or a glyph) also gets `data-caelos-shape="icon"`.'));
+  assert.ok(instructions.includes("Mark the need's own element, never a container of other marked elements."));
+});
+
+test("match instructions map width only for controls with no visible text", () => {
+  const instructions = readFileSync(path.join(root, "engine/contracts/match.instructions.md"), "utf8");
+  assert.ok(instructions.includes("Map `width` to a size role only for a control with no visible text."));
+  assert.ok(instructions.includes("A labelled control's width is never mapped."));
 });
 
 test("assemble schema accepts one slot stylesheet per applied entry", () => {

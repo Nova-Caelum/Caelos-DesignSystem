@@ -8,11 +8,15 @@ const appExtension = 'app.caelos';
 const eligibleStatuses = new Set(['canon', 'partial']);
 const compareCodeUnits = (left, right) => left < right ? -1 : left > right ? 1 : 0;
 const rolePaints = [
-  { suffix: 'controlSize', properties: ['width', 'height'] },
+  { suffix: 'controlSize', properties: ['height'], iconProperties: ['width'] },
   { suffix: 'Foreground', properties: ['color'] },
   { suffix: 'disabled', properties: ['color'], state: ':is([aria-disabled="true"], :disabled)' },
+  { suffix: 'lineHeight', properties: ['line-height'] },
   { suffix: 'corner', properties: ['border-radius'] },
   { suffix: 'radius', properties: ['border-radius'] },
+  { suffix: 'inset', properties: ['padding-inline'] },
+  { suffix: 'supporting', properties: ['color'] },
+  { suffix: 'size', properties: ['font-size'] },
   { suffix: 'Fill', properties: ['background-color'] },
   { suffix: 'fill', properties: ['background-color'] },
   { suffix: 'text', properties: ['color'] },
@@ -49,6 +53,30 @@ function cssString(value) {
 
 function rolePaint(role) {
   return rolePaints.find(({ suffix }) => role.endsWith(suffix));
+}
+
+function repeatedAttribute(attribute) {
+  return `${attribute}${attribute}${attribute}`;
+}
+
+function selectorsFor(entry, slot, part, state = '', shape = '') {
+  const identity = `${entry.id}/${slot}${part ? `.${part}` : ''}`;
+  const exact = repeatedAttribute(`[data-caelos-slot="${cssString(identity)}"]`);
+  if (part) return `${exact}${shape}${state}`;
+  const prefix = repeatedAttribute(`[data-caelos-slot^="${cssString(`${entry.id}/${slot}.`)}"]`);
+  return [`${exact}${shape}${state}`, `${prefix}${shape}${state}`].join(',\n');
+}
+
+function addDeclarations(rules, selector, properties, variable, entryId, identity) {
+  const declarations = rules.get(selector) ?? new Map();
+  for (const property of properties) {
+    const existing = declarations.get(property);
+    if (existing && existing !== variable) {
+      throw new Error(`${entryId} assigns both ${existing} and ${variable} to ${property} on ${identity}`);
+    }
+    declarations.set(property, variable);
+  }
+  rules.set(selector, declarations);
 }
 
 function addToken(index, key, token) {
@@ -100,8 +128,17 @@ function renderEntry(entry, tokens, notPainted) {
   for (const slot of Object.keys(entry.slotRoles).sort(compareCodeUnits)) {
     const roles = entry.slotRoles[slot];
     if (!roles || typeof roles !== 'object' || Array.isArray(roles)) continue;
-    for (const role of Object.keys(roles).sort(compareCodeUnits)) {
-      const paint = rolePaint(role);
+    const orderedRoles = Object.keys(roles)
+      .map((role) => {
+        const paint = rolePaint(role);
+        return { role, paint, part: paint ? role.slice(0, -paint.suffix.length) : undefined };
+      })
+      .sort((left, right) => {
+        const leftOrder = left.paint && left.part === '' ? 0 : 1;
+        const rightOrder = right.paint && right.part === '' ? 0 : 1;
+        return leftOrder - rightOrder || compareCodeUnits(left.role, right.role);
+      });
+    for (const { role, paint, part } of orderedRoles) {
       if (!paint) {
         notPainted.push({ entry: entry.id, role: `${slot}.${role}`, reason: 'unknown role suffix' });
         continue;
@@ -114,19 +151,25 @@ function renderEntry(entry, tokens, notPainted) {
         notPainted.push({ entry: entry.id, role: `${slot}.${role}`, reason: `unresolved token ${JSON.stringify(reference)}` });
         continue;
       }
-      const part = role.slice(0, -paint.suffix.length);
       const identity = `${entry.id}/${slot}${part ? `.${part}` : ''}`;
-      const attribute = `[data-caelos-slot="${cssString(identity)}"]`;
-      const selector = `${attribute}${attribute}${attribute}${paint.state ?? ''}`;
-      const declarations = rules.get(selector) ?? new Map();
-      for (const property of paint.properties) {
-        const existing = declarations.get(property);
-        if (existing && existing !== token.variable) {
-          throw new Error(`${entry.id} assigns both ${existing} and ${token.variable} to ${property} on ${identity}`);
-        }
-        declarations.set(property, token.variable);
+      addDeclarations(
+        rules,
+        selectorsFor(entry, slot, part, paint.state),
+        paint.properties,
+        token.variable,
+        entry.id,
+        identity,
+      );
+      if (paint.iconProperties) {
+        addDeclarations(
+          rules,
+          selectorsFor(entry, slot, part, paint.state, '[data-caelos-shape="icon"]'),
+          paint.iconProperties,
+          token.variable,
+          entry.id,
+          identity,
+        );
       }
-      rules.set(selector, declarations);
     }
   }
 
