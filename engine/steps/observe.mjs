@@ -143,8 +143,14 @@ async function applyBeforeActions(page, state) {
         `${label} locator ${locatorLabel(target)} matched ${count} elements. Next: correct the action locator so it matches exactly one element.`,
       );
     }
-    if (kind === 'fill') await locator.fill(action.value);
-    else await locator.click();
+    try {
+      if (kind === 'fill') await locator.fill(action.value);
+      else await locator.click();
+    } catch (error) {
+      throw new ObserveError(
+        `${label} could not ${kind} ${locatorLabel(target)}: ${error.message.split('\n')[0]}. Next: check that the element is visible and not covered at this point, or add the action that reveals it first.`,
+      );
+    }
   }
 }
 
@@ -178,6 +184,20 @@ async function readInstances(need, state, locator, count) {
     }
   }
   return { ...first, instances: count };
+}
+
+const readyLimitMs = 15000;
+
+// A page that is still inert after load (an app splash) is not ready for a person
+// either: wait for it to release before acting or reading, and refuse by name if it never does.
+async function waitForReady(page, state) {
+  try {
+    await page.waitForFunction(() => document.querySelector('[inert]') === null, null, { timeout: readyLimitMs });
+  } catch {
+    throw new ObserveError(
+      `page state ${JSON.stringify(state.name)}: the page was still inert ${readyLimitMs}ms after loading (a splash screen or a modal open at load). Next: make the page interactive at load, or give the state a before action that closes what holds it, then rerun Observe.`,
+    );
+  }
 }
 
 const settleLimitMs = 5000;
@@ -256,13 +276,13 @@ export async function observe({ url, wireframe, pageStates }) {
       : { found: true, states: {} },
   ]));
   const unobserved = [];
-  let context;
   try {
-    context = await browser.newContext();
-    context.setDefaultTimeout(5_000);
-    context.setDefaultNavigationTimeout(15_000);
-
     for (const state of pageStates) {
+      // A fresh context per state: storage, cookies and history written by one
+      // state's actions must not change what a later state sees.
+      const context = await browser.newContext();
+      context.setDefaultTimeout(5_000);
+      context.setDefaultNavigationTimeout(15_000);
       const page = await context.newPage();
       try {
         let response;
@@ -279,6 +299,8 @@ export async function observe({ url, wireframe, pageStates }) {
             `page state ${JSON.stringify(state.name)} load returned ${status}. Next: make ${url} return a successful page and rerun Observe.`,
           );
         }
+        await waitForReady(page, state);
+        await settleAnimations(page, state);
         await applyBeforeActions(page, state);
         await settleAnimations(page, state);
 
@@ -296,7 +318,7 @@ export async function observe({ url, wireframe, pageStates }) {
           needs[need.id].states[state.name] = observation;
         }
       } finally {
-        await page.close();
+        await context.close();
       }
     }
 
@@ -310,7 +332,6 @@ export async function observe({ url, wireframe, pageStates }) {
       }
     }
   } finally {
-    if (context) await context.close();
     await browser.close();
   }
 

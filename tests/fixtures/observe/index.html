@@ -17,6 +17,8 @@
     <button class="mixed" aria-label="Mixed">Two</button>
     <button id="menu-trigger" aria-label="Open menu" aria-expanded="false">Menu</button>
     <button id="slow-trigger" aria-label="Start slow">Slow</button>
+    <button id="remember-trigger" aria-label="Remember">Remember</button>
+    <button id="forgettable" aria-label="Forgettable">Forgettable</button>
     <div role="menu" aria-label="Fixture menu" hidden>
       <button role="menuitem" aria-label="Pick">Pick</button>
     </div>
@@ -64,6 +66,19 @@
       slowTrigger.style.transition = 'opacity 60000ms linear';
       slowTrigger.addEventListener('click', () => {
         requestAnimationFrame(() => requestAnimationFrame(() => { slowTrigger.style.opacity = '0.5'; }));
+      });
+
+      // ?splash=<ms> holds the page inert at load, like an app splash screen.
+      const splashMs = Number(new URLSearchParams(location.search).get('splash') ?? 0);
+      if (splashMs > 0) {
+        document.body.setAttribute('inert', '');
+        setTimeout(() => document.body.removeAttribute('inert'), splashMs);
+      }
+
+      // A click that persists to storage: a later page state must not inherit it.
+      if (localStorage.getItem('remembered') === 'yes') document.querySelector('#forgettable').remove();
+      document.querySelector('#remember-trigger').addEventListener('click', () => {
+        localStorage.setItem('remembered', 'yes');
       });
 
       input.addEventListener('input', () => {

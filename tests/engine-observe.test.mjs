@@ -146,6 +146,47 @@ test('observe opens a surface with a click action and observes what it reveals',
   });
 });
 
+test('each page state starts from fresh storage, so an earlier state cannot change a later one', async () => {
+  await withFixture(async (url) => {
+    const result = await observe({
+      url,
+      wireframe: wireframe([need('forgettable', { role: 'button', name: 'Forgettable' })]),
+      pageStates: [
+        { name: 'remember', before: [{ click: { role: 'button', name: 'Remember' } }] },
+        { name: 'after', before: [] },
+      ],
+    });
+
+    assert.equal(result.needs.forgettable.states.after.visible, true);
+  });
+});
+
+test('observe waits for a loading splash to release the page before acting', async () => {
+  await withFixture(async (url) => {
+    const result = await observe({
+      url: `${url}?splash=6500`,
+      wireframe: wireframe([need('composer-action', { role: 'button', name: 'Compose' })]),
+      pageStates: [{ name: 'draft', before: [{ fill: { role: 'textbox', name: 'Message' }, value: 'hello' }] }],
+    });
+
+    assert.equal(result.needs['composer-action'].states.draft.disabled, false);
+  });
+});
+
+test('observe names the page state and action when a click cannot complete', async () => {
+  await withFixture(async (url) => {
+    await assert.rejects(
+      observe({
+        url,
+        wireframe: wireframe([need('composer-action', { role: 'button', name: 'Compose' })]),
+        pageStates: [{ name: 'covered', before: [{ click: { role: 'button', name: 'Compose' } }] }],
+      }),
+      (error) => /page state "covered" before action 1 could not click \(button, "Compose"\)/u.test(error.message)
+        && /Next: /u.test(error.message),
+    );
+  });
+});
+
 test('observe refuses a page state whose animations never settle and names them', async () => {
   await withFixture(async (url) => {
     await assert.rejects(
