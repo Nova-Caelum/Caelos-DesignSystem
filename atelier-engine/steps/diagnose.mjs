@@ -68,7 +68,16 @@ function validateNeedSignatures(jobFolder, templates) {
   const pairs = existsSync(behavioursFile)
     ? observedPairs(readJson(jobFolder, 'behaviours.json'))
     : null;
-  const needIds = new Set(wireframe.needs.map(({ id }) => id));
+  const needIds = new Set();
+  for (const [index, need] of wireframe.needs.entries()) {
+    const id = need?.id;
+    if (typeof id === 'string' && needIds.has(id)) {
+      throw new DiagnoseInputError(
+        `diagnose step: wireframe.json has duplicate need id ${JSON.stringify(id)} at needs[${index}]. Next: re-run Craft.`,
+      );
+    }
+    needIds.add(id);
+  }
   const allowedParts = new Set(partsVocabulary(templates));
 
   for (const [index, need] of wireframe.needs.entries()) {
@@ -131,6 +140,32 @@ function validateNeedSignatures(jobFolder, templates) {
     }
   }
   return { needs: wireframe.needs, behaviourPairs: pairs ?? new Set() };
+}
+
+function validateMatchCoverage(needs, matches) {
+  // Empty matches are used while diagnose is producing kind matches before Match runs.
+  // Once Match has emitted any row, it must account for every Craft need exactly once.
+  if (matches.length === 0) return;
+  const rowsByNeed = new Map();
+  for (const [index, row] of matches.entries()) {
+    if (typeof row?.need !== 'string') continue;
+    const rows = rowsByNeed.get(row.need) ?? [];
+    rows.push(index);
+    rowsByNeed.set(row.need, rows);
+  }
+  for (const need of needs) {
+    const rows = rowsByNeed.get(need.id) ?? [];
+    if (rows.length === 0) {
+      throw new DiagnoseInputError(
+        `diagnose step: match.json is missing match row for wireframe.json need ${JSON.stringify(need.id)}. Next: re-run Match.`,
+      );
+    }
+    if (rows.length > 1) {
+      throw new DiagnoseInputError(
+        `diagnose step: match.json has duplicate match rows for wireframe.json need ${JSON.stringify(need.id)} at matches[${rows.join('], matches[')}]. Next: re-run Match.`,
+      );
+    }
+  }
 }
 
 function effectiveNeeds(needs) {
@@ -366,6 +401,7 @@ export async function diagnose({ jobFolder, catalog = catalogFiles(), templates:
   const templates = suppliedTemplates ?? await loadTemplates(path.join(repositoryRoot, 'templates'));
   const { needs, behaviourPairs } = validateNeedSignatures(jobFolder, templates);
   const matches = readMatch(jobFolder);
+  validateMatchCoverage(needs, matches);
   const entries = [];
   const seen = new Set();
   const recipesByEntry = new Map();

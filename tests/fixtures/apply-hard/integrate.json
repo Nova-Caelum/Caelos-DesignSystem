@@ -1,5 +1,13 @@
 {
   "jobId": "apply-hard-fixture",
   "drafts": [],
-  "gaps": []
+  "gaps": [
+    {
+      "need": "message-editor",
+      "entry": "units.chat.composer-root",
+      "gapFill": "reference",
+      "flagged": true,
+      "detail": "The composer root's recipe is incomplete, so its fill rows are recorded as a gap rather than drafted, as real Integrate output does (run 6: 5 drafts, 62 gaps)."
+    }
+  ]
 }

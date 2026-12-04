@@ -1,0 +1,12 @@
+{
+  "send_button": {
+    "need": "send-message-control",
+    "entry": "units.chat.composer-root",
+    "slot": "toolbar.send",
+    "outcomes": [
+      "apply",
+      "tokenize"
+    ]
+  },
+  "send_button_corrected": true
+}

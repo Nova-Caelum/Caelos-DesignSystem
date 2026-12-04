@@ -1,0 +1,29 @@
+{
+  "jobId": "try-apply-chat-6",
+  "appFolder": "/Users/danieleghdami/NovaCaelum_code/_runs/try-apply-chat-6/app",
+  "path": "components/chat/chat-screen.tsx",
+  "baseCommit": "25c2a0c5fdb44e4ff88a4e2b11be2cffc52c922e",
+  "commit": "d87c76b626ccdaba53888ed7008d64d6154528cc",
+  "dsCommit": "5bcf8d5a73419f6f15f67cc625bdaafad9103ed3",
+  "dsDirty": false,
+  "dsDirtyFiles": [],
+  "targetPackageDir": "/Users/danieleghdami/NovaCaelum_code/_runs/try-apply-chat-6/app/node_modules/caelos-design-system-catalog",
+  "checkApp": {
+    "exitCode": 0,
+    "summary": "check-app: 132 normal and 0 paint error(s) checked\nShrink-only catalog ratchet passed.\ncheck-contract: no contract folders found in /Users/danieleghdami/NovaCaelum_code/_runs/try-apply-chat-6/app; nothing to check"
+  },
+  "exports": {
+    "original": [
+      "ChatScreen"
+    ],
+    "landed": [
+      "ChatScreen"
+    ],
+    "missing": []
+  },
+  "typecheck": {
+    "before": 0,
+    "after": 0,
+    "new": []
+  }
+}

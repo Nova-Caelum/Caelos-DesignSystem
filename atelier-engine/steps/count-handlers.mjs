@@ -36,7 +36,33 @@ function readAssemble(file) {
   if (!['.jsx', '.tsx'].includes(path.extname(assemble.path).toLowerCase())) {
     throw new StepInputError(`assemble.json path '${assemble.path}' is not JSX or TSX`, 'fix path to name the assembled .jsx or .tsx screen and run count-handlers again');
   }
+  if (Array.isArray(assemble.slotStylesheets) && assemble.slotStylesheets.length === 0
+    && assemble.source.includes('data-caelos-slot')) {
+    throw new StepInputError(
+      'count-handlers step: assemble.json source item "data-caelos-slot" requires slotStylesheets, but that field is empty. Next: re-run Assemble.',
+      're-run Assemble',
+    );
+  }
   return assemble;
+}
+
+function validateHandlerManifest(assemble, behavioursFile) {
+  if (!Array.isArray(assemble.handlers) || assemble.handlers.length !== 0) return;
+  let behaviours;
+  try {
+    behaviours = JSON.parse(readFileSync(behavioursFile, 'utf8'));
+  } catch {
+    return;
+  }
+  const item = Array.isArray(behaviours?.lines)
+    ? behaviours.lines.find(({ handler }) => typeof handler === 'string' && handler)
+    : undefined;
+  if (item) {
+    throw new StepInputError(
+      `count-handlers step: assemble.json field "handlers" has no declared handlers for behaviours.json item ${JSON.stringify(item.id)} handler ${JSON.stringify(item.handler)}. Next: re-run Assemble.`,
+      're-run Assemble',
+    );
+  }
 }
 
 function writeResult(jobFolder, result, passed) {
@@ -50,6 +76,7 @@ export async function countHandlers({ jobFolder }) {
   const assembleFile = path.join(jobFolder, 'assemble.json');
   const behavioursFile = path.join(jobFolder, 'behaviours.json');
   const assemble = readAssemble(assembleFile);
+  validateHandlerManifest(assemble, behavioursFile);
   const temporaryFolder = mkdtempSync(path.join(jobFolder, '.count-handlers-'));
   const temporaryScreen = path.join(temporaryFolder, path.basename(assemble.path));
 

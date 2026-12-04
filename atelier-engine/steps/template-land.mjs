@@ -305,6 +305,18 @@ export function templateLand(jobFolder) {
   const input = readJson(path.join(jobFolder, 'template-drafts.json'), 'template-drafts.json');
   if (typeof job.id !== 'string' || !job.id) fail('job.json has no id');
   if (!object(input) || !Array.isArray(input.drafts)) fail('template-drafts.json must contain a drafts array');
+  const decisionsFile = path.join(jobFolder, 'kind-decisions.json');
+  if (input.drafts.length === 0 && existsSync(decisionsFile)) {
+    const decisions = readJson(decisionsFile, 'kind-decisions.json');
+    const required = Array.isArray(decisions?.needs)
+      ? decisions.needs.find(({ decision }) => /^(?:new|extend)\s/u.test(decision ?? ''))
+      : undefined;
+    if (required) {
+      fail(
+        `template-land step: template-drafts.json drafts are empty but kind-decisions.json need ${JSON.stringify(required.need)} has required decision ${JSON.stringify(required.decision)}. Next: re-run Template.`,
+      );
+    }
+  }
 
   const result = { landed: [], refused: [] };
   const generated = [];

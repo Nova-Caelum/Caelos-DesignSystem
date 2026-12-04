@@ -260,7 +260,12 @@ test('diagnose reports required fields for an entry with a known kind', async (t
 test('diagnose reports that a kindless entry needs a kind', (t) => {
   const job = jobWithMatches(t, [
     { need: 'menu', match: 'overlays.shared.menu' },
-  ]);
+  ], {
+    need: {
+      id: 'menu', what: 'A menu', purpose: 'Exercise a kindless entry',
+      role: 'menu', states: [], parts: [], triggers: ['none'],
+    },
+  });
 
   const requirements = runDiagnose(job);
   assert.deepEqual(requirements.entries[0], {
@@ -278,7 +283,12 @@ test('diagnose reports that a kindless entry needs a kind', (t) => {
 test('diagnose reports an unknown kind without throwing', async (t) => {
   const job = jobWithMatches(t, [
     { need: 'mystery', match: 'controls.shared.mystery' },
-  ]);
+  ], {
+    need: {
+      id: 'mystery', what: 'A mystery control', purpose: 'Exercise an unknown kind',
+      role: 'button', states: [], parts: [], triggers: ['none'],
+    },
+  });
   const catalog = [{
     tier: 2,
     value: {

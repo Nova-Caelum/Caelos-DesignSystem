@@ -1,0 +1,4580 @@
+{
+  "screen": "../components/chat/chat-screen.tsx",
+  "route": "/",
+  "componentRoles": {},
+  "lines": [
+    {
+      "id": "state-seed-chat-loaded",
+      "kind": "state",
+      "handler": null,
+      "steps": [
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Auth refresh regression",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Worked for 42s \u00b7 6 steps",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Worked for 2s \u00b7 2 steps",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "state-relay-connected-indicator",
+      "kind": "state",
+      "handler": null,
+      "steps": [
+        {
+          "do": "expect",
+          "role": "img",
+          "name": "Relay connected",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "state-context-meter-shows-percent-and-low-balance",
+      "kind": "state",
+      "handler": null,
+      "steps": [
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Context, 32% used, OpenRouter balance low",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "state-composer-idle-empty-draft",
+      "kind": "state",
+      "handler": null,
+      "steps": [
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "expect": "enabled"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Start live conversation",
+          "expect": "disabled"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Stop response",
+          "expect": "hidden"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Send message",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "state-composer-model-button-shows-model-and-effort",
+      "kind": "state",
+      "handler": null,
+      "steps": [
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Select model",
+          "expect": {
+            "text": "\u03b1Claude Son\u2026 \u00b7 high"
+          }
+        }
+      ]
+    },
+    {
+      "id": "state-seed-reply-work-summary-collapsed-hides-steps",
+      "kind": "state",
+      "handler": null,
+      "steps": [
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "README.md",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "chats-button-opens-chat-list-after-splash",
+      "kind": "action",
+      "handler": "inline",
+      "covers": [
+        {
+          "prop": "onFinished",
+          "at": "2056:9"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "chat-list-close-button-closes-list",
+      "kind": "action",
+      "handler": "closeChatList",
+      "covers": [
+        {
+          "prop": "onClose",
+          "at": "2003:11"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Close chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "chat-list-escape-closes",
+      "kind": "keyboard",
+      "handler": "closeChatList",
+      "covers": [
+        {
+          "prop": "onClose",
+          "at": "2003:11"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "visible"
+        },
+        {
+          "do": "press",
+          "role": "dialog",
+          "name": "Chats",
+          "value": "Escape"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "chat-list-new-chat-empties-transcript-and-names-chat-new-chat",
+      "kind": "action",
+      "handler": "inline",
+      "covers": [
+        {
+          "prop": "onNewChat",
+          "at": "2004:11"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "New chat"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "hidden"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "New chat",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Worked for 42s \u00b7 6 steps",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "chat-list-opens-another-chat",
+      "kind": "action",
+      "handler": "openChatFromList",
+      "covers": [
+        {
+          "prop": "onOpenChat",
+          "at": "2005:11"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Relay chat list endpoints, caelos-relay, 3 h ago"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Relay chat list endpoints",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Worked for 42s \u00b7 6 steps",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "chat-list-current-chat-row-only-closes-list",
+      "kind": "action",
+      "handler": "openChatFromList",
+      "covers": [
+        {
+          "prop": "onOpenChat",
+          "at": "2005:11"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Auth refresh regression, caelos-mobile-prototype, 6 min ago"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "hidden"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Worked for 42s \u00b7 6 steps",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "chat-list-settings-appearance-tab-shows-preview-splash-button",
+      "kind": "action",
+      "handler": null,
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Settings"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Appearance",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Appearance"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Preview splash",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "state-terminal-chat-is-view-only-composer-disabled",
+      "kind": "state",
+      "handler": null,
+      "covers": [
+        {
+          "prop": "onOpenChat",
+          "at": "2005:11"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Gateway STT rollout, NovaCaelum_Obs, 1 min ago, open in a terminal"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Gateway STT rollout",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "expect": "disabled"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Open commands",
+          "expect": "disabled"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Dictate a message",
+          "expect": "disabled"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Start live conversation",
+          "expect": "disabled"
+        }
+      ]
+    },
+    {
+      "id": "state-terminal-chat-watch-shows-stop-while-it-works",
+      "kind": "state",
+      "handler": null,
+      "covers": [
+        {
+          "prop": "onOpenChat",
+          "at": "2005:11"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Gateway STT rollout, NovaCaelum_Obs, 1 min ago, open in a terminal"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Gateway STT rollout",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Stop response",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "title-button-opens-chat-actions-menu",
+      "kind": "action",
+      "handler": "inline",
+      "covers": [
+        {
+          "prop": "onClick",
+          "at": "1415:13"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Auth refresh regression"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Chat actions",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "menuitem",
+          "name": "Rename",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "menuitem",
+          "name": "Compact",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "menuitem",
+          "name": "Reconnect",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "menuitemcheckbox",
+          "name": "Messaging view",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "title-button-second-press-closes-menu",
+      "kind": "action",
+      "handler": "inline",
+      "covers": [
+        {
+          "prop": "onClick",
+          "at": "1415:13"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Auth refresh regression"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Chat actions",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Auth refresh regression"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Chat actions",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "title-menu-escape-closes",
+      "kind": "keyboard",
+      "handler": null,
+      "covers": [
+        {
+          "prop": "onKeyDown",
+          "at": "1373:9"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Auth refresh regression"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Chat actions",
+          "expect": "visible"
+        },
+        {
+          "do": "press",
+          "role": "button",
+          "name": "Auth refresh regression",
+          "value": "Escape"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Chat actions",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "title-menu-rename-opens-dialog",
+      "kind": "action",
+      "handler": "inline",
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Auth refresh regression"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Chat actions",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "menuitem",
+          "name": "Rename"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Chat actions",
+          "expect": "hidden"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Rename chat",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Chat title",
+          "expect": {
+            "value": "Auth refresh regression"
+          }
+        }
+      ]
+    },
+    {
+      "id": "rename-dialog-edit-enables-save",
+      "kind": "action",
+      "handler": "inline",
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Auth refresh regression"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Chat actions",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "menuitem",
+          "name": "Rename"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Rename chat",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Save title",
+          "expect": "disabled"
+        },
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Chat title",
+          "value": "Fresh title"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Chat title",
+          "expect": {
+            "value": "Fresh title"
+          }
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Save title",
+          "expect": "enabled"
+        }
+      ]
+    },
+    {
+      "id": "rename-dialog-cancel-preserves-title",
+      "kind": "action",
+      "handler": "closeRename",
+      "covers": [
+        {
+          "prop": "onClose",
+          "at": "1978:11"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Auth refresh regression"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Chat actions",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "menuitem",
+          "name": "Rename"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Rename chat",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Cancel"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Rename chat",
+          "expect": "hidden"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Auth refresh regression",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "rename-dialog-save-shows-new-title",
+      "kind": "action",
+      "handler": "inline",
+      "covers": [
+        {
+          "prop": "onSave",
+          "at": "1973:11"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Auth refresh regression"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Chat actions",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "menuitem",
+          "name": "Rename"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Rename chat",
+          "expect": "visible"
+        },
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Chat title",
+          "value": "Fresh title"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Chat title",
+          "expect": {
+            "value": "Fresh title"
+          }
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Save title"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Rename chat",
+          "expect": "hidden"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Fresh title",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "title-menu-compact-sends-compact-command",
+      "kind": "action",
+      "handler": "inline",
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Auth refresh regression"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Chat actions",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "menuitem",
+          "name": "Compact"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Chat actions",
+          "expect": "hidden"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Stop response",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "title-menu-reconnect-closes-menu",
+      "kind": "action",
+      "handler": "inline",
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Auth refresh regression"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Chat actions",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "menuitem",
+          "name": "Reconnect"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Chat actions",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "title-menu-messaging-view-on-changes-header",
+      "kind": "action",
+      "handler": "inline",
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Auth refresh regression"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Chat actions",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "menuitemcheckbox",
+          "name": "Messaging view"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Aelpha, Connected, chat Auth refresh regression, chat actions",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "menuitemcheckbox",
+          "name": "Pixel logo",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Auth refresh regression",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "title-menu-messaging-view-off-again-restores-header",
+      "kind": "action",
+      "handler": "inline",
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Auth refresh regression"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Chat actions",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "menuitemcheckbox",
+          "name": "Messaging view"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Aelpha, Connected, chat Auth refresh regression, chat actions",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "menuitemcheckbox",
+          "name": "Messaging view"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Auth refresh regression",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "menuitemcheckbox",
+          "name": "Pixel logo",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "title-menu-pixel-logo-press-closes-open-usage-panel",
+      "kind": "action",
+      "handler": "inline",
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Auth refresh regression"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Chat actions",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "menuitemcheckbox",
+          "name": "Messaging view"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Aelpha, Connected, chat Auth refresh regression, chat actions",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Context, 32% used, OpenRouter balance low"
+        },
+        {
+          "do": "expect",
+          "role": "region",
+          "name": "Usage",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "menuitemcheckbox",
+          "name": "Pixel logo"
+        },
+        {
+          "do": "expect",
+          "role": "region",
+          "name": "Usage",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "context-button-opens-usage-panel",
+      "kind": "action",
+      "handler": "toggleUsage",
+      "covers": [
+        {
+          "prop": "onClick",
+          "at": "1479:15"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Context, 32% used, OpenRouter balance low"
+        },
+        {
+          "do": "expect",
+          "role": "region",
+          "name": "Usage",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "heading",
+          "name": "Context",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "tab",
+          "name": "OpenRouter",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "tab",
+          "name": "ChatGPT",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "context-button-second-press-closes-usage-panel",
+      "kind": "action",
+      "handler": "toggleUsage",
+      "covers": [
+        {
+          "prop": "onClick",
+          "at": "1479:15"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Context, 32% used, OpenRouter balance low"
+        },
+        {
+          "do": "expect",
+          "role": "region",
+          "name": "Usage",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Context, 32% used, OpenRouter balance low"
+        },
+        {
+          "do": "expect",
+          "role": "region",
+          "name": "Usage",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "usage-panel-openrouter-tab-shows-low-balance-warning",
+      "kind": "state",
+      "handler": null,
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Context, 32% used, OpenRouter balance low"
+        },
+        {
+          "do": "expect",
+          "role": "region",
+          "name": "Usage",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "tabpanel",
+          "name": "OpenRouter",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "img",
+          "name": "Low balance",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "usage-panel-chatgpt-tab-selects-chatgpt-panel",
+      "kind": "action",
+      "handler": "setUsageTab",
+      "covers": [
+        {
+          "prop": "onChange",
+          "at": "1513:19"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Context, 32% used, OpenRouter balance low"
+        },
+        {
+          "do": "expect",
+          "role": "region",
+          "name": "Usage",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "tab",
+          "name": "ChatGPT"
+        },
+        {
+          "do": "expect",
+          "role": "tabpanel",
+          "name": "ChatGPT",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "usage-panel-arrow-right-moves-to-chatgpt-tab",
+      "kind": "keyboard",
+      "handler": "setUsageTab",
+      "covers": [
+        {
+          "prop": "onChange",
+          "at": "1513:19"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Context, 32% used, OpenRouter balance low"
+        },
+        {
+          "do": "expect",
+          "role": "region",
+          "name": "Usage",
+          "expect": "visible"
+        },
+        {
+          "do": "press",
+          "role": "tab",
+          "name": "OpenRouter",
+          "value": "ArrowRight"
+        },
+        {
+          "do": "expect",
+          "role": "tab",
+          "name": "ChatGPT",
+          "expect": "focused"
+        },
+        {
+          "do": "expect",
+          "role": "tabpanel",
+          "name": "ChatGPT",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "usage-panel-escape-closes-and-refocuses-meter",
+      "kind": "keyboard",
+      "handler": null,
+      "covers": [
+        {
+          "prop": "onKeyDown",
+          "at": "1373:9"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Context, 32% used, OpenRouter balance low"
+        },
+        {
+          "do": "expect",
+          "role": "region",
+          "name": "Usage",
+          "expect": "visible"
+        },
+        {
+          "do": "press",
+          "role": "button",
+          "name": "Context, 32% used, OpenRouter balance low",
+          "value": "Escape"
+        },
+        {
+          "do": "expect",
+          "role": "region",
+          "name": "Usage",
+          "expect": "hidden"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Context, 32% used, OpenRouter balance low",
+          "expect": "focused"
+        }
+      ]
+    },
+    {
+      "id": "usage-panel-outside-press-closes",
+      "kind": "action",
+      "handler": null,
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Context, 32% used, OpenRouter balance low"
+        },
+        {
+          "do": "expect",
+          "role": "region",
+          "name": "Usage",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "textbox",
+          "name": "Message Aelpha"
+        },
+        {
+          "do": "expect",
+          "role": "region",
+          "name": "Usage",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "files-button-opens-files-sheet",
+      "kind": "action",
+      "handler": "inline",
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Files"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Files",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "files-sheet-close-button-closes",
+      "kind": "action",
+      "handler": "inline",
+      "covers": [
+        {
+          "prop": "onClose",
+          "at": "2019:11"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Files"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Files",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Close files"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Files",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "path-chip-in-reply-opens-file-in-files-sheet",
+      "kind": "action",
+      "handler": "inline",
+      "covers": [
+        {
+          "prop": "onClick",
+          "at": "210:128"
+        },
+        {
+          "prop": "onOpenFile",
+          "at": "255:73"
+        },
+        {
+          "prop": "onOpenFile",
+          "at": "1600:59"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "components/chat/chat-screen.tsx"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Files",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "region",
+          "name": "Preview chat-screen.tsx",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "files-sheet-viewer-back-returns-to-folder",
+      "kind": "action",
+      "handler": "inline",
+      "covers": [
+        {
+          "prop": "onClick",
+          "at": "210:128"
+        },
+        {
+          "prop": "onOpenFile",
+          "at": "255:73"
+        },
+        {
+          "prop": "onOpenFile",
+          "at": "1600:59"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "notes/plan.md"
+        },
+        {
+          "do": "expect",
+          "role": "region",
+          "name": "Preview plan.md",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Back to files"
+        },
+        {
+          "do": "expect",
+          "role": "region",
+          "name": "Preview plan.md",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "files-sheet-ask-aelpha-puts-file-reference-in-composer",
+      "kind": "action",
+      "handler": "askAelphaAboutFile",
+      "covers": [
+        {
+          "prop": "onAskFile",
+          "at": "2023:11"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "notes/plan.md"
+        },
+        {
+          "do": "expect",
+          "role": "region",
+          "name": "Preview plan.md",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "File options"
+        },
+        {
+          "do": "expect",
+          "role": "menuitem",
+          "name": "Ask Aelpha about this file",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "menuitem",
+          "name": "Ask Aelpha about this file"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Files",
+          "expect": "hidden"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "expect": {
+            "value": "@notes/plan.md "
+          }
+        }
+      ]
+    },
+    {
+      "id": "files-sheet-edit-then-save-returns-to-preview",
+      "kind": "action",
+      "handler": "inline",
+      "covers": [
+        {
+          "prop": "onSaved",
+          "at": "2025:11"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "notes/plan.md"
+        },
+        {
+          "do": "expect",
+          "role": "region",
+          "name": "Preview plan.md",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Edit"
+        },
+        {
+          "do": "expect",
+          "role": "region",
+          "name": "Edit plan.md",
+          "expect": "visible"
+        },
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Edit plan.md",
+          "value": "Changed by the behaviour check."
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Edit plan.md",
+          "expect": {
+            "text": "Changed by the behaviour check."
+          }
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Save"
+        },
+        {
+          "do": "expect",
+          "role": "region",
+          "name": "Preview plan.md",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "commands-plus-button-opens-menu",
+      "kind": "action",
+      "handler": "inline",
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Open commands"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Commands",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "menuitem",
+          "name": "/file Insert a file path",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "menuitem",
+          "name": "/voice-reply Reply with a voice note",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "menuitem",
+          "name": "/test Run the relevant checks",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "commands-plus-button-second-press-closes-menu",
+      "kind": "action",
+      "handler": "inline",
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Open commands"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Commands",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Open commands"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Commands",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "commands-escape-closes-menu",
+      "kind": "keyboard",
+      "handler": null,
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Open commands"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Commands",
+          "expect": "visible"
+        },
+        {
+          "do": "press",
+          "role": "button",
+          "name": "Open commands",
+          "value": "Escape"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Commands",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "commands-outside-press-closes-menu",
+      "kind": "action",
+      "handler": null,
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Open commands"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Commands",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "img",
+          "name": "Relay connected"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Commands",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "commands-typing-slash-opens-menu-and-filters",
+      "kind": "action",
+      "handler": null,
+      "covers": [
+        {
+          "prop": "onChange",
+          "at": "1822:15"
+        },
+        {
+          "prop": "onSelect",
+          "at": "1847:15"
+        }
+      ],
+      "steps": [
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "/"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Commands",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "menuitem",
+          "name": "/review Review the current changes",
+          "expect": "visible"
+        },
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "/te"
+        },
+        {
+          "do": "expect",
+          "role": "menuitem",
+          "name": "/test Run the relevant checks",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "menuitem",
+          "name": "/review Review the current changes",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "commands-typing-slash-no-match-leaves-no-commands",
+      "kind": "state",
+      "handler": null,
+      "covers": [
+        {
+          "prop": "onChange",
+          "at": "1822:15"
+        },
+        {
+          "prop": "onSelect",
+          "at": "1847:15"
+        }
+      ],
+      "steps": [
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "/zzz"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Commands",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "menuitem",
+          "name": "/test Run the relevant checks",
+          "expect": "hidden"
+        },
+        {
+          "do": "expect",
+          "role": "menuitem",
+          "name": "/file Insert a file path",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "commands-clearing-slash-closes-menu",
+      "kind": "action",
+      "handler": null,
+      "covers": [
+        {
+          "prop": "onChange",
+          "at": "1822:15"
+        }
+      ],
+      "steps": [
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "/te"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Commands",
+          "expect": "visible"
+        },
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "te"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Commands",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "commands-pick-command-fills-composer",
+      "kind": "action",
+      "handler": "inline",
+      "covers": [
+        {
+          "prop": "onClick",
+          "at": "1768:19"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Open commands"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Commands",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "menuitem",
+          "name": "/test Run the relevant checks"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Commands",
+          "expect": "hidden"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "expect": {
+            "value": "/test "
+          }
+        }
+      ]
+    },
+    {
+      "id": "commands-pick-file-command-opens-file-picker",
+      "kind": "action",
+      "handler": "selectFileCommand",
+      "covers": [
+        {
+          "prop": "onClick",
+          "at": "1744:19"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Open commands"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Commands",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "menuitem",
+          "name": "/file Insert a file path"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Files",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "menuitem",
+          "name": "app, folder",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "expect": {
+            "value": "/file:"
+          }
+        }
+      ]
+    },
+    {
+      "id": "file-picker-folder-then-file-inserts-path-chip-text",
+      "kind": "action",
+      "handler": "pickFile",
+      "covers": [
+        {
+          "prop": "onPickFolder",
+          "at": "1734:65"
+        },
+        {
+          "prop": "onPickFile",
+          "at": "1734:95"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Open commands"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Commands",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "menuitem",
+          "name": "/file Insert a file path"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Files",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "menuitem",
+          "name": "components, folder"
+        },
+        {
+          "do": "expect",
+          "role": "menuitem",
+          "name": "chat, folder",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "menuitem",
+          "name": "chat, folder"
+        },
+        {
+          "do": "expect",
+          "role": "menuitem",
+          "name": "chat-screen.tsx",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "menuitem",
+          "name": "chat-screen.tsx"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Files",
+          "expect": "hidden"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "expect": {
+            "value": "\u2003\u2005components/chat/chat-screen.tsx "
+          }
+        }
+      ]
+    },
+    {
+      "id": "file-picker-name-search-lists-matching-file",
+      "kind": "action",
+      "handler": null,
+      "covers": [
+        {
+          "prop": "onChange",
+          "at": "1822:15"
+        },
+        {
+          "prop": "onSelect",
+          "at": "1847:15"
+        }
+      ],
+      "steps": [
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "/file rea"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Files",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "menuitem",
+          "name": "README.md, in .",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "commands-pick-voice-reply-row-turns-on-voice-reply-pill",
+      "kind": "action",
+      "handler": "selectVoiceReply",
+      "covers": [
+        {
+          "prop": "onClick",
+          "at": "1756:19"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Open commands"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Commands",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "menuitem",
+          "name": "/voice-reply Reply with a voice note"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Voice reply on",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Commands",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "commands-typing-voice-reply-and-space-turns-on-pill",
+      "kind": "action",
+      "handler": null,
+      "covers": [
+        {
+          "prop": "onChange",
+          "at": "1822:15"
+        }
+      ],
+      "steps": [
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "/voice-reply "
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Voice reply on",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "expect": {
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "commands-voice-reply-alone-plus-enter-turns-on-pill",
+      "kind": "keyboard",
+      "handler": null,
+      "covers": [
+        {
+          "prop": "onKeyDown",
+          "at": "1855:15"
+        }
+      ],
+      "steps": [
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "/voice-reply"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "expect": {
+            "value": "/voice-reply"
+          }
+        },
+        {
+          "do": "press",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "Enter"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Voice reply on",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "expect": {
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "voice-reply-pill-turn-off-removes-pill",
+      "kind": "action",
+      "handler": "turnOffVoiceReply",
+      "covers": [
+        {
+          "prop": "onTurnOff",
+          "at": "1728:50"
+        }
+      ],
+      "steps": [
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "/voice-reply "
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Voice reply on",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Voice reply on"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Turn off voice reply",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Turn off voice reply"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Voice reply on",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "voice-reply-pill-escape-collapses-cancel-and-refocuses-pill",
+      "kind": "keyboard",
+      "handler": null,
+      "steps": [
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "/voice-reply "
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Voice reply on",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Voice reply on"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Turn off voice reply",
+          "expect": "visible"
+        },
+        {
+          "do": "press",
+          "role": "button",
+          "name": "Turn off voice reply",
+          "value": "Escape"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Turn off voice reply",
+          "expect": "hidden"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Voice reply on",
+          "expect": "focused"
+        }
+      ]
+    },
+    {
+      "id": "composer-typing-swaps-live-button-for-send-button",
+      "kind": "state",
+      "handler": null,
+      "covers": [
+        {
+          "prop": "onChange",
+          "at": "1822:15"
+        },
+        {
+          "prop": "onSelect",
+          "at": "1847:15"
+        }
+      ],
+      "steps": [
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "hello"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Send message",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Start live conversation",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "composer-clearing-draft-restores-live-button",
+      "kind": "state",
+      "handler": null,
+      "covers": [
+        {
+          "prop": "onChange",
+          "at": "1822:15"
+        }
+      ],
+      "steps": [
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "hello"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Send message",
+          "expect": "visible"
+        },
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": ""
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Start live conversation",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Send message",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "composer-enter-sends-message-and-starts-turn",
+      "kind": "keyboard",
+      "handler": "inline",
+      "covers": [
+        {
+          "prop": "onKeyDown",
+          "at": "1855:15"
+        },
+        {
+          "prop": "onChange",
+          "at": "1822:15"
+        },
+        {
+          "prop": "onSelect",
+          "at": "1847:15"
+        }
+      ],
+      "steps": [
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "hello there"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "expect": {
+            "value": "hello there"
+          }
+        },
+        {
+          "do": "press",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "Enter"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "expect": {
+            "value": ""
+          }
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Stop response",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "composer-shift-enter-adds-newline-and-does-not-send",
+      "kind": "keyboard",
+      "handler": null,
+      "covers": [
+        {
+          "prop": "onKeyDown",
+          "at": "1855:15"
+        }
+      ],
+      "steps": [
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "a"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "expect": {
+            "value": "a"
+          }
+        },
+        {
+          "do": "press",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "Shift+Enter"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "expect": {
+            "value": "a\n"
+          }
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Stop response",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "composer-send-button-sends-draft-and-starts-turn",
+      "kind": "action",
+      "handler": "inline",
+      "covers": [
+        {
+          "prop": "onClick",
+          "at": "1951:19"
+        }
+      ],
+      "steps": [
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "hello there"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Send message",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Send message"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Stop response",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "expect": {
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "composer-live-button-with-empty-draft-is-disabled",
+      "kind": "state",
+      "handler": null,
+      "steps": [
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Start live conversation",
+          "expect": "disabled"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Live conversation is available in the connected relay.",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "composer-notice-press-dismisses-it",
+      "kind": "action",
+      "handler": "inline",
+      "covers": [
+        {
+          "prop": "onClick",
+          "at": "1697:93"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Dictate a message"
+        },
+        {
+          "do": "expect",
+          "role": "status",
+          "name": "Composer notice",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "status",
+          "name": "Composer notice"
+        },
+        {
+          "do": "expect",
+          "role": "status",
+          "name": "Composer notice",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "composer-stop-button-ends-turn-and-restores-live-button",
+      "kind": "action",
+      "handler": "inline",
+      "covers": [
+        {
+          "prop": "onClick",
+          "at": "1951:19"
+        },
+        {
+          "prop": "onKeyDown",
+          "at": "1855:15"
+        }
+      ],
+      "steps": [
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "hello there"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "expect": {
+            "value": "hello there"
+          }
+        },
+        {
+          "do": "press",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "Enter"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Stop response",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Stop response"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Start live conversation",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "composer-second-message-while-working-is-queued",
+      "kind": "keyboard",
+      "handler": null,
+      "covers": [
+        {
+          "prop": "onKeyDown",
+          "at": "1855:15"
+        }
+      ],
+      "steps": [
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "first"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "expect": {
+            "value": "first"
+          }
+        },
+        {
+          "do": "press",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "Enter"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Stop response",
+          "expect": "visible"
+        },
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "second"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "expect": {
+            "value": "second"
+          }
+        },
+        {
+          "do": "press",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "Enter"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "1 queued",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "model-button-opens-selector-on-chatgpt-tab",
+      "kind": "action",
+      "handler": "inline",
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Select model"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Select model",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Sol ChatGPT",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Remove Sol from favorites",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "model-selector-close-button-closes",
+      "kind": "action",
+      "handler": "inline",
+      "covers": [
+        {
+          "prop": "onClose",
+          "at": "1990:11"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Select model"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Select model",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Close model selector"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Select model",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "model-selector-escape-closes",
+      "kind": "keyboard",
+      "handler": null,
+      "covers": [
+        {
+          "prop": "onClose",
+          "at": "1990:11"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Select model"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Select model",
+          "expect": "visible"
+        },
+        {
+          "do": "press",
+          "role": "dialog",
+          "name": "Select model",
+          "value": "Escape"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Select model",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "model-selector-pick-model-updates-model-button",
+      "kind": "action",
+      "handler": "handleModelChange",
+      "covers": [
+        {
+          "prop": "onModelChange",
+          "at": "1992:11"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Select model"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Select model",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Sol ChatGPT"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Select model",
+          "expect": {
+            "text": "GPT-6.1-So\u2026 \u00b7 high"
+          }
+        }
+      ]
+    },
+    {
+      "id": "model-selector-effort-slider-changes-effort-on-model-button",
+      "kind": "action",
+      "handler": "setAppState",
+      "covers": [
+        {
+          "prop": "onStateChange",
+          "at": "1993:11"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Select model"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Select model",
+          "expect": "visible"
+        },
+        {
+          "do": "type",
+          "role": "slider",
+          "name": "Reasoning effort",
+          "value": "0"
+        },
+        {
+          "do": "expect",
+          "role": "slider",
+          "name": "Reasoning effort",
+          "expect": {
+            "value": "0"
+          }
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Select model",
+          "expect": {
+            "text": "\u03b1Claude Son\u2026 \u00b7 low"
+          }
+        }
+      ]
+    },
+    {
+      "id": "model-selector-favorite-star-toggles",
+      "kind": "action",
+      "handler": "setFavorites",
+      "covers": [
+        {
+          "prop": "onFavoritesChange",
+          "at": "1991:11"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Select model"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Select model",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Add Astra to favorites"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Remove Astra from favorites",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "model-selector-search-filters-models",
+      "kind": "action",
+      "handler": null,
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Select model"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Select model",
+          "expect": "visible"
+        },
+        {
+          "do": "type",
+          "role": "searchbox",
+          "name": "Search models",
+          "value": "luna"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Luna ChatGPT",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Sol ChatGPT",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "model-selector-more-models-toggle-changes-label",
+      "kind": "action",
+      "handler": null,
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Select model"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Select model",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Show more models"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Compact model selector",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "model-selector-gateway-model-hides-reasoning-slider",
+      "kind": "state",
+      "handler": "handleModelChange",
+      "covers": [
+        {
+          "prop": "onModelChange",
+          "at": "1992:11"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Select model"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Select model",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "region",
+          "name": "Reasoning level",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "tab",
+          "name": "Caelos Gateway"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Auto Caelos Gateway",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Auto Caelos Gateway"
+        },
+        {
+          "do": "expect",
+          "role": "region",
+          "name": "Reasoning level",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "model-selector-qwen-cloud-tab-shows-provider-models",
+      "kind": "state",
+      "handler": null,
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Select model"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Select model",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "tab",
+          "name": "Qwen Cloud"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Qwen4 Max Qwen Cloud",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Qwen3.8 Max Qwen Cloud",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "DeepSeek V4.1 Flash Qwen Cloud",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "user-message-edit-opens-editor-with-original-text",
+      "kind": "action",
+      "handler": "inline",
+      "covers": [
+        {
+          "prop": "onEdit",
+          "at": "1553:21"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Relay chat list endpoints, caelos-relay, 3 h ago"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Relay chat list endpoints",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Edit message"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Edit message",
+          "expect": {
+            "value": "List every session file under the sessions folder, newest first."
+          }
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Edit message",
+          "expect": "focused"
+        }
+      ]
+    },
+    {
+      "id": "user-message-edit-cancel-button-closes-editor",
+      "kind": "action",
+      "handler": "inline",
+      "covers": [
+        {
+          "prop": "onEdit",
+          "at": "1553:21"
+        },
+        {
+          "prop": "onCancel",
+          "at": "1607:19"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Relay chat list endpoints, caelos-relay, 3 h ago"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Relay chat list endpoints",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Edit message"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Edit message",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Cancel"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Edit message",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "user-message-edit-escape-cancels-editor",
+      "kind": "keyboard",
+      "handler": null,
+      "covers": [
+        {
+          "prop": "onEdit",
+          "at": "1553:21"
+        },
+        {
+          "prop": "onCancel",
+          "at": "1607:19"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Relay chat list endpoints, caelos-relay, 3 h ago"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Relay chat list endpoints",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Edit message"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Edit message",
+          "expect": "visible"
+        },
+        {
+          "do": "press",
+          "role": "textbox",
+          "name": "Edit message",
+          "value": "Escape"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Edit message",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "user-message-edit-empty-text-disables-send",
+      "kind": "state",
+      "handler": null,
+      "covers": [
+        {
+          "prop": "onEdit",
+          "at": "1553:21"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Relay chat list endpoints, caelos-relay, 3 h ago"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Relay chat list endpoints",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Edit message"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Edit message",
+          "expect": "visible"
+        },
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Edit message",
+          "value": ""
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Send",
+          "expect": "disabled"
+        }
+      ]
+    },
+    {
+      "id": "user-message-edit-send-button-sends-edited-text-as-new-message",
+      "kind": "action",
+      "handler": "inline",
+      "covers": [
+        {
+          "prop": "onEdit",
+          "at": "1553:21"
+        },
+        {
+          "prop": "onSend",
+          "at": "1608:19"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Relay chat list endpoints, caelos-relay, 3 h ago"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Relay chat list endpoints",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Edit message"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Edit message",
+          "expect": "visible"
+        },
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Edit message",
+          "value": "different words"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Edit message",
+          "expect": {
+            "value": "different words"
+          }
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Send"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Edit message",
+          "expect": "hidden"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Stop response",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "user-message-edit-enter-sends-edited-text",
+      "kind": "keyboard",
+      "handler": null,
+      "covers": [
+        {
+          "prop": "onEdit",
+          "at": "1553:21"
+        },
+        {
+          "prop": "onSend",
+          "at": "1608:19"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Relay chat list endpoints, caelos-relay, 3 h ago"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Relay chat list endpoints",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Edit message"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Edit message",
+          "expect": "visible"
+        },
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Edit message",
+          "value": "other words"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Edit message",
+          "expect": {
+            "value": "other words"
+          }
+        },
+        {
+          "do": "press",
+          "role": "textbox",
+          "name": "Edit message",
+          "value": "Enter"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Edit message",
+          "expect": "hidden"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Stop response",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "user-message-resend-sends-same-text-again",
+      "kind": "action",
+      "handler": "inline",
+      "covers": [
+        {
+          "prop": "onResend",
+          "at": "1554:21"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Relay chat list endpoints, caelos-relay, 3 h ago"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Relay chat list endpoints",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Resend message"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Stop response",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "reply-copy-button-is-present-for-assistant-reply",
+      "kind": "state",
+      "handler": null,
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Relay chat list endpoints, caelos-relay, 3 h ago"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Relay chat list endpoints",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Copy reply",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Copy message",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "reply-work-summary-press-expands-step-list",
+      "kind": "action",
+      "handler": null,
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Worked for 42s \u00b7 6 steps"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "README.md",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "reply-work-summary-step-path-opens-file",
+      "kind": "action",
+      "handler": "inline",
+      "covers": [
+        {
+          "prop": "onOpenFile",
+          "at": "1587:19"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Worked for 42s \u00b7 6 steps"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "README.md",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "README.md"
+        },
+        {
+          "do": "expect",
+          "role": "region",
+          "name": "Preview README.md",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "transcript-page-up-away-from-bottom-shows-jump-button",
+      "kind": "keyboard",
+      "handler": null,
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Close chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "hidden"
+        },
+        {
+          "do": "press",
+          "role": "button",
+          "name": "Thought for 8s",
+          "value": "PageUp"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Jump to latest",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "jump-button-returns-to-latest-and-disappears",
+      "kind": "action",
+      "handler": "inline",
+      "covers": [
+        {
+          "prop": "onClick",
+          "at": "1713:15"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Close chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "hidden"
+        },
+        {
+          "do": "press",
+          "role": "button",
+          "name": "Thought for 8s",
+          "value": "PageUp"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Jump to latest",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Jump to latest"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Jump to latest",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "live-turn-working-indicator-step-path-opens-file",
+      "kind": "action",
+      "handler": "inline",
+      "covers": [
+        {
+          "prop": "onOpenFile",
+          "at": "1680:49"
+        },
+        {
+          "prop": "onKeyDown",
+          "at": "1855:15"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "New chat"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "hidden"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Worked for 42s \u00b7 6 steps",
+          "expect": "hidden"
+        },
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "check it"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "expect": {
+            "value": "check it"
+          }
+        },
+        {
+          "do": "press",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "Enter"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Stop response",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "notes/plan.md",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "notes/plan.md"
+        },
+        {
+          "do": "expect",
+          "role": "region",
+          "name": "Preview plan.md",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "live-turn-ends-reply-arrives-and-composer-returns-to-idle",
+      "kind": "state",
+      "handler": "inline",
+      "covers": [
+        {
+          "prop": "onGrow",
+          "at": "1598:21"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "New chat"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "hidden"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Worked for 42s \u00b7 6 steps",
+          "expect": "hidden"
+        },
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "check it"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "expect": {
+            "value": "check it"
+          }
+        },
+        {
+          "do": "press",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "Enter"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Stop response",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "components/chat/chat-screen.tsx",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Start live conversation",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Copy reply",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "user-message-path-chip-opens-file",
+      "kind": "action",
+      "handler": "inline",
+      "covers": [
+        {
+          "prop": "onOpenFile",
+          "at": "216:71"
+        },
+        {
+          "prop": "onOpenFile",
+          "at": "1631:69"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "New chat"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "hidden"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Worked for 42s \u00b7 6 steps",
+          "expect": "hidden"
+        },
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "look at `notes/plan.md`"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "expect": {
+            "value": "look at `notes/plan.md`"
+          }
+        },
+        {
+          "do": "press",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "Enter"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Stop response",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "notes/plan.md"
+        },
+        {
+          "do": "expect",
+          "role": "region",
+          "name": "Preview plan.md",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "voice-reply-turn-ends-with-playable-voice-note",
+      "kind": "action",
+      "handler": "inline",
+      "covers": [
+        {
+          "prop": "onKeyDown",
+          "at": "1855:15"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "New chat"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "hidden"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Worked for 42s \u00b7 6 steps",
+          "expect": "hidden"
+        },
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "/voice-reply "
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Voice reply on",
+          "expect": "visible"
+        },
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "check it"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "expect": {
+            "value": "check it"
+          }
+        },
+        {
+          "do": "press",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "Enter"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Stop response",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "components/chat/chat-screen.tsx",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Start live conversation",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Play voice note",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "voice-note-play-docks-voice-note-player",
+      "kind": "action",
+      "handler": null,
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "New chat"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "hidden"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Worked for 42s \u00b7 6 steps",
+          "expect": "hidden"
+        },
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "/voice-reply "
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Voice reply on",
+          "expect": "visible"
+        },
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "check it"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "expect": {
+            "value": "check it"
+          }
+        },
+        {
+          "do": "press",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "Enter"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Stop response",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "components/chat/chat-screen.tsx",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Start live conversation",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Play voice note",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Play voice note"
+        },
+        {
+          "do": "expect",
+          "role": "group",
+          "name": "Voice note player",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "dictate-button-starts-voice-input-then-reports-it-could-not-start",
+      "kind": "action",
+      "handler": "inline",
+      "covers": [
+        {
+          "prop": "onError",
+          "at": "1884:21"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Dictate a message"
+        },
+        {
+          "do": "expect",
+          "role": "status",
+          "name": "Composer notice",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "dictate-send-button-sends-draft-while-voice-input-is-open",
+      "kind": "action",
+      "handler": "inline",
+      "steps": [
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "hi there"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "expect": {
+            "value": "hi there"
+          }
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Dictate a message"
+        },
+        {
+          "do": "expect",
+          "role": "status",
+          "name": "Composer notice",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Send message"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Stop response",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "dictate-view-only-chat-button-disabled",
+      "kind": "state",
+      "handler": null,
+      "covers": [
+        {
+          "prop": "onOpenChat",
+          "at": "2005:11"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Gateway STT rollout, NovaCaelum_Obs, 1 min ago, open in a terminal"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Gateway STT rollout",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Dictate a message",
+          "expect": "disabled"
+        }
+      ]
+    },
+    {
+      "id": "messaging-long-message-read-full-opens-reader",
+      "kind": "action",
+      "handler": "inline",
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Auth refresh regression"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Chat actions",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "menuitemcheckbox",
+          "name": "Messaging view"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Aelpha, Connected, chat Auth refresh regression, chat actions",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "New chat"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Aelpha, Connected, chat New chat, chat actions",
+          "expect": "visible"
+        },
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80 word81 word82 word83 word84 word85 word86 word87 word88 word89 word90 word91 word92 word93 word94 word95 word96 word97 word98 word99 word100 word101 word102 word103 word104 word105 word106 word107 word108 word109 word110 word111 word112 word113 word114 word115 word116 word117 word118 word119 word120 word121 word122 word123 word124 word125 word126 word127 word128 word129 word130 word131 word132 word133 word134 word135 word136 word137 word138 word139 word140 word141 word142 word143 word144 word145 word146 word147 word148 word149 word150 word151 word152 word153 word154 word155 word156 word157 word158 word159 word160 word161 word162 word163 word164 word165 word166 word167 word168 word169 word170 word171 word172 word173 word174 word175 word176 word177 word178 word179 word180 word181 word182 word183 word184 word185 word186 word187 word188 word189 word190 word191 word192 word193 word194 word195 word196 word197 word198 word199 word200 word201 word202 word203 word204 word205 word206 word207 word208 word209 word210 word211 word212 word213 word214 word215 word216 word217 word218 word219 word220 word221 word222 word223 word224 word225 word226 word227 word228 word229 word230 word231 word232 word233 word234 word235 word236 word237 word238 word239 word240 word241 word242 word243 word244 word245 word246 word247 word248 word249 word250 word251 word252 word253 word254 word255 word256 word257 word258 word259 word260 word261 word262 word263 word264 word265 word266 word267 word268 word269 word270 word271 word272 word273 word274 word275 word276 word277 word278 word279 word280 word281 word282 word283 word284 word285 word286 word287 word288 word289 word290 word291 word292 word293 word294 word295 word296 word297 word298 word299 word300 word301 word302 word303 word304 word305 word306 word307 word308 word309 word310 word311 word312 word313 word314 word315 word316 word317 word318 word319 word320 word321 word322 word323 word324 word325 word326 word327 word328 word329 word330 word331 word332 word333 word334 word335 word336 word337 word338 word339 word340 word341 word342 word343 word344 word345 word346 word347 word348 word349 word350 word351 word352 word353 word354 word355 word356 word357 word358 word359 word360 word361 word362 word363 word364 word365 word366 word367 word368 word369 word370 word371 word372 word373 word374 word375 word376 word377 word378 word379 word380 word381 word382 word383 word384 word385 word386 word387 word388 word389 word390 word391 word392 word393 word394 word395 word396 word397 word398 word399 word400 word401 word402 word403 word404 word405 word406 word407 word408 word409 word410 word411 word412 word413 word414 word415 word416 word417 word418 word419 word420 word421 word422 word423 word424 word425 word426 word427 word428 word429 word430 see `notes/plan.md`"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "expect": {
+            "value": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80 word81 word82 word83 word84 word85 word86 word87 word88 word89 word90 word91 word92 word93 word94 word95 word96 word97 word98 word99 word100 word101 word102 word103 word104 word105 word106 word107 word108 word109 word110 word111 word112 word113 word114 word115 word116 word117 word118 word119 word120 word121 word122 word123 word124 word125 word126 word127 word128 word129 word130 word131 word132 word133 word134 word135 word136 word137 word138 word139 word140 word141 word142 word143 word144 word145 word146 word147 word148 word149 word150 word151 word152 word153 word154 word155 word156 word157 word158 word159 word160 word161 word162 word163 word164 word165 word166 word167 word168 word169 word170 word171 word172 word173 word174 word175 word176 word177 word178 word179 word180 word181 word182 word183 word184 word185 word186 word187 word188 word189 word190 word191 word192 word193 word194 word195 word196 word197 word198 word199 word200 word201 word202 word203 word204 word205 word206 word207 word208 word209 word210 word211 word212 word213 word214 word215 word216 word217 word218 word219 word220 word221 word222 word223 word224 word225 word226 word227 word228 word229 word230 word231 word232 word233 word234 word235 word236 word237 word238 word239 word240 word241 word242 word243 word244 word245 word246 word247 word248 word249 word250 word251 word252 word253 word254 word255 word256 word257 word258 word259 word260 word261 word262 word263 word264 word265 word266 word267 word268 word269 word270 word271 word272 word273 word274 word275 word276 word277 word278 word279 word280 word281 word282 word283 word284 word285 word286 word287 word288 word289 word290 word291 word292 word293 word294 word295 word296 word297 word298 word299 word300 word301 word302 word303 word304 word305 word306 word307 word308 word309 word310 word311 word312 word313 word314 word315 word316 word317 word318 word319 word320 word321 word322 word323 word324 word325 word326 word327 word328 word329 word330 word331 word332 word333 word334 word335 word336 word337 word338 word339 word340 word341 word342 word343 word344 word345 word346 word347 word348 word349 word350 word351 word352 word353 word354 word355 word356 word357 word358 word359 word360 word361 word362 word363 word364 word365 word366 word367 word368 word369 word370 word371 word372 word373 word374 word375 word376 word377 word378 word379 word380 word381 word382 word383 word384 word385 word386 word387 word388 word389 word390 word391 word392 word393 word394 word395 word396 word397 word398 word399 word400 word401 word402 word403 word404 word405 word406 word407 word408 word409 word410 word411 word412 word413 word414 word415 word416 word417 word418 word419 word420 word421 word422 word423 word424 word425 word426 word427 word428 word429 word430 see `notes/plan.md`"
+          }
+        },
+        {
+          "do": "press",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "Enter"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Read full message",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Read full message"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Full message",
+          "expect": "visible"
+        }
+      ]
+    },
+    {
+      "id": "messaging-reader-close-button-closes-reader",
+      "kind": "action",
+      "handler": "inline",
+      "covers": [
+        {
+          "prop": "onClose",
+          "at": "2038:9"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Auth refresh regression"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Chat actions",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "menuitemcheckbox",
+          "name": "Messaging view"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Aelpha, Connected, chat Auth refresh regression, chat actions",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "New chat"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Aelpha, Connected, chat New chat, chat actions",
+          "expect": "visible"
+        },
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80 word81 word82 word83 word84 word85 word86 word87 word88 word89 word90 word91 word92 word93 word94 word95 word96 word97 word98 word99 word100 word101 word102 word103 word104 word105 word106 word107 word108 word109 word110 word111 word112 word113 word114 word115 word116 word117 word118 word119 word120 word121 word122 word123 word124 word125 word126 word127 word128 word129 word130 word131 word132 word133 word134 word135 word136 word137 word138 word139 word140 word141 word142 word143 word144 word145 word146 word147 word148 word149 word150 word151 word152 word153 word154 word155 word156 word157 word158 word159 word160 word161 word162 word163 word164 word165 word166 word167 word168 word169 word170 word171 word172 word173 word174 word175 word176 word177 word178 word179 word180 word181 word182 word183 word184 word185 word186 word187 word188 word189 word190 word191 word192 word193 word194 word195 word196 word197 word198 word199 word200 word201 word202 word203 word204 word205 word206 word207 word208 word209 word210 word211 word212 word213 word214 word215 word216 word217 word218 word219 word220 word221 word222 word223 word224 word225 word226 word227 word228 word229 word230 word231 word232 word233 word234 word235 word236 word237 word238 word239 word240 word241 word242 word243 word244 word245 word246 word247 word248 word249 word250 word251 word252 word253 word254 word255 word256 word257 word258 word259 word260 word261 word262 word263 word264 word265 word266 word267 word268 word269 word270 word271 word272 word273 word274 word275 word276 word277 word278 word279 word280 word281 word282 word283 word284 word285 word286 word287 word288 word289 word290 word291 word292 word293 word294 word295 word296 word297 word298 word299 word300 word301 word302 word303 word304 word305 word306 word307 word308 word309 word310 word311 word312 word313 word314 word315 word316 word317 word318 word319 word320 word321 word322 word323 word324 word325 word326 word327 word328 word329 word330 word331 word332 word333 word334 word335 word336 word337 word338 word339 word340 word341 word342 word343 word344 word345 word346 word347 word348 word349 word350 word351 word352 word353 word354 word355 word356 word357 word358 word359 word360 word361 word362 word363 word364 word365 word366 word367 word368 word369 word370 word371 word372 word373 word374 word375 word376 word377 word378 word379 word380 word381 word382 word383 word384 word385 word386 word387 word388 word389 word390 word391 word392 word393 word394 word395 word396 word397 word398 word399 word400 word401 word402 word403 word404 word405 word406 word407 word408 word409 word410 word411 word412 word413 word414 word415 word416 word417 word418 word419 word420 word421 word422 word423 word424 word425 word426 word427 word428 word429 word430 see `notes/plan.md`"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "expect": {
+            "value": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80 word81 word82 word83 word84 word85 word86 word87 word88 word89 word90 word91 word92 word93 word94 word95 word96 word97 word98 word99 word100 word101 word102 word103 word104 word105 word106 word107 word108 word109 word110 word111 word112 word113 word114 word115 word116 word117 word118 word119 word120 word121 word122 word123 word124 word125 word126 word127 word128 word129 word130 word131 word132 word133 word134 word135 word136 word137 word138 word139 word140 word141 word142 word143 word144 word145 word146 word147 word148 word149 word150 word151 word152 word153 word154 word155 word156 word157 word158 word159 word160 word161 word162 word163 word164 word165 word166 word167 word168 word169 word170 word171 word172 word173 word174 word175 word176 word177 word178 word179 word180 word181 word182 word183 word184 word185 word186 word187 word188 word189 word190 word191 word192 word193 word194 word195 word196 word197 word198 word199 word200 word201 word202 word203 word204 word205 word206 word207 word208 word209 word210 word211 word212 word213 word214 word215 word216 word217 word218 word219 word220 word221 word222 word223 word224 word225 word226 word227 word228 word229 word230 word231 word232 word233 word234 word235 word236 word237 word238 word239 word240 word241 word242 word243 word244 word245 word246 word247 word248 word249 word250 word251 word252 word253 word254 word255 word256 word257 word258 word259 word260 word261 word262 word263 word264 word265 word266 word267 word268 word269 word270 word271 word272 word273 word274 word275 word276 word277 word278 word279 word280 word281 word282 word283 word284 word285 word286 word287 word288 word289 word290 word291 word292 word293 word294 word295 word296 word297 word298 word299 word300 word301 word302 word303 word304 word305 word306 word307 word308 word309 word310 word311 word312 word313 word314 word315 word316 word317 word318 word319 word320 word321 word322 word323 word324 word325 word326 word327 word328 word329 word330 word331 word332 word333 word334 word335 word336 word337 word338 word339 word340 word341 word342 word343 word344 word345 word346 word347 word348 word349 word350 word351 word352 word353 word354 word355 word356 word357 word358 word359 word360 word361 word362 word363 word364 word365 word366 word367 word368 word369 word370 word371 word372 word373 word374 word375 word376 word377 word378 word379 word380 word381 word382 word383 word384 word385 word386 word387 word388 word389 word390 word391 word392 word393 word394 word395 word396 word397 word398 word399 word400 word401 word402 word403 word404 word405 word406 word407 word408 word409 word410 word411 word412 word413 word414 word415 word416 word417 word418 word419 word420 word421 word422 word423 word424 word425 word426 word427 word428 word429 word430 see `notes/plan.md`"
+          }
+        },
+        {
+          "do": "press",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "Enter"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Read full message",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Read full message"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Full message",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Close"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Full message",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "messaging-reader-path-chip-opens-file-and-closes-reader",
+      "kind": "action",
+      "handler": "openFileFromReader",
+      "covers": [
+        {
+          "prop": "onOpenFile",
+          "at": "2045:56"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Auth refresh regression"
+        },
+        {
+          "do": "expect",
+          "role": "menu",
+          "name": "Chat actions",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "menuitemcheckbox",
+          "name": "Messaging view"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Aelpha, Connected, chat Auth refresh regression, chat actions",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "New chat"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Aelpha, Connected, chat New chat, chat actions",
+          "expect": "visible"
+        },
+        {
+          "do": "type",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80 word81 word82 word83 word84 word85 word86 word87 word88 word89 word90 word91 word92 word93 word94 word95 word96 word97 word98 word99 word100 word101 word102 word103 word104 word105 word106 word107 word108 word109 word110 word111 word112 word113 word114 word115 word116 word117 word118 word119 word120 word121 word122 word123 word124 word125 word126 word127 word128 word129 word130 word131 word132 word133 word134 word135 word136 word137 word138 word139 word140 word141 word142 word143 word144 word145 word146 word147 word148 word149 word150 word151 word152 word153 word154 word155 word156 word157 word158 word159 word160 word161 word162 word163 word164 word165 word166 word167 word168 word169 word170 word171 word172 word173 word174 word175 word176 word177 word178 word179 word180 word181 word182 word183 word184 word185 word186 word187 word188 word189 word190 word191 word192 word193 word194 word195 word196 word197 word198 word199 word200 word201 word202 word203 word204 word205 word206 word207 word208 word209 word210 word211 word212 word213 word214 word215 word216 word217 word218 word219 word220 word221 word222 word223 word224 word225 word226 word227 word228 word229 word230 word231 word232 word233 word234 word235 word236 word237 word238 word239 word240 word241 word242 word243 word244 word245 word246 word247 word248 word249 word250 word251 word252 word253 word254 word255 word256 word257 word258 word259 word260 word261 word262 word263 word264 word265 word266 word267 word268 word269 word270 word271 word272 word273 word274 word275 word276 word277 word278 word279 word280 word281 word282 word283 word284 word285 word286 word287 word288 word289 word290 word291 word292 word293 word294 word295 word296 word297 word298 word299 word300 word301 word302 word303 word304 word305 word306 word307 word308 word309 word310 word311 word312 word313 word314 word315 word316 word317 word318 word319 word320 word321 word322 word323 word324 word325 word326 word327 word328 word329 word330 word331 word332 word333 word334 word335 word336 word337 word338 word339 word340 word341 word342 word343 word344 word345 word346 word347 word348 word349 word350 word351 word352 word353 word354 word355 word356 word357 word358 word359 word360 word361 word362 word363 word364 word365 word366 word367 word368 word369 word370 word371 word372 word373 word374 word375 word376 word377 word378 word379 word380 word381 word382 word383 word384 word385 word386 word387 word388 word389 word390 word391 word392 word393 word394 word395 word396 word397 word398 word399 word400 word401 word402 word403 word404 word405 word406 word407 word408 word409 word410 word411 word412 word413 word414 word415 word416 word417 word418 word419 word420 word421 word422 word423 word424 word425 word426 word427 word428 word429 word430 see `notes/plan.md`"
+        },
+        {
+          "do": "expect",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "expect": {
+            "value": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80 word81 word82 word83 word84 word85 word86 word87 word88 word89 word90 word91 word92 word93 word94 word95 word96 word97 word98 word99 word100 word101 word102 word103 word104 word105 word106 word107 word108 word109 word110 word111 word112 word113 word114 word115 word116 word117 word118 word119 word120 word121 word122 word123 word124 word125 word126 word127 word128 word129 word130 word131 word132 word133 word134 word135 word136 word137 word138 word139 word140 word141 word142 word143 word144 word145 word146 word147 word148 word149 word150 word151 word152 word153 word154 word155 word156 word157 word158 word159 word160 word161 word162 word163 word164 word165 word166 word167 word168 word169 word170 word171 word172 word173 word174 word175 word176 word177 word178 word179 word180 word181 word182 word183 word184 word185 word186 word187 word188 word189 word190 word191 word192 word193 word194 word195 word196 word197 word198 word199 word200 word201 word202 word203 word204 word205 word206 word207 word208 word209 word210 word211 word212 word213 word214 word215 word216 word217 word218 word219 word220 word221 word222 word223 word224 word225 word226 word227 word228 word229 word230 word231 word232 word233 word234 word235 word236 word237 word238 word239 word240 word241 word242 word243 word244 word245 word246 word247 word248 word249 word250 word251 word252 word253 word254 word255 word256 word257 word258 word259 word260 word261 word262 word263 word264 word265 word266 word267 word268 word269 word270 word271 word272 word273 word274 word275 word276 word277 word278 word279 word280 word281 word282 word283 word284 word285 word286 word287 word288 word289 word290 word291 word292 word293 word294 word295 word296 word297 word298 word299 word300 word301 word302 word303 word304 word305 word306 word307 word308 word309 word310 word311 word312 word313 word314 word315 word316 word317 word318 word319 word320 word321 word322 word323 word324 word325 word326 word327 word328 word329 word330 word331 word332 word333 word334 word335 word336 word337 word338 word339 word340 word341 word342 word343 word344 word345 word346 word347 word348 word349 word350 word351 word352 word353 word354 word355 word356 word357 word358 word359 word360 word361 word362 word363 word364 word365 word366 word367 word368 word369 word370 word371 word372 word373 word374 word375 word376 word377 word378 word379 word380 word381 word382 word383 word384 word385 word386 word387 word388 word389 word390 word391 word392 word393 word394 word395 word396 word397 word398 word399 word400 word401 word402 word403 word404 word405 word406 word407 word408 word409 word410 word411 word412 word413 word414 word415 word416 word417 word418 word419 word420 word421 word422 word423 word424 word425 word426 word427 word428 word429 word430 see `notes/plan.md`"
+          }
+        },
+        {
+          "do": "press",
+          "role": "textbox",
+          "name": "Message Aelpha",
+          "value": "Enter"
+        },
+        {
+          "do": "expect",
+          "role": "button",
+          "name": "Read full message",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Read full message"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Full message",
+          "expect": "visible"
+        },
+        {
+          "do": "click",
+          "role": "button",
+          "name": "notes/plan.md"
+        },
+        {
+          "do": "expect",
+          "role": "region",
+          "name": "Preview plan.md",
+          "expect": "visible"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Full message",
+          "expect": "hidden"
+        }
+      ]
+    },
+    {
+      "id": "declared-only-handlers-not-exercised-on-the-stand-in",
+      "kind": "state",
+      "handler": null,
+      "covers": [
+        {
+          "prop": "onClick",
+          "at": "248:38"
+        },
+        {
+          "prop": "onClick",
+          "at": "1600:103"
+        },
+        {
+          "prop": "{...}",
+          "at": "256:48"
+        },
+        {
+          "prop": "onClick",
+          "at": "779:13"
+        },
+        {
+          "prop": "{...}",
+          "at": "1367:147"
+        },
+        {
+          "prop": "onError",
+          "at": "1555:21"
+        },
+        {
+          "prop": "onError",
+          "at": "1559:73"
+        },
+        {
+          "prop": "onOpenFile",
+          "at": "1586:70"
+        },
+        {
+          "prop": "onOpenFile",
+          "at": "1677:79"
+        },
+        {
+          "prop": "onOpenFile",
+          "at": "2042:71"
+        },
+        {
+          "prop": "onClick",
+          "at": "1720:128"
+        },
+        {
+          "prop": "onShowMessage",
+          "at": "1705:71"
+        },
+        {
+          "prop": "onTranscript",
+          "at": "1881:21"
+        },
+        {
+          "prop": "onDone",
+          "at": "1882:21"
+        },
+        {
+          "prop": "onPhaseChange",
+          "at": "1883:21"
+        },
+        {
+          "prop": "onLevel",
+          "at": "1885:21"
+        },
+        {
+          "prop": "onCancel",
+          "at": "1879:21"
+        },
+        {
+          "prop": "onSplashDemo",
+          "at": "2006:11"
+        },
+        {
+          "prop": "onNotice",
+          "at": "1994:11"
+        },
+        {
+          "prop": "onNotice",
+          "at": "2024:11"
+        },
+        {
+          "prop": "onScroll",
+          "at": "1854:15"
+        }
+      ],
+      "steps": [
+        {
+          "do": "click",
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "do": "expect",
+          "role": "dialog",
+          "name": "Chats",
+          "expect": "visible"
+        }
+      ]
+    }
+  ]
+}

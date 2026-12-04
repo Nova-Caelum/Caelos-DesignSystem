@@ -1,0 +1,907 @@
+{
+  "matches": [
+    {
+      "need": "top-bar",
+      "match": "patterns.shared.actionBar",
+      "tier": 4,
+      "region": true
+    },
+    {
+      "need": "chats-control",
+      "match": "controls.shared.button",
+      "parent": "top-bar",
+      "tier": 2
+    },
+    {
+      "need": "relay-status",
+      "match": "controls.chat.ConnectionIndicator",
+      "parent": "top-bar",
+      "tier": 2
+    },
+    {
+      "need": "chat-title-control",
+      "match": "overlays.shared.ActionMenuTrigger",
+      "parent": "top-bar",
+      "tier": 3
+    },
+    {
+      "need": "messaging-chat-title-control",
+      "match": "patterns.shared.identity",
+      "parent": "top-bar",
+      "tier": 4
+    },
+    {
+      "need": "chat-actions-menu",
+      "match": "overlays.shared.menu",
+      "parent": "top-bar",
+      "tier": 3
+    },
+    {
+      "need": "rename-chat-action",
+      "match": "overlays.shared.menu",
+      "parent": "top-bar",
+      "tier": 3
+    },
+    {
+      "need": "compact-chat-action",
+      "match": "overlays.shared.menu",
+      "parent": "top-bar",
+      "tier": 3
+    },
+    {
+      "need": "reconnect-chat-action",
+      "match": "overlays.shared.menu",
+      "parent": "top-bar",
+      "tier": 3
+    },
+    {
+      "need": "messaging-view-toggle",
+      "match": "overlays.shared.menu",
+      "parent": "top-bar",
+      "tier": 3
+    },
+    {
+      "need": "pixel-logo-toggle",
+      "match": "overlays.shared.menu",
+      "parent": "top-bar",
+      "tier": 3
+    },
+    {
+      "need": "context-control",
+      "match": "overlays.shared.popover-PopoverTrigger",
+      "parent": "top-bar",
+      "tier": 3
+    },
+    {
+      "need": "context-meter-indicator",
+      "match": "none, new kind",
+      "kind": "meter",
+      "parent": "top-bar"
+    },
+    {
+      "need": "balance-warning-badge",
+      "match": "controls.shared.badge",
+      "parent": "top-bar",
+      "tier": 2
+    },
+    {
+      "need": "files-control",
+      "match": "overlays.shared.DialogTrigger",
+      "parent": "top-bar",
+      "tier": 3
+    },
+    {
+      "need": "usage-panel",
+      "match": "overlays.shared.Popover",
+      "region": true,
+      "parent": "top-bar",
+      "tier": 3
+    },
+    {
+      "need": "context-heading",
+      "match": "none",
+      "parent": "usage-panel"
+    },
+    {
+      "need": "context-usage-summary",
+      "match": "controls.shared.badge",
+      "parent": "usage-panel",
+      "tier": 2
+    },
+    {
+      "need": "usage-tabs",
+      "match": "patterns.shared.Tabs",
+      "region": true,
+      "parent": "usage-panel",
+      "tier": 4
+    },
+    {
+      "need": "openrouter-tab",
+      "match": "controls.shared.tabTrigger",
+      "parent": "usage-tabs",
+      "tier": 2
+    },
+    {
+      "need": "chatgpt-tab",
+      "match": "controls.shared.tabTrigger",
+      "parent": "usage-tabs",
+      "tier": 2
+    },
+    {
+      "need": "openrouter-usage-panel",
+      "match": "patterns.shared.TabsContent",
+      "parent": "usage-tabs",
+      "tier": 4
+    },
+    {
+      "need": "low-balance-status",
+      "match": "controls.shared.badge",
+      "parent": "usage-tabs",
+      "tier": 2
+    },
+    {
+      "need": "chatgpt-usage-panel",
+      "match": "patterns.shared.TabsContent",
+      "parent": "usage-tabs",
+      "tier": 4
+    },
+
+    {
+      "need": "message-list",
+      "match": "units.chat.Conversation",
+      "region": true,
+      "tier": 5
+    },
+    {
+      "need": "message-bubble",
+      "match": "units.chat.conversationMessage",
+      "parent": "message-list",
+      "tier": 5
+    },
+    {
+      "need": "message-author",
+      "match": "units.chat.conversationMessage",
+      "parent": "message-list",
+      "tier": 5
+    },
+    {
+      "need": "message-body",
+      "match": "units.chat.conversationMessage",
+      "parent": "message-list",
+      "tier": 5
+    },
+    {
+      "need": "message-timestamp",
+      "match": "units.chat.conversationMessage",
+      "parent": "message-list",
+      "tier": 5
+    },
+    {
+      "need": "delivery-receipt",
+      "match": "units.chat.chatStatus",
+      "parent": "message-list",
+      "tier": 5
+    },
+    {
+      "need": "thought-disclosure",
+      "match": "units.chat.ReasoningTrigger",
+      "parent": "message-list",
+      "tier": 5
+    },
+    {
+      "need": "thought-detail",
+      "match": "units.chat.ReasoningContent",
+      "parent": "message-list",
+      "tier": 5
+    },
+    {
+      "need": "long-work-summary",
+      "match": "units.chat.activity",
+      "parent": "message-list",
+      "tier": 5
+    },
+    {
+      "need": "short-work-summary",
+      "match": "units.chat.activity",
+      "parent": "message-list",
+      "tier": 5
+    },
+    {
+      "need": "work-summary-detail",
+      "match": "units.chat.activity",
+      "parent": "message-list",
+      "tier": 5
+    },
+    {
+      "need": "work-summary-path",
+      "match": "controls.shared.Link",
+      "parent": "message-list",
+      "tier": 2
+    },
+    {
+      "need": "message-path",
+      "match": "controls.shared.Link",
+      "parent": "message-list",
+      "tier": 2
+    },
+    {
+      "need": "edit-message-control",
+      "match": "units.chat.MessageActions",
+      "parent": "message-list",
+      "tier": 5
+    },
+    {
+      "need": "message-edit-field",
+      "match": "controls.shared.input",
+      "parent": "message-list",
+      "tier": 2
+    },
+    {
+      "need": "save-message-edit-control",
+      "match": "units.chat.MessageActions",
+      "parent": "message-list",
+      "tier": 5
+    },
+    {
+      "need": "cancel-message-edit-control",
+      "match": "units.chat.MessageActions",
+      "parent": "message-list",
+      "tier": 5
+    },
+    {
+      "need": "resend-message-control",
+      "match": "units.chat.MessageActions",
+      "parent": "message-list",
+      "tier": 5
+    },
+    {
+      "need": "copy-reply-control",
+      "match": "units.chat.MessageActions",
+      "parent": "message-list",
+      "tier": 5
+    },
+    {
+      "need": "copy-message-control",
+      "match": "units.chat.MessageActions",
+      "parent": "message-list",
+      "tier": 5
+    },
+    {
+      "need": "read-full-message-control",
+      "match": "units.chat.MessageActions",
+      "parent": "message-list",
+      "tier": 5
+    },
+    {
+      "need": "voice-note-play-control",
+      "match": "controls.shared.IconButton",
+      "parent": "message-list",
+      "tier": 2
+    },
+    {
+      "need": "message-progress-indicator",
+      "match": "units.chat.ThinkingMessage",
+      "parent": "message-list",
+      "tier": 5
+    },
+    {
+      "need": "ready-line",
+      "match": "units.chat.chatStatus",
+      "parent": "message-list",
+      "tier": 5
+    },
+
+    {
+      "need": "composer",
+      "match": "units.chat.composer-root",
+      "region": true,
+      "tier": 5
+    },
+    {
+      "need": "composer-notice",
+      "match": "overlays.shared.alert",
+      "parent": "composer",
+      "tier": 3
+    },
+    {
+      "need": "composer-notice-dismiss",
+      "match": "controls.shared.IconButton",
+      "parent": "composer",
+      "tier": 2
+    },
+    {
+      "need": "jump-latest-control",
+      "match": "units.chat.ConversationScrollButton",
+      "parent": "composer",
+      "tier": 5
+    },
+    {
+      "need": "queue-disclosure",
+      "match": "patterns.shared.disclosure",
+      "parent": "composer",
+      "tier": 4
+    },
+    {
+      "need": "queued-message-detail",
+      "match": "patterns.shared.disclosure",
+      "parent": "composer",
+      "tier": 4
+    },
+    {
+      "need": "voice-reply-pill",
+      "match": "controls.shared.chip",
+      "parent": "composer",
+      "tier": 2
+    },
+    {
+      "need": "turn-off-voice-reply-control",
+      "match": "controls.shared.IconButton",
+      "parent": "composer",
+      "tier": 2
+    },
+    {
+      "need": "docked-voice-player",
+      "match": "none, new kind",
+      "kind": "audio-player",
+      "parent": "composer"
+    },
+    {
+      "need": "message-input",
+      "match": "units.chat.composer-root",
+      "parent": "composer",
+      "slot": "editor.input",
+      "tier": 5,
+      "roles": {
+        "default": {
+          "color": "editor.text",
+          "padding-left": "editor.inset",
+          "font-size": "editor.size",
+          "font-weight": "editor.weight",
+          "line-height": "editor.lineHeight"
+        },
+        "disabled": {
+          "color": "toolbar.disabled"
+        }
+      }
+    },
+    {
+      "need": "composer-path-chip",
+      "match": "controls.shared.badge",
+      "parent": "composer",
+      "tier": 2
+    },
+    {
+      "need": "transcribing-indicator",
+      "match": "units.chat.chatStatus",
+      "parent": "composer",
+      "tier": 5
+    },
+    {
+      "need": "command-menu",
+      "match": "units.chat.composer-root",
+      "parent": "composer",
+      "slot": "picker.commandMenu",
+      "tier": 5,
+      "roles": {
+        "default": {
+          "background-color": "picker.fill",
+          "height": "picker.height",
+          "padding-left": "picker.padding",
+          "border-top-left-radius": "picker.radius"
+        }
+      }
+    },
+    {
+      "need": "file-command-item",
+      "match": "units.chat.composer-root",
+      "parent": "composer",
+      "slot": "picker.fileCommand",
+      "tier": 5,
+      "roles": {
+        "default": {
+          "background-color": "picker.fill",
+          "padding-left": "picker.optionInset"
+        }
+      }
+    },
+    {
+      "need": "voice-reply-command-item",
+      "match": "units.chat.composer-root",
+      "parent": "composer",
+      "slot": "picker.voiceReplyCommand",
+      "tier": 5,
+      "roles": {
+        "default": {
+          "background-color": "picker.fill",
+          "padding-left": "picker.optionInset"
+        }
+      }
+    },
+    {
+      "need": "test-command-item",
+      "match": "units.chat.composer-root",
+      "parent": "composer",
+      "slot": "picker.testCommand",
+      "tier": 5,
+      "roles": {
+        "default": {
+          "background-color": "picker.fill",
+          "padding-left": "picker.optionInset"
+        }
+      }
+    },
+    {
+      "need": "review-command-item",
+      "match": "units.chat.composer-root",
+      "parent": "composer",
+      "slot": "picker.reviewCommand",
+      "tier": 5,
+      "roles": {
+        "default": {
+          "background-color": "picker.fill",
+          "padding-left": "picker.optionInset"
+        }
+      }
+    },
+    {
+      "need": "composer-file-menu",
+      "match": "units.chat.composer-root",
+      "parent": "composer",
+      "slot": "picker.fileMenu",
+      "tier": 5,
+      "roles": {
+        "default": {
+          "background-color": "picker.fill",
+          "height": "picker.height",
+          "padding-left": "picker.padding",
+          "border-top-left-radius": "picker.radius"
+        }
+      }
+    },
+    {
+      "need": "composer-folder-item",
+      "match": "units.chat.composer-root",
+      "parent": "composer",
+      "slot": "picker.folderItem",
+      "tier": 5,
+      "roles": {
+        "default": {
+          "background-color": "picker.fill",
+          "padding-left": "picker.optionInset"
+        }
+      }
+    },
+    {
+      "need": "composer-file-item",
+      "match": "units.chat.composer-root",
+      "parent": "composer",
+      "slot": "picker.fileItem",
+      "tier": 5,
+      "roles": {
+        "default": {
+          "background-color": "picker.fill",
+          "padding-left": "picker.optionInset"
+        }
+      }
+    },
+    {
+      "need": "composer-toolbar",
+      "match": "units.chat.composer-root",
+      "region": true,
+      "parent": "composer",
+      "slot": "toolbar.actions",
+      "tier": 5,
+      "roles": {
+        "default": {
+          "color": "toolbar.supporting"
+        }
+      }
+    },
+    {
+      "need": "open-commands-control",
+      "match": "units.chat.composer-root",
+      "parent": "composer-toolbar",
+      "slot": "toolbar.commands",
+      "tier": 5,
+      "roles": {
+        "default": {
+          "color": "toolbar.supporting",
+          "width": "toolbar.controlSize",
+          "height": "toolbar.controlSize",
+          "border-top-left-radius": "toolbar.corner"
+        },
+        "disabled": {
+          "color": "toolbar.disabled"
+        }
+      }
+    },
+    {
+      "need": "select-model-control",
+      "match": "units.chat.composer-root",
+      "parent": "composer-toolbar",
+      "slot": "toolbar.model",
+      "tier": 5,
+      "roles": {
+        "default": {
+          "color": "toolbar.supporting",
+          "height": "toolbar.controlSize",
+          "font-size": "picker.modelSize",
+          "line-height": "picker.modelLine",
+          "border-top-left-radius": "toolbar.corner"
+        },
+        "disabled": {
+          "color": "toolbar.disabled"
+        }
+      }
+    },
+    {
+      "need": "dictate-control",
+      "match": "units.chat.composer-root",
+      "parent": "composer-toolbar",
+      "slot": "toolbar.dictate",
+      "tier": 5,
+      "roles": {
+        "default": {
+          "color": "toolbar.supporting",
+          "width": "toolbar.controlSize",
+          "height": "toolbar.controlSize",
+          "border-top-left-radius": "toolbar.corner"
+        },
+        "disabled": {
+          "color": "toolbar.disabled"
+        }
+      }
+    },
+    {
+      "need": "start-live-control",
+      "match": "units.chat.composer-root",
+      "parent": "composer-toolbar",
+      "slot": "toolbar.live",
+      "tier": 5,
+      "roles": {
+        "default": {
+          "color": "toolbar.supporting",
+          "width": "toolbar.controlSize",
+          "height": "toolbar.controlSize",
+          "border-top-left-radius": "toolbar.corner"
+        },
+        "disabled": {
+          "color": "toolbar.disabled"
+        }
+      }
+    },
+    {
+      "need": "live-unavailable-control",
+      "match": "units.chat.composer-root",
+      "parent": "composer-toolbar",
+      "slot": "toolbar.liveUnavailable",
+      "tier": 5,
+      "roles": {
+        "default": {
+          "color": "toolbar.supporting",
+          "width": "toolbar.controlSize",
+          "height": "toolbar.controlSize",
+          "border-top-left-radius": "toolbar.corner"
+        },
+        "disabled": {
+          "color": "toolbar.disabled"
+        }
+      }
+    },
+    {
+      "need": "send-message-control",
+      "match": "units.chat.composer-root",
+      "parent": "composer-toolbar",
+      "slot": "toolbar.send",
+      "tier": 5,
+      "roles": {
+        "default": {
+          "background-color": "toolbar.sendFill",
+          "color": "toolbar.sendForeground",
+          "width": "toolbar.controlSize",
+          "height": "toolbar.controlSize",
+          "border-top-left-radius": "toolbar.corner"
+        },
+        "disabled": {
+          "color": "toolbar.disabled"
+        }
+      }
+    },
+    {
+      "need": "stop-response-control",
+      "match": "units.chat.composer-root",
+      "parent": "composer-toolbar",
+      "slot": "toolbar.stop",
+      "tier": 5,
+      "roles": {
+        "default": {
+          "background-color": "toolbar.sendFill",
+          "color": "toolbar.sendForeground",
+          "width": "toolbar.controlSize",
+          "height": "toolbar.controlSize",
+          "border-top-left-radius": "toolbar.corner"
+        }
+      }
+    },
+
+    {
+      "need": "chat-list-panel",
+      "match": "overlays.shared.Drawer",
+      "region": true,
+      "tier": 3
+    },
+    {
+      "need": "chat-list-dialog",
+      "match": "overlays.shared.overlays-Dialog",
+      "parent": "chat-list-panel",
+      "tier": 3
+    },
+    {
+      "need": "close-chat-list-control",
+      "match": "overlays.shared.DialogClose",
+      "parent": "chat-list-panel",
+      "tier": 3
+    },
+    {
+      "need": "new-chat-control",
+      "match": "controls.shared.button",
+      "parent": "chat-list-panel",
+      "tier": 2
+    },
+    {
+      "need": "chat-row",
+      "match": "units.chat.ChatItem",
+      "parent": "chat-list-panel",
+      "tier": 5
+    },
+    {
+      "need": "terminal-chat-row",
+      "match": "units.chat.ChatItem",
+      "parent": "chat-list-panel",
+      "tier": 5
+    },
+    {
+      "need": "settings-control",
+      "match": "controls.shared.button",
+      "parent": "chat-list-panel",
+      "tier": 2
+    },
+    {
+      "need": "appearance-control",
+      "match": "controls.shared.button",
+      "parent": "chat-list-panel",
+      "tier": 2
+    },
+    {
+      "need": "preview-splash-control",
+      "match": "controls.shared.button",
+      "parent": "chat-list-panel",
+      "tier": 2
+    },
+
+    {
+      "need": "rename-chat-form",
+      "match": "overlays.shared.overlays-Dialog",
+      "region": true,
+      "tier": 3
+    },
+    {
+      "need": "rename-chat-dialog",
+      "match": "overlays.shared.overlays-Dialog",
+      "parent": "rename-chat-form",
+      "tier": 3
+    },
+    {
+      "need": "chat-title-field",
+      "match": "controls.shared.input",
+      "parent": "rename-chat-form",
+      "tier": 2
+    },
+    {
+      "need": "save-title-control",
+      "match": "controls.shared.button",
+      "parent": "rename-chat-form",
+      "tier": 2
+    },
+    {
+      "need": "cancel-rename-control",
+      "match": "overlays.shared.DialogClose",
+      "parent": "rename-chat-form",
+      "tier": 3
+    },
+
+    {
+      "need": "files-panel",
+      "match": "overlays.shared.overlay",
+      "region": true,
+      "tier": 3
+    },
+    {
+      "need": "files-dialog",
+      "match": "overlays.shared.overlays-Dialog",
+      "parent": "files-panel",
+      "tier": 3
+    },
+    {
+      "need": "close-files-control",
+      "match": "overlays.shared.DialogClose",
+      "parent": "files-panel",
+      "tier": 3
+    },
+    {
+      "need": "file-row",
+      "match": "patterns.shared.row",
+      "parent": "files-panel",
+      "tier": 4
+    },
+    {
+      "need": "file-preview",
+      "match": "units.chat.DocumentPreview",
+      "region": true,
+      "parent": "files-panel",
+      "tier": 5
+    },
+    {
+      "need": "back-to-files-control",
+      "match": "controls.shared.IconButton",
+      "parent": "file-preview",
+      "tier": 2
+    },
+    {
+      "need": "file-options-control",
+      "match": "overlays.shared.ActionMenuTrigger",
+      "parent": "file-preview",
+      "tier": 3
+    },
+    {
+      "need": "file-options-menu",
+      "match": "overlays.shared.contextMenu",
+      "parent": "file-preview",
+      "tier": 3
+    },
+    {
+      "need": "ask-about-file-action",
+      "match": "overlays.shared.contextMenu",
+      "parent": "file-preview",
+      "tier": 3
+    },
+    {
+      "need": "edit-file-control",
+      "match": "controls.shared.button",
+      "parent": "file-preview",
+      "tier": 2
+    },
+    {
+      "need": "file-edit-form",
+      "match": "units.chat.DocumentPreview",
+      "region": true,
+      "parent": "files-panel",
+      "tier": 5
+    },
+    {
+      "need": "file-editor",
+      "match": "controls.shared.input",
+      "parent": "file-edit-form",
+      "tier": 2
+    },
+    {
+      "need": "save-file-control",
+      "match": "controls.shared.button",
+      "parent": "file-edit-form",
+      "tier": 2
+    },
+
+    {
+      "need": "model-selector-panel",
+      "match": "units.chat.ModelSelector",
+      "region": true,
+      "tier": 5
+    },
+    {
+      "need": "model-selector-dialog",
+      "match": "units.chat.ModelSelectorContent",
+      "parent": "model-selector-panel",
+      "tier": 5
+    },
+    {
+      "need": "close-model-selector-control",
+      "match": "overlays.shared.DialogClose",
+      "parent": "model-selector-panel",
+      "tier": 3
+    },
+    {
+      "need": "model-search",
+      "match": "units.chat.ModelSelectorInput",
+      "parent": "model-selector-panel",
+      "tier": 5
+    },
+    {
+      "need": "model-provider-tabs",
+      "match": "patterns.shared.Tabs",
+      "region": true,
+      "parent": "model-selector-panel",
+      "tier": 4
+    },
+    {
+      "need": "caelos-provider-tab",
+      "match": "controls.shared.tabTrigger",
+      "parent": "model-provider-tabs",
+      "tier": 2
+    },
+    {
+      "need": "qwen-provider-tab",
+      "match": "controls.shared.tabTrigger",
+      "parent": "model-provider-tabs",
+      "tier": 2
+    },
+    {
+      "need": "model-option",
+      "match": "units.chat.ModelSelectorItem",
+      "parent": "model-selector-panel",
+      "tier": 5
+    },
+    {
+      "need": "favorite-model-control",
+      "match": "controls.shared.IconButton",
+      "parent": "model-selector-panel",
+      "tier": 2
+    },
+    {
+      "need": "show-more-models-control",
+      "match": "controls.shared.button",
+      "parent": "model-selector-panel",
+      "tier": 2
+    },
+    {
+      "need": "compact-model-selector-control",
+      "match": "controls.shared.button",
+      "parent": "model-selector-panel",
+      "tier": 2
+    },
+    {
+      "need": "reasoning-level-region",
+      "match": "patterns.shared.controlLayout",
+      "region": true,
+      "parent": "model-selector-panel",
+      "tier": 4
+    },
+    {
+      "need": "reasoning-effort-slider",
+      "match": "none, new kind",
+      "kind": "slider",
+      "parent": "reasoning-level-region"
+    },
+
+    {
+      "need": "message-reader-panel",
+      "match": "overlays.shared.overlays-Dialog",
+      "region": true,
+      "tier": 3
+    },
+    {
+      "need": "message-reader-dialog",
+      "match": "overlays.shared.overlays-Dialog",
+      "parent": "message-reader-panel",
+      "tier": 3
+    },
+    {
+      "need": "close-message-reader-control",
+      "match": "overlays.shared.DialogClose",
+      "parent": "message-reader-panel",
+      "tier": 3
+    },
+    {
+      "need": "reader-message-body",
+      "match": "units.chat.conversationMessage",
+      "parent": "message-reader-panel",
+      "tier": 5
+    },
+
+    {
+      "need": "splash-preview",
+      "match": "overlays.shared.overlay",
+      "region": true,
+      "tier": 3
+    }
+  ]
+}

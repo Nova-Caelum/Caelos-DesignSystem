@@ -1,0 +1,488 @@
+{
+  "needs": [
+    {
+      "need": "top-bar",
+      "decision": "new toolbar"
+    },
+    {
+      "need": "chats-control",
+      "decision": "extend button"
+    },
+    {
+      "need": "relay-status",
+      "decision": "not-now"
+    },
+    {
+      "need": "chat-title-control",
+      "decision": "extend button"
+    },
+    {
+      "need": "messaging-chat-title-control",
+      "decision": "extend button"
+    },
+    {
+      "need": "chat-actions-menu",
+      "decision": "reuse menu"
+    },
+    {
+      "need": "rename-chat-action",
+      "decision": "part-of menu"
+    },
+    {
+      "need": "compact-chat-action",
+      "decision": "part-of menu"
+    },
+    {
+      "need": "reconnect-chat-action",
+      "decision": "part-of menu"
+    },
+    {
+      "need": "messaging-view-toggle",
+      "decision": "part-of menu"
+    },
+    {
+      "need": "pixel-logo-toggle",
+      "decision": "part-of menu"
+    },
+    {
+      "need": "context-control",
+      "decision": "extend button"
+    },
+    {
+      "need": "context-meter-indicator",
+      "decision": "part-of-need context-control"
+    },
+    {
+      "need": "balance-warning-badge",
+      "decision": "part-of-need context-control"
+    },
+    {
+      "need": "files-control",
+      "decision": "extend button"
+    },
+    {
+      "need": "usage-panel",
+      "decision": "new region"
+    },
+    {
+      "need": "context-heading",
+      "decision": "new heading"
+    },
+    {
+      "need": "context-usage-summary",
+      "decision": "not-now"
+    },
+    {
+      "need": "usage-tabs",
+      "decision": "not-now"
+    },
+    {
+      "need": "openrouter-tab",
+      "decision": "part-of tabs"
+    },
+    {
+      "need": "chatgpt-tab",
+      "decision": "part-of tabs"
+    },
+    {
+      "need": "openrouter-usage-panel",
+      "decision": "part-of tabs"
+    },
+    {
+      "need": "low-balance-status",
+      "decision": "not-now"
+    },
+    {
+      "need": "chatgpt-usage-panel",
+      "decision": "part-of tabs"
+    },
+    {
+      "need": "message-list",
+      "decision": "new region"
+    },
+    {
+      "need": "message-bubble",
+      "decision": "new bubble"
+    },
+    {
+      "need": "message-author",
+      "decision": "part-of-need message-bubble"
+    },
+    {
+      "need": "message-body",
+      "decision": "part-of-need message-bubble"
+    },
+    {
+      "need": "message-timestamp",
+      "decision": "part-of-need message-bubble"
+    },
+    {
+      "need": "delivery-receipt",
+      "decision": "part-of-need message-bubble"
+    },
+    {
+      "need": "thought-disclosure",
+      "decision": "extend button"
+    },
+    {
+      "need": "thought-detail",
+      "decision": "part-of-need thought-disclosure"
+    },
+    {
+      "need": "long-work-summary",
+      "decision": "extend button"
+    },
+    {
+      "need": "short-work-summary",
+      "decision": "extend button"
+    },
+    {
+      "need": "work-summary-detail",
+      "decision": "part-of-need long-work-summary"
+    },
+    {
+      "need": "work-summary-path",
+      "decision": "reuse button"
+    },
+    {
+      "need": "message-path",
+      "decision": "reuse button"
+    },
+    {
+      "need": "edit-message-control",
+      "decision": "reuse button"
+    },
+    {
+      "need": "message-edit-field",
+      "decision": "reuse input"
+    },
+    {
+      "need": "save-message-edit-control",
+      "decision": "reuse button"
+    },
+    {
+      "need": "cancel-message-edit-control",
+      "decision": "reuse button"
+    },
+    {
+      "need": "resend-message-control",
+      "decision": "reuse button"
+    },
+    {
+      "need": "copy-reply-control",
+      "decision": "reuse button"
+    },
+    {
+      "need": "copy-message-control",
+      "decision": "reuse button"
+    },
+    {
+      "need": "read-full-message-control",
+      "decision": "reuse button"
+    },
+    {
+      "need": "voice-note-play-control",
+      "decision": "extend button"
+    },
+    {
+      "need": "message-progress-indicator",
+      "decision": "new status"
+    },
+    {
+      "need": "ready-line",
+      "decision": "not-now"
+    },
+    {
+      "need": "composer",
+      "decision": "not-now"
+    },
+    {
+      "need": "composer-notice",
+      "decision": "new status"
+    },
+    {
+      "need": "composer-notice-dismiss",
+      "decision": "reuse button"
+    },
+    {
+      "need": "jump-latest-control",
+      "decision": "reuse button"
+    },
+    {
+      "need": "queue-disclosure",
+      "decision": "extend button"
+    },
+    {
+      "need": "queued-message-detail",
+      "decision": "part-of-need queue-disclosure"
+    },
+    {
+      "need": "voice-reply-pill",
+      "decision": "extend button"
+    },
+    {
+      "need": "turn-off-voice-reply-control",
+      "decision": "reuse button"
+    },
+    {
+      "need": "docked-voice-player",
+      "decision": "not-now"
+    },
+    {
+      "need": "message-input",
+      "decision": "extend input"
+    },
+    {
+      "need": "composer-path-chip",
+      "decision": "not-now"
+    },
+    {
+      "need": "transcribing-indicator",
+      "decision": "new status"
+    },
+    {
+      "need": "command-menu",
+      "decision": "reuse menu"
+    },
+    {
+      "need": "file-command-item",
+      "decision": "part-of menu"
+    },
+    {
+      "need": "voice-reply-command-item",
+      "decision": "part-of menu"
+    },
+    {
+      "need": "test-command-item",
+      "decision": "part-of menu"
+    },
+    {
+      "need": "review-command-item",
+      "decision": "part-of menu"
+    },
+    {
+      "need": "composer-file-menu",
+      "decision": "reuse menu"
+    },
+    {
+      "need": "composer-folder-item",
+      "decision": "part-of menu"
+    },
+    {
+      "need": "composer-file-item",
+      "decision": "part-of menu"
+    },
+    {
+      "need": "composer-toolbar",
+      "decision": "new toolbar"
+    },
+    {
+      "need": "open-commands-control",
+      "decision": "extend button"
+    },
+    {
+      "need": "select-model-control",
+      "decision": "extend button"
+    },
+    {
+      "need": "dictate-control",
+      "decision": "extend button"
+    },
+    {
+      "need": "start-live-control",
+      "decision": "reuse button"
+    },
+    {
+      "need": "live-unavailable-control",
+      "decision": "reuse button"
+    },
+    {
+      "need": "send-message-control",
+      "decision": "reuse button"
+    },
+    {
+      "need": "stop-response-control",
+      "decision": "reuse button"
+    },
+    {
+      "need": "chat-list-panel",
+      "decision": "not-now"
+    },
+    {
+      "need": "chat-list-dialog",
+      "decision": "extend sheet"
+    },
+    {
+      "need": "close-chat-list-control",
+      "decision": "reuse button"
+    },
+    {
+      "need": "new-chat-control",
+      "decision": "reuse button"
+    },
+    {
+      "need": "chat-row",
+      "decision": "extend button"
+    },
+    {
+      "need": "terminal-chat-row",
+      "decision": "reuse button"
+    },
+    {
+      "need": "settings-control",
+      "decision": "reuse button"
+    },
+    {
+      "need": "appearance-control",
+      "decision": "reuse button"
+    },
+    {
+      "need": "preview-splash-control",
+      "decision": "reuse button"
+    },
+    {
+      "need": "rename-chat-form",
+      "decision": "not-now"
+    },
+    {
+      "need": "rename-chat-dialog",
+      "decision": "extend sheet"
+    },
+    {
+      "need": "chat-title-field",
+      "decision": "reuse input"
+    },
+    {
+      "need": "save-title-control",
+      "decision": "reuse button"
+    },
+    {
+      "need": "cancel-rename-control",
+      "decision": "reuse button"
+    },
+    {
+      "need": "files-panel",
+      "decision": "new region"
+    },
+    {
+      "need": "files-dialog",
+      "decision": "extend sheet"
+    },
+    {
+      "need": "close-files-control",
+      "decision": "reuse button"
+    },
+    {
+      "need": "file-row",
+      "decision": "extend button"
+    },
+    {
+      "need": "file-preview",
+      "decision": "new region"
+    },
+    {
+      "need": "back-to-files-control",
+      "decision": "reuse button"
+    },
+    {
+      "need": "file-options-control",
+      "decision": "extend button"
+    },
+    {
+      "need": "file-options-menu",
+      "decision": "reuse menu"
+    },
+    {
+      "need": "ask-about-file-action",
+      "decision": "part-of menu"
+    },
+    {
+      "need": "edit-file-control",
+      "decision": "reuse button"
+    },
+    {
+      "need": "file-edit-form",
+      "decision": "new region"
+    },
+    {
+      "need": "file-editor",
+      "decision": "reuse input"
+    },
+    {
+      "need": "save-file-control",
+      "decision": "reuse button"
+    },
+    {
+      "need": "model-selector-panel",
+      "decision": "new region"
+    },
+    {
+      "need": "model-selector-dialog",
+      "decision": "extend sheet"
+    },
+    {
+      "need": "close-model-selector-control",
+      "decision": "reuse button"
+    },
+    {
+      "need": "model-search",
+      "decision": "new searchbox"
+    },
+    {
+      "need": "model-provider-tabs",
+      "decision": "not-now"
+    },
+    {
+      "need": "caelos-provider-tab",
+      "decision": "part-of tabs"
+    },
+    {
+      "need": "qwen-provider-tab",
+      "decision": "part-of tabs"
+    },
+    {
+      "need": "model-option",
+      "decision": "extend button"
+    },
+    {
+      "need": "favorite-model-control",
+      "decision": "extend button"
+    },
+    {
+      "need": "show-more-models-control",
+      "decision": "extend button"
+    },
+    {
+      "need": "compact-model-selector-control",
+      "decision": "reuse button"
+    },
+    {
+      "need": "reasoning-level-region",
+      "decision": "new region"
+    },
+    {
+      "need": "reasoning-effort-slider",
+      "decision": "new slider"
+    },
+    {
+      "need": "message-reader-panel",
+      "decision": "new region"
+    },
+    {
+      "need": "message-reader-dialog",
+      "decision": "extend sheet"
+    },
+    {
+      "need": "close-message-reader-control",
+      "decision": "reuse button"
+    },
+    {
+      "need": "reader-message-body",
+      "decision": "not-now"
+    },
+    {
+      "need": "splash-preview",
+      "decision": "not-now"
+    }
+  ]
+}

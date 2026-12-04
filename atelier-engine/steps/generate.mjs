@@ -455,6 +455,31 @@ async function runAsStep(args) {
     fail(`integrate.json names job ${JSON.stringify(integrate.jobId)}, not ${job.id}; fix Integrate output and run generate again`);
   }
   if (!Array.isArray(integrate.drafts)) fail('integrate.json drafts is not an array; fix Integrate output and run generate again');
+  const dispositionsFile = path.join(jobFolder, 'dispositions.json');
+  const requirementsFile = path.join(jobFolder, 'recipe-requirements.json');
+  if (integrate.drafts.length === 0 && Array.isArray(integrate.gaps)
+    && integrate.gaps.length === 0 && existsSync(dispositionsFile)
+    && existsSync(requirementsFile)) {
+    const dispositions = readJson(dispositionsFile, 'dispositions.json');
+    const requirements = readJson(requirementsFile, 'recipe-requirements.json');
+    const entryByNeed = new Map(matchOutput.matches?.map(({ need, match }) => [need, match]));
+    const incompleteEntries = new Set((requirements.entries ?? [])
+      .filter(({ needsKind, missingFields, unknownKind }) => (
+        needsKind === true || unknownKind === true || missingFields?.length > 0
+      ))
+      .map(({ entry }) => entry));
+    const fill = Array.isArray(dispositions?.rows)
+      ? dispositions.rows.find(({ need, outcome }) => (
+        outcome === 'fill' && incompleteEntries.has(entryByNeed.get(need))
+      ))
+      : undefined;
+    if (fill) {
+      const field = fill.field ?? fill.property ?? '(unnamed field)';
+      fail(
+        `generate step: integrate.json has empty drafts and gaps, dropping dispositions.json fill item for need ${JSON.stringify(fill.need)} field ${JSON.stringify(field)}. Next: re-run Integrate.`,
+      );
+    }
+  }
 
   const catalog = catalogFiles();
   const catalogBeforeLanding = new Map(catalog.map(({ file }) => [file, readFileSync(file, 'utf8')]));
