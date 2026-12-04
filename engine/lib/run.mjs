@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -46,11 +46,28 @@ function selectedModel(explicit) {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+function isReplayModel(model) {
+  return model.startsWith('replay:');
+}
+
+function replaySourceFolder(model) {
+  const folder = path.resolve(model.slice('replay:'.length));
+  if (!existsSync(folder)) {
+    throw new Error(`source job ${folder} does not exist; pick a finished source job`);
+  }
+  const snapshot = path.join(folder, 'chain.json');
+  if (!existsSync(snapshot)) {
+    throw new Error(`source job ${folder} has no chain.json; pick a finished source job`);
+  }
+  readChainSnapshot(folder);
+  return folder;
+}
+
 function requireAllowedModel(model) {
   if (!model) {
     throw new Error('model steps require a run setting; pass --model <id> or set CAELOS_STEP_MODEL');
   }
-  if (isRefusedModel(model)) throw new Error(`refused model ${model} cannot run`);
+  if (!isReplayModel(model) && isRefusedModel(model)) throw new Error(`refused model ${model} cannot run`);
   return model;
 }
 
@@ -68,13 +85,32 @@ export function executeStep(name, folder, options = {}) {
     }
   }
   if (row.kind === 'model') {
-    const model = requireAllowedModel(selectedModel(options.model));
+    const requestedModel = requireAllowedModel(selectedModel(options.model));
+    if (isReplayModel(requestedModel)) {
+      const sourceFolder = replaySourceFolder(requestedModel);
+      const model = `replay:${sourceFolder}`;
+      const copies = row.outputs.map((output) => ({
+        output,
+        source: jobFile(sourceFolder, output),
+        target: jobFile(jobFolder, output),
+      }));
+      for (const copy of copies) {
+        if (!existsSync(copy.source)) {
+          throw new Error(`step ${name}: source job ${sourceFolder} has no ${copy.output}; run that step with a real model or pick another source`);
+        }
+      }
+      for (const copy of copies) {
+        mkdirSync(path.dirname(copy.target), { recursive: true });
+        copyFileSync(copy.source, copy.target);
+      }
+      return { skipped: false, model };
+    }
     const reply = runCodexStep({
       gitRoot: repositoryRoot,
       baseCommit: currentHead(),
       jobFolder,
       step: row,
-      model,
+      model: requestedModel,
       command: process.env.CAELOS_CODEX_COMMAND || 'codex',
     });
     for (const output of row.outputs) {
@@ -170,12 +206,14 @@ export function runJob(folder, options = {}) {
   const job = readJob(jobFolder);
   const chain = materializeChain(jobFolder, job.chain);
   const hasModelStep = chain.steps.some(({ kind }) => kind === 'model');
-  const model = hasModelStep ? requireAllowedModel(selectedModel(options.model)) : '';
+  const requestedModel = hasModelStep ? requireAllowedModel(selectedModel(options.model)) : '';
+  const replaySource = isReplayModel(requestedModel) ? replaySourceFolder(requestedModel) : null;
+  const model = replaySource ? `replay:${replaySource}` : requestedModel;
   const previous = readEvents(jobFolder);
   const start = resumeIndex(chain, previous);
   if (start >= chain.steps.length) return { complete: true, resumed: true };
 
-  if (chain.steps.slice(start).some(({ kind }) => kind === 'model')) {
+  if (!replaySource && chain.steps.slice(start).some(({ kind }) => kind === 'model')) {
     harnessCheck({ command: process.env.CAELOS_CODEX_COMMAND || 'codex' });
   }
 
@@ -183,9 +221,19 @@ export function runJob(folder, options = {}) {
   events.emit(previous.length ? 'run.resume' : 'run.start', null);
 
   for (const row of chain.steps.slice(start)) {
+    if (replaySource && row.step === 'kind-gate') {
+      const confirmation = jobFile(jobFolder, 'kind-confirm.json');
+      const sourceConfirmation = jobFile(replaySource, 'kind-confirm.json');
+      if (!existsSync(confirmation) && existsSync(sourceConfirmation)) {
+        copyFileSync(sourceConfirmation, confirmation);
+      }
+    }
     if (row.step === 'finish' && job.finish) storeEngineOutputHashes(jobFolder, job.finish);
     events.emit('node.enter', row.step, row.kind === 'model' ? {
-      step: row.step, model, model_source: 'run-setting', base: currentHead(),
+      step: row.step,
+      model,
+      model_source: replaySource ? 'replay' : 'run-setting',
+      base: replaySource ? chain.commit : currentHead(),
     } : {});
     try {
       stepRunner({ jobFolder, row, model });

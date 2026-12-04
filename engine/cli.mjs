@@ -10,7 +10,7 @@ import { confirmKindAnswers } from './steps/kind-gate.mjs';
 import { tryJob } from './lib/try.mjs';
 
 function usage() {
-  return 'usage: engine run --job <folder> [--model <id>] | engine rewind --job <folder> --to <step> | engine confirm --job <folder> <n>=<answer> ... | engine try (--screen <app-relative path> --observe <file> | --brief <file>) --id <job id> --jobs-root <folder> --app-repo <folder> --app-commit <sha> [--behaviours <file>] [--reference <folder>] [--model <id>] [--runs-root <folder>] | engine try --resume --id <job id> --jobs-root <folder> [--runs-root <folder>] [--model <id>] | engine step <name> --job <folder> [--model <id>] | engine evidence (--job <folder> ... | --jobs-root <folder>) --evidence <folder>';
+  return 'usage: engine run --job <folder> [--model <id> | --model replay:<job folder>] | engine rewind --job <folder> --to <step> | engine confirm --job <folder> <n>=<answer> ... | engine try (--screen <app-relative path> --observe <file> | --brief <file>) --id <job id> --jobs-root <folder> --app-repo <folder> --app-commit <sha> [--behaviours <file>] [--reference <folder>] [--model <id>] [--runs-root <folder>] | engine try --resume --id <job id> --jobs-root <folder> [--runs-root <folder>] [--model <id>] | engine step <name> --job <folder> [--model <id> | --model replay:<job folder>] | engine evidence (--job <folder> ... | --jobs-root <folder>) --evidence <folder>';
 }
 
 function rewindSettings(args) {
