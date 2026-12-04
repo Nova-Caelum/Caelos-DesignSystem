@@ -108,34 +108,53 @@ test('observe records computed styles, disabled state, and state-specific access
   });
 });
 
-test('observe refuses a locator missing from every state and names the next step', async () => {
+test('observe records a need missing from every state as unobserved instead of failing', async () => {
   await withFixture(async (url) => {
-    await assert.rejects(
-      observe({
-        url,
-        wireframe: wireframe([need('missing-action', { role: 'button', name: 'Missing' })]),
-        pageStates,
-      }),
-      (error) => error.message.includes('missing-action')
-        && error.message.includes('button')
-        && error.message.includes('Missing')
-        && error.message.includes('Next:'),
-    );
+    const result = await observe({
+      url,
+      wireframe: wireframe([
+        need('composer-action', { role: 'button', name: 'Compose' }),
+        need('missing-action', { role: 'button', name: 'Missing' }),
+      ]),
+      pageStates,
+    });
+
+    assert.deepEqual(result.needs['missing-action'], { found: false, reason: 'absent in every page state' });
+    assert.deepEqual(result.unobserved, ['missing-action']);
+    assert.equal(result.needs['composer-action'].found, true);
   });
 });
 
-test('observe refuses a locator that matches more than one element in a state', async () => {
+test('observe records repeated identical elements once with their instance count', async () => {
+  await withFixture(async (url) => {
+    const result = await observe({
+      url,
+      wireframe: wireframe([need('repeated-action', { role: 'button', name: 'Repeated' })]),
+      pageStates: [pageStates[0]],
+    });
+
+    const rest = result.needs['repeated-action'].states.rest;
+    assert.equal(rest.instances, 2);
+    assert.equal(rest.style['background-color'], 'rgb(20, 20, 30)');
+    assert.deepEqual(rest.box, [28, 28]);
+    assert.equal(rest.text, 'First');
+    assert.deepEqual(result.unobserved, []);
+  });
+});
+
+test('observe refuses repeated elements that differ and names the property', async () => {
   await withFixture(async (url) => {
     await assert.rejects(
       observe({
         url,
-        wireframe: wireframe([need('duplicate-action', { role: 'button', name: 'Duplicate' })]),
+        wireframe: wireframe([need('mixed-action', { role: 'button', name: 'Mixed' })]),
         pageStates: [pageStates[0]],
       }),
-      (error) => error.message.includes('duplicate-action')
-        && error.message.includes('button')
-        && error.message.includes('Duplicate')
+      (error) => error.message.includes('mixed-action')
+        && error.message.includes('Mixed')
         && error.message.includes('matched 2 elements')
+        && error.message.includes('background-color')
+        && error.message.includes('rgb(200, 40, 40)')
         && error.message.includes('Next:'),
     );
   });
@@ -148,6 +167,8 @@ test('the CLI writes observed.json that validates against the observed schema', 
   await withFixture(async (url) => {
     const input = wireframe([
       need('composer-action', { role: 'button', name: 'Compose' }),
+      need('repeated-action', { role: 'button', name: 'Repeated' }),
+      need('missing-action', { role: 'button', name: 'Missing' }),
       need('semantic-only'),
     ]);
     writeFileSync(path.join(job, 'wireframe.json'), `${JSON.stringify(input, null, 2)}\n`);
@@ -168,6 +189,9 @@ test('the CLI writes observed.json that validates against the observed schema', 
     const output = JSON.parse(readFileSync(outputFile, 'utf8'));
     assert.equal(output.commit, '0123456789abcdef0123456789abcdef01234567');
     assert.deepEqual(output.pageStates, ['rest', 'draft']);
+    assert.deepEqual(output.unobserved, ['missing-action']);
+    assert.equal(output.needs['repeated-action'].states.rest.instances, 2);
+    assert.match(result.stdout, /1 need unobserved: missing-action/u);
     const validator = parseJsonSchema(readFileSync(observedSchema, 'utf8'), 'observed.schema.json');
     assert.doesNotThrow(() => validateJsonOutput(outputFile, validator, 'observed.schema.json'));
   });

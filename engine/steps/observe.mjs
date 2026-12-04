@@ -135,6 +135,38 @@ async function applyBeforeActions(page, state) {
   }
 }
 
+const boxTolerance = 0.5;
+
+function firstDifference(first, other) {
+  if (first.disabled !== other.disabled) return ['disabled', first.disabled, other.disabled];
+  if (first.visible !== other.visible) return ['visible', first.visible, other.visible];
+  for (const [index, axis] of ['width', 'height'].entries()) {
+    if (Math.abs(first.box[index] - other.box[index]) > boxTolerance) {
+      return [`box ${axis}`, first.box[index], other.box[index]];
+    }
+  }
+  for (const property of styleProperties) {
+    if (first.style[property] !== other.style[property]) {
+      return [property, first.style[property], other.style[property]];
+    }
+  }
+  return undefined;
+}
+
+async function readInstances(need, state, locator, count) {
+  const first = await readElement(locator.nth(0));
+  for (let index = 1; index < count; index += 1) {
+    const difference = firstDifference(first, await readElement(locator.nth(index)));
+    if (difference) {
+      const [property, firstValue, otherValue] = difference;
+      throw new ObserveError(
+        `need ${JSON.stringify(need.id)} locator ${locatorLabel(need.observedAs)} matched ${count} elements in page state ${JSON.stringify(state.name)} that differ in ${property}: instance 1 has ${firstValue}, instance ${index + 1} has ${otherValue}. Next: give the differing elements distinct accessible names and needs, or make them identical.`,
+      );
+    }
+  }
+  return { ...first, instances: count };
+}
+
 async function readElement(locator) {
   const visible = await locator.isVisible();
   return locator.evaluate((node, { properties, visible: isVisible }) => {
@@ -171,6 +203,7 @@ export async function observe({ url, wireframe, pageStates }) {
       ? { found: false, reason: 'no observedAs' }
       : { found: true, states: {} },
   ]));
+  const unobserved = [];
   let context;
   try {
     context = await browser.newContext();
@@ -203,14 +236,11 @@ export async function observe({ url, wireframe, pageStates }) {
             exact: true,
           });
           const count = await locator.count();
-          if (count > 1) {
-            throw new ObserveError(
-              `need ${JSON.stringify(need.id)} locator ${locatorLabel(need.observedAs)} matched ${count} elements in page state ${JSON.stringify(state.name)}. Next: make observedAs identify exactly one element in every state where it is present.`,
-            );
-          }
-          needs[need.id].states[state.name] = count === 0
-            ? { present: false }
-            : await readElement(locator);
+          let observation;
+          if (count === 0) observation = { present: false };
+          else if (count === 1) observation = await readElement(locator);
+          else observation = await readInstances(need, state, locator, count);
+          needs[need.id].states[state.name] = observation;
         }
       } finally {
         await page.close();
@@ -222,9 +252,8 @@ export async function observe({ url, wireframe, pageStates }) {
       const foundInAnyState = Object.values(needs[need.id].states)
         .some((state) => state.present !== false);
       if (!foundInAnyState) {
-        throw new ObserveError(
-          `need ${JSON.stringify(need.id)} locator ${locatorLabel(need.observedAs)} matched no element in any page state. Next: correct observedAs or make the element available in at least one configured page state.`,
-        );
+        needs[need.id] = { found: false, reason: 'absent in every page state' };
+        unobserved.push(need.id);
       }
     }
   } finally {
@@ -236,6 +265,7 @@ export async function observe({ url, wireframe, pageStates }) {
     url,
     pageStates: pageStates.map(({ name }) => name),
     needs,
+    unobserved,
   };
 }
 
@@ -282,10 +312,15 @@ export async function runCli(argv, io = console) {
       commit: config.commit,
       pageStates: result.pageStates,
       needs: result.needs,
+      unobserved: result.unobserved,
     };
     const outputFile = path.join(job, 'observed.json');
     await writeFile(outputFile, `${JSON.stringify(output, null, 2)}\n`);
     io.log(`Observe wrote ${outputFile}`);
+    if (result.unobserved.length) {
+      const noun = result.unobserved.length === 1 ? 'need' : 'needs';
+      io.log(`${result.unobserved.length} ${noun} unobserved: ${result.unobserved.join(', ')} (absent in every page state; add a page state that shows them to observe them)`);
+    }
     return 0;
   } catch (error) {
     io.error(`Observe failed: ${error instanceof Error ? error.message : String(error)}`);

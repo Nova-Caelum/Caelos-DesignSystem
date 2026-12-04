@@ -17,6 +17,11 @@
       "type": "object",
       "minProperties": 1,
       "additionalProperties": { "$ref": "#/$defs/need" }
+    },
+    "unobserved": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
     }
   },
   "$defs": {
@@ -28,7 +33,7 @@
           "additionalProperties": false,
           "properties": {
             "found": { "const": false },
-            "reason": { "const": "no observedAs" }
+            "reason": { "enum": ["no observedAs", "absent in every page state"] }
           }
         },
         {
@@ -73,7 +78,8 @@
           "items": { "type": "number", "minimum": 0 }
         },
         "text": { "type": "string" },
-        "style": { "$ref": "#/$defs/style" }
+        "style": { "$ref": "#/$defs/style" },
+        "instances": { "type": "integer", "minimum": 2 }
       }
     },
     "style": {

@@ -11,8 +11,10 @@
     </label>
     <button id="composer-action" aria-label="Compose" disabled>Compose</button>
     <button id="mode-action" aria-label="Start">Mode</button>
-    <button aria-label="Duplicate">First duplicate</button>
-    <button aria-label="Duplicate">Second duplicate</button>
+    <button class="repeated" aria-label="Repeated">First</button>
+    <button class="repeated" aria-label="Repeated">Second</button>
+    <button class="mixed" aria-label="Mixed">One</button>
+    <button class="mixed" aria-label="Mixed">Two</button>
     <script>
       const input = document.querySelector('input');
       const composerAction = document.querySelector('#composer-action');
@@ -30,6 +32,17 @@
       composerAction.style.fontWeight = '600';
       composerAction.style.lineHeight = '20px';
       composerAction.style.opacity = '0.5';
+
+      for (const button of document.querySelectorAll('.repeated, .mixed')) {
+        button.style.boxSizing = 'border-box';
+        button.style.width = '28px';
+        button.style.height = '28px';
+        button.style.padding = '0';
+        button.style.border = '0';
+        button.style.backgroundColor = 'rgb(20, 20, 30)';
+        button.style.color = 'rgb(240, 240, 240)';
+      }
+      document.querySelectorAll('.mixed')[1].style.backgroundColor = 'rgb(200, 40, 40)';
 
       input.addEventListener('input', () => {
         const hasDraft = input.value.length > 0;
