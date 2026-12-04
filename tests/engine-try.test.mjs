@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { fork, spawnSync } from 'node:child_process';
 import {
-  copyFileSync, cpSync, existsSync, lstatSync, mkdtempSync, mkdirSync, readFileSync, realpathSync,
+  chmodSync, copyFileSync, cpSync, existsSync, lstatSync, mkdtempSync, mkdirSync, readFileSync, realpathSync,
   rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -54,6 +54,17 @@ function initialiseRepository(folder, env) {
   return success('git', ['rev-parse', 'HEAD'], folder, env, 'git rev-parse').stdout.trim();
 }
 
+function enableRelativeHooks(folder, env) {
+  const hooks = path.join(folder, '.husky', '_');
+  mkdirSync(hooks, { recursive: true });
+  const preCommit = path.join(hooks, 'pre-commit');
+  if (!existsSync(preCommit)) {
+    writeFileSync(preCommit, '#!/bin/sh\nexit 0\n');
+    chmodSync(preCommit, 0o755);
+  }
+  success('git', ['config', 'core.hooksPath', '.husky/_'], folder, env, 'git core.hooksPath');
+}
+
 function setup(t, options = {}) {
   const temporary = mkdtempSync(path.join(tmpdir(), 'engine-try-'));
   t.after(() => rmSync(temporary, { recursive: true, force: true }));
@@ -92,6 +103,7 @@ function setup(t, options = {}) {
     PATH: `${path.join(fixtures, 'bin')}${path.delimiter}${process.env.PATH}`,
   });
   const designCommit = initialiseRepository(designSystem, env);
+  enableRelativeHooks(designSystem, env);
 
   cpSync(appFixture, app, { recursive: true });
   for (const name of ['design-system-enforcer-gate.config.json', 'tokens.css']) {
@@ -112,6 +124,7 @@ function setup(t, options = {}) {
     symlinkSync(sharedModules, path.join(app, 'node_modules'), 'dir');
   }
   const appCommit = initialiseRepository(app, env);
+  enableRelativeHooks(app, env);
   if (options.appNodeModules !== false && !options.appNodeModulesSymlink) {
     mkdirSync(path.join(app, 'node_modules', 'caelos-design-system-catalog'), { recursive: true });
     writeFileSync(path.join(app, 'node_modules', 'caelos-design-system-catalog', 'package.json'), '{}\n');
@@ -228,7 +241,7 @@ test('engine try lays out and runs a screen job in isolated worktrees', async (t
   assert.equal(existsSync(path.join(summary.appWorktree, '.next')), false, 'engine try must not start the preview');
 });
 
-test('engine try runs a brief job with the unverified zero-line behaviour fallback', (t) => {
+test('engine try runs a brief job and copies hook shims into both fresh worktrees', (t) => {
   const context = setup(t);
   const result = tryCommand(context, 'brief-job', ['--brief', path.join(fixtures, 'brief.md')]);
   assert.equal(result.status, 0, result.stderr);
@@ -244,6 +257,8 @@ test('engine try runs a brief job with the unverified zero-line behaviour fallba
   const job = JSON.parse(readFileSync(path.join(summary.jobFolder, 'job.json'), 'utf8'));
   assert.equal(job.chain, 'creative-try');
   assert.equal(job.behaviourVerified, false);
+  assert.equal(existsSync(path.join(summary.designSystemWorktree, '.husky', '_')), true);
+  assert.equal(existsSync(path.join(summary.appWorktree, '.husky', '_')), true);
 });
 
 test('engine try reports a paused kind gate without syncing package files', (t) => {
@@ -399,11 +414,12 @@ test('engine try refuses invalid or missing prerequisites before creating job or
   }
 });
 
-test('engine try copies --observe config with the original commit', (t) => {
+test('engine try copies --observe config with the original commit', async (t) => {
   const context = setup(t);
+  const url = await fixtureServer(t);
   const observeFile = path.join(context.temporary, 'observe-input.json');
   writeFileSync(observeFile, `${JSON.stringify({
-    originalUrl: 'http://127.0.0.1:3045',
+    originalUrl: url,
     rebuiltUrl: 'http://127.0.0.1:3046',
     pageStates: [{ name: 'rest', before: [] }],
   }, null, 2)}\n`);
@@ -413,7 +429,7 @@ test('engine try copies --observe config with the original commit', (t) => {
   });
   assert.notEqual(result.status, 0);
   assert.deepEqual(JSON.parse(readFileSync(path.join(context.jobsRoot, 'observe-copy', 'observe.json'), 'utf8')), {
-    originalUrl: 'http://127.0.0.1:3045',
+    originalUrl: url,
     rebuiltUrl: 'http://127.0.0.1:3046',
     commit: context.appCommit,
     pageStates: [{ name: 'rest', before: [] }],
