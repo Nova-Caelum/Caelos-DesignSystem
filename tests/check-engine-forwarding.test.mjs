@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
-  copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync,
+  copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -10,8 +10,12 @@ import test from 'node:test';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const launcher = path.join(repository, 'scripts', 'check-engine.mjs');
-const environment = { ...process.env };
+// These tests check the launcher's wiring (root, arguments, planted candidates), not the engine,
+// so the nested check:engine runs one small engine file instead of the whole engine suite.
+const smallEngineTest = 'engine-identity-match.test.mjs';
+const environment = { ...process.env, CAELOS_CHECK_ENGINE_ONLY: smallEngineTest };
 delete environment.NODE_TEST_CONTEXT;
+delete environment.CAELOS_CHECK_ENGINE_SKIP;
 
 function run(command, args, options = {}) {
   return spawnSync(command, args, {
@@ -128,4 +132,46 @@ test('check:engine refuses a root without engine tests', (t) => {
   });
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /no engine tests found/i);
+});
+
+test('CAELOS_CHECK_ENGINE_ONLY runs only the named engine file', () => {
+  const result = spawnSync(process.execPath, [launcher], { cwd: repository, encoding: 'utf8', env: environment });
+  assert.equal(result.status, 0, output(result));
+  const direct = spawnSync(process.execPath, ['--test', path.join(repository, 'tests', smallEngineTest)], {
+    cwd: repository, encoding: 'utf8', env: environment,
+  });
+  const passes = (text) => Number(/^(?:#|ℹ) pass (\d+)$/mu.exec(text)?.[1]);
+  assert.ok(passes(output(direct)) > 0, output(direct));
+  assert.equal(passes(output(result)), passes(output(direct)), output(result));
+});
+
+test('CAELOS_CHECK_ENGINE_ONLY refuses a name that is not an engine test', () => {
+  const result = spawnSync(process.execPath, [launcher], {
+    cwd: repository, encoding: 'utf8', env: { ...environment, CAELOS_CHECK_ENGINE_ONLY: 'engine-missing.test.mjs' },
+  });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /engine-missing\.test\.mjs, which is not an engine test/u);
+});
+
+test('CAELOS_CHECK_ENGINE_SKIP skips out loud with its reason and runs no test', () => {
+  const result = spawnSync(process.execPath, [launcher], {
+    cwd: repository, encoding: 'utf8', env: { ...environment, CAELOS_CHECK_ENGINE_SKIP: 'covered next' },
+  });
+  assert.equal(result.status, 0, output(result));
+  assert.equal(result.stdout, 'check:engine: skipped (covered next)\n');
+});
+
+test('the hook skips check:engine only on its catalog line, and runs node --test right after it', () => {
+  const lines = readFileSync(path.join(repository, '.husky/pre-commit'), 'utf8').split('\n').map((line) => line.trim());
+  const skipping = lines.filter((line) => line.includes('CAELOS_CHECK_ENGINE_SKIP'));
+  assert.equal(skipping.length, 1, 'exactly one hook line skips check:engine');
+  assert.match(skipping[0], /npm run check:catalog\b/u);
+  const next = lines.slice(lines.indexOf(skipping[0]) + 1).find((line) => line && !line.startsWith('#'));
+  assert.equal(next, 'node --test', 'the line after the skipping catalog check runs every test, engine tests included');
+});
+
+test('the run chain skips the engine suite only in its after-step catalog check', () => {
+  const source = readFileSync(path.join(repository, 'engine/lib/run.mjs'), 'utf8');
+  assert.equal((source.match(/CAELOS_CHECK_ENGINE_SKIP/gu) ?? []).length, 1);
+  assert.match(source, /function defaultCatalogCheck\(\) \{\n  runProcess\('npm', \['run', 'check:catalog'\][^}]*CAELOS_CHECK_ENGINE_SKIP/su);
 });

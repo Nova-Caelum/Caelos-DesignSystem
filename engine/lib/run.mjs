@@ -18,11 +18,11 @@ function processFailure(result, label) {
   return `${label} exited ${result.status}${detail ? `: ${detail}` : ''}`;
 }
 
-function runProcess(command, args, label) {
+function runProcess(command, args, label, env = process.env) {
   const result = spawnSync(command, args, {
     cwd: repositoryRoot,
     encoding: 'utf8',
-    env: process.env,
+    env,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   if (result.status !== 0) {
@@ -148,8 +148,15 @@ function defaultStepRunner({ jobFolder, row, model }) {
   return parseStepResult(processResult.stdout, row.step);
 }
 
+// The engine code cannot change inside a run, and every engine commit ran the whole suite in the
+// pre-commit hook, so the check after each step skips the engine tests (out loud) and keeps the catalog checks.
+const engineUnchangedInRun = 'engine code does not change inside a run; every engine commit ran the full suite in the pre-commit hook';
+
 function defaultCatalogCheck() {
-  runProcess('npm', ['run', 'check:catalog'], 'npm run check:catalog');
+  runProcess('npm', ['run', 'check:catalog'], 'npm run check:catalog', {
+    ...process.env,
+    CAELOS_CHECK_ENGINE_SKIP: engineUnchangedInRun,
+  });
 }
 
 function resumeIndex(chain, events) {

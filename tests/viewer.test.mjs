@@ -45,7 +45,7 @@ function run(command, arguments_, options = {}) {
 function catalogOptions(options = {}) {
   return {
     ...options,
-    env: { ...options.env, CAELOS_CATALOG_GIT_ROOT: catalogGitRoot },
+    env: { ...options.env, CAELOS_CATALOG_GIT_ROOT: catalogGitRoot, CAELOS_CHECK_ENGINE_ONLY: 'engine-identity-match.test.mjs' },
   };
 }
 
