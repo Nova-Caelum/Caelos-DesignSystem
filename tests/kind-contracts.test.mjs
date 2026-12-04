@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -12,7 +12,11 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const templates = await loadTemplates(path.join(root, 'templates'));
 const require = createRequire(import.meta.url);
 const { aria } = require('aria-query');
-const recipes = JSON.parse(readFileSync(path.join(root, 'tests/fixtures/templates/recipes.json.fixture'), 'utf8'));
+// Hand-authored kinds' recipes, plus the samples template-land recorded for the kinds it landed.
+const handRecipes = JSON.parse(readFileSync(path.join(root, 'tests/fixtures/templates/recipes.json.fixture'), 'utf8'));
+const engineSamplesFile = path.join(root, 'tests/fixtures/templates/engine-samples.json.fixture');
+const engineSamples = existsSync(engineSamplesFile) ? JSON.parse(readFileSync(engineSamplesFile, 'utf8')) : {};
+const recipes = { ...handRecipes, ...engineSamples };
 const stateTypes = new Set(['boolean', 'tristate', 'token', 'integer', 'number']);
 const cssUserActionStates = new Set(['hover', 'focus-visible', 'active']);
 // The hand-authored kinds. template-land adds new kinds, each with its sample recipe in the fixture.
@@ -34,6 +38,7 @@ function sampleModel(kind) {
 test('(a) every loaded template exports a kind contract', () => {
   assert.deepEqual([...templates.keys()].sort(), Object.keys(recipes).sort(), 'every template has a sample recipe in tests/fixtures/templates/recipes.json.fixture, and every sample recipe has a template');
   for (const kind of handAuthoredKinds) assert.ok(templates.has(kind), kind);
+  assert.deepEqual(Object.keys(engineSamples).filter((kind) => Object.hasOwn(handRecipes, kind)), [], 'a kind has one sample, hand-authored or engine-landed');
   for (const [kind, template] of templates) {
     assert.ok(template.contract && typeof template.contract === 'object', kind);
     assert.ok(template.contract.roleAt === 'root' || Number.isInteger(template.contract.roleAt), `${kind} roleAt`);

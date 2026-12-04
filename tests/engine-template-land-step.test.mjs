@@ -199,15 +199,20 @@ test('(h) landed new kinds pass the catalog template tests, because their sample
   assert.equal(record(work.job).landed.length, 2);
   assert.deepEqual(
     run('git', ['diff', '--name-only', before, 'HEAD'], work.clone, work.gitEnv).stdout.trim().split('\n').sort(),
-    ['templates/fixture.mjs', 'templates/glyph.mjs', 'tests/fixtures/templates/recipes.json.fixture'],
+    ['templates/fixture.mjs', 'templates/glyph.mjs', 'tests/fixtures/templates/engine-samples.json.fixture'],
   );
-  const recipes = JSON.parse(readFileSync(path.join(work.clone, 'tests/fixtures/templates/recipes.json.fixture'), 'utf8'));
-  assert.deepEqual(recipes.glyph.record, { kind: 'glyph', layerOrder: ['mark'] });
+  const samples = JSON.parse(readFileSync(path.join(work.clone, 'tests/fixtures/templates/engine-samples.json.fixture'), 'utf8'));
+  assert.deepEqual(samples.glyph.record, { kind: 'glyph', layerOrder: ['mark'] });
   // A nested node --test inherits NODE_TEST_CONTEXT and then reports to this runner instead of failing itself.
   const suiteEnv = { ...work.gitEnv };
   delete suiteEnv.NODE_TEST_CONTEXT;
-  const suite = run(process.execPath, ['--test', 'tests/kind-contracts.test.mjs'], work.clone, suiteEnv);
-  requireSuccess(suite, 'kind-contracts suite in the landed clone');
+  // Every test file that loads the templates or their sample fixtures (grep tests/ for recipes.json.fixture and loadTemplates).
+  const templateSuites = [
+    'tests/kind-contracts.test.mjs', 'tests/templates.test.mjs', 'tests/focus-outline.test.mjs',
+    'tests/role-coverage.test.mjs', 'tests/kind-match.test.mjs',
+  ];
+  const suite = run(process.execPath, ['--test', ...templateSuites], work.clone, suiteEnv);
+  requireSuccess(suite, 'template test suites in the landed clone');
   assert.match(suite.stdout, /^# fail 0$/mu);
   assert.doesNotMatch(suite.stdout, /^# pass 0$/mu);
   assert.equal(run('git', ['status', '--porcelain'], work.clone, work.gitEnv).stdout, '');

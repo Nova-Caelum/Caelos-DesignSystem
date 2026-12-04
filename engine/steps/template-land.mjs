@@ -11,8 +11,11 @@ import { safePath } from '../lib/clean-run.mjs';
 const repositoryRoot = realpathSync(fileURLToPath(new URL('../..', import.meta.url)));
 const checker = path.join(repositoryRoot, 'scripts', 'check-template.mjs');
 const generatedRoot = path.join(repositoryRoot, 'generated');
-// The sample recipes the catalog's template tests (tests/kind-contracts.test.mjs) check every template against.
-const sampleFixtureFile = 'tests/fixtures/templates/recipes.json.fixture';
+// The sample recipes the catalog's template tests (tests/kind-contracts.test.mjs) check every template against:
+// the hand-authored kinds' recipes, which tests/templates.test.mjs also renders, and the samples of the kinds
+// template-land landed, kept in their own file so the hand-authored fixture keeps its meaning.
+const handSampleFixture = path.join(repositoryRoot, 'tests/fixtures/templates/recipes.json.fixture');
+const sampleFixtureFile = 'tests/fixtures/templates/engine-samples.json.fixture';
 const sampleFixture = path.join(repositoryRoot, sampleFixtureFile);
 const kindPattern = /^[A-Za-z][A-Za-z0-9_-]*$/u;
 const tierPattern = /^0[0-5]-.*\.tokens\.json$/u;
@@ -191,7 +194,7 @@ function processDraft(draft) {
       const catalogFailures = checkDraft(target, catalogSample);
       if (catalogFailures.length) {
         return {
-          failures: catalogFailures.map((line) => `catalog test sample for ${draft.kind} (${sampleFixtureFile}): ${line}`),
+          failures: catalogFailures.map((line) => `catalog test sample for ${draft.kind} (tests/fixtures/templates): ${line}`),
         };
       }
     }
@@ -223,8 +226,13 @@ function processDraft(draft) {
   }
 }
 
-function catalogSamples() {
+function engineSamples() {
   return existsSync(sampleFixture) ? readJson(sampleFixture, sampleFixtureFile) : {};
+}
+
+function catalogSamples() {
+  const hand = existsSync(handSampleFixture) ? readJson(handSampleFixture, 'tests/fixtures/templates/recipes.json.fixture') : {};
+  return { ...hand, ...engineSamples() };
 }
 
 // Record each landed new kind's sample in the catalog's test fixture, wrapped the way the checker wraps it,
@@ -232,7 +240,7 @@ function catalogSamples() {
 // Entries are appended as text, so the hand-formatted entries above them keep their layout.
 function recordSamples(landedNew) {
   if (!landedNew.length) return [];
-  const samples = catalogSamples();
+  const samples = engineSamples();
   if (landedNew.some((draft) => Object.hasOwn(samples, draft.kind))) {
     for (const draft of landedNew) samples[draft.kind] = wrappedSample(draft.sample, draft.kind);
     writeFileSync(sampleFixture, `${JSON.stringify(samples, null, 2)}\n`);

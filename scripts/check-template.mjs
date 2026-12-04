@@ -175,7 +175,8 @@ export function cssDeclarationFailures(css) {
     !(property === 'outline' && value === 'none') && !/^var\(--[a-z0-9-]+\)$/u.test(value));
 }
 
-function focusRuleFailures(css) {
+/** Focus rules (:focus-visible or data-state focus) that do not turn the browser outline off. */
+export function focusRuleFailures(css) {
   const failures = [];
   for (const match of css.matchAll(/([^{}]+)\{([^{}]*)\}/gmu)) {
     const selector = match[1].trim();
