@@ -1,6 +1,18 @@
 import type { ComponentType } from 'react';
 
 export type CatalogToken = { path: string; value: string; tier: number; source: string; href: string; type?: string };
+export type FigmaCardData = {
+  path: string;
+  family: string;
+  title: string;
+  readout: string;
+  readoutSize: number;
+  status: string;
+  source: string;
+  evidence?: string;
+  usedBy?: string;
+  former?: string;
+};
 export type CatalogCard = {
   tokens: CatalogToken[];
   source: string;
@@ -8,6 +20,7 @@ export type CatalogCard = {
   sourcePath: string;
   lifecycle: string;
   title?: string;
+  figma?: FigmaCardData;
   alias?: string;
   textOnly?: string;
   statusReference?: { component: string; action: string };
@@ -69,9 +82,20 @@ export type CatalogFamily = {
   componentName?: string;
   skipReason?: string;
   incomplete: boolean;
+  figma?: { name: string; identityName: string; identityLines: string; lines: string[][] };
 };
-export type CatalogCategory = { name: string; families: CatalogFamily[] };
-export type CatalogTier = { file: string; id: string; title: string; categories: CatalogCategory[] };
+export type CatalogCategory = {
+  name: string;
+  families: CatalogFamily[];
+  figma?: { name: string; column: number; heading: string; description: string; status: string };
+};
+export type CatalogTier = {
+  file: string;
+  id: string;
+  title: string;
+  categories: CatalogCategory[];
+  figma?: { page: string; guide: [string, string, string]; columns: number };
+};
 export type ViewerCatalog = {
   build: { commit: string; repository: string };
   tiers: CatalogTier[];

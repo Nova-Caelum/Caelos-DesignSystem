@@ -3,12 +3,14 @@ import type { CatalogFamily, ComponentCatalog } from './catalog';
 import { Assembled } from './Assembled';
 import { Glyph } from './Glyph';
 import { identifierText } from './Identifier';
-import { Specimen, formatTokenValue } from './Specimen';
+import { FigmaSpecimen, Specimen, formatTokenValue } from './Specimen';
 
-export function StateCard({ family, state, components }: {
+export function StateCard({ family, state, stateId, components, slot }: {
   family: CatalogFamily;
   state: string;
+  stateId?: string;
   components: ComponentCatalog;
+  slot?: number;
 }) {
   const liveRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState('Measuring');
@@ -16,6 +18,7 @@ export function StateCard({ family, state, components }: {
   const Component = family.componentName ? components[family.componentName] : undefined;
   const card = family.cards[state];
   const disabled = state === 'disabled';
+  const figma = card.figma;
 
   function handleClick() {
     setEvents((current) => ({ ...current, click: current.click + 1 }));
@@ -36,14 +39,19 @@ export function StateCard({ family, state, components }: {
   return (
     <article
       className="state-card"
-      data-state-card={state}
+      data-state-card={stateId ?? state}
+      data-figma-card={figma?.path}
+      data-figma-status={figma?.status}
+      data-slot={slot}
       data-preview={card.assembled ? 'assembled' : Component ? 'live' : card.tokens.length > 0 ? 'specimen' : 'none'}
       data-events-click={events.click}
       data-events-key={events.key}
     >
-      <header className="card-heading"><h4>{identifierText(state)}</h4><span>{size}</span></header>
-      <div className="live-component" ref={liveRef}>
-        {card.glyph ? <Glyph glyph={card.glyph} /> : card.textOnly ? (
+      <header className="card-heading">{figma ? <><h4 data-block="title">{figma.title}</h4><span data-block="readout" data-readout-size={figma.readoutSize}>{figma.readout}</span></> : <><h4>{identifierText(state)}</h4><span>{size}</span></>}</header>
+      <div className="live-component" ref={liveRef} data-block={figma ? 'specimen' : undefined}>
+        {figma && ['color', 'space', 'size', 'radius', 'opacity', 'type / size', 'type / line', 'type / weight'].includes(figma.family) ? (
+          <FigmaSpecimen card={card} family={figma.family} />
+        ) : card.glyph ? <Glyph glyph={card.glyph} /> : card.textOnly ? (
           <span data-specimen="text-only">{card.textOnly}</span>
         ) : card.statusReference ? (
           <div><p>Drawn by component {card.statusReference.component}; not a glyph</p><p>{card.statusReference.action}</p></div>
@@ -75,33 +83,39 @@ export function StateCard({ family, state, components }: {
           </div>
         ) : null}
       </div>
-      {card.title && <p className="card-title">{card.title}</p>}
-      {card.assembled && <p data-recipe={card.assembled.recipe} data-forced-selector={card.assembled.selector}>
-        {identifierText(card.assembled.recipe)} · {identifierText(card.assembled.variant)}
-      </p>}
-      <small data-event-readout>
-        click {events.click} · key {events.key}
+      <p className="card-title" data-block={figma ? 'status' : undefined}>{figma?.status ?? card.title ?? ''}</p>
+      <small {...(figma ? { 'data-block': 'source' } : { 'data-event-readout': 'true' })}>
+        {figma ? figma.source : <>click {events.click} · key {events.key}</>}
       </small>
-      <p className="lifecycle" data-lifecycle={card.lifecycle}>
-        {`Lifecycle: ${card.lifecycle === 'not-recorded' ? 'not recorded' : card.lifecycle}`}
-      </p>
-      <p className="source-line">Source: <a href={card.sourceHref} data-source-path={card.sourcePath}>{identifierText(card.source)}</a>
-        {card.glyph?.profiles.slice(1).map((profile) => <span key={profile.profile}> · <a href={profile.sourceHref} data-source-path={card.sourcePath}>{identifierText(profile.source)}</a></span>)}
-      </p>
-      {card.assembled ? <div>
-        <p>Reads</p>
-        <ul className="token-list" aria-label="Reads">
-          {card.assembled.reads.map((variable) => <li key={variable}><code>{identifierText(variable)}</code></li>)}
-        </ul>
-      </div> : <ul className="token-list">
-        {card.tokens.map((token) => (
-          <li key={token.path}>
-            <a href={token.href} data-token-path={token.path} data-token-value={token.value} data-token-tier={token.tier}>
-              <code>{identifierText(token.path)}</code><span>{identifierText(formatTokenValue(token.value, token.type))}</span><span>Tier {token.tier}</span>
-            </a>
-          </li>
-        ))}
-      </ul>}
+      <details data-block="details">
+        <summary>{card.assembled ? 'Lifecycle, source and reads' : 'Lifecycle, source and tokens'}</summary>
+        {figma?.evidence && <p data-block="evidence">{figma.evidence}</p>}
+        {figma?.usedBy && <p data-block="used-by">{figma.usedBy}</p>}
+        {figma?.former && <p data-block="former">{figma.former}</p>}
+        {card.assembled && <p data-recipe={card.assembled.recipe} data-forced-selector={card.assembled.selector}>
+          {identifierText(card.assembled.recipe)} · {identifierText(card.assembled.variant)}
+        </p>}
+        <p className="lifecycle" data-lifecycle={card.lifecycle}>
+          {`Lifecycle: ${card.lifecycle === 'not-recorded' ? 'not recorded' : card.lifecycle}`}
+        </p>
+        <p className="source-line">Source: <a href={card.sourceHref} data-source-path={card.sourcePath}>{identifierText(card.source)}</a>
+          {card.glyph?.profiles.slice(1).map((profile) => <span key={profile.profile}> · <a href={profile.sourceHref} data-source-path={card.sourcePath}>{identifierText(profile.source)}</a></span>)}
+        </p>
+        {card.assembled ? <div>
+          <p>Reads</p>
+          <ul className="token-list" aria-label="Reads">
+            {card.assembled.reads.map((variable) => <li key={variable}><code>{identifierText(variable)}</code></li>)}
+          </ul>
+        </div> : <ul className="token-list">
+          {card.tokens.map((token) => (
+            <li key={token.path}>
+              <a href={token.href} data-token-path={token.path} data-token-value={token.value} data-token-tier={token.tier}>
+                <code>{identifierText(token.path)}</code><span>{identifierText(formatTokenValue(token.value, token.type))}</span><span>Tier {token.tier}</span>
+              </a>
+            </li>
+          ))}
+        </ul>}
+      </details>
     </article>
   );
 }

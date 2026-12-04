@@ -158,7 +158,7 @@ h1 {
 }
 
 .gap-list { margin-block-start: var(--sys-space-stack); }
-.gap-list ul, .token-list {
+.gap-list ul, .state-card > details[open] .token-list {
   display: grid;
   gap: var(--base-space-px-6);
 }
@@ -236,11 +236,21 @@ h1 {
   background: var(--sys-color-elevated-2);
   display: grid;
   grid-template-columns: minmax(var(--base-space-px-0), auto);
+  grid-template-rows: subgrid;
+  grid-row: span 5;
   gap: var(--sys-space-stack);
   min-width: calc(var(--sys-space-grid-column-min) + var(--base-space-px-20));
   align-content: start;
   overflow-wrap: normal;
 }
+
+.state-card > details { min-width: var(--base-space-px-0); }
+.state-card > details > summary {
+  color: var(--sys-color-text-supporting);
+  font-size: var(--primitives-shared-typography-size-micro);
+  line-height: var(--primitives-shared-typography-line-body);
+}
+.state-card > details[open] > summary { margin-block-end: var(--sys-space-stack); }
 
 .card-heading {
   align-items: start;
@@ -365,6 +375,177 @@ h1 {
 }
 
 .state-card[data-preview="assembled"] .live-component { min-width: var(--base-space-px-0); }
+
+.tier-page--figma {
+  display: block;
+  font-family: var(--base-type-family-ui);
+  line-height: normal;
+}
+
+.tier-page--figma [data-figma-guide] {
+  display: grid;
+  gap: var(--base-space-px-16);
+  width: calc(
+    var(--base-size-px-240) + var(--base-size-px-240) + var(--base-size-px-240) + var(--base-size-px-240) + var(--base-size-px-240) +
+    var(--base-size-px-240) + var(--base-size-px-240) + var(--base-size-px-240) + var(--base-size-px-240) + var(--base-size-px-240) +
+    var(--base-size-px-240) + var(--base-size-px-240) + var(--base-size-px-240) + var(--base-size-px-240) + var(--base-size-px-240) +
+    var(--base-size-px-240) + var(--base-size-px-240) + var(--base-size-px-240) + var(--base-size-px-240) + var(--base-size-px-240) +
+    var(--base-size-px-240) + var(--base-size-px-240) + var(--base-size-px-240) + var(--base-size-px-240) + var(--base-size-px-240) +
+    var(--base-size-px-240) + var(--base-size-px-240) + var(--base-size-px-240) + var(--base-size-px-240) + var(--base-size-px-240)
+  );
+  margin-block-end: calc(var(--base-size-px-240) - var(--base-space-px-12) + var(--base-border-px-1));
+}
+
+.tier-page--figma [data-figma-guide] > * { margin: var(--base-space-px-0); }
+.tier-page--figma [data-block="guide-title"] {
+  color: var(--sys-color-text-primary);
+  font-size: calc(var(--base-size-px-48) + var(--base-space-px-4));
+  font-weight: var(--base-type-weight-semibold);
+}
+.tier-page--figma [data-block="guide-summary"] { color: var(--sys-color-text-primary); font-size: var(--base-size-px-22); font-weight: var(--base-type-weight-regular); }
+.tier-page--figma [data-block="guide-reading"] { color: var(--sys-color-text-supporting); font-size: var(--base-size-px-16); font-weight: var(--base-type-weight-regular); white-space: pre-wrap; }
+
+.figma-columns {
+  align-items: flex-start;
+  display: flex;
+  gap: calc(var(--base-size-px-54) + var(--base-size-px-54));
+}
+.figma-columns > [data-figma-column] {
+  display: grid;
+  flex: none;
+  gap: calc(var(--base-size-px-54) + var(--base-size-px-54));
+  width: calc(
+    var(--base-size-px-240) + var(--base-size-px-240) + var(--base-size-px-240) + var(--base-size-px-240) +
+    var(--base-size-px-240) + var(--base-size-px-240) + var(--base-size-px-240) + var(--base-size-px-48)
+  );
+}
+.tier-page--figma .category-section {
+  background: var(--sys-color-elevated);
+  border: none;
+  border-radius: var(--base-space-px-18);
+  display: grid;
+  gap: var(--base-size-px-28);
+  padding: calc(var(--base-space-px-18) + var(--base-space-px-18));
+  width: stretch;
+}
+.tier-page--figma .category-title {
+  border: none;
+  color: var(--sys-color-text-primary);
+  font-size: var(--base-size-px-32);
+  font-weight: var(--base-type-weight-semibold);
+  line-height: normal;
+  margin: var(--base-space-px-0);
+  padding: var(--base-space-px-0);
+}
+.tier-page--figma .category-section > [data-block="description"] {
+  color: var(--sys-color-text-supporting);
+  font-size: var(--base-size-px-16);
+  font-weight: var(--base-type-weight-regular);
+  margin: var(--base-space-px-0);
+}
+.tier-page--figma .category-section > [data-block="status"] {
+  color: var(--sys-color-text-supporting);
+  font-size: var(--base-space-px-12);
+  font-weight: var(--base-type-weight-regular);
+  margin: var(--base-space-px-0);
+}
+.tier-page--figma .family-row {
+  display: grid;
+  gap: var(--base-space-px-24);
+  grid-template-columns: calc(var(--base-size-px-240) + var(--base-space-px-12)) minmax(var(--base-space-px-0), auto);
+}
+.tier-page--figma [data-block="identity"] { width: calc(var(--base-size-px-240) + var(--base-space-px-12)); }
+.tier-page--figma [data-block="identity-name"] {
+  color: var(--sys-color-text-primary);
+  font-size: var(--base-space-px-21);
+  font-weight: var(--base-type-weight-medium);
+  margin: var(--base-space-px-0);
+}
+.tier-page--figma [data-block="identity-lines"] {
+  color: var(--sys-color-text-supporting);
+  font-size: var(--base-space-px-13);
+  font-weight: var(--base-type-weight-regular);
+  margin-block: var(--base-space-px-12) var(--base-space-px-0);
+  white-space: pre-wrap;
+}
+.tier-page--figma [data-block="variants"] {
+  display: grid;
+  gap: var(--base-space-px-12);
+  width: calc(
+    var(--base-size-px-240) + var(--base-space-px-20) + var(--base-size-px-240) + var(--base-space-px-20) +
+    var(--base-size-px-240) + var(--base-space-px-20) + var(--base-size-px-240) + var(--base-space-px-20) +
+    var(--base-size-px-240) + var(--base-space-px-20) + var(--base-space-px-20) + var(--base-space-px-20) + var(--base-space-px-20) + var(--base-space-px-20)
+  );
+}
+.tier-page--figma .state-cards {
+  display: grid;
+  gap: var(--base-space-px-20);
+  grid-template-columns:
+    calc(var(--base-size-px-240) + var(--base-space-px-20))
+    calc(var(--base-size-px-240) + var(--base-space-px-20))
+    calc(var(--base-size-px-240) + var(--base-space-px-20))
+    calc(var(--base-size-px-240) + var(--base-space-px-20))
+    calc(var(--base-size-px-240) + var(--base-space-px-20));
+  grid-template-rows: auto auto auto auto auto;
+}
+.tier-page--figma .state-card {
+  background: transparent;
+  border-radius: var(--base-space-px-0);
+  gap: var(--base-space-px-12);
+  min-width: var(--base-space-px-0);
+  padding: var(--base-space-px-0);
+  width: calc(var(--base-size-px-240) + var(--base-space-px-20));
+}
+.tier-page--figma .card-heading { display: grid; gap: var(--base-space-px-12); justify-content: normal; }
+.tier-page--figma .card-heading [data-block="title"] {
+  color: var(--sys-color-text-primary);
+  font-size: var(--base-space-px-14);
+  font-weight: var(--base-type-weight-medium);
+  height: var(--base-size-px-48);
+  margin: var(--base-space-px-0);
+}
+.tier-page--figma .card-heading [data-block="readout"] {
+  color: var(--sys-color-text-primary);
+  font-size: var(--base-size-px-22);
+  font-weight: var(--base-type-weight-medium);
+  height: var(--base-size-px-60);
+  white-space: pre-wrap;
+}
+.tier-page--figma .card-heading [data-block="readout"][data-readout-size="16"] { font-size: var(--base-size-px-16); }
+.tier-page--figma .live-component {
+  align-items: center;
+  height: calc(var(--base-size-px-60) + var(--base-space-px-12));
+  justify-content: flex-start;
+  min-height: calc(var(--base-size-px-60) + var(--base-space-px-12));
+  overflow: hidden;
+  padding: var(--base-space-px-0) var(--base-space-px-12);
+}
+.tier-page--figma .card-title {
+  color: var(--sys-color-peach-gold);
+  font-size: var(--base-space-px-12);
+  font-weight: var(--base-type-weight-semibold);
+  margin: var(--base-space-px-0);
+}
+.tier-page--figma .state-card[data-figma-status="CANON"] .card-title { color: var(--sys-color-success); }
+.tier-page--figma .state-card[data-figma-card] > small[data-block="source"],
+.tier-page--figma .state-card[data-figma-card] details {
+  color: var(--sys-color-text-supporting);
+  font-size: var(--base-space-px-12);
+  font-weight: var(--base-type-weight-regular);
+  white-space: pre-wrap;
+}
+.tier-page--figma .state-card[data-figma-card] > details > p { white-space: pre-wrap; }
+.tier-page--figma .figma-mark--color { height: var(--base-size-px-48); width: calc(var(--base-size-px-240) - var(--base-space-px-4)); border-radius: var(--base-space-px-6); }
+.tier-page--figma .figma-mark--radius { height: var(--base-size-px-48); width: calc(var(--base-size-px-60) + var(--base-size-px-54) + var(--base-size-px-42)); background: var(--sys-color-structural-violet); }
+.tier-page--figma .figma-size { display: flex; flex: auto; flex-direction: column; justify-content: center; min-width: var(--base-space-px-0); }
+.tier-page--figma .figma-size .specimen-viewport { height: var(--base-space-px-20); margin-block-end: var(--base-space-px-0); }
+.tier-page--figma .figma-size [data-clipped] .figma-mark--size { position: absolute; inset-inline-end: var(--base-space-px-0); }
+.tier-page--figma .figma-size small { color: var(--sys-color-text-supporting); }
+.tier-page--figma .figma-mark--size { height: var(--base-space-px-20); background: var(--sys-color-structural-violet); }
+.tier-page--figma .figma-mark--space { flex: none; height: var(--base-space-px-20); background: var(--sys-color-structural-violet); }
+.tier-page--figma .figma-mark--opacity { height: var(--base-size-px-40); width: calc(var(--base-size-px-60) + var(--base-size-px-54) + var(--base-size-px-42)); border-radius: var(--base-space-px-6); background: var(--sys-color-text-primary); }
+.tier-page--figma .figma-type-frame { align-items: center; display: flex; height: var(--base-size-px-48); }
+.tier-page--figma .figma-mark--type { color: var(--sys-color-text-primary); white-space: nowrap; }
 .assembled-ground {
   width: stretch;
   min-width: var(--base-space-px-0);
@@ -419,3 +600,23 @@ h1 {
 [data-specimen="glyph"][data-profile="comfortable"] > svg {
   stroke-width: var(--primitives-shared-icon-stroke-weight-comfortable);
 }
+
+/* Figma sizes an auto-height text box to round(1.3 × font size); the browser's "normal"
+   does not round, so each Figma text size gets its rounded line height. */
+.tier-page--figma [data-block="guide-title"] { line-height: calc(var(--base-size-px-60) + var(--base-space-px-8)); }
+.tier-page--figma [data-block="guide-summary"],
+.tier-page--figma .card-heading [data-block="readout"] { line-height: calc(var(--base-space-px-27) + var(--base-space-px-2)); }
+.tier-page--figma [data-block="guide-reading"],
+.tier-page--figma .category-section > [data-block="description"],
+.tier-page--figma .card-heading [data-block="readout"][data-readout-size="16"] { line-height: var(--base-space-px-21); }
+.tier-page--figma .category-title { line-height: var(--base-size-px-42); }
+.tier-page--figma [data-block="identity-name"] { line-height: var(--base-space-px-27); }
+.tier-page--figma [data-block="identity-lines"] { line-height: var(--base-size-px-17); }
+.tier-page--figma .card-heading [data-block="title"] { line-height: var(--base-space-px-18); }
+.tier-page--figma .category-section > [data-block="status"],
+.tier-page--figma .card-title,
+.tier-page--figma .state-card[data-figma-card] > small[data-block="source"],
+.tier-page--figma .state-card[data-figma-card] details { line-height: var(--base-space-px-16); }
+.tier-page--figma .state-card[data-figma-card] > small[data-block="source"] { display: block; }
+/* Rows share tracks across a line; each block keeps its own height inside its track. */
+.tier-page--figma .state-card[data-figma-card] > * { align-self: start; }
