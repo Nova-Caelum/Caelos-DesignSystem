@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { validateChain } from "../engine/lib/chain.mjs";
+import { validateChain } from "../atelier-engine/lib/chain.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const fixtures = path.join(root, "tests/fixtures/engine-contracts");
@@ -125,7 +125,7 @@ const contractCases = [
 test("each contract accepts its good fixture and refuses its bad fixture by field", async (t) => {
   for (const [name, badField] of contractCases) {
     await t.test(name, () => {
-      const schema = readJson(`engine/contracts/${name}.schema.json`);
+      const schema = readJson(`atelier-engine/contracts/${name}.schema.json`);
       const good = readJson(`tests/fixtures/engine-contracts/${name}/good.json`);
       const bad = readJson(`tests/fixtures/engine-contracts/${name}/bad.json`);
       assert.deepEqual(validate(schema, good), []);
@@ -137,7 +137,7 @@ test("each contract accepts its good fixture and refuses its bad fixture by fiel
 });
 
 test("integrate accepts complete-existing and empty results", async (t) => {
-  const schema = readJson("engine/contracts/integrate.schema.json");
+  const schema = readJson("atelier-engine/contracts/integrate.schema.json");
   for (const name of ["good-complete-existing", "good-empty"]) {
     await t.test(name, () => {
       const fixture = readJson(`tests/fixtures/engine-contracts/integrate/${name}.json`);
@@ -147,7 +147,7 @@ test("integrate accepts complete-existing and empty results", async (t) => {
 });
 
 test("integrate refuses incomplete or invalid draft metadata", async (t) => {
-  const schema = readJson("engine/contracts/integrate.schema.json");
+  const schema = readJson("atelier-engine/contracts/integrate.schema.json");
   const cases = [
     ["bad-gap-fill-missing", "gapFill"],
     ["bad-drafted-by-missing", "draftedBy"],
@@ -166,7 +166,7 @@ test("integrate refuses incomplete or invalid draft metadata", async (t) => {
 });
 
 test("integrate refuses nearest fill in gaps and recipes", () => {
-  const schema = readJson("engine/contracts/integrate.schema.json");
+  const schema = readJson("atelier-engine/contracts/integrate.schema.json");
   const fixture = readJson("tests/fixtures/engine-contracts/integrate/good.json");
   const nearestGap = structuredClone(fixture);
   nearestGap.gaps[0].gapFill = "nearest";
@@ -178,7 +178,7 @@ test("integrate refuses nearest fill in gaps and recipes", () => {
 });
 
 test("integrate requires identifier layer and content names", () => {
-  const schema = readJson("engine/contracts/integrate.schema.json");
+  const schema = readJson("atelier-engine/contracts/integrate.schema.json");
   const fixture = readJson("tests/fixtures/engine-contracts/integrate/good.json");
   const proseLayer = structuredClone(fixture);
   proseLayer.drafts[0].recipe.layerOrder = ["status icon"];
@@ -196,7 +196,7 @@ test("integrate requires identifier layer and content names", () => {
 });
 
 test("craft permits a plain wireframe container", () => {
-  const schema = readJson("engine/contracts/craft.schema.json");
+  const schema = readJson("atelier-engine/contracts/craft.schema.json");
   assert.ok(schema.properties.container.enum.includes("plain"));
 });
 
@@ -220,7 +220,7 @@ function namedConstraints(schema) {
 }
 
 test("integrate recipe fields and named constraints match the recipe schema", () => {
-  const integrate = readJson("engine/contracts/integrate.schema.json");
+  const integrate = readJson("atelier-engine/contracts/integrate.schema.json");
   const recipe = readJson("token_catalog/recipe.schema.json");
   const integrateProperties = integrate.$defs.recipe.properties;
   assert.deepEqual(
@@ -242,7 +242,7 @@ test("integrate recipe fields and named constraints match the recipe schema", ()
 });
 
 test("integrate recipe schema accepts every template required field", async () => {
-  const integrate = readJson("engine/contracts/integrate.schema.json");
+  const integrate = readJson("atelier-engine/contracts/integrate.schema.json");
   const recipeFields = new Set(Object.keys(integrate.$defs.recipe.properties));
   const templateFiles = readdirSync(path.join(root, "templates"))
     .filter((name) => name.endsWith(".mjs"))
@@ -259,7 +259,7 @@ test("integrate recipe schema accepts every template required field", async () =
 });
 
 test("integrate instructions preserve gap and draft rules", () => {
-  const instructions = readFileSync(path.join(root, "engine/contracts/integrate.instructions.md"), "utf8");
+  const instructions = readFileSync(path.join(root, "atelier-engine/contracts/integrate.instructions.md"), "utf8");
   assert.match(instructions, /reference value[^\n]*draft/iu);
   assert.doesNotMatch(instructions, /nearest/iu);
   assert.match(instructions, /marked placeholder/iu);
@@ -288,15 +288,15 @@ const chainOrders = {
 };
 
 test("every chain validates and each job chain has its required order", async (t) => {
-  const names = readdirSync(path.join(root, "engine/chains"), { withFileTypes: true })
+  const names = readdirSync(path.join(root, "atelier-engine/chains"), { withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith(".chain.json"))
     .map((entry) => entry.name.replace(/\.chain\.json$/u, ""))
     .sort();
   for (const name of names) {
     await t.test(name, () => {
-      const chain = readJson(`engine/chains/${name}.chain.json`);
+      const chain = readJson(`atelier-engine/chains/${name}.chain.json`);
       assert.doesNotThrow(() => validateChain(chain, `chain ${name}`));
-      assert.deepEqual(validate(readJson("engine/chain.schema.json"), chain), [], `chain ${name} must satisfy engine/chain.schema.json`);
+      assert.deepEqual(validate(readJson("atelier-engine/chain.schema.json"), chain), [], `chain ${name} must satisfy atelier-engine/chain.schema.json`);
       if (chainOrders[name]) {
         assert.deepEqual(chain.steps.map((step) => step.step), chainOrders[name]);
       }
@@ -313,7 +313,7 @@ test("every model step is bound to its contract", () => {
   const modelSteps = new Set(["craft", "match", "template", "integrate", "assemble"]);
   let count = 0;
   for (const name of Object.keys(chainOrders)) {
-    const chain = readJson(`engine/chains/${name}.chain.json`);
+    const chain = readJson(`atelier-engine/chains/${name}.chain.json`);
     for (const step of chain.steps.filter((row) => modelSteps.has(row.step))) {
       count += 1;
       assert.deepEqual(
@@ -325,8 +325,8 @@ test("every model step is bound to its contract", () => {
         },
         {
           kind: "model",
-          instructions: `engine/contracts/${step.step}.instructions.md`,
-          schema: `engine/contracts/${step.step}.schema.json`,
+          instructions: `atelier-engine/contracts/${step.step}.instructions.md`,
+          schema: `atelier-engine/contracts/${step.step}.schema.json`,
           script: undefined,
         },
         `${name}:${step.step} is not bound to its contract`,
@@ -338,7 +338,7 @@ test("every model step is bound to its contract", () => {
 
 test("every kind gate feeds template landing and Integrate", () => {
   for (const name of Object.keys(chainOrders)) {
-    const chain = readJson(`engine/chains/${name}.chain.json`);
+    const chain = readJson(`atelier-engine/chains/${name}.chain.json`);
     const gateIndex = chain.steps.findIndex((step) => step.step === "kind-gate");
     const template = chain.steps[gateIndex + 1];
     const templateLand = chain.steps[gateIndex + 2];
@@ -355,7 +355,7 @@ test("every kind gate feeds template landing and Integrate", () => {
 
 test("every chain with Generate and Assemble gives Generate both mapping inputs", () => {
   for (const name of Object.keys(chainOrders)) {
-    const chain = readJson(`engine/chains/${name}.chain.json`);
+    const chain = readJson(`atelier-engine/chains/${name}.chain.json`);
     if (!chain.steps.some((step) => step.step === "assemble")) continue;
     const generate = chain.steps.find((step) => step.step === "generate");
     assert.ok(generate.inputs.includes("match.json"), `${name}:generate is missing match.json`);
@@ -364,7 +364,7 @@ test("every chain with Generate and Assemble gives Generate both mapping inputs"
 });
 
 test("assemble instructions preserve mapped components and original app-kit markup", () => {
-  const instructions = readFileSync(path.join(root, "engine/contracts/assemble.instructions.md"), "utf8");
+  const instructions = readFileSync(path.join(root, "atelier-engine/contracts/assemble.instructions.md"), "utf8");
   assert.match(instructions, /needComponents/iu);
   assert.match(instructions, /variant and props/iu);
   assert.match(instructions, /contentSlot[^\n]*visible content[^\n]*children/iu);
@@ -387,13 +387,13 @@ test("assemble instructions preserve mapped components and original app-kit mark
 });
 
 test("match instructions map width only for controls with no visible text", () => {
-  const instructions = readFileSync(path.join(root, "engine/contracts/match.instructions.md"), "utf8");
+  const instructions = readFileSync(path.join(root, "atelier-engine/contracts/match.instructions.md"), "utf8");
   assert.ok(instructions.includes("Map `width` to a size role only for a control with no visible text."));
   assert.ok(instructions.includes("A labelled control's width is never mapped."));
 });
 
 test("assemble schema accepts one slot stylesheet per applied entry", () => {
-  const schema = readJson("engine/contracts/assemble.schema.json");
+  const schema = readJson("atelier-engine/contracts/assemble.schema.json");
   const fixture = readJson("tests/fixtures/engine-contracts/assemble/good.json");
   assert.deepEqual(validate(schema, fixture), []);
   assert.ok(schema.required.includes("slotStylesheets"));
@@ -401,10 +401,10 @@ test("assemble schema accepts one slot stylesheet per applied entry", () => {
 });
 
 test("job-specific chain boundaries are explicit", () => {
-  const apply = readJson("engine/chains/apply.chain.json");
-  const expand = readJson("engine/chains/expand.chain.json");
-  const assemble = readJson("engine/chains/assemble.chain.json");
-  const creative = readJson("engine/chains/creative.chain.json");
+  const apply = readJson("atelier-engine/chains/apply.chain.json");
+  const expand = readJson("atelier-engine/chains/expand.chain.json");
+  const assemble = readJson("atelier-engine/chains/assemble.chain.json");
+  const creative = readJson("atelier-engine/chains/creative.chain.json");
   assert.equal(apply.steps.some((step) => step.inputs.includes("backend-contract")), false);
   assert.equal(expand.steps.some((step) => step.step === "assemble"), false);
   assert.deepEqual(assemble.steps[0].inputs, ["wireframe.json"]);
@@ -414,7 +414,7 @@ test("job-specific chain boundaries are explicit", () => {
 
 test("every diagnose step receives the need signatures and behaviour observations", () => {
   for (const name of Object.keys(chainOrders)) {
-    const chain = readJson(`engine/chains/${name}.chain.json`);
+    const chain = readJson(`atelier-engine/chains/${name}.chain.json`);
     const diagnose = chain.steps.find((step) => step.step === "diagnose");
     assert.deepEqual(
       diagnose.inputs,
@@ -429,7 +429,7 @@ test("engine contains no internal workspace path", () => {
     ["Agent", "SecretBase"].join(""),
     ["Nova", "Caelum_Obs"].join(""),
   ].join("|");
-  const result = spawnSync("grep", ["-rE", pattern, "engine/"], {
+  const result = spawnSync("grep", ["-rE", pattern, "atelier-engine/"], {
     cwd: root,
     encoding: "utf8",
   });

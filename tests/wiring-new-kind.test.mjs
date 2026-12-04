@@ -105,7 +105,7 @@ async function prepare(t, id) {
     pageStates: [{ name: 'focus-visible', before: [] }],
   }, null, 2)}\n`);
 
-  const { runJob } = await import(pathToFileURL(path.join(clone, 'engine', 'lib', 'run.mjs')).href);
+  const { runJob } = await import(pathToFileURL(path.join(clone, 'atelier-engine', 'lib', 'run.mjs')).href);
   const runWithFake = () => {
     const previous = process.env.CAELOS_CODEX_COMMAND;
     process.env.CAELOS_CODEX_COMMAND = path.join(fixture, 'fake-codex.mjs');
@@ -129,7 +129,7 @@ async function pauseAndConfirm(t, answer) {
   assert.equal(paused.complete, false);
   assert.ok(readFileSync(path.join(work.job, 'kind-confirm.md'), 'utf8').startsWith(pinnedHeader));
   assert.equal(existsSync(path.join(work.clone, 'templates', 'switch.mjs')), false);
-  requireSuccess(run(process.execPath, [path.join(work.clone, 'engine', 'cli.mjs'), 'confirm', '--job', work.job, `1=${answer}`], work.clone, work.gitEnv), 'engine confirm');
+  requireSuccess(run(process.execPath, [path.join(work.clone, 'atelier-engine', 'cli.mjs'), 'confirm', '--job', work.job, `1=${answer}`], work.clone, work.gitEnv), 'ae confirm');
   return work;
 }
 

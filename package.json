@@ -1,6 +1,10 @@
 {
   "name": "caelos-design-system-catalog",
   "private": true,
+  "bin": {
+    "ae": "atelier-engine/cli.mjs",
+    "atelier-engine": "atelier-engine/cli.mjs"
+  },
   "exports": {
     ".": "./generated/components/index.ts",
     "./components": "./generated/components/index.ts",

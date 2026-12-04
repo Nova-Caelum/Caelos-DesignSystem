@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { roleCoverage, roles } from '../engine/lib/kind-vocabulary.mjs';
+import { roleCoverage, roles } from '../atelier-engine/lib/kind-vocabulary.mjs';
 import { loadTemplates } from '../scripts/generate-components.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));

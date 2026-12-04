@@ -8,11 +8,11 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { runJob } from '../engine/lib/run.mjs';
+import { runJob } from '../atelier-engine/lib/run.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
-const cli = path.join(repository, 'engine', 'cli.mjs');
-const gate = path.join(repository, 'engine', 'steps', 'kind-gate.mjs');
+const cli = path.join(repository, 'atelier-engine', 'cli.mjs');
+const gate = path.join(repository, 'atelier-engine', 'steps', 'kind-gate.mjs');
 const header = 'INTEGRATE STEP: RUN PAUSED — CONFIRM NEW TEMPLATE ADDITION';
 const fixtureCommit = '1234567890abcdef1234567890abcdef12345678';
 
@@ -50,7 +50,7 @@ function makeJob(t, needs, { reference = false } = {}) {
     steps: [{
       step: 'kind-gate',
       kind: 'script',
-      script: 'engine/steps/kind-gate.mjs',
+      script: 'atelier-engine/steps/kind-gate.mjs',
       inputs: ['kind-matches.json'],
       outputs: ['kind-decisions.json', 'kind-confirm.md', 'kind-confirm.json'],
       check: 'npm run check:catalog',
@@ -122,7 +122,7 @@ test('(b) one NEW pauses the run, pins the header, and records run.pause', (t) =
   assert.ok(events.some(({ kind, status, step }) => kind === 'run.pause' && status === 'waiting' && step === 'kind-gate'));
 });
 
-test('(c) engine confirm records an answer and the next run resumes the gate', (t) => {
+test('(c) ae confirm records an answer and the next run resumes the gate', (t) => {
   const folder = makeJob(t, [
     match('switch-control', 'switch', 'new', [candidate('button', 'role')]),
   ]);
@@ -194,8 +194,8 @@ test('(f) missing states and parts use the fixed reason format', (t) => {
 });
 
 test('(g) the pinned header lives in exactly one place under engine', () => {
-  const files = readdirSync(path.join(repository, 'engine'), { recursive: true })
-    .map((file) => path.join(repository, 'engine', String(file)))
+  const files = readdirSync(path.join(repository, 'atelier-engine'), { recursive: true })
+    .map((file) => path.join(repository, 'atelier-engine', String(file)))
     .filter((file) => statSync(file).isFile());
   const occurrences = files.flatMap((file) => readFileSync(file, 'utf8').split(header).slice(1).map(() => file));
   assert.equal(occurrences.length, 1, occurrences.join('\n'));

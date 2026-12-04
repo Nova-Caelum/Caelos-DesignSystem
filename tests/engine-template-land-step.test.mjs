@@ -66,7 +66,7 @@ function createWork(t, drafts, prepare) {
 function runStep(work, env = work.gitEnv) {
   return run(
     process.execPath,
-    [path.join(work.clone, 'engine/steps/template-land.mjs'), 'template-land', '--job', work.job],
+    [path.join(work.clone, 'atelier-engine/steps/template-land.mjs'), 'template-land', '--job', work.job],
     work.clone,
     env,
   );

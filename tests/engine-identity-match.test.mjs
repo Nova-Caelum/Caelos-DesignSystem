@@ -7,8 +7,8 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { classify } from '../engine/steps/classify.mjs';
-import { parseJsonSchema, validateJsonOutput } from '../engine/lib/clean-run.mjs';
+import { classify } from '../atelier-engine/steps/classify.mjs';
+import { parseJsonSchema, validateJsonOutput } from '../atelier-engine/lib/clean-run.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const fixtures = path.join(repository, 'tests', 'fixtures', 'classify');
@@ -67,7 +67,7 @@ test('classify assigns exact identity outcomes and records the send evidence', (
   assert.equal(dispositions.summary.tokenize, 2);
   assert.equal(dispositions.summary.fill, 1);
   assert.equal(dispositions.summary['new-kind'], 1);
-  const schemaFile = path.join(repository, 'engine', 'contracts', 'dispositions.schema.json');
+  const schemaFile = path.join(repository, 'atelier-engine', 'contracts', 'dispositions.schema.json');
   const schema = parseJsonSchema(readFileSync(schemaFile, 'utf8'), 'dispositions.schema.json');
   assert.doesNotThrow(() => validateJsonOutput(
     path.join(jobFolder, 'dispositions.json'), schema,
@@ -168,7 +168,7 @@ test('classify makes border colour follow the colour canon when both observed co
   assert.equal(border.outcome, 'apply');
   assert.equal(border.follows, 'color');
   assert.deepEqual(border.canon, color.canon);
-  const schemaFile = path.join(repository, 'engine', 'contracts', 'dispositions.schema.json');
+  const schemaFile = path.join(repository, 'atelier-engine', 'contracts', 'dispositions.schema.json');
   const schema = parseJsonSchema(readFileSync(schemaFile, 'utf8'), 'dispositions.schema.json');
   assert.doesNotThrow(() => validateJsonOutput(path.join(jobFolder, 'dispositions.json'), schema));
 });
@@ -226,7 +226,7 @@ test('classify records a role no catalog token carries as a catalog gap and keep
   const color = row(dispositions, 'send-message-button', 'draft', 'color');
   assert.equal(color.canon, undefined);
   assert.notEqual(color.outcome, 'apply');
-  const schemaFile = path.join(repository, 'engine', 'contracts', 'dispositions.schema.json');
+  const schemaFile = path.join(repository, 'atelier-engine', 'contracts', 'dispositions.schema.json');
   const schema = parseJsonSchema(readFileSync(schemaFile, 'utf8'), 'dispositions.schema.json');
   assert.doesNotThrow(() => validateJsonOutput(path.join(jobFolder, 'dispositions.json'), schema));
 });

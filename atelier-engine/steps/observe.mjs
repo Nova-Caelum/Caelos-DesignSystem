@@ -38,7 +38,7 @@ export async function requireHttp200(url, label) {
     const response = await fetch(url, { signal: AbortSignal.timeout(5_000) });
     if (response.status !== 200) throw new Error(`HTTP ${response.status}`);
   } catch {
-    throw new ObserveError(`start the ${label} app at ${url}, then resume with engine try --resume`);
+    throw new ObserveError(`start the ${label} app at ${url}, then resume with ae try --resume`);
   }
 }
 
@@ -360,7 +360,7 @@ async function readJson(file, name) {
 function jobArgument(argv) {
   const args = argv[0] === 'observe' ? argv.slice(1) : argv;
   if (args.length !== 2 || args[0] !== '--job' || !args[1] || args[1].startsWith('--')) {
-    throw new ObserveError('invalid arguments. Next: use node engine/steps/observe.mjs --job <folder>.');
+    throw new ObserveError('invalid arguments. Next: use node atelier-engine/steps/observe.mjs --job <folder>.');
   }
   return path.resolve(args[1]);
 }

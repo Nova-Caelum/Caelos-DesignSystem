@@ -107,7 +107,7 @@ export function checkEnvironment({
 
 export function formatEnvironmentProblems(problems) {
   return [
-    'engine try environment preflight failed:',
+    'ae try environment preflight failed:',
     ...problems.map(({ check, problem: detail, fix }) => `- ${check}: ${detail}. Fix: ${fix}`),
   ].join('\n');
 }

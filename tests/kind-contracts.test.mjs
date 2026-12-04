@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { checkTemplate, contractRoleAt } from '../scripts/check-template.mjs';
 import { loadTemplates } from '../scripts/generate-components.mjs';
-import { extraRoles, isWidget, partsVocabulary, roles, statesFor } from '../engine/lib/kind-vocabulary.mjs';
+import { extraRoles, isWidget, partsVocabulary, roles, statesFor } from '../atelier-engine/lib/kind-vocabulary.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const templates = await loadTemplates(path.join(root, 'templates'));
@@ -128,7 +128,7 @@ test('every template passes the shared checker, focus outline included', async (
 });
 
 test('(e) role vocabulary is read from aria-query, not copied', () => {
-  const source = readFileSync(path.join(root, 'engine/lib/kind-vocabulary.mjs'), 'utf8');
+  const source = readFileSync(path.join(root, 'atelier-engine/lib/kind-vocabulary.mjs'), 'utf8');
   assert.equal((source.match(/"switch"/gu) ?? []).length, 0);
 });
 

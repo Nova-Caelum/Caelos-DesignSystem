@@ -4,7 +4,7 @@ import test from 'node:test';
 
 import {
   checkEnvironment, ensureHookShims, formatEnvironmentProblems, modelStepsForEnvironment,
-} from '../engine/lib/preflight.mjs';
+} from '../atelier-engine/lib/preflight.mjs';
 
 const home = path.join(path.sep, 'home', 'test');
 const designSystem = path.join(home, 'code', 'design-system');

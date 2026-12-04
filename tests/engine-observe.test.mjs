@@ -7,15 +7,15 @@ import test from 'node:test';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
-import { parseJsonSchema, validateJsonOutput } from '../engine/lib/clean-run.mjs';
-import { observe } from '../engine/steps/observe.mjs';
+import { parseJsonSchema, validateJsonOutput } from '../atelier-engine/lib/clean-run.mjs';
+import { observe } from '../atelier-engine/steps/observe.mjs';
 import { serveStatic } from '../scripts/behaviour-check/run-behaviours.mjs';
 
 const execFileAsync = promisify(execFile);
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const fixture = path.join(repository, 'tests', 'fixtures', 'observe');
-const observeStep = path.join(repository, 'engine', 'steps', 'observe.mjs');
-const observedSchema = path.join(repository, 'engine', 'contracts', 'observed.schema.json');
+const observeStep = path.join(repository, 'atelier-engine', 'steps', 'observe.mjs');
+const observedSchema = path.join(repository, 'atelier-engine', 'contracts', 'observed.schema.json');
 const pageStates = [
   { name: 'rest', before: [] },
   {
@@ -302,6 +302,6 @@ test('the CLI refuses an original URL without HTTP 200 and gives the resume comm
 
   await assert.rejects(
     execFileAsync(process.execPath, [observeStep, '--job', job], { cwd: repository, encoding: 'utf8' }),
-    (error) => /start the original app at http:\/\/127\.0\.0\.1:1, then resume with engine try --resume/iu.test(error.stderr),
+    (error) => /start the original app at http:\/\/127\.0\.0\.1:1, then resume with ae try --resume/iu.test(error.stderr),
   );
 });

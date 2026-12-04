@@ -78,11 +78,21 @@ function requireAllowedModel(model) {
   return model;
 }
 
+function currentSnapshotPath(value) {
+  return value.startsWith('engine/') ? `atelier-engine/${value.slice('engine/'.length)}` : value;
+}
+
 export function executeStep(name, folder, options = {}) {
   const jobFolder = path.resolve(folder);
   const chain = readChainSnapshot(jobFolder);
-  const row = chain.steps.find(({ step }) => step === name);
-  if (!row) throw new Error(`step ${name} is not in chain ${chain.chain}; choose a named step`);
+  const snapshotRow = chain.steps.find(({ step }) => step === name);
+  if (!snapshotRow) throw new Error(`step ${name} is not in chain ${chain.chain}; choose a named step`);
+  const row = {
+    ...snapshotRow,
+    ...(snapshotRow.script ? { script: currentSnapshotPath(snapshotRow.script) } : {}),
+    ...(snapshotRow.instructions ? { instructions: currentSnapshotPath(snapshotRow.instructions) } : {}),
+    ...(snapshotRow.schema ? { schema: currentSnapshotPath(snapshotRow.schema) } : {}),
+  };
   const previous = readEvents(jobFolder);
   if (finishedSteps(previous).has(name)) return { skipped: true };
 
@@ -222,7 +232,7 @@ export function rewindJob(folder, step) {
 }
 
 function failMessage(step, reason, folder) {
-  return `step ${step} failed: ${reason}\nFix the step, its declared files, or the catalog check, then run engine run --job ${folder} again.`;
+  return `step ${step} failed: ${reason}\nFix the step, its declared files, or the catalog check, then run ae run --job ${folder} again.`;
 }
 
 export function runJob(folder, options = {}) {

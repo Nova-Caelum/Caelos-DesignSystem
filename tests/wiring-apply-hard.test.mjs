@@ -10,7 +10,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { parseJsonSchema, validateJsonOutput } from '../engine/lib/clean-run.mjs';
+import { parseJsonSchema, validateJsonOutput } from '../atelier-engine/lib/clean-run.mjs';
 import { renderRebuilt } from './fixtures/apply-hard/render-rebuilt.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
@@ -63,7 +63,7 @@ test('hard-case screen runs through Apply and verifies the real rebuilt page', a
   for (const name of ['craft', 'match', 'integrate', 'assemble']) {
     const schemaName = `${name}.schema.json`;
     const schema = parseJsonSchema(
-      readFileSync(path.join(repository, 'engine', 'contracts', schemaName), 'utf8'),
+      readFileSync(path.join(repository, 'atelier-engine', 'contracts', schemaName), 'utf8'),
       schemaName,
     );
     const outputName = name === 'craft' ? 'wireframe.json' : `${name}.json`;
@@ -139,7 +139,7 @@ test('hard-case screen runs through Apply and verifies the real rebuilt page', a
     ],
   }, null, 2)}\n`);
 
-  const { runJob } = await import(pathToFileURL(path.join(clone, 'engine', 'lib', 'run.mjs')).href);
+  const { runJob } = await import(pathToFileURL(path.join(clone, 'atelier-engine', 'lib', 'run.mjs')).href);
   const previousCodexCommand = process.env.CAELOS_CODEX_COMMAND;
   process.env.CAELOS_CODEX_COMMAND = path.join(fixtures, 'fake-codex.mjs');
   try {

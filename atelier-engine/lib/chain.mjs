@@ -131,7 +131,7 @@ export function materializeChain(folder, chainName) {
 
   const sourceFile = sourceChainPath(chainName);
   if (!existsSync(sourceFile)) {
-    throw new Error(`chain ${chainName} does not exist; add engine/chains/${chainName}.chain.json or fix job.json`);
+    throw new Error(`chain ${chainName} does not exist; add atelier-engine/chains/${chainName}.chain.json or fix job.json`);
   }
   const source = validateChain(readJson(sourceFile, `chain ${chainName}`), `chain ${chainName}`);
   if (source.chain !== chainName) {
@@ -146,7 +146,7 @@ export function materializeChain(folder, chainName) {
 
 export function readChainSnapshot(folder) {
   const snapshot = validateChain(readJson(path.join(folder, 'chain.json'), 'chain.json'), 'chain.json');
-  if (!snapshot.commit) throw new Error('chain.json has no commit; run engine run before engine step');
+  if (!snapshot.commit) throw new Error('chain.json has no commit; run ae run before ae step');
   return snapshot;
 }
 

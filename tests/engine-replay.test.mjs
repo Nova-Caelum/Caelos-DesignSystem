@@ -9,7 +9,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
-const cli = path.join(repository, 'engine', 'cli.mjs');
+const cli = path.join(repository, 'atelier-engine', 'cli.mjs');
 const fixtureCommit = '1234567890abcdef1234567890abcdef12345678';
 
 function defaultSteps() {
@@ -17,8 +17,8 @@ function defaultSteps() {
     {
       step: 'prepare',
       kind: 'model',
-      instructions: 'engine/contracts/craft.instructions.md',
-      schema: 'engine/contracts/craft.schema.json',
+      instructions: 'atelier-engine/contracts/craft.instructions.md',
+      schema: 'atelier-engine/contracts/craft.schema.json',
       inputs: ['job.json'],
       outputs: ['prepare.json'],
       check: 'npm run check:catalog',
@@ -26,7 +26,7 @@ function defaultSteps() {
     {
       step: 'convert',
       kind: 'script',
-      script: 'tests/fixtures/engine/step.mjs',
+      script: 'tests/fixtures/atelier-engine/step.mjs',
       inputs: ['prepare.json'],
       outputs: ['convert.json'],
       check: 'npm run check:catalog',
@@ -137,8 +137,8 @@ function kindGateSteps() {
     {
       step: 'match-kinds',
       kind: 'model',
-      instructions: 'engine/contracts/craft.instructions.md',
-      schema: 'engine/contracts/craft.schema.json',
+      instructions: 'atelier-engine/contracts/craft.instructions.md',
+      schema: 'atelier-engine/contracts/craft.schema.json',
       inputs: ['job.json'],
       outputs: ['kind-matches.json'],
       check: 'npm run check:catalog',
@@ -146,7 +146,7 @@ function kindGateSteps() {
     {
       step: 'kind-gate',
       kind: 'script',
-      script: 'engine/steps/kind-gate.mjs',
+      script: 'atelier-engine/steps/kind-gate.mjs',
       inputs: ['kind-matches.json'],
       outputs: ['kind-decisions.json', 'kind-confirm.md', 'kind-confirm.json'],
       check: 'npm run check:catalog',

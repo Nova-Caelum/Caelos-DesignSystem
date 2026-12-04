@@ -6,10 +6,10 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { diagnose } from '../engine/steps/diagnose.mjs';
+import { diagnose } from '../atelier-engine/steps/diagnose.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
-const diagnoseStep = path.join(repository, 'engine', 'steps', 'diagnose.mjs');
+const diagnoseStep = path.join(repository, 'atelier-engine', 'steps', 'diagnose.mjs');
 
 function jobWithMatches(t, matches, {
   need = {

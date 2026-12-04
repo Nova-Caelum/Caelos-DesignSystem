@@ -5,10 +5,10 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { parseJsonSchema, validateJsonOutput } from '../engine/lib/clean-run.mjs';
+import { parseJsonSchema, validateJsonOutput } from '../atelier-engine/lib/clean-run.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
-const contracts = path.join(repository, 'engine', 'contracts');
+const contracts = path.join(repository, 'atelier-engine', 'contracts');
 const fixtures = path.join(repository, 'tests', 'fixtures', 'apply-wiring');
 const templateFixtures = path.join(repository, 'tests', 'fixtures', 'template-land');
 const cases = [

@@ -247,7 +247,7 @@ function confirmationMessage(jobFolder, job, needs, proposals, now) {
     lines.push('');
   }
   lines.push(
-    `Reply in kind-confirm.json, or run: engine confirm --job ${jobFolder} 1=new:<kindName> 2=reuse:<kind>`,
+    `Reply in kind-confirm.json, or run: ae confirm --job ${jobFolder} 1=new:<kindName> 2=reuse:<kind>`,
     'The run resumes on your answers. Nothing is built until you answer.',
   );
   return `${lines.join('\n')}\n`;

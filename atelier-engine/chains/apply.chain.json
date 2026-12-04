@@ -1,11 +1,11 @@
 {
-  "chain": "apply-try",
+  "chain": "apply",
   "steps": [
     {
       "step": "craft",
       "kind": "model",
-      "instructions": "engine/contracts/craft.instructions.md",
-      "schema": "engine/contracts/craft.schema.json",
+      "instructions": "atelier-engine/contracts/craft.instructions.md",
+      "schema": "atelier-engine/contracts/craft.schema.json",
       "inputs": ["source-screen", "behaviours.json"],
       "outputs": ["wireframe.json"],
       "check": "npm run check:catalog"
@@ -13,8 +13,8 @@
     {
       "step": "match",
       "kind": "model",
-      "instructions": "engine/contracts/match.instructions.md",
-      "schema": "engine/contracts/match.schema.json",
+      "instructions": "atelier-engine/contracts/match.instructions.md",
+      "schema": "atelier-engine/contracts/match.schema.json",
       "inputs": ["wireframe.json"],
       "outputs": ["match.json"],
       "check": "npm run check:catalog"
@@ -22,7 +22,7 @@
     {
       "step": "diagnose",
       "kind": "script",
-      "script": "engine/steps/diagnose.mjs",
+      "script": "atelier-engine/steps/diagnose.mjs",
       "inputs": ["wireframe.json", "match.json", "behaviours.json"],
       "outputs": ["recipe-requirements.json", "kind-matches.json"],
       "check": "npm run check:catalog"
@@ -30,7 +30,7 @@
     {
       "step": "observe",
       "kind": "script",
-      "script": "engine/steps/observe.mjs",
+      "script": "atelier-engine/steps/observe.mjs",
       "inputs": ["wireframe.json", "observe.json"],
       "outputs": ["observed.json"],
       "check": "npm run check:catalog"
@@ -38,7 +38,7 @@
     {
       "step": "classify",
       "kind": "script",
-      "script": "engine/steps/classify.mjs",
+      "script": "atelier-engine/steps/classify.mjs",
       "inputs": ["match.json", "observed.json"],
       "outputs": ["dispositions.json", "identity-match.json"],
       "check": "npm run check:catalog"
@@ -46,7 +46,7 @@
     {
       "step": "kind-gate",
       "kind": "script",
-      "script": "engine/steps/kind-gate.mjs",
+      "script": "atelier-engine/steps/kind-gate.mjs",
       "inputs": ["kind-matches.json"],
       "outputs": ["kind-decisions.json", "kind-confirm.md", "kind-confirm.json"],
       "check": "npm run check:catalog"
@@ -54,8 +54,8 @@
     {
       "step": "template",
       "kind": "model",
-      "instructions": "engine/contracts/template.instructions.md",
-      "schema": "engine/contracts/template.schema.json",
+      "instructions": "atelier-engine/contracts/template.instructions.md",
+      "schema": "atelier-engine/contracts/template.schema.json",
       "inputs": ["kind-decisions.json", "kind-matches.json", "wireframe.json", "reference"],
       "outputs": ["template-drafts.json"],
       "check": "npm run check:catalog"
@@ -63,7 +63,7 @@
     {
       "step": "template-land",
       "kind": "script",
-      "script": "engine/steps/template-land.mjs",
+      "script": "atelier-engine/steps/template-land.mjs",
       "inputs": ["template-drafts.json"],
       "outputs": ["template-land.json"],
       "check": "npm run check:catalog"
@@ -71,8 +71,8 @@
     {
       "step": "integrate",
       "kind": "model",
-      "instructions": "engine/contracts/integrate.instructions.md",
-      "schema": "engine/contracts/integrate.schema.json",
+      "instructions": "atelier-engine/contracts/integrate.instructions.md",
+      "schema": "atelier-engine/contracts/integrate.schema.json",
       "inputs": ["job.json", "wireframe.json", "match.json", "dispositions.json", "recipe-requirements.json", "kind-matches.json", "kind-decisions.json", "template-land.json", "reference"],
       "outputs": ["integrate.json"],
       "check": "npm run check:catalog"
@@ -80,7 +80,7 @@
     {
       "step": "generate",
       "kind": "script",
-      "script": "engine/steps/generate.mjs",
+      "script": "atelier-engine/steps/generate.mjs",
       "inputs": ["integrate.json", "match.json", "kind-decisions.json"],
       "outputs": ["generated-components.json"],
       "check": "npm run check:catalog"
@@ -88,8 +88,8 @@
     {
       "step": "assemble",
       "kind": "model",
-      "instructions": "engine/contracts/assemble.instructions.md",
-      "schema": "engine/contracts/assemble.schema.json",
+      "instructions": "atelier-engine/contracts/assemble.instructions.md",
+      "schema": "atelier-engine/contracts/assemble.schema.json",
       "inputs": ["wireframe.json", "match.json", "dispositions.json", "integrate.json", "generated-components.json", "behaviours.json"],
       "outputs": ["assemble.json"],
       "check": "npm run check:catalog"
@@ -97,7 +97,7 @@
     {
       "step": "count-handlers",
       "kind": "script",
-      "script": "engine/steps/count-handlers.mjs",
+      "script": "atelier-engine/steps/count-handlers.mjs",
       "inputs": ["assemble.json", "behaviours.json"],
       "outputs": ["handler-count.json"],
       "check": "npm run check:catalog"
@@ -105,7 +105,7 @@
     {
       "step": "land",
       "kind": "script",
-      "script": "engine/steps/land.mjs",
+      "script": "atelier-engine/steps/land.mjs",
       "inputs": ["job.json", "assemble.json", "handler-count.json"],
       "outputs": ["land.json"],
       "check": "npm run check:catalog"
@@ -113,9 +113,17 @@
     {
       "step": "verify-diff",
       "kind": "script",
-      "script": "engine/steps/verify-diff.mjs",
+      "script": "atelier-engine/steps/verify-diff.mjs",
       "inputs": ["wireframe.json", "observe.json", "observed.json", "dispositions.json", "identity-match.json", "land.json"],
       "outputs": ["observed-rebuilt.json", "verify-diff.json", "identity-match.json"],
+      "check": "npm run check:catalog"
+    },
+    {
+      "step": "finish",
+      "kind": "script",
+      "script": "atelier-engine/lib/finish.mjs",
+      "inputs": ["integrate.json", "assemble.json", "handler-count.json"],
+      "outputs": ["finish.json"],
       "check": "npm run check:catalog"
     }
   ]

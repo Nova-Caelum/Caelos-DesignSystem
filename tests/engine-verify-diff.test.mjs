@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import { observe } from '../engine/steps/observe.mjs';
-import { verifyDiff } from '../engine/steps/verify-diff.mjs';
+import { observe } from '../atelier-engine/steps/observe.mjs';
+import { verifyDiff } from '../atelier-engine/steps/verify-diff.mjs';
 import { serveStatic } from '../scripts/behaviour-check/run-behaviours.mjs';
 
 const pageStates = [
@@ -163,6 +163,6 @@ test('verify-diff refuses a rebuilt URL without HTTP 200 and gives the resume co
   writeFileSync(configFile, `${JSON.stringify(config, null, 2)}\n`);
   await assert.rejects(
     verifyDiff({ jobFolder }),
-    /start the rebuilt app at http:\/\/127\.0\.0\.1:1, then resume with engine try --resume/iu,
+    /start the rebuilt app at http:\/\/127\.0\.0\.1:1, then resume with ae try --resume/iu,
   );
 });

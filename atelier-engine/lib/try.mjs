@@ -70,7 +70,7 @@ function chainSteps(chain, jobFolder = null) {
   const snapshot = jobFolder === null ? null : path.join(jobFolder, 'chain.json');
   const file = snapshot && existsSync(snapshot)
     ? snapshot
-    : path.join(repositoryRoot, 'engine', 'chains', `${chain}.chain.json`);
+    : path.join(repositoryRoot, 'atelier-engine', 'chains', `${chain}.chain.json`);
   const parsed = JSON.parse(readFileSync(file, 'utf8'));
   if (!Array.isArray(parsed.steps)) throw new Error(`chain ${chain} has no steps; fix the chain and try again`);
   return parsed.steps;
@@ -169,7 +169,7 @@ function isInside(folder, candidate) {
 
 function privateInstallRefusal(nodeModules, reason) {
   throw new Error(
-    `app node_modules at ${nodeModules} ${reason}; remove ${nodeModules}; engine try installs a private copy`,
+    `app node_modules at ${nodeModules} ${reason}; remove ${nodeModules}; ae try installs a private copy`,
   );
 }
 
@@ -269,8 +269,8 @@ function preflight(options) {
   if (existsSync(jobFolder)) throw new Error(`job folder ${jobFolder} already exists; choose a new --id and try again`);
   if (existsSync(runFolder)) throw new Error(`run folder ${runFolder} already exists; choose a new --id and try again`);
 
-  requireDirectory(repositoryRoot, 'design-system repository', 'run engine try from the design-system checkout');
-  git(repositoryRoot, ['rev-parse', '--is-inside-work-tree'], 'design-system repository check', 'run engine try from a Git checkout');
+  requireDirectory(repositoryRoot, 'design-system repository', 'run ae try from the design-system checkout');
+  git(repositoryRoot, ['rev-parse', '--is-inside-work-tree'], 'design-system repository check', 'run ae try from a Git checkout');
   const designCommit = git(repositoryRoot, ['rev-parse', 'HEAD'], 'reading design-system HEAD', 'restore the design-system Git checkout');
   const designModules = path.join(repositoryRoot, 'node_modules');
   requireDirectory(designModules, 'design-system node_modules', 'install dependencies in the design-system repository and try again');
@@ -520,7 +520,7 @@ export function tryJob(options) {
   const copyMethods = {};
   if (!options.resume) prepareFreshJob(prepared, options, worktrees, copyMethods, options.runner ?? processResult);
 
-  const runArgs = [path.join(worktrees.designSystem, 'engine', 'cli.mjs'), 'run', '--job', prepared.jobFolder];
+  const runArgs = [path.join(worktrees.designSystem, 'atelier-engine', 'cli.mjs'), 'run', '--job', prepared.jobFolder];
   if (options.model !== undefined) runArgs.push('--model', options.model);
   const run = processResult(process.execPath, runArgs, worktrees.designSystem);
   const outcome = recordedOutcome(prepared.jobFolder);
@@ -531,7 +531,7 @@ export function tryJob(options) {
       failedStep: outcome.failedStep ?? null,
       error: output(run) || outcome.error,
     };
-    throw new TryRunError(`engine try failed${summary.failedStep ? ` at step ${summary.failedStep}` : ''}; inspect the kept worktrees`, summary);
+    throw new TryRunError(`ae try failed${summary.failedStep ? ` at step ${summary.failedStep}` : ''}; inspect the kept worktrees`, summary);
   }
   if (outcome.status === 'paused') {
     const confirmation = path.join(prepared.jobFolder, 'kind-confirm.md');
@@ -543,8 +543,8 @@ export function tryJob(options) {
     };
     const model = options.model ?? process.env.CAELOS_STEP_MODEL ?? '<id>';
     const message = [
-      `Next: engine confirm --job ${prepared.jobFolder} …`,
-      `Then, from ${worktrees.designSystem}: engine run --job ${prepared.jobFolder} --model ${model}`,
+      `Next: ae confirm --job ${prepared.jobFolder} …`,
+      `Then, from ${worktrees.designSystem}: ae run --job ${prepared.jobFolder} --model ${model}`,
     ].join('\n');
     throw new TryRunError(message, summary, { exitCode: 3, passthrough: run.stdout });
   }

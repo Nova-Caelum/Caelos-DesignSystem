@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
-import { roles, statesFor } from '../engine/lib/kind-vocabulary.mjs';
+import { roles, statesFor } from '../atelier-engine/lib/kind-vocabulary.mjs';
 import { readRequiredFields } from './check-recipes.mjs';
 
 const require = createRequire(import.meta.url);

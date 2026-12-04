@@ -58,7 +58,7 @@ const enteredSteps = events => [...new Set(events.filter(event => event.kind ===
 test('fixture graph has one frame per first-entered step and consecutive canvas edges', async () => {
   const events = await fixture();
   const steps = enteredSteps(events);
-  const chain = JSON.parse(await readFile(join(root, 'engine/chains/apply.chain.json'), 'utf8'));
+  const chain = JSON.parse(await readFile(join(root, 'atelier-engine/chains/apply.chain.json'), 'utf8'));
   assert.deepEqual(steps, chain.steps.map(row => row.step));
   const { nodes, edges } = view.runGraph(events);
   assert.equal(nodes.length, steps.length);
@@ -143,7 +143,7 @@ test('RunGraph SSR contains all step names and one frame wrapper per node', asyn
 
 test('fixture passes the engine reader and carries the engine event fields', async () => {
   // The engine's own reader validates sequence (from 1, no gap), kind, run_id, ts and node.
-  const { readEvents } = await import(new URL('../engine/lib/events.mjs', import.meta.url).href);
+  const { readEvents } = await import(new URL('../atelier-engine/lib/events.mjs', import.meta.url).href);
   const raw = await fixture();
   await writeFile(join(temporary, 'events.jsonl'), raw.map(event => JSON.stringify(event)).join('\n') + '\n');
   assert.equal(readEvents(temporary).length, raw.length);

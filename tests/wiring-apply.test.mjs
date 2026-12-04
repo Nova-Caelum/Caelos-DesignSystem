@@ -9,7 +9,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { parseJsonSchema, validateJsonOutput } from '../engine/lib/clean-run.mjs';
+import { parseJsonSchema, validateJsonOutput } from '../atelier-engine/lib/clean-run.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const fixtures = path.join(repository, 'tests', 'fixtures', 'apply-wiring');
@@ -45,7 +45,7 @@ test('apply-try runs the real Apply script steps end to end', async (t) => {
   for (const name of contractNames) {
     const schemaName = `${name}.schema.json`;
     const schema = parseJsonSchema(
-      readFileSync(path.join(repository, 'engine', 'contracts', schemaName), 'utf8'),
+      readFileSync(path.join(repository, 'atelier-engine', 'contracts', schemaName), 'utf8'),
       schemaName,
     );
     assert.doesNotThrow(() => validateJsonOutput(path.join(fixtures, name === 'craft' ? 'wireframe.json' : `${name}.json`), schema, schemaName));
@@ -112,7 +112,7 @@ test('apply-try runs the real Apply script steps end to end', async (t) => {
     pageStates: [{ name: 'draft', before: [] }],
   }, null, 2)}\n`);
 
-  const { runJob } = await import(pathToFileURL(path.join(clone, 'engine', 'lib', 'run.mjs')).href);
+  const { runJob } = await import(pathToFileURL(path.join(clone, 'atelier-engine', 'lib', 'run.mjs')).href);
   const previousCodexCommand = process.env.CAELOS_CODEX_COMMAND;
   const previousExpectedComponent = process.env.CAELOS_EXPECTED_GENERATED_COMPONENT;
   let result;
@@ -158,7 +158,7 @@ test('apply-try runs the real Apply script steps end to end', async (t) => {
     ['app/apply-wiring/page.tsx'],
   );
   assert.equal(run('git', ['status', '--porcelain'], app, gitEnv).stdout.trim(), '');
-  const chain = JSON.parse(readFileSync(path.join(clone, 'engine', 'chains', 'apply-try.chain.json'), 'utf8'));
+  const chain = JSON.parse(readFileSync(path.join(clone, 'atelier-engine', 'chains', 'apply-try.chain.json'), 'utf8'));
   const diagnose = chain.steps.find((step) => step.step === 'diagnose');
   const kindGate = chain.steps.find((step) => step.step === 'kind-gate');
   const template = chain.steps.find((step) => step.step === 'template');

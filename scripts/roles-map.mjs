@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { roleCoverage } from '../engine/lib/kind-vocabulary.mjs';
+import { roleCoverage } from '../atelier-engine/lib/kind-vocabulary.mjs';
 import { createContext, readCatalog } from './check-recipes.mjs';
 import { loadTemplates } from './generate-components.mjs';
 

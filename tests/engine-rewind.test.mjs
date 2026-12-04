@@ -8,11 +8,11 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { createEventWriter, finishedSteps, readEvents } from '../engine/lib/events.mjs';
-import { runJob } from '../engine/lib/run.mjs';
+import { createEventWriter, finishedSteps, readEvents } from '../atelier-engine/lib/events.mjs';
+import { runJob } from '../atelier-engine/lib/run.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
-const cli = path.join(repository, 'engine', 'cli.mjs');
+const cli = path.join(repository, 'atelier-engine', 'cli.mjs');
 const fixtureCommit = '1234567890abcdef1234567890abcdef12345678';
 
 function event(kind, node = null, extra = {}) {
@@ -78,7 +78,7 @@ test('finishedSteps counts a step that exits again after its rewind', () => {
   assert.deepEqual([...finishedSteps(events)], ['integrate']);
 });
 
-test('engine rewind refuses an unknown step by name and gives the fix', (t) => {
+test('ae rewind refuses an unknown step by name and gives the fix', (t) => {
   const folder = makeJob(t);
   const result = invokeRewind(folder, 'missing-step');
   assert.notEqual(result.status, 0);
@@ -86,7 +86,7 @@ test('engine rewind refuses an unknown step by name and gives the fix', (t) => {
   assert.match(result.stderr, /choose.*named step/iu);
 });
 
-test('engine rewind refuses a target after the currently paused step', (t) => {
+test('ae rewind refuses a target after the currently paused step', (t) => {
   const folder = makeJob(t);
   const writer = createEventWriter(folder, []);
   writer.emit('run.start');

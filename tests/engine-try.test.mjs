@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { installAppDependencies } from '../engine/lib/try.mjs';
+import { installAppDependencies } from '../atelier-engine/lib/try.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const fixtures = path.join(repository, 'tests', 'fixtures', 'engine-try');
@@ -87,7 +87,7 @@ function setup(t, options = {}) {
     );
   }
   if (options.omitSuccessfulRunEnd) {
-    const runFile = path.join(designSystem, 'engine', 'lib', 'run.mjs');
+    const runFile = path.join(designSystem, 'atelier-engine', 'lib', 'run.mjs');
     const source = readFileSync(runFile, 'utf8');
     const expected = "  events.emit('run.end', null, { status: 'ok' });\n";
     assert.match(source, /events\.emit\('run\.end', null, \{ status: 'ok' \}\);/u);
@@ -136,7 +136,7 @@ function setup(t, options = {}) {
 
 function tryCommand(context, id, modeArgs, extra = {}) {
   return run(process.execPath, [
-    path.join(context.designSystem, 'engine', 'cli.mjs'), 'try',
+    path.join(context.designSystem, 'atelier-engine', 'cli.mjs'), 'try',
     ...modeArgs,
     '--id', id,
     '--jobs-root', context.jobsRoot,
@@ -150,7 +150,7 @@ function tryCommand(context, id, modeArgs, extra = {}) {
 
 function resumeTryCommand(context, id, extra = {}) {
   return run(process.execPath, [
-    path.join(context.designSystem, 'engine', 'cli.mjs'), 'try',
+    path.join(context.designSystem, 'atelier-engine', 'cli.mjs'), 'try',
     '--resume',
     '--id', id,
     '--jobs-root', context.jobsRoot,
@@ -192,7 +192,7 @@ test('app dependency installation uses an injectable npm ci runner', (t) => {
   assert.equal(lstatSync(path.join(appWorktree, 'node_modules')).isSymbolicLink(), false);
 });
 
-test('engine try lays out and runs a screen job in isolated worktrees', async (t) => {
+test('ae try lays out and runs a screen job in isolated worktrees', async (t) => {
   const context = setup(t, { extraPackagePath: true });
   const url = await fixtureServer(t);
   const observeFile = path.join(context.temporary, 'observe.json');
@@ -238,10 +238,10 @@ test('engine try lays out and runs a screen job in isolated worktrees', async (t
     readFileSync(path.join(summary.appWorktree, 'node_modules', 'caelos-design-system-catalog', 'src', 'extra', 'index.ts'), 'utf8'),
     readFileSync(path.join(summary.designSystemWorktree, 'src', 'extra', 'index.ts'), 'utf8'),
   );
-  assert.equal(existsSync(path.join(summary.appWorktree, '.next')), false, 'engine try must not start the preview');
+  assert.equal(existsSync(path.join(summary.appWorktree, '.next')), false, 'ae try must not start the preview');
 });
 
-test('engine try runs a brief job and copies hook shims into both fresh worktrees', (t) => {
+test('ae try runs a brief job and copies hook shims into both fresh worktrees', (t) => {
   const context = setup(t);
   const result = tryCommand(context, 'brief-job', ['--brief', path.join(fixtures, 'brief.md')]);
   assert.equal(result.status, 0, result.stderr);
@@ -261,7 +261,7 @@ test('engine try runs a brief job and copies hook shims into both fresh worktree
   assert.equal(existsSync(path.join(summary.appWorktree, '.husky', '_')), true);
 });
 
-test('engine try reports a paused kind gate without syncing package files', (t) => {
+test('ae try reports a paused kind gate without syncing package files', (t) => {
   const context = setup(t);
   const result = tryCommand(context, 'paused-job', ['--brief', path.join(fixtures, 'brief.md')], {
     env: { CAELOS_FAKE_PAUSE: '1' },
@@ -273,8 +273,8 @@ test('engine try reports a paused kind gate without syncing package files', (t) 
   assert.equal(summary.pausedAt, 'kind-gate');
   assert.equal(summary.confirm, confirmation);
   assert.match(result.stderr, /INTEGRATE STEP: RUN PAUSED — CONFIRM NEW TEMPLATE ADDITION/u);
-  assert.ok(result.stderr.includes(`Next: engine confirm --job ${summary.jobFolder} …`));
-  assert.match(result.stderr, /engine run --job .* --model fixture-model/u);
+  assert.ok(result.stderr.includes(`Next: ae confirm --job ${summary.jobFolder} …`));
+  assert.match(result.stderr, /ae run --job .* --model fixture-model/u);
   assert.equal(
     existsSync(path.join(context.runsRoot, 'paused-job', 'app', 'node_modules', 'caelos-design-system-catalog', 'generated')),
     false,
@@ -282,7 +282,7 @@ test('engine try reports a paused kind gate without syncing package files', (t) 
   );
 });
 
-test('engine try resumes a confirmed job, reports ok, and syncs package files', (t) => {
+test('ae try resumes a confirmed job, reports ok, and syncs package files', (t) => {
   const context = setup(t);
   const paused = tryCommand(context, 'resumed-job', ['--brief', path.join(fixtures, 'brief.md')], {
     env: { CAELOS_FAKE_PAUSE: '1' },
@@ -290,7 +290,7 @@ test('engine try resumes a confirmed job, reports ok, and syncs package files', 
   assert.equal(paused.status, 3, paused.stderr);
   const jobFolder = path.join(context.jobsRoot, 'resumed-job');
   const confirm = run(process.execPath, [
-    path.join(context.designSystem, 'engine', 'cli.mjs'),
+    path.join(context.designSystem, 'atelier-engine', 'cli.mjs'),
     'confirm', '--job', jobFolder, '1=not-now',
   ], context.designSystem, context.env);
   assert.equal(confirm.status, 0, confirm.stderr);
@@ -307,13 +307,13 @@ test('engine try resumes a confirmed job, reports ok, and syncs package files', 
   );
 });
 
-test('engine try --resume honors a rewind to generate', (t) => {
+test('ae try --resume honors a rewind to generate', (t) => {
   const context = setup(t);
   const initial = tryCommand(context, 'rewound-job', ['--brief', path.join(fixtures, 'brief.md')]);
   assert.equal(initial.status, 0, initial.stderr);
   const summary = jsonOutput(initial);
   const rewind = run(process.execPath, [
-    path.join(summary.designSystemWorktree, 'engine', 'cli.mjs'),
+    path.join(summary.designSystemWorktree, 'atelier-engine', 'cli.mjs'),
     'rewind', '--job', summary.jobFolder, '--to', 'generate',
   ], summary.designSystemWorktree, context.env);
   assert.equal(rewind.status, 0, rewind.stderr);
@@ -337,17 +337,17 @@ test('engine try --resume honors a rewind to generate', (t) => {
   assert.match(readFileSync(path.join(summary.appWorktree, 'app', 'engine-try', 'page.tsx'), 'utf8'), /^\/\/ rewound/mu);
 });
 
-test('engine try fails by name when a zero-exit run has no terminal outcome event', (t) => {
+test('ae try fails by name when a zero-exit run has no terminal outcome event', (t) => {
   const context = setup(t, { omitSuccessfulRunEnd: true });
   const result = tryCommand(context, 'incomplete-job', ['--brief', path.join(fixtures, 'brief.md')]);
   assert.equal(result.status, 1, result.stderr);
   const summary = JSON.parse(result.stderr.trim().split('\n').at(-1));
   assert.equal(summary.status, 'failed');
   assert.equal(summary.failedStep, 'land');
-  assert.match(result.stderr, /engine try failed at step land/iu);
+  assert.match(result.stderr, /ae try failed at step land/iu);
 });
 
-test('engine try refuses invalid or missing prerequisites before creating job or run folders', async (t) => {
+test('ae try refuses invalid or missing prerequisites before creating job or run folders', async (t) => {
   const cases = [
     {
       name: 'both screen and brief',
@@ -371,7 +371,7 @@ test('engine try refuses invalid or missing prerequisites before creating job or
       name: 'run app node_modules is a symlink',
       setup: { appNodeModulesSymlink: true },
       prepare: (context) => ({ context, mode: ['--brief', path.join(fixtures, 'brief.md')] }),
-      message: /node_modules.*symbolic link.*remove .*node_modules; engine try installs a private copy/iu,
+      message: /node_modules.*symbolic link.*remove .*node_modules; ae try installs a private copy/iu,
       expected: (context) => [path.join(context.jobsRoot, 'refusal'), path.join(context.runsRoot, 'refusal')],
     },
     {
@@ -414,7 +414,7 @@ test('engine try refuses invalid or missing prerequisites before creating job or
   }
 });
 
-test('engine try copies --observe config with the original commit', async (t) => {
+test('ae try copies --observe config with the original commit', async (t) => {
   const context = setup(t);
   const url = await fixtureServer(t);
   const observeFile = path.join(context.temporary, 'observe-input.json');
@@ -436,7 +436,7 @@ test('engine try copies --observe config with the original commit', async (t) =>
   });
 });
 
-test('engine try reports a failed step and keeps both worktrees', (t) => {
+test('ae try reports a failed step and keeps both worktrees', (t) => {
   const context = setup(t);
   const result = tryCommand(context, 'failed-job', ['--brief', path.join(fixtures, 'brief.md')], {
     env: { CAELOS_FAKE_FAIL_STEP: 'match' },

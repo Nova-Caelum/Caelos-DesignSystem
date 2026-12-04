@@ -11,7 +11,7 @@ import test from 'node:test';
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const launcher = path.join(repository, 'scripts', 'check-engine.mjs');
 // These tests check the launcher's wiring (root, arguments, planted candidates), not the engine,
-// so the nested check:engine runs one small engine file instead of the whole engine suite.
+// so the nested check:engine executes one small Atelier Engine file instead of the whole suite.
 const smallEngineTest = 'engine-identity-match.test.mjs';
 const environment = { ...process.env, CAELOS_CHECK_ENGINE_ONLY: smallEngineTest };
 delete environment.NODE_TEST_CONTEXT;
@@ -171,7 +171,7 @@ test('the hook skips check:engine only on its catalog line, and runs node --test
 });
 
 test('the run chain skips the engine suite only in its after-step catalog check', () => {
-  const source = readFileSync(path.join(repository, 'engine/lib/run.mjs'), 'utf8');
+  const source = readFileSync(path.join(repository, 'atelier-engine/lib/run.mjs'), 'utf8');
   assert.equal((source.match(/CAELOS_CHECK_ENGINE_SKIP/gu) ?? []).length, 1);
   assert.match(source, /function defaultCatalogCheck\(\) \{\n  runProcess\('npm', \['run', 'check:catalog'\][^}]*CAELOS_CHECK_ENGINE_SKIP/su);
 });

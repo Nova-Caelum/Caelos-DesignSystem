@@ -11,7 +11,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
-const landStep = path.join(repository, 'engine', 'steps', 'land.mjs');
+const landStep = path.join(repository, 'atelier-engine', 'steps', 'land.mjs');
 const fixtureRoot = path.join(repository, 'tests', 'fixtures', 'land-step');
 const appFixture = path.join(repository, 'tests', 'fixtures', 'engine-finish', 'app');
 let defaultDesignSystem;
@@ -98,7 +98,7 @@ function runLand(jobFolder) {
 }
 
 function runLandFrom(designSystem, jobFolder) {
-  return spawnSync(process.execPath, [path.join(designSystem, 'engine', 'steps', 'land.mjs'), 'land', '--job', jobFolder], {
+  return spawnSync(process.execPath, [path.join(designSystem, 'atelier-engine', 'steps', 'land.mjs'), 'land', '--job', jobFolder], {
     cwd: designSystem, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
   });
 }

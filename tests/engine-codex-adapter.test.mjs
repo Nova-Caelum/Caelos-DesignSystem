@@ -10,13 +10,13 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import {
   buildCodexCommand, runCodexStep,
-} from '../engine/adapters/codex.mjs';
-import { withDetachedCheckout } from '../engine/lib/clean-run.mjs';
+} from '../atelier-engine/adapters/codex.mjs';
+import { withDetachedCheckout } from '../atelier-engine/lib/clean-run.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
-const cli = path.join(repository, 'engine', 'cli.mjs');
+const cli = path.join(repository, 'atelier-engine', 'cli.mjs');
 const fixtures = path.join(repository, 'tests', 'fixtures', 'engine-adapter');
-const refusedModels = JSON.parse(readFileSync(path.join(repository, 'engine', 'refused-models.json'), 'utf8')).models;
+const refusedModels = JSON.parse(readFileSync(path.join(repository, 'atelier-engine', 'refused-models.json'), 'utf8')).models;
 
 function command(cwd, args) {
   const result = spawnSync(args[0], args.slice(1), { cwd, encoding: 'utf8' });
@@ -168,7 +168,7 @@ test('a missing harness is refused before any step runs, naming the command', (t
     commit: '1234567890abcdef1234567890abcdef12345678',
     steps: [
       {
-        step: 'prepare', kind: 'script', script: 'tests/fixtures/engine/step.mjs',
+        step: 'prepare', kind: 'script', script: 'tests/fixtures/atelier-engine/step.mjs',
         inputs: ['job.json'], outputs: ['prepare.json'], check: 'npm run check:catalog',
       },
       {

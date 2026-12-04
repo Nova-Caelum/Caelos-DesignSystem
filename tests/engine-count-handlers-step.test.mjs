@@ -8,11 +8,11 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { executeStep } from '../engine/lib/run.mjs';
+import { executeStep } from '../atelier-engine/lib/run.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const fixtures = path.join(repository, 'tests', 'fixtures', 'count-handlers-step');
-const adapter = path.join(repository, 'engine', 'steps', 'count-handlers.mjs');
+const adapter = path.join(repository, 'atelier-engine', 'steps', 'count-handlers.mjs');
 
 function makeJob(t, { assemble = 'assemble.json', behaviours = 'behaviours.json' } = {}) {
   const job = mkdtempSync(path.join(tmpdir(), 'engine-count-handlers-step-'));
@@ -74,7 +74,7 @@ test('(b) writes the refusal result and lets the runner report the missing handl
     steps: [{
       step: 'count-handlers',
       kind: 'script',
-      script: 'engine/steps/count-handlers.mjs',
+      script: 'atelier-engine/steps/count-handlers.mjs',
       inputs: ['assemble.json', 'behaviours.json'],
       outputs: ['handler-count.json'],
       check: 'npm run check:catalog',

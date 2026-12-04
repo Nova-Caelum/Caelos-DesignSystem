@@ -80,7 +80,7 @@ function createWork(t, integrateFixture, prepare) {
 }
 
 function runGenerate({ clone, job }) {
-  return run(process.execPath, [path.join(clone, 'engine', 'steps', 'generate.mjs'), 'generate', '--job', job], clone);
+  return run(process.execPath, [path.join(clone, 'atelier-engine', 'steps', 'generate.mjs'), 'generate', '--job', job], clone);
 }
 
 function installEmptyComponentFixture({ clone }) {
