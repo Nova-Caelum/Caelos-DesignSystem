@@ -15,6 +15,11 @@
     <button class="repeated" aria-label="Repeated">Second</button>
     <button class="mixed" aria-label="Mixed">One</button>
     <button class="mixed" aria-label="Mixed">Two</button>
+    <button id="menu-trigger" aria-label="Open menu" aria-expanded="false">Menu</button>
+    <button id="slow-trigger" aria-label="Start slow">Slow</button>
+    <div role="menu" aria-label="Fixture menu" hidden>
+      <button role="menuitem" aria-label="Pick">Pick</button>
+    </div>
     <script>
       const input = document.querySelector('input');
       const composerAction = document.querySelector('#composer-action');
@@ -43,6 +48,23 @@
         button.style.color = 'rgb(240, 240, 240)';
       }
       document.querySelectorAll('.mixed')[1].style.backgroundColor = 'rgb(200, 40, 40)';
+
+      const menuTrigger = document.querySelector('#menu-trigger');
+      const menu = document.querySelector('[role="menu"]');
+      const menuItem = menu.querySelector('[role="menuitem"]');
+      menuItem.style.opacity = '0';
+      menuItem.style.transition = 'opacity 400ms linear';
+      menuTrigger.addEventListener('click', () => {
+        menu.hidden = false;
+        menuTrigger.setAttribute('aria-expanded', 'true');
+        requestAnimationFrame(() => requestAnimationFrame(() => { menuItem.style.opacity = '1'; }));
+      });
+
+      const slowTrigger = document.querySelector('#slow-trigger');
+      slowTrigger.style.transition = 'opacity 60000ms linear';
+      slowTrigger.addEventListener('click', () => {
+        requestAnimationFrame(() => requestAnimationFrame(() => { slowTrigger.style.opacity = '0.5'; }));
+      });
 
       input.addEventListener('input', () => {
         const hasDraft = input.value.length > 0;

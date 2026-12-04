@@ -113,25 +113,38 @@ async function loadChromium() {
   }
 }
 
+function locatorTarget(target) {
+  return object(target)
+    && typeof target.role === 'string' && target.role.length > 0
+    && typeof target.name === 'string' && target.name.length > 0;
+}
+
+function beforeActionKind(action) {
+  if (!object(action)) return null;
+  if (locatorTarget(action.fill) && typeof action.value === 'string' && action.click === undefined) return 'fill';
+  if (locatorTarget(action.click) && action.fill === undefined && action.value === undefined) return 'click';
+  return null;
+}
+
 async function applyBeforeActions(page, state) {
   for (const [index, action] of state.before.entries()) {
     const label = `page state ${JSON.stringify(state.name)} before action ${index + 1}`;
-    if (!object(action) || !object(action.fill)
-      || typeof action.fill.role !== 'string' || action.fill.role.length === 0
-      || typeof action.fill.name !== 'string' || action.fill.name.length === 0
-      || typeof action.value !== 'string') {
+    const kind = beforeActionKind(action);
+    if (kind === null) {
       throw new ObserveError(
-        `${label} is not a fill action. Next: use {"fill":{"role":"...","name":"..."},"value":"..."}.`,
+        `${label} is not a fill or click action. Next: use {"fill":{"role":"...","name":"..."},"value":"..."} or {"click":{"role":"...","name":"..."}}.`,
       );
     }
-    const locator = page.getByRole(action.fill.role, { name: action.fill.name, exact: true });
+    const target = action[kind];
+    const locator = page.getByRole(target.role, { name: target.name, exact: true });
     const count = await locator.count();
     if (count !== 1) {
       throw new ObserveError(
-        `${label} locator ${locatorLabel(action.fill)} matched ${count} elements. Next: correct the action locator so it matches exactly one element.`,
+        `${label} locator ${locatorLabel(target)} matched ${count} elements. Next: correct the action locator so it matches exactly one element.`,
       );
     }
-    await locator.fill(action.value);
+    if (kind === 'fill') await locator.fill(action.value);
+    else await locator.click();
   }
 }
 
@@ -165,6 +178,45 @@ async function readInstances(need, state, locator, count) {
     }
   }
   return { ...first, instances: count };
+}
+
+const settleLimitMs = 5000;
+
+// Read a state only after its finite animations and transitions end; an opening menu
+// read mid-fade records values the page never rests at. Infinite animations are skipped.
+async function settleAnimations(page, state) {
+  const running = await page.evaluate(async (limit) => {
+    const frames = () => new Promise((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    });
+    const finite = () => document.getAnimations().filter((animation) => {
+      const end = animation.effect?.getComputedTiming().endTime;
+      return animation.playState === 'running' && Number.isFinite(end);
+    });
+    const deadline = Date.now() + limit;
+    // Transitions often start a frame or two after the action; one may also start
+    // when another ends. Wait frames, then settle, until a pass finds none running.
+    for (;;) {
+      await frames();
+      const current = finite();
+      if (current.length === 0) return [];
+      const remaining = deadline - Date.now();
+      const timedOut = new Promise((resolve) => { setTimeout(resolve, Math.max(remaining, 0), 'timeout'); });
+      const settled = Promise.all(current.map((animation) => animation.finished.catch(() => null)));
+      if (await Promise.race([settled, timedOut]) === 'timeout') {
+        return finite().map((animation) => {
+          const target = animation.effect?.target;
+          const label = target?.getAttribute?.('aria-label') || target?.getAttribute?.('role') || target?.tagName || 'unknown';
+          return `${label} (${animation.transitionProperty ?? animation.animationName ?? 'animation'})`;
+        });
+      }
+    }
+  }, settleLimitMs);
+  if (running.length > 0) {
+    throw new ObserveError(
+      `page state ${JSON.stringify(state.name)} still had animations running after ${settleLimitMs}ms: ${running.join(', ')}. Next: give the page state a before action that ends them, or check the page for a stuck transition, then rerun Observe.`,
+    );
+  }
 }
 
 async function readElement(locator) {
@@ -228,6 +280,7 @@ export async function observe({ url, wireframe, pageStates }) {
           );
         }
         await applyBeforeActions(page, state);
+        await settleAnimations(page, state);
 
         for (const need of wireframe.needs) {
           if (need.observedAs === undefined) continue;

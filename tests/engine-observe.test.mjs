@@ -125,6 +125,55 @@ test('observe records a need missing from every state as unobserved instead of f
   });
 });
 
+test('observe opens a surface with a click action and observes what it reveals', async () => {
+  await withFixture(async (url) => {
+    const result = await observe({
+      url,
+      wireframe: wireframe([need('menu-pick', { role: 'menuitem', name: 'Pick' })]),
+      pageStates: [
+        { name: 'rest', before: [] },
+        { name: 'menu', before: [{ click: { role: 'button', name: 'Open menu' } }] },
+      ],
+    });
+
+    const pick = result.needs['menu-pick'];
+    assert.equal(pick.found, true);
+    assert.equal(pick.states.menu.visible, true);
+    // The menu fades in over 400ms; Observe must read it after the transition ends.
+    assert.equal(pick.states.menu.style.opacity, '1');
+    assert.deepEqual(pick.states.rest, { present: false });
+    assert.deepEqual(result.unobserved ?? [], []);
+  });
+});
+
+test('observe refuses a page state whose animations never settle and names them', async () => {
+  await withFixture(async (url) => {
+    await assert.rejects(
+      observe({
+        url,
+        wireframe: wireframe([need('composer-action', { role: 'button', name: 'Compose' })]),
+        pageStates: [{ name: 'slow', before: [{ click: { role: 'button', name: 'Start slow' } }] }],
+      }),
+      (error) => /page state "slow" still had animations running after 5000ms: Start slow/u.test(error.message)
+        && /Next: /u.test(error.message),
+    );
+  });
+});
+
+test('observe refuses a before action that is neither fill nor click and names both shapes', async () => {
+  await withFixture(async (url) => {
+    await assert.rejects(
+      observe({
+        url,
+        wireframe: wireframe([need('composer-action', { role: 'button', name: 'Compose' })]),
+        pageStates: [{ name: 'hover', before: [{ hover: { role: 'button', name: 'Compose' } }] }],
+      }),
+      (error) => /before action 1 is not a fill or click action/u.test(error.message)
+        && /"click":\{"role":"\.\.\.","name":"\.\.\."\}/u.test(error.message),
+    );
+  });
+});
+
 test('observe records repeated identical elements once with their instance count', async () => {
   await withFixture(async (url) => {
     const result = await observe({
