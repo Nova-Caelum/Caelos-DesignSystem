@@ -99,6 +99,26 @@ test('replay completes a model-to-script chain without Codex and copies model ou
   assert.equal(enter.model_source, 'replay');
 });
 
+test('replay gives copied model output this job\'s id where the source job\'s id was a whole value, and changes nothing else', (t) => {
+  const context = setup(t, [defaultSteps()[0]]);
+  writeFileSync(path.join(context.source, 'job.json'), '{"id":"source-job","chain":"replay-fixture","inputs":{}}\n');
+  writeFileSync(path.join(context.job, 'job.json'), '{"id":"replay-job","chain":"replay-fixture","inputs":{}}\n');
+  const sourceBytes = '{\n  "jobId": "source-job",\n  "note": "source-job wrote this",\n  "drafts": [{ "draftedBy":"source-job" }]\n}\n';
+  writeFileSync(path.join(context.source, 'prepare.json'), sourceBytes);
+
+  const result = invoke(context);
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(
+    readFileSync(path.join(context.job, 'prepare.json'), 'utf8'),
+    '{\n  "jobId": "replay-job",\n  "note": "source-job wrote this",\n  "drafts": [{ "draftedBy":"replay-job" }]\n}\n',
+  );
+  const records = readFileSync(path.join(context.job, 'events.jsonl'), 'utf8')
+    .trim().split('\n').map(JSON.parse);
+  const exit = records.find(({ kind, node }) => kind === 'node.exit' && node === 'prepare');
+  assert.equal(exit.replay_job_id_rewrites, 2);
+});
+
 test('replay refuses a missing source output with the step, source folder, and output name', (t) => {
   const context = setup(t);
 

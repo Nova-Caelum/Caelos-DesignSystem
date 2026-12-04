@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -63,6 +63,13 @@ function replaySourceFolder(model) {
   return folder;
 }
 
+function jobId(folder) {
+  const file = jobFile(folder, 'job.json');
+  if (!existsSync(file)) return null;
+  const id = JSON.parse(readFileSync(file, 'utf8')).id;
+  return typeof id === 'string' && id ? id : null;
+}
+
 function requireAllowedModel(model) {
   if (!model) {
     throw new Error('model steps require a run setting; pass --model <id> or set CAELOS_STEP_MODEL');
@@ -99,11 +106,24 @@ export function executeStep(name, folder, options = {}) {
           throw new Error(`step ${name}: source job ${sourceFolder} has no ${copy.output}; run that step with a real model or pick another source`);
         }
       }
+      // Model output names the job that wrote it (Integrate's jobId and draftedBy), and later steps
+      // refuse another job's id, so a whole-value source id becomes this job's id. Nothing else changes.
+      const sourceId = jobId(sourceFolder);
+      const replayId = jobId(jobFolder);
+      const from = JSON.stringify(sourceId);
+      const to = JSON.stringify(replayId);
+      let rewrites = 0;
       for (const copy of copies) {
         mkdirSync(path.dirname(copy.target), { recursive: true });
-        copyFileSync(copy.source, copy.target);
+        if (sourceId && replayId && sourceId !== replayId && copy.output.endsWith('.json')) {
+          const text = readFileSync(copy.source, 'utf8');
+          rewrites += text.split(from).length - 1;
+          writeFileSync(copy.target, text.replaceAll(from, to));
+        } else {
+          copyFileSync(copy.source, copy.target);
+        }
       }
-      return { skipped: false, model };
+      return { skipped: false, model, jobIdRewrites: rewrites };
     }
     const reply = runCodexStep({
       gitRoot: repositoryRoot,
@@ -243,9 +263,10 @@ export function runJob(folder, options = {}) {
       base: replaySource ? chain.commit : currentHead(),
     } : {});
     try {
-      stepRunner({ jobFolder, row, model });
+      const stepResult = stepRunner({ jobFolder, row, model });
       catalogCheck({ jobFolder, row });
-      events.emit('node.exit', row.step);
+      events.emit('node.exit', row.step, stepResult?.jobIdRewrites
+        ? { replay_job_id_rewrites: stepResult.jobIdRewrites } : {});
     } catch (error) {
       if (error.exitCode === 75) {
         events.emit('run.pause', null, { step: row.step, status: 'waiting' });
