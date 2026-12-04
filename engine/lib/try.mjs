@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import {
-  copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync,
+  copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, statSync,
+  writeFileSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
@@ -73,6 +74,53 @@ function copyDirectory(source, destination) {
   return 'cp -R';
 }
 
+function isInside(folder, candidate) {
+  const relative = path.relative(folder, candidate);
+  return relative === '' || (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative));
+}
+
+function privateInstallRefusal(nodeModules, reason) {
+  throw new Error(
+    `app node_modules at ${nodeModules} ${reason}; remove ${nodeModules}; engine try installs a private copy`,
+  );
+}
+
+function verifyPrivateNodeModules(appWorktree, { required }) {
+  const nodeModules = path.join(appWorktree, 'node_modules');
+  let entry;
+  try {
+    entry = lstatSync(nodeModules);
+  } catch (error) {
+    if (error.code === 'ENOENT' && !required) return nodeModules;
+    if (error.code === 'ENOENT') privateInstallRefusal(nodeModules, 'was not created by npm ci');
+    privateInstallRefusal(nodeModules, `could not be inspected: ${error.message}`);
+  }
+  if (entry.isSymbolicLink()) privateInstallRefusal(nodeModules, 'is a symbolic link and cannot be reused');
+  if (!entry.isDirectory()) privateInstallRefusal(nodeModules, 'is not a directory and cannot be reused');
+  const appRoot = realpathSync(appWorktree);
+  const installedRoot = realpathSync(nodeModules);
+  if (!isInside(appRoot, installedRoot)) {
+    privateInstallRefusal(nodeModules, `resolves outside the app worktree at ${installedRoot}`);
+  }
+  return nodeModules;
+}
+
+export function installAppDependencies(appWorktree, runner = processResult) {
+  requireFile(
+    path.join(appWorktree, 'package-lock.json'),
+    'app worktree lockfile',
+    'commit package-lock.json in the app repository and try again',
+  );
+  verifyPrivateNodeModules(appWorktree, { required: false });
+  const result = runner('npm', ['ci'], appWorktree);
+  if (result.status !== 0) {
+    const detail = result.error?.message || (result.signal ? `stopped by ${result.signal}` : output(result));
+    throw new Error(`npm ci failed in app worktree ${appWorktree}${detail ? `: ${detail}` : ''}; fix the lockfile or install error and try again`);
+  }
+  verifyPrivateNodeModules(appWorktree, { required: true });
+  return 'npm ci';
+}
+
 function git(repository, args, label, fix) {
   return requireSuccess('git', ['-C', repository, ...args], repositoryRoot, label, fix);
 }
@@ -142,13 +190,6 @@ function preflight(options) {
   const appRepository = path.resolve(options.appRepository);
   requireDirectory(appRepository, 'app repository', 'pass --app-repo with the app Git checkout');
   git(appRepository, ['rev-parse', '--is-inside-work-tree'], 'app repository check', 'fix --app-repo and try again');
-  const appModules = path.join(appRepository, 'node_modules');
-  requireDirectory(appModules, 'app node_modules', 'install node_modules in the app repo and try again');
-  requireDirectory(
-    path.join(appModules, catalogPackage),
-    `app ${catalogPackage} package`,
-    `install ${catalogPackage} in the app repo and try again`,
-  );
   const appCommit = git(
     appRepository,
     ['rev-parse', '--verify', '--end-of-options', `${options.appCommit}^{commit}`],
@@ -210,7 +251,6 @@ function preflight(options) {
   branchAvailable(appRepository, branch);
   return {
     appCommit,
-    appModules,
     appRepository,
     behaviours,
     branch,
@@ -290,7 +330,7 @@ export class TryRunError extends Error {
   }
 }
 
-function prepareFreshJob(prepared, options, worktrees, copyMethods) {
+function prepareFreshJob(prepared, options, worktrees, copyMethods, runner) {
   const behaviourVerified = prepared.behaviours !== null;
   mkdirSync(prepared.jobsRoot, { recursive: true });
   mkdirSync(prepared.jobFolder);
@@ -327,7 +367,7 @@ function prepareFreshJob(prepared, options, worktrees, copyMethods) {
     'fix the Git worktree error and retry with a new --id',
   );
   copyMethods.designSystemNodeModules = copyDirectory(prepared.designModules, path.join(worktrees.designSystem, 'node_modules'));
-  copyMethods.appNodeModules = copyDirectory(prepared.appModules, path.join(worktrees.app, 'node_modules'));
+  copyMethods.appNodeModules = installAppDependencies(worktrees.app, runner);
 }
 
 function recordedOutcome(jobFolder) {
@@ -361,7 +401,7 @@ export function tryJob(options) {
   };
   const behaviourVerified = options.resume ? prepared.behaviourVerified : prepared.behaviours !== null;
   const copyMethods = {};
-  if (!options.resume) prepareFreshJob(prepared, options, worktrees, copyMethods);
+  if (!options.resume) prepareFreshJob(prepared, options, worktrees, copyMethods, options.runner ?? processResult);
 
   const runArgs = [path.join(worktrees.designSystem, 'engine', 'cli.mjs'), 'run', '--job', prepared.jobFolder];
   if (options.model !== undefined) runArgs.push('--model', options.model);

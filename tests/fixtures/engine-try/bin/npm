@@ -1,2 +1,7 @@
 #!/bin/sh
+if [ "$1" = "ci" ]; then
+  mkdir -p node_modules/caelos-design-system-catalog
+  printf '{}\n' > node_modules/caelos-design-system-catalog/package.json
+  ln -s "$CAELOS_FAKE_TYPESCRIPT" node_modules/typescript
+fi
 exit 0

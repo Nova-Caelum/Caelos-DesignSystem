@@ -77,7 +77,7 @@ function run(command, args, cwd, label) {
     const detail = result.error?.message || (result.signal ? `stopped by ${result.signal}` : output(result));
     fail(`${label} exited ${result.status ?? 2}${detail ? `: ${detail}` : ''}`);
   }
-  return result.stdout.trim();
+  return result.stdout.trimEnd();
 }
 
 function git(appFolder, args, label) {
@@ -90,6 +90,41 @@ function requireDirectory(folder, label) {
   } catch (error) {
     fail(`${label} is unavailable at ${folder}: ${error.message}`);
   }
+}
+
+function isInside(folder, candidate) {
+  const relative = path.relative(folder, candidate);
+  return relative === '' || (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative));
+}
+
+function targetPackageDirectory(appFolder) {
+  const appRoot = realpathSync(appFolder);
+  const targetPackageDir = path.resolve(appFolder, 'node_modules', catalogPackage);
+  let existingAncestor = targetPackageDir;
+  while (!existsSync(existingAncestor)) existingAncestor = path.dirname(existingAncestor);
+  const resolvedTarget = path.resolve(
+    realpathSync(existingAncestor),
+    path.relative(existingAncestor, targetPackageDir),
+  );
+  if (!isInside(appRoot, resolvedTarget)) {
+    fail(`targetPackageDir ${targetPackageDir} resolves outside the run app worktree ${appRoot}`);
+  }
+  return targetPackageDir;
+}
+
+function designSystemProvenance(packageRoot) {
+  const dsCommit = git(packageRoot, ['rev-parse', 'HEAD'], 'git read design-system HEAD');
+  const status = git(
+    packageRoot,
+    ['status', '--porcelain=v1', '--untracked-files=all'],
+    'git read design-system status',
+  );
+  const lines = status.split(/\r?\n/u).filter(Boolean);
+  return {
+    dsCommit,
+    dsDirty: lines.length > 0,
+    dsDirtyFiles: lines.slice(0, 50).map((line) => line.slice(3).split(' -> ').at(-1)),
+  };
 }
 
 function packageFilePath(value, index) {
@@ -158,6 +193,8 @@ function addSlotImports(appFolder, entries) {
 }
 
 export function syncPackageFiles(appFolder, packageRoot = repositoryRoot) {
+  const targetPackageDir = targetPackageDirectory(appFolder);
+  const provenance = designSystemProvenance(packageRoot);
   const packageFile = path.join(packageRoot, 'package.json');
   const packageJson = readJson(packageFile, 'repository package.json');
   if (!Array.isArray(packageJson.files)) {
@@ -175,7 +212,7 @@ export function syncPackageFiles(appFolder, packageRoot = repositoryRoot) {
     }
     return { entry, source };
   });
-  const installedPackage = path.join(appFolder, 'node_modules', catalogPackage);
+  const installedPackage = targetPackageDir;
   const installedPackageExisted = existsSync(installedPackage);
   const backupRoot = path.join(
     path.dirname(installedPackage),
@@ -209,6 +246,8 @@ export function syncPackageFiles(appFolder, packageRoot = repositoryRoot) {
   return {
     entries,
     installedPackageExisted,
+    ...provenance,
+    targetPackageDir,
     finish({ keep }) {
       if (finished) return;
       finished = true;
@@ -424,6 +463,10 @@ export function land({ jobFolder }) {
       path: relativePath,
       baseCommit,
       commit: null,
+      dsCommit: packageFilesSync.dsCommit,
+      dsDirty: packageFilesSync.dsDirty,
+      dsDirtyFiles: packageFilesSync.dsDirtyFiles,
+      targetPackageDir: packageFilesSync.targetPackageDir,
       checkApp,
       exports: exportsRecord,
       typecheck,

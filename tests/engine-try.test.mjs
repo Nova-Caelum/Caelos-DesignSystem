@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { fork, spawnSync } from 'node:child_process';
 import {
-  copyFileSync, cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync,
-  writeFileSync,
+  copyFileSync, cpSync, existsSync, lstatSync, mkdtempSync, mkdirSync, readFileSync, realpathSync,
+  rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { installAppDependencies } from '../engine/lib/try.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const fixtures = path.join(repository, 'tests', 'fixtures', 'engine-try');
@@ -87,6 +88,7 @@ function setup(t, options = {}) {
   symlinkSync(modules, path.join(designSystem, 'node_modules'), 'dir');
   const env = cleanGitEnvironment({
     CAELOS_CODEX_COMMAND: path.join(fixtures, 'fake-codex.mjs'),
+    CAELOS_FAKE_TYPESCRIPT: path.join(modules, 'typescript'),
     PATH: `${path.join(fixtures, 'bin')}${path.delimiter}${process.env.PATH}`,
   });
   const designCommit = initialiseRepository(designSystem, env);
@@ -103,8 +105,14 @@ function setup(t, options = {}) {
     writeFileSync(path.join(app, 'next.config.mjs'), 'export default { transpilePackages: [] };\n');
   }
   writeFileSync(path.join(app, 'gate-baseline.json'), '{}\n');
+  if (options.appNodeModulesSymlink) {
+    const sharedModules = path.join(temporary, 'shared-app-node-modules');
+    mkdirSync(path.join(sharedModules, 'caelos-design-system-catalog'), { recursive: true });
+    writeFileSync(path.join(sharedModules, 'caelos-design-system-catalog', 'package.json'), '{}\n');
+    symlinkSync(sharedModules, path.join(app, 'node_modules'), 'dir');
+  }
   const appCommit = initialiseRepository(app, env);
-  if (options.appNodeModules !== false) {
+  if (options.appNodeModules !== false && !options.appNodeModulesSymlink) {
     mkdirSync(path.join(app, 'node_modules', 'caelos-design-system-catalog'), { recursive: true });
     writeFileSync(path.join(app, 'node_modules', 'caelos-design-system-catalog', 'package.json'), '{}\n');
   }
@@ -156,6 +164,21 @@ async function fixtureServer(t) {
   });
 }
 
+test('app dependency installation uses an injectable npm ci runner', (t) => {
+  const appWorktree = mkdtempSync(path.join(tmpdir(), 'engine-private-install-'));
+  t.after(() => rmSync(appWorktree, { recursive: true, force: true }));
+  writeFileSync(path.join(appWorktree, 'package-lock.json'), '{}\n');
+  const calls = [];
+  const result = installAppDependencies(appWorktree, (command, args, cwd) => {
+    calls.push({ command, args, cwd });
+    mkdirSync(path.join(cwd, 'node_modules'));
+    return { status: 0, stderr: '', stdout: '' };
+  });
+  assert.equal(result, 'npm ci');
+  assert.deepEqual(calls, [{ command: 'npm', args: ['ci'], cwd: appWorktree }]);
+  assert.equal(lstatSync(path.join(appWorktree, 'node_modules')).isSymbolicLink(), false);
+});
+
 test('engine try lays out and runs a screen job in isolated worktrees', async (t) => {
   const context = setup(t, { extraPackagePath: true });
   const url = await fixtureServer(t);
@@ -181,7 +204,9 @@ test('engine try lays out and runs a screen job in isolated worktrees', async (t
   assert.equal(summary.behaviourVerified, true);
   assert.equal(summary.previewCommand, `npm run dev --prefix ${summary.appWorktree}`);
   assert.match(summary.copyMethods.designSystemNodeModules, /^cp -R(?:c)?$/u);
-  assert.match(summary.copyMethods.appNodeModules, /^cp -R(?:c)?$/u);
+  assert.equal(summary.copyMethods.appNodeModules, 'npm ci');
+  assert.equal(lstatSync(path.join(summary.appWorktree, 'node_modules')).isSymbolicLink(), false);
+  assert.ok(realpathSync(path.join(summary.appWorktree, 'node_modules')).startsWith(`${realpathSync(summary.appWorktree)}${path.sep}`));
   assert.equal(readFileSync(path.join(summary.jobFolder, 'source-screen'), 'utf8'), readFileSync(path.join(fixtures, 'app-screen.tsx'), 'utf8'));
   assert.equal(readFileSync(path.join(summary.jobFolder, 'behaviours.json'), 'utf8'), readFileSync(path.join(fixtures, 'behaviours.json'), 'utf8'));
   assert.equal(existsSync(path.join(summary.jobFolder, 'reference', 'NOTE.md')), true);
@@ -328,10 +353,11 @@ test('engine try refuses invalid or missing prerequisites before creating job or
       message: /screen.*app-commit.*fix/iu,
     },
     {
-      name: 'app has no node_modules',
-      setup: { appNodeModules: false },
+      name: 'run app node_modules is a symlink',
+      setup: { appNodeModulesSymlink: true },
       prepare: (context) => ({ context, mode: ['--brief', path.join(fixtures, 'brief.md')] }),
-      message: /install.*node_modules.*app repo/iu,
+      message: /node_modules.*symbolic link.*remove .*node_modules; engine try installs a private copy/iu,
+      expected: (context) => [path.join(context.jobsRoot, 'refusal'), path.join(context.runsRoot, 'refusal')],
     },
     {
       name: 'next config does not transpile the catalog',

@@ -2,17 +2,20 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
   copyFileSync, cpSync, existsSync, lstatSync, mkdtempSync, mkdirSync, readFileSync,
-  readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync,
+  readdirSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const landStep = path.join(repository, 'engine', 'steps', 'land.mjs');
 const fixtureRoot = path.join(repository, 'tests', 'fixtures', 'land-step');
 const appFixture = path.join(repository, 'tests', 'fixtures', 'engine-finish', 'app');
+let defaultDesignSystem;
+let defaultDesignSystemRoot;
 
 function command(cwd, commandName, ...args) {
   const result = spawnSync(commandName, args, {
@@ -20,6 +23,18 @@ function command(cwd, commandName, ...args) {
   });
   assert.equal(result.status, 0, `${commandName} ${args.join(' ')} failed:\n${result.stdout}${result.stderr}`);
   return result.stdout.trim();
+}
+
+async function removeFixture(root) {
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    try {
+      rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+      return;
+    } catch (error) {
+      if (!['EBUSY', 'ENOTEMPTY', 'EPERM'].includes(error.code) || attempt === 9) throw error;
+      await delay(100);
+    }
+  }
 }
 
 function makeApp(root) {
@@ -78,7 +93,8 @@ function makeJob(root, {
 }
 
 function runLand(jobFolder) {
-  return runLandFrom(repository, jobFolder);
+  assert.ok(defaultDesignSystem, 'default design-system fixture was not prepared');
+  return runLandFrom(defaultDesignSystem, jobFolder);
 }
 
 function runLandFrom(designSystem, jobFolder) {
@@ -87,7 +103,7 @@ function runLandFrom(designSystem, jobFolder) {
   });
 }
 
-function makePackageFixture(root, files) {
+function makePackageFixture(root, files, { dirtyFile = null } = {}) {
   const designSystem = path.join(root, 'design-system');
   cpSync(repository, designSystem, {
     recursive: true,
@@ -105,8 +121,23 @@ function makePackageFixture(root, files) {
     path.join(fixtureRoot, 'extra-package-file.ts'),
     path.join(designSystem, 'src', 'extra', 'index.ts'),
   );
+  command(designSystem, 'git', 'init', '--quiet');
+  command(designSystem, 'git', 'config', 'gc.auto', '0');
+  command(designSystem, 'git', 'config', 'user.name', 'land-step-test');
+  command(designSystem, 'git', 'config', 'user.email', 'land-step-test@example.invalid');
+  command(designSystem, 'git', 'add', '--all');
+  command(designSystem, 'git', 'commit', '--quiet', '-m', 'design-system fixture base');
+  if (dirtyFile) writeFileSync(path.join(designSystem, dirtyFile), 'uncommitted\n');
   return designSystem;
 }
+
+test.before(() => {
+  defaultDesignSystemRoot = mkdtempSync(path.join(tmpdir(), 'engine-land-design-system-'));
+  const packageJson = JSON.parse(readFileSync(path.join(repository, 'package.json'), 'utf8'));
+  defaultDesignSystem = makePackageFixture(defaultDesignSystemRoot, packageJson.files);
+});
+
+test.after(() => rmSync(defaultDesignSystemRoot, { recursive: true, force: true }));
 
 function directorySnapshot(root, relative = '') {
   return readdirSync(path.join(root, relative), { withFileTypes: true }).flatMap((entry) => {
@@ -143,6 +174,10 @@ test('a safe assemble.path is written, committed, checked, and recorded', (t) =>
     path: relative,
     baseCommit,
     commit,
+    dsCommit: record.dsCommit,
+    dsDirty: record.dsDirty,
+    dsDirtyFiles: record.dsDirtyFiles,
+    targetPackageDir: record.targetPackageDir,
     checkApp: {
       exitCode: 0,
       summary: record.checkApp.summary,
@@ -154,6 +189,10 @@ test('a safe assemble.path is written, committed, checked, and recorded', (t) =>
       new: [],
     },
   });
+  assert.equal(typeof record.dsCommit, 'string');
+  assert.equal(typeof record.dsDirty, 'boolean');
+  assert.ok(Array.isArray(record.dsDirtyFiles));
+  assert.equal(record.targetPackageDir, path.join(realpathSync(app), 'node_modules', 'caelos-design-system-catalog'));
   assert.match(record.checkApp.summary, /Shrink-only catalog ratchet passed/u);
   assert.equal(command(app, 'git', 'status', '--porcelain'), '');
 });
@@ -253,6 +292,42 @@ test('land syncs every package files path and package.json into the app package'
   );
 });
 
+test('land records the dirty design-system commit and copied package target', (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'engine-land-provenance-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const designSystem = makePackageFixture(root, ['generated/', 'src/extra/'], {
+    dirtyFile: 'uncommitted.txt',
+  });
+  const app = makeApp(root);
+  const jobFolder = makeJob(root, { app });
+
+  const result = runLandFrom(designSystem, jobFolder);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const record = JSON.parse(readFileSync(path.join(jobFolder, 'land.json'), 'utf8'));
+  assert.equal(record.dsCommit, command(designSystem, 'git', 'rev-parse', 'HEAD'));
+  assert.equal(record.dsDirty, true);
+  assert.deepEqual(record.dsDirtyFiles, ['uncommitted.txt']);
+  assert.equal(
+    record.targetPackageDir,
+    path.join(realpathSync(app), 'node_modules', 'caelos-design-system-catalog'),
+  );
+});
+
+test('land refuses a package target outside the run app worktree', (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'engine-land-external-package-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const app = makeApp(root);
+  const sharedModules = path.join(root, 'shared-node-modules');
+  renameSync(path.join(app, 'node_modules'), sharedModules);
+  symlinkSync(sharedModules, path.join(app, 'node_modules'), 'dir');
+  const jobFolder = makeJob(root, { app });
+
+  const result = runLand(jobFolder);
+  assert.notEqual(result.status, 0, 'external target unexpectedly passed');
+  assert.match(result.stderr, /targetPackageDir.*outside.*app worktree/iu);
+  assert.equal(existsSync(path.join(jobFolder, 'land.json')), false);
+});
+
 test('land imports each slot stylesheet exactly once after the existing catalog imports', (t) => {
   const root = mkdtempSync(path.join(tmpdir(), 'engine-land-slot-import-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -289,7 +364,7 @@ test('land imports each slot stylesheet exactly once after the existing catalog 
 
 test('land refuses a missing package files path and names the fix', (t) => {
   const root = mkdtempSync(path.join(tmpdir(), 'engine-land-missing-package-file-'));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  t.after(() => removeFixture(root));
   const designSystem = makePackageFixture(root, ['generated/', 'src/missing/']);
   const app = makeApp(root);
   const jobFolder = makeJob(root, { app });
