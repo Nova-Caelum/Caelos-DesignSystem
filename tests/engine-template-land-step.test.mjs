@@ -148,6 +148,43 @@ test('(d) an extend that changes another kind output is refused and restored', (
   assert.equal(run('git', ['status', '--porcelain'], work.clone, work.gitEnv).stdout, '');
 });
 
+test('(f) an accepted extend commits its regenerated component with the template, so the commit is consistent', (t) => {
+  const source = readFileSync(path.join(checkerFixtures, 'good.mjs'), 'utf8');
+  const work = createWork(t, [draft('button', 'extend', `${source}\n// extended\n`, { kind: 'button', layerOrder: ['control'] })]);
+  const before = run('git', ['rev-parse', 'HEAD'], work.clone, work.gitEnv).stdout.trim();
+  const fakeBin = path.join(work.clone, 'tests/fixtures/template-land/bin-own');
+
+  requireSuccess(runStep(work, { ...work.gitEnv, PATH: `${fakeBin}${path.delimiter}${process.env.PATH}` }), 'extend step');
+
+  assert.equal(record(work.job).landed.length, 1);
+  assert.equal(readFileSync(path.join(work.clone, 'generated/components/Button.tsx'), 'utf8'), 'rebuilt by fixture build\n');
+  assert.deepEqual(
+    run('git', ['diff', '--name-only', before, 'HEAD'], work.clone, work.gitEnv).stdout.trim().split('\n').sort(),
+    ['generated/components/Button.tsx', 'templates/button.mjs'],
+  );
+  assert.equal(run('git', ['status', '--porcelain'], work.clone, work.gitEnv).stdout, '');
+});
+
+test('(g) a refused commit restores the tree, so the step can simply run again', (t) => {
+  const source = readFileSync(path.join(checkerFixtures, 'good.mjs'), 'utf8');
+  const work = createWork(t, [draft('fixture', 'new', source)]);
+  const hooks = path.join(path.dirname(work.clone), 'refusing-hooks');
+  mkdirSync(hooks);
+  writeFileSync(path.join(hooks, 'pre-commit'), '#!/bin/sh\necho refused by fixture hook >&2\nexit 1\n', { mode: 0o755 });
+  requireSuccess(run('git', ['config', 'core.hooksPath', hooks], work.clone, work.gitEnv), 'git config core.hooksPath');
+
+  const refused = runStep(work);
+  assert.notEqual(refused.status, 0);
+  assert.match(refused.stderr, /refused by fixture hook/u);
+  assert.equal(existsSync(path.join(work.clone, 'templates/fixture.mjs')), false);
+  assert.equal(run('git', ['status', '--porcelain'], work.clone, work.gitEnv).stdout, '');
+
+  requireSuccess(run('git', ['config', '--unset', 'core.hooksPath'], work.clone, work.gitEnv), 'git config --unset');
+  requireSuccess(runStep(work), 'template-land rerun');
+  assert.equal(record(work.job).landed.length, 1);
+  assert.equal(run('git', ['status', '--porcelain'], work.clone, work.gitEnv).stdout, '');
+});
+
 test('(e) empty drafts exit zero and make no commit', (t) => {
   const work = createWork(t, []);
   const before = run('git', ['rev-parse', 'HEAD'], work.clone, work.gitEnv).stdout.trim();
