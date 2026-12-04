@@ -83,7 +83,7 @@ function matchingApplyRow(rows, difference) {
     && normalise(row.canon.value) === normalise(difference.rebuilt));
 }
 
-function failureMessage(unexplained, vanished) {
+function failureMessage(unexplained, vanished, unrealised) {
   const lines = [];
   if (unexplained.length) {
     lines.push('unexplained differences:');
@@ -99,6 +99,13 @@ function failureMessage(unexplained, vanished) {
   if (vanished.length) {
     lines.push('vanished needs:');
     for (const item of vanished) lines.push(`- need ${item.need} vanished in state ${item.state}: ${item.reason}`);
+  }
+  if (unrealised.length) {
+    lines.push('unrealised apply rows:');
+    for (const item of unrealised) {
+      lines.push(`- need ${item.need}, state ${item.state}, property ${item.property}: canon ${item.canon}, rebuilt ${item.rebuilt}`);
+    }
+    lines.push('Next: the slot paint did not reach this element. Check its data-caelos-slot mark and generated/slots, then rerun from assemble.');
   }
   return lines.join('\n');
 }
@@ -183,11 +190,35 @@ export async function verifyDiff({ jobFolder }) {
     }
   }
 
+  const unrealised = [];
+  for (const row of dispositions.rows) {
+    if (row.outcome !== 'apply' || !object(row.canon)) continue;
+    const rebuiltState = rebuilt.needs?.[row.need]?.states?.[row.state];
+    if (!present(rebuiltState)) continue;
+    const rebuiltValue = rebuiltState.style?.[row.property];
+    if (normalise(rebuiltValue) !== normalise(row.canon.value)) {
+      unrealised.push({
+        need: row.need,
+        state: row.state,
+        property: row.property,
+        canon: row.canon.value,
+        rebuilt: rebuiltValue,
+      });
+    }
+  }
+
   updateSendEvidence(identity, rebuilt, dispositions.rows);
   await writeJson(files.identity, identity);
-  const counts = { explained: explained.length, unexplained: unexplained.length, vanished: vanished.length };
+  const counts = {
+    explained: explained.length,
+    unexplained: unexplained.length,
+    vanished: vanished.length,
+    unrealised: unrealised.length,
+  };
   await writeJson(path.join(jobFolder, 'verify-diff.json'), counts);
-  if (unexplained.length || vanished.length) throw new Error(failureMessage(unexplained, vanished));
+  if (unexplained.length || vanished.length || unrealised.length) {
+    throw new Error(failureMessage(unexplained, vanished, unrealised));
+  }
   return counts;
 }
 

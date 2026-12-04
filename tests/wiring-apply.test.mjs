@@ -138,6 +138,7 @@ test('apply-try runs the real Apply script steps end to end', async (t) => {
     explained: 1,
     unexplained: 0,
     vanished: 0,
+    unrealised: 0,
   });
   assert.equal(JSON.parse(readFileSync(path.join(job, 'identity-match.json'), 'utf8')).send_button_corrected, true);
 
