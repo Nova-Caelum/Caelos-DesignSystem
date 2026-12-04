@@ -640,8 +640,16 @@ h1 {
 .tier-page--figma .figma-separator { background: var(--primitives-shared-foundation-separator-ink); }
 .tier-page--figma .figma-separator[data-axis="horizontal"] { height: var(--primitives-shared-foundation-separator-thickness); width: stretch; }
 .tier-page--figma .figma-separator[data-axis="vertical"] { height: stretch; width: var(--primitives-shared-foundation-separator-thickness); }
+/* In a Figma bed the catalog specimen sits in one row, drawing then value, so it fits the
+   bed's Figma height instead of stacking past it. */
+.tier-page--figma .live-component > .specimen { align-items: center; display: flex; gap: var(--base-space-px-12); }
+.tier-page--figma .live-component > .specimen > .specimen-viewport { flex: auto; margin-block-end: var(--base-space-px-0); min-width: var(--base-space-px-0); }
+.tier-page--figma .live-component > .specimen > code { flex: none; }
 .tier-page--figma .figma-relationship { display: flex; }
-.tier-page--figma .figma-relationship > span { background: var(--sys-color-text-primary); border-radius: var(--base-border-px-1); display: block; height: var(--base-space-px-20); width: var(--base-space-px-20); }
+.tier-page--figma .live-component > .assembled-ground { padding-block: var(--base-space-px-0); }
+.tier-page--figma .status-reference { font-size: var(--primitives-shared-typography-size-caption); line-height: var(--base-space-px-16); }
+.tier-page--figma .status-reference > p { margin: var(--base-space-px-0); }
+.tier-page--figma .figma-relationship > span { color: var(--sys-color-text-primary); display: block; font-size: var(--base-space-px-14); line-height: var(--base-space-px-20); }
 .tier-page--figma .figma-relationship[data-relationship="stack"] { flex-direction: column; gap: var(--primitives-shared-spacing-stack); }
 .tier-page--figma .figma-relationship[data-relationship="inline"] { gap: var(--primitives-shared-spacing-inline-cluster); }
 .tier-page--figma .figma-relationship[data-relationship="fields"] { flex-direction: column; }

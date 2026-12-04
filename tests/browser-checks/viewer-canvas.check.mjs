@@ -122,6 +122,40 @@ test('(4) the last Contents link selects its tier and jumps within 600 ms withou
   await assertSelected(page, id.split('--')[0]);
 });
 
+test('(4b) a native scroll into a clipped board pans the canvas, so the element stays in view', async (t) => {
+  const primitives = tierIds.find((id) => id.includes('primitives'));
+  const page = await openPage(t, `#${primitives}`);
+  const card = page.locator(`#panel-${primitives} [data-figma-card]`).last();
+  await card.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  const result = await card.evaluate((element) => {
+    const board = element.closest('.react-flow');
+    const rect = element.getBoundingClientRect();
+    return { scroll: [board.scrollLeft, board.scrollTop], rect: [rect.left, rect.top, rect.right, rect.bottom], viewport: [innerWidth, innerHeight] };
+  });
+  assert.deepEqual(result.scroll, [0, 0], 'the clipped DOM keeps its scroll origin');
+  assert.ok(result.rect[0] >= 0 && result.rect[1] >= 0 && result.rect[2] <= result.viewport[0] && result.rect[3] <= result.viewport[1],
+    `the scrolled-to card is in the viewport: ${JSON.stringify(result)}`);
+});
+test('(4c) a reveal event brings a card into view from any pan, including above and left of it', async (t) => {
+  const primitives = tierIds.find((id) => id.includes('primitives'));
+  const page = await openPage(t, `#${primitives}`);
+  const cards = page.locator(`#panel-${primitives} [data-figma-card]`);
+  await cards.last().scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  const result = await cards.first().evaluate(async (element) => {
+    const board = element.closest('.react-flow');
+    const before = element.getBoundingClientRect().top;
+    element.dispatchEvent(new CustomEvent('reveal', { bubbles: true }));
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const rect = element.getBoundingClientRect();
+    const frame = board.getBoundingClientRect();
+    return { before, rect: [rect.left, rect.top, rect.right, rect.bottom], board: [frame.left, frame.top, frame.right, frame.bottom] };
+  });
+  assert.ok(result.before < result.board[1], `the first card starts above the board: ${JSON.stringify(result)}`);
+  assert.ok(result.rect[0] >= result.board[0] && result.rect[1] >= result.board[1] && result.rect[2] <= result.board[2] && result.rect[3] <= result.board[3],
+    `the revealed card is inside the board: ${JSON.stringify(result)}`);
+});
 test('(5) wheel pans vertically and horizontally, while Meta-wheel changes zoom', async (t) => {
   const page = await openPage(t);
   const board = page.locator('.tier-panel:not([data-inactive]) .react-flow');

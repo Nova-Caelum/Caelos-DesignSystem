@@ -58,7 +58,7 @@ export function StateCard({ family, state, stateId, components, slot }: {
         ) : card.glyph ? <Glyph glyph={card.glyph} figma={Boolean(figma)} /> : card.textOnly ? (
           <span data-specimen="text-only">{card.textOnly}</span>
         ) : card.statusReference ? (
-          <div><p>Drawn by component {card.statusReference.component}; not a glyph</p><p>{card.statusReference.action}</p></div>
+          <div className="status-reference"><p>Drawn by component {card.statusReference.component}; not a glyph</p><p>{card.statusReference.action}</p></div>
         ) : card.assembled ? (
           <Assembled specimen={card.assembled} />
         ) : Component ? (

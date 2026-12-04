@@ -173,6 +173,11 @@ test('FC-4 every tab has uniform rows, aligned drawings and sections, and unbrok
                   return left < bounds.left - 1 || right > bounds.right + 1 || top < bounds.top - 1 || bottom > bounds.bottom + 1
                     ? [{ element: node.tagName + '.' + node.getAttribute('class'), rect: { left, right, top, bottom } }] : [];
                 });
+                // A Figma specimen bed is a fixed Figma height; it must hold its whole drawing,
+                // never clip it (a sample's own viewport may still clip deliberately).
+                if (live && card.closest('.tier-page--figma') && (live.scrollHeight > live.clientHeight + 1 || live.scrollWidth > live.clientWidth + 1)) {
+                  overflow.push({ element: 'specimen bed clips its drawing', rect: { width: live.scrollWidth, height: live.scrollHeight, bedWidth: live.clientWidth, bedHeight: live.clientHeight } });
+                }
                 const profiles = [...card.querySelectorAll('[data-glyph-profile]')].map((figure) => {
                   const tile = figure.querySelector('.glyph-tile').getBoundingClientRect();
                   return { top: tile.top, height: tile.height, textTop: figure.querySelector('figcaption').getBoundingClientRect().top };
@@ -192,8 +197,11 @@ test('FC-4 every tab has uniform rows, aligned drawings and sections, and unbrok
                 grouped.set(top, [...(grouped.get(top) ?? []), measurement]);
               }
               const familyRows = [...grouped.values()];
-              // An artwork family (no catalog recipe yet) has no cards to measure.
-              if (!familyRows.length) continue;
+              // An artwork family, or one of only review blocks (Figma's Waveforms), has no cards
+              // to measure; a family whose cards exist but measure nothing is a fault, never a skip.
+              const cardless = !family.querySelector('.state-card');
+              if (cardless && (family.classList.contains('family-row--artwork') || family.querySelector('[data-figma-block]'))) continue;
+              if (!familyRows.length) throw new Error(`family ${family.dataset.family} has no measurable cards`);
               const capacity = getComputedStyle(family.querySelector('.state-cards')).gridTemplateColumns.split(' ').length;
               for (const [index, row] of familyRows.entries()) {
                 const failed = [];

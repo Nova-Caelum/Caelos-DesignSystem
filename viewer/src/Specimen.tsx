@@ -61,8 +61,9 @@ export function FigmaTierOneSpecimen({ card }: { card: CatalogCard }) {
   if (specimen.kind === 'gap') return <div className="figma-recipe-gap" data-specimen="gap">No catalog recipe yet</div>;
   if (specimen.kind === 'surface-layer') return <div className="figma-surface-layer" data-layer={specimen.layer} />;
   if (specimen.kind === 'separator') return <div className="figma-separator" data-axis={specimen.axis} />;
+  // Figma's relationship studies set words apart by the relationship's spacing token.
   return <div className="figma-relationship" data-relationship={specimen.relationship} data-setting={specimen.setting}>
-    <span /><span /><span />
+    {specimen.relationship === 'inset' ? <span>Content</span> : <><span>One</span><span>Two</span></>}
   </div>;
 }
 
