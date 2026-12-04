@@ -1,11 +1,12 @@
 "use client";
-import type { ButtonHTMLAttributes, KeyboardEvent, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, KeyboardEvent, ReactNode, Ref } from 'react';
 import './Button.css';
 
 export type ButtonVariant = "primary" | "tonal" | "text";
 export type ButtonState = "default" | "hover" | "pressed" | "success" | "focus" | "disabled";
 export type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
   children?: ReactNode;
+  ref?: Ref<HTMLButtonElement>;
   layers?: Partial<Record<string, ReactNode>>;
   variant?: "primary" | "tonal" | "text";
   state?: "default" | "hover" | "pressed" | "success" | "focus" | "disabled";

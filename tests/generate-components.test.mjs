@@ -164,6 +164,18 @@ test('renders every variant and state of the complete Button recipe', (t) => {
   }
 });
 
+test('the generated Button accepts a ref and spreads it onto the button element', (t) => {
+  const work = workspace(t);
+  buildTokens(work);
+  const output = path.join(work.cwd, 'generated');
+  const result = invoke({ ...work, output });
+  assert.equal(result.status, 0, result.stderr);
+  const source = readFileSync(path.join(output, 'Button.tsx'), 'utf8');
+  assert.match(source, /import type \{[^}]*\bRef\b[^}]*\} from 'react';/u);
+  assert.match(source, /ref\?: Ref<HTMLButtonElement>;/u);
+  assert.match(source, /<button\s+\{\.\.\.props\}/u);
+});
+
 test('a Button recipe missing statePaints is a gap and writes nothing', (t) => {
   const work = workspace(t);
   updateJson(path.join(work.catalog, '02-controls.tokens.json'), (document) => {

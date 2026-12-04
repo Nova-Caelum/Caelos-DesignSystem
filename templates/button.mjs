@@ -109,13 +109,14 @@ function renderControl(model) {
     'variant',
     "{layers?.[" + quote(record.layerOrder.at(-1)) + '] ?? children}',
   );
-  const source = `import type { ButtonHTMLAttributes, KeyboardEvent, ReactNode } from 'react';
+  const source = `import type { ButtonHTMLAttributes, KeyboardEvent, ReactNode, Ref } from 'react';
 import './${componentName}.css';
 
 export type ${componentName}Variant = ${union(variants)};
 export type ${componentName}State = ${union(states)};
 export type ${componentName}Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
   children?: ReactNode;
+  ref?: Ref<HTMLButtonElement>;
   layers?: Partial<Record<string, ReactNode>>;
   variant?: ${union(variants)};
   state?: ${union(states)};
@@ -161,12 +162,13 @@ function renderComposition({ componentName, name, parts, record }) {
     '{children}',
   ].join('\n');
   return {
-    tsx: `import type { ButtonHTMLAttributes, ReactNode } from 'react';
+    tsx: `import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 ${imports}
 import './${componentName}.css';
 
 export type ${componentName}Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
   children?: ReactNode;
+  ref?: Ref<HTMLButtonElement>;
   variant?: ${union(variants)};
 };
 
