@@ -8,7 +8,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { readEvents } from './events.mjs';
+import {
+  checkEnvironment, ensureHookShims, formatEnvironmentProblems, modelStepsForEnvironment,
+} from './preflight.mjs';
 import { syncPackageFiles } from '../steps/land.mjs';
+import { assertCodexAvailable } from '../adapters/codex.mjs';
 
 const repositoryRoot = realpathSync(fileURLToPath(new URL('../..', import.meta.url)));
 const catalogPackage = 'caelos-design-system-catalog';
@@ -25,6 +29,90 @@ function processResult(command, args, cwd) {
   return spawnSync(command, args, {
     cwd, encoding: 'utf8', env: process.env, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer,
   });
+}
+
+function gitConfig(repository, key) {
+  const result = processResult('git', ['-C', repository, 'config', '--get', key], repositoryRoot);
+  if (result.status === 1) return '';
+  if (result.status !== 0) {
+    throw new Error(output(result) || `git config exited ${result.status}`);
+  }
+  return result.stdout.trim();
+}
+
+function originalUrlResult(url) {
+  const result = processResult('curl', [
+    '--silent', '--show-error', '--output', '/dev/null', '--write-out', '%{http_code}',
+    '--connect-timeout', '5', '--max-time', '10', url,
+  ], repositoryRoot);
+  if (result.status !== 0) throw new Error(output(result) || `curl exited ${result.status}`);
+  return { url, status: Number(result.stdout.trim()) };
+}
+
+function environmentRunners(originalUrl = null) {
+  return {
+    home: homedir(),
+    gitConfig,
+    exists: existsSync,
+    assertCodexAvailable: () => assertCodexAvailable({
+      command: process.env.CAELOS_CODEX_COMMAND || 'codex',
+    }),
+    ...(originalUrl === null ? {} : { checkOriginalUrl: () => originalUrlResult(originalUrl) }),
+  };
+}
+
+function selectedModel(options) {
+  const model = options.model ?? process.env.CAELOS_STEP_MODEL ?? '';
+  return typeof model === 'string' ? model.trim() : '';
+}
+
+function chainSteps(chain, jobFolder = null) {
+  const snapshot = jobFolder === null ? null : path.join(jobFolder, 'chain.json');
+  const file = snapshot && existsSync(snapshot)
+    ? snapshot
+    : path.join(repositoryRoot, 'engine', 'chains', `${chain}.chain.json`);
+  const parsed = JSON.parse(readFileSync(file, 'utf8'));
+  if (!Array.isArray(parsed.steps)) throw new Error(`chain ${chain} has no steps; fix the chain and try again`);
+  return parsed.steps;
+}
+
+function requireEnvironment({
+  appRepository, chain, designRepository = repositoryRoot, jobFolder = null, jobsRoot, lockFile,
+  options, originalUrl = null,
+}) {
+  const problems = checkEnvironment({
+    repositoryRoot: designRepository,
+    appRepository,
+    jobsRoot,
+    modelSteps: modelStepsForEnvironment(chainSteps(chain, jobFolder), selectedModel(options)),
+    lockFile: lockFile ?? path.join(homedir(), '.caelos-local', 'vault-guard', 'vault-flood.lock'),
+    runners: environmentRunners(originalUrl),
+  });
+  if (problems.length > 0) throw new Error(formatEnvironmentProblems(problems));
+}
+
+function hookShimRunners() {
+  return {
+    gitConfig,
+    exists: existsSync,
+    copyDirectory: (source, destination) => cpSync(source, destination, { recursive: true }),
+  };
+}
+
+function restoreHookShims(mainRepository, worktree) {
+  return ensureHookShims({ mainRepository, worktree, runners: hookShimRunners() });
+}
+
+function mainCheckout(worktree) {
+  const commonGitDirectory = git(
+    worktree,
+    ['rev-parse', '--path-format=absolute', '--git-common-dir'],
+    'reading the main checkout for the run worktree',
+    'restore the Git worktree registration and try again',
+  );
+  return path.basename(commonGitDirectory) === '.git'
+    ? path.dirname(commonGitDirectory)
+    : worktree;
 }
 
 function requireSuccess(command, args, cwd, label, fix) {
@@ -249,6 +337,14 @@ function preflight(options) {
   const branch = `run/${options.id}`;
   branchAvailable(repositoryRoot, branch);
   branchAvailable(appRepository, branch);
+  requireEnvironment({
+    appRepository,
+    chain: hasScreen ? 'apply-try' : 'creative-try',
+    jobsRoot,
+    lockFile: options.lockFile,
+    options,
+    originalUrl: observeConfig?.originalUrl ?? null,
+  });
   return {
     appCommit,
     appRepository,
@@ -295,13 +391,31 @@ function resumePreflight(options) {
     throw new Error(`job record at ${jobFolder} has no chain; repair the job record and try again`);
   }
   requireDirectory(runFolder, 'run folder', 'fix --id or --runs-root and try again');
-  requireDirectory(path.join(runFolder, 'ds'), 'design-system run worktree', 'restore the paused run worktree and try again');
-  requireDirectory(path.join(runFolder, 'app'), 'app run worktree', 'restore the paused run worktree and try again');
+  const designSystemWorktree = path.join(runFolder, 'ds');
+  const appWorktree = path.join(runFolder, 'app');
+  requireDirectory(designSystemWorktree, 'design-system run worktree', 'restore the paused run worktree and try again');
+  requireDirectory(appWorktree, 'app run worktree', 'restore the paused run worktree and try again');
+  const appRepository = typeof job.appRepository === 'string' && job.appRepository
+    ? path.resolve(job.appRepository)
+    : mainCheckout(appWorktree);
+  const designRepository = mainCheckout(designSystemWorktree);
+  requireEnvironment({
+    appRepository,
+    chain: job.chain,
+    designRepository,
+    jobFolder,
+    jobsRoot,
+    lockFile: options.lockFile,
+    options,
+  });
+  restoreHookShims(designRepository, designSystemWorktree);
+  restoreHookShims(appRepository, appWorktree);
   return {
     chain: job.chain,
     behaviourVerified: job.behaviourVerified === true,
     jobFolder,
     jobsRoot,
+    appRepository,
     runFolder,
     runsRoot,
   };
@@ -339,6 +453,7 @@ function prepareFreshJob(prepared, options, worktrees, copyMethods, runner) {
     id: options.id,
     chain: prepared.chain,
     behaviourVerified,
+    appRepository: prepared.appRepository,
     app: { folder: worktrees.app },
   }, null, 2)}\n`);
   if (prepared.screenSource !== null) writeFileSync(path.join(prepared.jobFolder, 'source-screen'), prepared.screenSource);
@@ -366,6 +481,8 @@ function prepareFreshJob(prepared, options, worktrees, copyMethods, runner) {
     'creating the app run worktree',
     'fix the Git worktree error and retry with a new --id',
   );
+  restoreHookShims(repositoryRoot, worktrees.designSystem);
+  restoreHookShims(prepared.appRepository, worktrees.app);
   copyMethods.designSystemNodeModules = copyDirectory(prepared.designModules, path.join(worktrees.designSystem, 'node_modules'));
   copyMethods.appNodeModules = installAppDependencies(worktrees.app, runner);
 }
