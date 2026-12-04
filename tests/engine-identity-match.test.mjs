@@ -100,3 +100,61 @@ test('classify fails with the need and role path when a role cannot resolve', (t
   assert.equal(failed.summary.unresolved, 1);
   assert.equal(readFileSync(matchFile, 'utf8').includes('toolbar.missing'), true);
 });
+
+function setRoles(jobFolder, need, roles) {
+  const matchFile = path.join(jobFolder, 'match.json');
+  const match = JSON.parse(readFileSync(matchFile, 'utf8'));
+  match.matches.find((candidate) => candidate.need === need).roles = roles;
+  writeFileSync(matchFile, `${JSON.stringify(match, null, 2)}\n`);
+}
+
+test('classify reads element-state roles: default for the enabled look, disabled for the disabled look', (t) => {
+  const jobFolder = makeJob(t);
+  setRoles(jobFolder, 'send-message-button', { default: { 'background-color': 'toolbar.sendFill' } });
+  classify({ jobFolder, catalogDirectory: path.join(fixtures, 'catalog') });
+
+  const dispositions = JSON.parse(readFileSync(path.join(jobFolder, 'dispositions.json'), 'utf8'));
+  const send = row(dispositions, 'send-message-button', 'draft', 'background-color');
+  assert.equal(send.outcome, 'apply');
+  assert.equal(send.canon.token, 'sys.color.action-blue');
+  assert.equal(row(dispositions, 'live-conversation-button', 'rest', 'color').outcome, 'match');
+  const identity = JSON.parse(readFileSync(path.join(jobFolder, 'identity-match.json'), 'utf8'));
+  assert.deepEqual(identity.send_button.outcomes, ['apply']);
+});
+
+test('classify fails naming a roles key that is neither an element state nor a page state', (t) => {
+  const jobFolder = makeJob(t);
+  setRoles(jobFolder, 'send-message-button', { hover: { 'background-color': 'toolbar.sendFill' } });
+  assert.throws(
+    () => classify({ jobFolder, catalogDirectory: path.join(fixtures, 'catalog') }),
+    /send-message-button.*"hover".*default.*disabled.*Next:/s,
+  );
+});
+
+test('classify records a role no catalog token carries as a catalog gap and keeps going', (t) => {
+  const jobFolder = makeJob(t);
+  setRoles(jobFolder, 'send-message-button', {
+    default: { 'background-color': 'toolbar.sendFill', color: 'toolbar.sendForeground' },
+  });
+  const observedFile = path.join(jobFolder, 'observed.json');
+  const observed = JSON.parse(readFileSync(observedFile, 'utf8'));
+  const sendStates = observed.needs['send-message-button'].states;
+  const liveRest = observed.needs['live-conversation-button'].states.rest;
+  sendStates.draft = { ...sendStates.draft, style: { ...sendStates.draft.style, color: liveRest.style.color } };
+  writeFileSync(observedFile, `${JSON.stringify(observed, null, 2)}\n`);
+  classify({ jobFolder, catalogDirectory: path.join(fixtures, 'catalog') });
+
+  const dispositions = JSON.parse(readFileSync(path.join(jobFolder, 'dispositions.json'), 'utf8'));
+  assert.deepEqual(dispositions.catalogGaps, [{
+    need: 'send-message-button',
+    role: 'toolbar.sendForeground',
+    figmaName: 'controls/shared/button/foreground',
+  }]);
+  assert.equal(row(dispositions, 'send-message-button', 'draft', 'background-color').outcome, 'apply');
+  const color = row(dispositions, 'send-message-button', 'draft', 'color');
+  assert.equal(color.canon, undefined);
+  assert.notEqual(color.outcome, 'apply');
+  const schemaFile = path.join(repository, 'engine', 'contracts', 'dispositions.schema.json');
+  const schema = parseJsonSchema(readFileSync(schemaFile, 'utf8'), 'dispositions.schema.json');
+  assert.doesNotThrow(() => validateJsonOutput(path.join(jobFolder, 'dispositions.json'), schema));
+});

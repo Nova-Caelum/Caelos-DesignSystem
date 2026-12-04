@@ -193,6 +193,7 @@ function resolveRole(catalog, match, rolePath) {
   }
   const ownTokens = tokensUnderEntry(entry, match.match)
     .filter(({ node }) => node?.$extensions?.[appExtension]?.figmaName === figmaName);
+  if (ownTokens.length === 0) return { gap: { need: match.need, role: rolePath, figmaName } };
   if (ownTokens.length !== 1) {
     fail(`need ${match.need} role path ${rolePath} maps to ${figmaName}, which matched ${ownTokens.length} tokens in ${match.match}`);
   }
@@ -224,9 +225,24 @@ function writeJson(file, value) {
   writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
 }
 
+const elementStates = ['default', 'disabled'];
+
 function roleState(match, state, observation) {
   if (observation.disabled === true && object(match.roles?.disabled)) return 'disabled';
-  return object(match.roles?.[state]) ? state : null;
+  if (object(match.roles?.[state])) return state;
+  if (observation.disabled !== true && object(match.roles?.default)) return 'default';
+  return null;
+}
+
+function requireRoleKeys(matches, pageStates) {
+  const allowed = [...elementStates, ...pageStates];
+  for (const matchRow of matches) {
+    if (!object(matchRow.roles)) continue;
+    const unknown = Object.keys(matchRow.roles).find((key) => !allowed.includes(key));
+    if (unknown !== undefined) {
+      fail(`need ${matchRow.need} has roles key ${JSON.stringify(unknown)}, which is not an element state (${elementStates.join(', ')}) or a page state (${pageStates.join(', ')}). Next: key roles by default and disabled, then rerun Match.`);
+    }
+  }
 }
 
 export function classify({
@@ -242,9 +258,11 @@ export function classify({
   const matches = match.matches;
   if (!Array.isArray(matches)) fail('match.json has no matches array');
   if (!object(observed.needs)) fail('observed.json has no needs object');
+  requireRoleKeys(matches, Array.isArray(observed.pageStates) ? observed.pageStates : []);
   const catalog = loadCatalog(catalogDirectory);
   const resolvedByNeed = new Map();
   const unresolved = [];
+  const catalogGaps = [];
 
   for (const matchRow of matches) {
     if (!object(matchRow.roles)) continue;
@@ -254,7 +272,13 @@ export function classify({
       for (const rolePath of Object.values(properties)) {
         if (resolved.has(rolePath)) continue;
         try {
-          resolved.set(rolePath, resolveRole(catalog, matchRow, rolePath));
+          const result = resolveRole(catalog, matchRow, rolePath);
+          if (result.gap) {
+            catalogGaps.push(result.gap);
+            resolved.set(rolePath, undefined);
+          } else {
+            resolved.set(rolePath, result);
+          }
         } catch (error) {
           unresolved.push(error.message);
         }
@@ -301,7 +325,7 @@ export function classify({
     }
   }
 
-  const disposition = { authority, rows, summary };
+  const disposition = { authority, rows, summary, ...(catalogGaps.length ? { catalogGaps } : {}) };
   writeJson(dispositionsFile, disposition);
   const sendCandidates = matches.filter(({ slot }) => slot === 'toolbar.send');
   const send = sendCandidates.find(({ roles }) => (
@@ -333,7 +357,10 @@ function parseArguments(args) {
 
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   try {
-    classify(parseArguments(process.argv.slice(2)));
+    const { catalogGaps = [] } = classify(parseArguments(process.argv.slice(2)));
+    if (catalogGaps.length) {
+      console.log(`classify: ${catalogGaps.length} role(s) name a Figma variable no catalog token carries; those properties fall back to tokenize or fill: ${catalogGaps.map(({ need, role, figmaName }) => `${need} ${role} -> ${figmaName}`).join('; ')}`);
+    }
   } catch (error) {
     console.error(`classify: ${error instanceof Error ? error.message : String(error)}`);
     process.exitCode = 2;

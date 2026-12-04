@@ -7,7 +7,8 @@
             "slotRoles": {
               "toolbar": {
                 "sendFill": "composer/send-fill",
-                "disabled": "composer/disabled"
+                "disabled": "composer/disabled",
+                "sendForeground": "controls/shared/button/foreground"
               }
             }
           }
