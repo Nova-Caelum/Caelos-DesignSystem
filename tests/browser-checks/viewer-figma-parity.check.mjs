@@ -257,16 +257,6 @@ async function optionalExceptions(tier) {
   }
 }
 
-async function catalogUniverse() {
-  const result = new Map();
-  for (const file of ['00-foundations.tokens.json', '01-primitives.tokens.json', '02-controls.tokens.json']) {
-    for (const [tokenPath, token] of catalogTokens(JSON.parse(await readFile(path.join(root, 'token_catalog', file), 'utf8')))) {
-      result.set(tokenPath, token);
-    }
-  }
-  return result;
-}
-
 async function inspectLaterTier(page, board, variantsGaps) {
   return page.evaluate(({ selector, expectedGaps }) => {
     const root = document.querySelector(selector);
@@ -362,7 +352,6 @@ for (const config of laterTiers) test(`${config.tier.replace('-', ' ').replace('
   const records = catalogRecordsWithoutTokens(document);
   const catalogRoot = catalogEntries(document)[0][0];
   const exceptions = await optionalExceptions(config.tier);
-  const allTokens = await catalogUniverse();
   const cards = figmaCards(manifest);
   const figmaIds = new Set(cards.map((card) => card.id));
   const catalogOnly = [...tokens.keys()].filter((id) => !figmaIds.has(id));
@@ -397,7 +386,13 @@ for (const config of laterTiers) test(`${config.tier.replace('-', ' ').replace('
         const shownLines = shown.items.filter((item) => item.kind === 'line');
         assert.deepEqual(shownLines.map((line) => [line.line, line.cards.map((card) => card.slot)]),
           shownLines.map((line, lineIndex) => [lineIndex + 1, line.cards.map((_, slotIndex) => slotIndex + 1)]), `${family.name}: line and slot numbering`);
-        assert.ok(shownLines.length === 0 || (shownLines.slice(0, -1).every((line) => line.cards.length === 5) && shownLines.at(-1).cards.length <= 5), `${family.name}: five cards per line`);
+        // Five cards per line within each run of consecutive lines (labels and blocks start a new run: Tabs).
+        const runs = shown.items.reduce((all, item) => {
+          if (item.kind !== 'line') return [...all, []];
+          all.at(-1).push(item);
+          return all;
+        }, [[]]).filter((run) => run.length);
+        assert.ok(runs.every((run) => run.slice(0, -1).every((line) => line.cards.length === 5) && run.at(-1).cards.length <= 5), `${family.name}: five cards per line`);
         const figma = family.items.flatMap((item) => item.kind === 'line' ? item.cards.map((card) => card.id) : item.kind === 'card' ? [item.card.id] : []);
         const order = shown.items.flatMap((item) => item.kind === 'line' ? item.cards.map((card) => card.id) : item.kind === 'card' ? [item.id] : []);
         const figmaSet = new Set(figma);
@@ -425,18 +420,11 @@ for (const config of laterTiers) test(`${config.tier.replace('-', ' ').replace('
         assert.deepEqual(structuralKinds, family.items.filter((item) => item.kind !== 'line' && item.kind !== 'card').map((item) => item.kind), `${family.name}: labelled and artwork item kinds`);
         assert.equal(shown.items.filter((item) => item.kind === 'card').length,
           family.items.filter((item) => item.kind === 'card').length, `${family.name}: standalone card count`);
+        // Tiers 1 and 2: a family is a record's member list, not a value scale, so catalog-only
+        // cards follow the Figma cards in catalog order and never move a Figma card to another line.
         const extras = order.filter((id) => !figma.includes(id));
-        const nonNumeric = extras.filter((id) => !Number.isFinite(numeric(allTokens.get(id))));
-        assert.deepEqual(nonNumeric, [...nonNumeric].sort((left, right) => catalogOrder.get(left) - catalogOrder.get(right)), `${family.name}: non-numeric catalog-only cards keep catalog order`);
-        if (nonNumeric.length) assert.ok(order.indexOf(nonNumeric[0]) > Math.max(...figma.map((id) => order.indexOf(id))), `${family.name}: non-numeric catalog-only cards follow Figma cards`);
-        for (const id of extras.filter((entry) => Number.isFinite(numeric(allTokens.get(entry))))) {
-          const position = order.indexOf(id);
-          const value = numeric(allTokens.get(id));
-          const before = order.slice(0, position).filter((entry) => figma.includes(entry)).at(-1);
-          const after = order.slice(position + 1).find((entry) => figma.includes(entry));
-          assert.ok((before === undefined || numeric(allTokens.get(before)) <= value) && (after === undefined || value <= numeric(allTokens.get(after))),
-            `${id} (${value}) sits between ${before} and ${after}`);
-        }
+        assert.deepEqual(extras, [...extras].sort((left, right) => catalogOrder.get(left) - catalogOrder.get(right)), `${family.name}: catalog-only cards keep catalog order`);
+        if (extras.length) assert.ok(order.indexOf(extras[0]) > Math.max(...figma.map((id) => order.indexOf(id))), `${family.name}: catalog-only cards follow Figma cards`);
         const count = order.length;
         const [identityCount, ...identityRest] = family.identity.lines[0].split('\n');
         assert.equal(shown.identityName, family.identity.name, `${family.name}: identity name`);
