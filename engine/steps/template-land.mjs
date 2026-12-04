@@ -177,6 +177,7 @@ function processDraft(draft) {
   const original = existsSync(target) ? readFileSync(target) : undefined;
   let accepted = false;
   let generatedBefore;
+  let generated = [];
   try {
     writeFileSync(target, draft.source);
     const checkerFailures = checkDraft(target, draft.sample);
@@ -191,16 +192,20 @@ function processDraft(draft) {
       }
       const generatedAfter = snapshotFiles(generatedRoot);
       const allowed = generatedFilesForKind(draft.kind);
-      const unrelated = changedFiles(generatedBefore, generatedAfter).filter((file) => !allowed.has(file));
+      const changed = changedFiles(generatedBefore, generatedAfter);
+      const unrelated = changed.filter((file) => !allowed.has(file));
       if (unrelated.length) {
         return { failures: unrelated.map((file) => `generated/${file} changed for another kind`) };
       }
+      // Keep the kind's own regenerated output and commit it with the template,
+      // so the commit is consistent and the catalog hook's generated check passes.
+      generated = changed.map((file) => `generated/${file}`);
     }
 
     accepted = true;
-    return { failures: [] };
+    return { failures: [], generated };
   } finally {
-    if (generatedBefore) restoreSnapshot(generatedRoot, generatedBefore);
+    if (generatedBefore && !accepted) restoreSnapshot(generatedRoot, generatedBefore);
     if (!accepted) restoreFile(target, original);
   }
 }
@@ -213,9 +218,9 @@ function configuredIdentity() {
   }
 }
 
-function commitLanded(jobId, landed) {
+function commitLanded(jobId, landed, generated) {
   if (!landed.length) return;
-  const files = [...new Set(landed.map(({ file }) => file))].sort();
+  const files = [...new Set([...landed.map(({ file }) => file), ...generated])].sort();
   let result = spawn('git', ['add', '--', ...files]);
   operationalResult(result, 'git add templates');
   if (result.status !== 0) fail(`git add templates failed: ${resultText(result)}`);
@@ -227,7 +232,25 @@ function commitLanded(jobId, landed) {
   const kinds = [...new Set(landed.map(({ kind }) => kind))].sort().join(',');
   result = spawn('git', ['commit', '--only', '-m', `engine: ${jobId} templates ${kinds}`, '--', ...files]);
   operationalResult(result, 'git commit templates');
-  if (result.status !== 0) fail(`git commit templates failed: ${resultText(result)}`);
+  if (result.status !== 0) {
+    const reason = resultText(result);
+    restoreFromHead(files);
+    fail(`git commit templates failed: ${reason}\nThe landed templates were removed again, so the tree is as before the step`);
+  }
+}
+
+// Put each path back to HEAD (or remove it when HEAD lacks it), staged and on disk,
+// so a refused commit leaves nothing behind and the step can run again unchanged.
+function restoreFromHead(files) {
+  for (const file of files) {
+    const tracked = spawn('git', ['cat-file', '-e', `HEAD:${file}`]);
+    operationalResult(tracked, 'git cat-file');
+    const restore = tracked.status === 0
+      ? spawn('git', ['restore', '--staged', '--worktree', '--source=HEAD', '--', file])
+      : spawn('git', ['rm', '-q', '--cached', '--ignore-unmatch', '--', file]);
+    operationalResult(restore, 'git restore after a refused commit');
+    if (tracked.status !== 0) rmSync(path.join(repositoryRoot, file), { force: true });
+  }
 }
 
 export function templateLand(jobFolder) {
@@ -237,13 +260,17 @@ export function templateLand(jobFolder) {
   if (!object(input) || !Array.isArray(input.drafts)) fail('template-drafts.json must contain a drafts array');
 
   const result = { landed: [], refused: [] };
+  const generated = [];
   for (const draft of input.drafts) {
     const identity = draftIdentity(draft);
     const outcome = processDraft(draft);
     if (outcome.failures.length) result.refused.push({ ...identity, failures: outcome.failures });
-    else result.landed.push({ ...identity, file: draft.file });
+    else {
+      result.landed.push({ ...identity, file: draft.file });
+      generated.push(...outcome.generated);
+    }
   }
-  commitLanded(job.id, result.landed);
+  commitLanded(job.id, result.landed, generated);
   writeFileSync(path.join(jobFolder, 'template-land.json'), `${JSON.stringify(result, null, 2)}\n`);
   return result;
 }
