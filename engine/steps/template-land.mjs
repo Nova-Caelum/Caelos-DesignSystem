@@ -5,11 +5,15 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { wrappedSample } from '../../scripts/check-template.mjs';
 import { safePath } from '../lib/clean-run.mjs';
 
 const repositoryRoot = realpathSync(fileURLToPath(new URL('../..', import.meta.url)));
 const checker = path.join(repositoryRoot, 'scripts', 'check-template.mjs');
 const generatedRoot = path.join(repositoryRoot, 'generated');
+// The sample recipes the catalog's template tests (tests/kind-contracts.test.mjs) check every template against.
+const sampleFixtureFile = 'tests/fixtures/templates/recipes.json.fixture';
+const sampleFixture = path.join(repositoryRoot, sampleFixtureFile);
 const kindPattern = /^[A-Za-z][A-Za-z0-9_-]*$/u;
 const tierPattern = /^0[0-5]-.*\.tokens\.json$/u;
 const maxBuffer = 16 * 1024 * 1024;
@@ -182,6 +186,15 @@ function processDraft(draft) {
     writeFileSync(target, draft.source);
     const checkerFailures = checkDraft(target, draft.sample);
     if (checkerFailures.length) return { failures: checkerFailures };
+    const catalogSample = draft.action === 'extend' ? catalogSamples()[draft.kind] : undefined;
+    if (catalogSample) {
+      const catalogFailures = checkDraft(target, catalogSample);
+      if (catalogFailures.length) {
+        return {
+          failures: catalogFailures.map((line) => `catalog test sample for ${draft.kind} (${sampleFixtureFile}): ${line}`),
+        };
+      }
+    }
 
     if (draft.action === 'extend') {
       generatedBefore = snapshotFiles(generatedRoot);
@@ -208,6 +221,32 @@ function processDraft(draft) {
     if (generatedBefore && !accepted) restoreSnapshot(generatedRoot, generatedBefore);
     if (!accepted) restoreFile(target, original);
   }
+}
+
+function catalogSamples() {
+  return existsSync(sampleFixture) ? readJson(sampleFixture, sampleFixtureFile) : {};
+}
+
+// Record each landed new kind's sample in the catalog's test fixture, wrapped the way the checker wraps it,
+// so the template tests in the commit hook check the new template against the sample it was accepted with.
+// Entries are appended as text, so the hand-formatted entries above them keep their layout.
+function recordSamples(landedNew) {
+  if (!landedNew.length) return [];
+  const samples = catalogSamples();
+  if (landedNew.some((draft) => Object.hasOwn(samples, draft.kind))) {
+    for (const draft of landedNew) samples[draft.kind] = wrappedSample(draft.sample, draft.kind);
+    writeFileSync(sampleFixture, `${JSON.stringify(samples, null, 2)}\n`);
+    return [sampleFixtureFile];
+  }
+  const text = existsSync(sampleFixture) ? readFileSync(sampleFixture, 'utf8').trimEnd() : '{\n}';
+  let body = text.slice(0, -1).trimEnd();
+  for (const draft of landedNew) {
+    const entry = JSON.stringify(wrappedSample(draft.sample, draft.kind), null, 2).replaceAll('\n', '\n  ');
+    body += `${body.endsWith('{') ? '' : ','}\n  ${JSON.stringify(draft.kind)}: ${entry}`;
+  }
+  writeFileSync(sampleFixture, `${body}\n}\n`);
+  readJson(sampleFixture, sampleFixtureFile);
+  return [sampleFixtureFile];
 }
 
 function configuredIdentity() {
@@ -261,6 +300,7 @@ export function templateLand(jobFolder) {
 
   const result = { landed: [], refused: [] };
   const generated = [];
+  const landedNew = [];
   for (const draft of input.drafts) {
     const identity = draftIdentity(draft);
     const outcome = processDraft(draft);
@@ -268,9 +308,10 @@ export function templateLand(jobFolder) {
     else {
       result.landed.push({ ...identity, file: draft.file });
       generated.push(...outcome.generated);
+      if (draft.action === 'new') landedNew.push(draft);
     }
   }
-  commitLanded(job.id, result.landed, generated);
+  commitLanded(job.id, result.landed, [...generated, ...recordSamples(landedNew)]);
   writeFileSync(path.join(jobFolder, 'template-land.json'), `${JSON.stringify(result, null, 2)}\n`);
   return result;
 }

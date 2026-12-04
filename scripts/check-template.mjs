@@ -138,6 +138,12 @@ export function renderedContractRole(source, contract, model) {
     .find(Boolean);
 }
 
+/** The role the checker accepts at roleAt: a passive element counts as visual for a visual contract. */
+export function contractRoleAt(source, contract, model) {
+  if (contract.role === 'visual' && passiveVisualAtRole(source, contract, model)) return 'visual';
+  return renderedContractRole(source, contract, model);
+}
+
 function openingAtRole(openings, contract, model) {
   return contract.roleAt === 'root'
     ? openings.find((opening) => attribute(opening, 'data-entry') && attribute(opening, 'data-layer') === undefined)
@@ -197,15 +203,35 @@ function hasField(record, field) {
   return value !== undefined;
 }
 
+/**
+ * The sample recipe the checker uses: a wrapped recipe as given, or a bare record wrapped with fixture defaults.
+ * template-land records this same shape in tests/fixtures/templates/recipes.json.fixture for a new kind,
+ * so the catalog's template tests check the new template against the sample it was accepted with.
+ */
+export function wrappedSample(sample, fallbackKind) {
+  if (sample?.record && typeof sample.record === 'object') return sample;
+  const record = sample;
+  const kind = typeof record?.kind === 'string' ? record.kind : fallbackKind;
+  const madeOf = Array.isArray(record?.madeOf) ? record.madeOf : [];
+  return {
+    tier: madeOf.length ? 3 : 2,
+    name: `fixtures.shared.${kind}`,
+    componentName: `Fixture${identifier(kind)}`,
+    className: `fixture-${kind}`,
+    record,
+  };
+}
+
 function sampleModel(templateFile, sample) {
-  const record = sample?.record && typeof sample.record === 'object' ? sample.record : sample;
+  const wrapped = wrappedSample(sample, path.basename(templateFile, '.mjs'));
+  const { record } = wrapped;
   const kind = typeof record?.kind === 'string' ? record.kind : path.basename(templateFile, '.mjs');
   const madeOf = Array.isArray(record?.madeOf) ? record.madeOf : [];
   return {
-    tier: sample?.record ? (sample.tier ?? (madeOf.length ? 3 : 2)) : (madeOf.length ? 3 : 2),
-    name: sample?.record ? (sample.name ?? `fixtures.shared.${kind}`) : `fixtures.shared.${kind}`,
-    componentName: sample?.record ? (sample.componentName ?? `Fixture${identifier(kind)}`) : `Fixture${identifier(kind)}`,
-    className: sample?.record ? (sample.className ?? `fixture-${kind}`) : `fixture-${kind}`,
+    tier: wrapped.tier ?? (madeOf.length ? 3 : 2),
+    name: wrapped.name ?? `fixtures.shared.${kind}`,
+    componentName: wrapped.componentName ?? `Fixture${identifier(kind)}`,
+    className: wrapped.className ?? `fixture-${kind}`,
     node: sample?.record ? (sample.node ?? {}) : {},
     record,
     parts: sample?.record && Array.isArray(sample.parts) ? sample.parts : madeOf.map((name) => ({
@@ -360,8 +386,7 @@ export async function checkTemplate(templateFile, sampleInput) {
 
   if (output && contract && roleVocabulary.has(contract.role) &&
     (contract.roleAt === 'root' || (Number.isInteger(contract.roleAt) && contract.roleAt >= 0))) {
-    const visualPasses = contract.role === 'visual' && passiveVisualAtRole(output.tsx, contract, model);
-    const actualRole = visualPasses ? contract.role : renderedContractRole(output.tsx, contract, model);
+    const actualRole = contractRoleAt(output.tsx, contract, model);
     if (actualRole !== contract.role) {
       add(failures, 4,
         actualRole

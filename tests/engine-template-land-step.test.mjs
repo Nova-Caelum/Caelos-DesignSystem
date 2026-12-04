@@ -185,6 +185,51 @@ test('(g) a refused commit restores the tree, so the step can simply run again',
   assert.equal(run('git', ['status', '--porcelain'], work.clone, work.gitEnv).stdout, '');
 });
 
+test('(h) landed new kinds pass the catalog template tests, because their samples are recorded in the test fixture', (t) => {
+  const good = readFileSync(path.join(checkerFixtures, 'good.mjs'), 'utf8');
+  const visual = readFileSync(path.join(checkerFixtures, 'visual.mjs'), 'utf8');
+  const work = createWork(t, [
+    draft('fixture', 'new', good),
+    draft('glyph', 'new', visual, { kind: 'glyph', layerOrder: ['mark'] }),
+  ]);
+  const before = run('git', ['rev-parse', 'HEAD'], work.clone, work.gitEnv).stdout.trim();
+
+  requireSuccess(runStep(work), 'new-kind template-land step');
+
+  assert.equal(record(work.job).landed.length, 2);
+  assert.deepEqual(
+    run('git', ['diff', '--name-only', before, 'HEAD'], work.clone, work.gitEnv).stdout.trim().split('\n').sort(),
+    ['templates/fixture.mjs', 'templates/glyph.mjs', 'tests/fixtures/templates/recipes.json.fixture'],
+  );
+  const recipes = JSON.parse(readFileSync(path.join(work.clone, 'tests/fixtures/templates/recipes.json.fixture'), 'utf8'));
+  assert.deepEqual(recipes.glyph.record, { kind: 'glyph', layerOrder: ['mark'] });
+  // A nested node --test inherits NODE_TEST_CONTEXT and then reports to this runner instead of failing itself.
+  const suiteEnv = { ...work.gitEnv };
+  delete suiteEnv.NODE_TEST_CONTEXT;
+  const suite = run(process.execPath, ['--test', 'tests/kind-contracts.test.mjs'], work.clone, suiteEnv);
+  requireSuccess(suite, 'kind-contracts suite in the landed clone');
+  assert.match(suite.stdout, /^# fail 0$/mu);
+  assert.doesNotMatch(suite.stdout, /^# pass 0$/mu);
+  assert.equal(run('git', ['status', '--porcelain'], work.clone, work.gitEnv).stdout, '');
+});
+
+test('(i) an extend that only works with its own sample is refused, because the catalog fixture sample must still pass', (t) => {
+  const good = readFileSync(path.join(checkerFixtures, 'good.mjs'), 'utf8');
+  const needsSize = good.replace("export const requiredFields = ['kind', 'layerOrder'];", "export const requiredFields = ['kind', 'layerOrder', 'size'];");
+  let original;
+  const work = createWork(t, [draft('button', 'extend', needsSize, { kind: 'button', layerOrder: ['control'], size: 'small' })], ({ clone }) => {
+    original = readFileSync(path.join(clone, 'templates/button.mjs'), 'utf8');
+  });
+  const fakeBin = path.join(work.clone, 'tests/fixtures/template-land/bin-own');
+
+  requireSuccess(runStep(work, { ...work.gitEnv, PATH: `${fakeBin}${path.delimiter}${process.env.PATH}` }), 'refusing extend step');
+
+  assert.equal(record(work.job).landed.length, 0);
+  assert.match(record(work.job).refused[0].failures.join('\n'), /catalog test sample for button.*missing required field "size"/su);
+  assert.equal(readFileSync(path.join(work.clone, 'templates/button.mjs'), 'utf8'), original);
+  assert.equal(run('git', ['status', '--porcelain'], work.clone, work.gitEnv).stdout, '');
+});
+
 test('(e) empty drafts exit zero and make no commit', (t) => {
   const work = createWork(t, []);
   const before = run('git', ['rev-parse', 'HEAD'], work.clone, work.gitEnv).stdout.trim();

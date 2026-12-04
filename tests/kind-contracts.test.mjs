@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { checkTemplate, renderedContractRole } from '../scripts/check-template.mjs';
+import { checkTemplate, contractRoleAt } from '../scripts/check-template.mjs';
 import { loadTemplates } from '../scripts/generate-components.mjs';
 import { extraRoles, isWidget, partsVocabulary, roles, statesFor } from '../engine/lib/kind-vocabulary.mjs';
 
@@ -15,6 +15,8 @@ const { aria } = require('aria-query');
 const recipes = JSON.parse(readFileSync(path.join(root, 'tests/fixtures/templates/recipes.json.fixture'), 'utf8'));
 const stateTypes = new Set(['boolean', 'tristate', 'token', 'integer', 'number']);
 const cssUserActionStates = new Set(['hover', 'focus-visible', 'active']);
+// The hand-authored kinds. template-land adds new kinds, each with its sample recipe in the fixture.
+const handAuthoredKinds = ['button', 'disclosure', 'input', 'menu', 'sheet', 'tabs'];
 
 function sampleModel(kind) {
   const fixture = structuredClone(recipes[kind]);
@@ -30,7 +32,8 @@ function sampleModel(kind) {
 }
 
 test('(a) every loaded template exports a kind contract', () => {
-  assert.equal(templates.size, 6);
+  assert.deepEqual([...templates.keys()].sort(), Object.keys(recipes).sort(), 'every template has a sample recipe in tests/fixtures/templates/recipes.json.fixture, and every sample recipe has a template');
+  for (const kind of handAuthoredKinds) assert.ok(templates.has(kind), kind);
   for (const [kind, template] of templates) {
     assert.ok(template.contract && typeof template.contract === 'object', kind);
     assert.ok(template.contract.roleAt === 'root' || Number.isInteger(template.contract.roleAt), `${kind} roleAt`);
@@ -45,8 +48,9 @@ test('(a) every loaded template exports a kind contract', () => {
 });
 
 test('content slots match templates that directly render arbitrary children in a layer', () => {
+  // Pinned for the hand-authored kinds; every template's contentSlot is also checked by rendering, in the shared checker below.
   assert.deepEqual(
-    Object.fromEntries([...templates].map(([kind, template]) => [kind, template.contract.contentSlot])),
+    Object.fromEntries(handAuthoredKinds.map((kind) => [kind, templates.get(kind).contract.contentSlot])),
     {
       button: true,
       disclosure: true,
@@ -107,7 +111,7 @@ test('(d) every contract role matches the rendered role at roleAt', () => {
   for (const [kind, template] of templates) {
     const model = sampleModel(kind);
     const output = template.render(model);
-    assert.equal(renderedContractRole(output.tsx, template.contract, model), template.contract.role, kind);
+    assert.equal(contractRoleAt(output.tsx, template.contract, model), template.contract.role, kind);
   }
 });
 
