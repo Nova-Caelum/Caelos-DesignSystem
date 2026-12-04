@@ -80,3 +80,24 @@ test('(e) a path ending with the named path still reports raw font family', () =
   assert.equal(result.status, 1, output(result));
   assert.ok(output(result).includes(finding(name, 'raw font family')), output(result));
 });
+
+test('(f) positive whole-number grid row spans are allowed in CSS', () => {
+  const name = 'viewer/src/grid.css';
+  const result = run({ [name]: '.card { grid-row: span 5; grid-row-end: span 2; }\n' });
+  assert.equal(result.status, 0, output(result));
+  assert.ok(!output(result).includes('raw style value'), output(result));
+});
+
+test('(g) other grid placements and spans still report raw style values', () => {
+  const cases = [
+    ['grid-row: 2 / 4', 'grid-row-range.css'],
+    ['grid-column: span 5', 'grid-column-span.css'],
+    ['grid-row: span 1.5', 'grid-row-fraction.css'],
+  ];
+  for (const [declaration, file] of cases) {
+    const name = `viewer/src/${file}`;
+    const result = run({ [name]: `.card { ${declaration}; }\n` });
+    assert.equal(result.status, 1, output(result));
+    assert.ok(output(result).includes(`${name}:1: raw style value`), output(result));
+  }
+});
