@@ -107,12 +107,27 @@ async function fixture(t, rebuiltOptions = {}) {
 test('verify-diff accepts a canon apply difference and records corrected send evidence', async (t) => {
   const jobFolder = await fixture(t);
   const result = await verifyDiff({ jobFolder });
-  assert.deepEqual(result, { explained: 1, unexplained: 0, vanished: 0 });
+  assert.deepEqual(result, { explained: 1, unexplained: 0, vanished: 0, unrealised: 0 });
+  assert.deepEqual(JSON.parse(readFileSync(path.join(jobFolder, 'verify-diff.json'), 'utf8')), result);
   assert.equal(
     JSON.parse(readFileSync(path.join(jobFolder, 'observed-rebuilt.json'), 'utf8')).commit,
     'fedcba9876543210fedcba9876543210fedcba98',
   );
   assert.equal(JSON.parse(readFileSync(path.join(jobFolder, 'identity-match.json'), 'utf8')).send_button_corrected, true);
+});
+
+test('verify-diff rejects an apply row the rebuilt app did not realise', async (t) => {
+  const jobFolder = await fixture(t, { draft: 'rgb(45, 45, 55)' });
+  await assert.rejects(
+    verifyDiff({ jobFolder }),
+    /unrealised apply rows:[\s\S]*send-message-button[\s\S]*draft[\s\S]*background-color[\s\S]*Next: the slot paint did not reach this element\. Check its data-caelos-slot mark and generated\/slots, then rerun from assemble\./u,
+  );
+  assert.deepEqual(JSON.parse(readFileSync(path.join(jobFolder, 'verify-diff.json'), 'utf8')), {
+    explained: 0,
+    unexplained: 0,
+    vanished: 0,
+    unrealised: 1,
+  });
 });
 
 test('verify-diff rejects an unexplained spacing difference and names the need and category', async (t) => {
@@ -128,16 +143,16 @@ test('verify-diff rejects a visible original glyph that becomes a zero box', asy
   assert.equal(JSON.parse(readFileSync(path.join(jobFolder, 'verify-diff.json'), 'utf8')).vanished, 1);
 });
 
-test('verify-diff records false send evidence when the rebuilt draft does not equal canon', async (t) => {
+test('verify-diff records false send evidence when rejecting a rebuilt draft that does not equal canon', async (t) => {
   const jobFolder = await fixture(t, { draft: 'rgb(45, 45, 55)' });
-  const result = await verifyDiff({ jobFolder });
-  assert.equal(result.explained, 0);
+  await assert.rejects(verifyDiff({ jobFolder }), /unrealised apply rows:/u);
   const identity = JSON.parse(readFileSync(path.join(jobFolder, 'identity-match.json'), 'utf8'));
   assert.equal(identity.send_button_corrected, false);
   assert.deepEqual(identity.send_button_values, {
     rebuilt: 'rgb(45, 45, 55)',
     canon: 'rgb(103, 139, 236)',
   });
+  assert.equal(JSON.parse(readFileSync(path.join(jobFolder, 'verify-diff.json'), 'utf8')).unrealised, 1);
 });
 
 test('verify-diff refuses a rebuilt URL without HTTP 200 and gives the resume command', async (t) => {
