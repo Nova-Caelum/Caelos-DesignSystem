@@ -96,6 +96,7 @@ export function referenceHtml(snapshot) {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Figma reference · ${escape(snapshot.page.name)}</title>
 <meta name="figma-file" content="${escape(snapshot.file)}"><meta name="figma-page" content="${escape(snapshot.page.id)}">
+<link rel="stylesheet" href="../fonts/fonts.css">
 <style>html, body { margin: 0; } body { background: ${snapshot.page.bg[0] ?? '#FFFFFF'}; } .figma-page { position: relative; width: ${px(right - left)}; height: ${px(bottom - top)}; }</style>
 </head><body><main class="figma-page" data-figma-page="${escape(snapshot.page.id)}" data-figma-origin="${left},${top}">
 ${body}

@@ -16,6 +16,7 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { materialRecipe } from '../src/material-preset.mjs';
+import { readManifest } from '../scripts/figma-reference/manifest.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const fixtureRoot = path.join(root, 'tests/fixtures/viewer');
@@ -718,23 +719,36 @@ test('viewer runtime versions are exact and equal to the lockfile', () => {
 });
 
 
-test('FC-1a (a) foundations group by declared family with one card per token', () => {
+test('FC-1a (a) foundations group by the Figma manifest with one card per token', async () => {
   const { file, document } = liveDocuments.find(({ file }) => file === '00-foundations.tokens.json');
   const tokens = catalogTokens(document);
-  const keys = [...new Set(tokens.map(({ node }) => node.$extensions['app.caelos'].family))];
+  const manifest = await readManifest('tier-0');
+  const definitions = manifest.categories.flatMap((category) => category.families.map((family) => ({
+    family,
+    path: `base.${family.name.replaceAll(' / ', '.')}`,
+  })));
   const rows = rowsIn(tierMarkup(file));
-  assert.deepEqual(rows.map(({ path }) => path).sort(), keys.sort());
+  assert.deepEqual(rows.map(({ path }) => path), definitions.map(({ path }) => path));
   for (const row of rows) {
-    const members = tokens.filter(({ node }) => node.$extensions['app.caelos'].family === row.path);
+    const definition = definitions.find(({ path }) => path === row.path);
+    const members = tokens.filter((token) => definitions
+      .filter(({ path: familyPath }) => token.path === familyPath || token.path.startsWith(`${familyPath}.`))
+      .sort((left, right) => right.path.length - left.path.length)[0]?.path === row.path);
     assert.equal(row.cards.length, members.length);
     const numeric = ({ node }) => {
       const value = ['dimension', 'duration'].includes(node.$type) ? node.$value.value : node.$value;
       return (typeof value === 'number' || (typeof value === 'string' && value.trim())) ? Number(value) : NaN;
     };
-    if (members.every((token) => Number.isFinite(numeric(token)))) members.sort((left, right) => numeric(left) - numeric(right));
-    assert.deepEqual(row.cards.map((card) => tokenSourceLinks(card)[0].tokenPath), members.map(({ path }) => path));
+    const figmaOrder = definition.family.lines.flatMap((line) => line.cards.map((card) => card.key));
+    const ordered = figmaOrder.map((key) => members.find(({ path }) => path === key));
+    const extras = members.filter(({ path }) => !figmaOrder.includes(path)).sort((left, right) => numeric(left) - numeric(right));
+    for (const token of extras) {
+      const before = ordered.findIndex((candidate) => numeric(candidate) > numeric(token));
+      ordered.splice(before < 0 ? ordered.length : before, 0, token);
+    }
+    assert.deepEqual(row.cards.map((card) => tokenSourceLinks(card)[0].tokenPath), ordered.map(({ path }) => path));
     for (const [index, card] of row.cards.entries()) {
-      const token = members[index];
+      const token = ordered[index];
       const state = token.path.startsWith(`${row.path}.`) ? token.path.slice(row.path.length + 1) : token.path;
       assert.equal(/data-state-card="([^"]+)"/u.exec(card)[1], state);
       const title = token.node.$extensions['app.caelos'].displayName;

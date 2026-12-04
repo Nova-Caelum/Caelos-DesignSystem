@@ -22,10 +22,15 @@ import { fileURLToPath } from 'node:url';
 import { readManifest } from './manifest.mjs';
 
 const pageIds = { 'tier-0': '234:6889', 'tier-1': '362:4233', 'tier-2': '377:6179' };
-const text = ['x', 'y', 'width', 'height', 'color', 'font-size', 'font-weight', 'line-height', 'letter-spacing'];
+// line-height is not compared as a value: the reference writes Figma's "auto" as CSS "normal";
+// the rendered result is compared through height and y.
+const text = ['x', 'y', 'width', 'height', 'color', 'font-size', 'font-weight', 'letter-spacing'];
 const radii = ['border-top-left-radius', 'border-top-right-radius', 'border-bottom-right-radius', 'border-bottom-left-radius'];
 // Families whose Figma specimen draws the value itself; elsewhere Figma prints placeholder
-// words ("Static parameter", "Parameter") and the viewer keeps its own drawing.
+// words ("Static parameter", "Parameter") and the viewer keeps its own drawing. Where a
+// drawn family prints words instead (space px-0, sizes wider than the bed), the viewer draws
+// the value and nothing is compared. Opacity is not compared: the snapshot stores it to three
+// decimals (6/255 reads 0.024); viewer-specimens FC-1b proves the exact catalog value.
 const drawnFamilies = new Set(['color', 'space', 'size', 'radius', 'opacity', 'type / size', 'type / line', 'type / weight']);
 
 const q = (value) => JSON.stringify(String(value));
@@ -83,7 +88,7 @@ export async function tierChecks(tier, { targetUrl, referenceUrl, snapshot }) {
             const bed = `${cardFrame} [data-block="specimen"]`;
             groups.specimens.push(pair(bed, ref(card.blocks.specimen.figmaId), [cardFrame, ref(card.figmaId)]));
             const [markFigma] = childrenOf(card.blocks.specimen.figmaId);
-            if (drawnFamilies.has(family.name) && markFigma && !(family.name === 'space' && markFigma.t === 'TEXT')) {
+            if (drawnFamilies.has(family.name) && markFigma && markFigma.t !== 'TEXT') {
               groups.marks.push(pair(`${bed} [data-specimen-mark]`, ref(markFigma.id), [bed, ref(card.blocks.specimen.figmaId)]));
             }
           }
@@ -107,7 +112,7 @@ export async function tierChecks(tier, { targetUrl, referenceUrl, snapshot }) {
     check('slots', 'geometry', 'Every card slot has Figma\'s position and width inside its line', groups.slots, ['x', 'y', 'width']),
     check('card-text', 'typography', 'Title, readout, status and source blocks match Figma inside each card', groups.cardText, text),
     check('specimens', 'shape', 'Every specimen bed has Figma\'s place, size, fill and corners inside its card', groups.specimens, ['x', 'y', 'width', 'height', 'background-color', ...radii]),
-    check('marks', 'color', 'Specimens that draw their value match Figma\'s drawing', groups.marks, ['x', 'y', 'width', 'height', 'background-color', 'opacity', ...radii]),
+    check('marks', 'color', 'Specimens that draw their value match Figma\'s drawing', groups.marks, ['x', 'y', 'width', 'height', 'background-color', ...radii]),
   ].filter((entry) => entry.pairs.length);
   const firstCard = manifest.categories[0]?.families[0]?.lines[0]?.cards[0];
   const interaction = firstCard ? [{

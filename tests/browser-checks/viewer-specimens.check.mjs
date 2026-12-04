@@ -71,7 +71,9 @@ for (const [kind, property] of Object.entries(properties)) {
     assert.equal(await page.locator(selector).count(), 1, selector);
     const actual = await page.locator(selector).evaluate((specimen, { property, kind }) => {
       const variable = specimen.dataset.specimenVar;
-      const drawing = specimen.matches('[data-specimen-drawing]') ? specimen : specimen.querySelector('[data-specimen-drawing]');
+      const drawing = specimen.matches('[data-specimen-drawing], [data-specimen-mark]')
+        ? specimen
+        : specimen.querySelector('[data-specimen-drawing], [data-specimen-mark]');
       const probe = document.createElement('div');
       const control = document.createElement('div');
       // Same context, with the variable as the sole difference.

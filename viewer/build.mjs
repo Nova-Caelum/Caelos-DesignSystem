@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFile, readdir, writeFile, mkdir } from 'node:fs/promises';
+import { copyFile, readFile, readdir, writeFile, mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { materialRecipe, materialPreset, cloudStyle } from '../src/material-preset.mjs';
 import { controlPreset, tonalButtonInkRecipe } from '../src/tier-3/control-preset.mjs';
 import { recipeCss } from './recipe-css.mjs';
+import { readManifest } from '../scripts/figma-reference/manifest.mjs';
+import { writeReferences } from '../scripts/figma-reference/generate.mjs';
 
 const reducedTransparency = '@media (prefers-reduced-transparency: reduce)';
 const textures = Object.entries(materialRecipe.variants.texture).filter(([key]) => !['auto', 'cloud'].includes(key));
@@ -259,6 +261,10 @@ function tokensIn(node, prefix, tier, file, pathLines, sourceUrl) {
         lifecycle: lifecycle ?? 'not-recorded',
         ...(extension?.family ? { family: extension.family } : {}),
         ...(extension?.displayName ? { displayName: extension.displayName } : {}),
+        ...(extension?.status ? { status: extension.status } : {}),
+        ...(extension?.decision ? { decision: extension.decision } : {}),
+        ...(extension?.figmaName ? { figmaName: extension.figmaName } : {}),
+        ...(extension?.formerPaths ? { formerPaths: extension.formerPaths } : {}),
         source: `${file}:L${line}`,
         href: `${sourceUrl}#L${line}`,
         ...(typeof value.$type === 'string' ? { type: value.$type } : {}),
@@ -358,6 +364,93 @@ function numericTokenValue(token) {
   return typeof value === 'number' || (typeof value === 'string' && value.trim() !== '') ? Number(value) : NaN;
 }
 
+function rawTokenValue(token) {
+  try { return JSON.parse(token.value); } catch { return token.value; }
+}
+
+function figmaReadout(token) {
+  const value = rawTokenValue(token);
+  if (token.type === 'color') return `Approved palette — ${value.hex}`;
+  if (token.type === 'dimension' || token.type === 'duration') return `${value.value} ${value.unit}`;
+  if (token.type === 'cubicBezier') return `cubic-bezier\n${value.join(', ')}`;
+  if (token.path.startsWith('base.opacity.')) return `${Number((Number(value) * 100).toFixed(4))}%`;
+  return Array.isArray(value) ? value.join(', ') : String(value);
+}
+
+async function figmaTierZero(file, tokens, tokenIndex, usedBy) {
+  const manifest = await readManifest('tier-0');
+  const snapshot = JSON.parse(await readFile(path.join(root, 'viewer/figma/tier-0.json'), 'utf8'));
+  const familyPathOf = (family) => `base.${family.name.replaceAll(' / ', '.')}`;
+  const guideIndex = snapshot.nodes.findIndex((node) => node.parent === -1 && /Review guide/u.test(node.n));
+  const guide = snapshot.nodes.filter((node) => node.parent === guideIndex && node.t === 'TEXT').map((node) => node.s);
+  const definitions = manifest.categories.flatMap((category) => category.families.map((family) => ({
+    category, family, path: familyPathOf(family),
+  })));
+  const membership = new Map(definitions.map((definition) => [definition.path, []]));
+  for (const token of tokens) {
+    const definition = definitions.filter(({ path: familyPath }) => token.path === familyPath || token.path.startsWith(`${familyPath}.`))
+      .sort((left, right) => right.path.length - left.path.length)[0];
+    if (!definition) throw new Error(`Tier 0 token has no Figma family: ${token.path}`);
+    membership.get(definition.path).push(token);
+  }
+  const categories = manifest.categories.map((category) => ({
+    name: category.name,
+    figma: { name: category.name, column: category.column, heading: category.heading, description: category.description, status: category.status },
+    families: category.families.map((manifestFamily) => {
+      const familyPath = familyPathOf(manifestFamily);
+      const members = membership.get(familyPath);
+      const figmaOrder = manifestFamily.lines.flatMap((line) => line.cards.map((card) => card.key));
+      const ordered = figmaOrder.map((key) => tokenIndex.get(key));
+      if (ordered.some((token) => !token)) throw new Error(`${manifestFamily.name}: Figma card is absent from the catalog`);
+      const extras = members.filter((token) => !figmaOrder.includes(token.path))
+        .sort((left, right) => numericTokenValue(left) - numericTokenValue(right));
+      for (const token of extras) {
+        const numeric = numericTokenValue(token);
+        if (!Number.isFinite(numeric)) throw new Error(`${token.path}: catalog-only entry without a numeric value has no slot rule`);
+        const before = ordered.findIndex((candidate) => numericTokenValue(candidate) > numeric);
+        ordered.splice(before < 0 ? ordered.length : before, 0, token);
+      }
+      const cards = Object.create(null);
+      for (const token of ordered) {
+        const formerPaths = (Array.isArray(token.formerPaths) ? token.formerPaths : [token.formerPaths]).filter(Boolean);
+        const hasFormerPath = formerPaths.some((former) => former !== token.path);
+        const card = tokenCard(token, tokenIndex);
+        cards[token.path] = { ...card, figma: {
+          path: token.path,
+          family: manifestFamily.name,
+          title: token.displayName ?? token.path.split('.').at(-1),
+          readout: figmaReadout(token),
+          // Figma sets colour readouts at 16 and every other family's at 22.
+          readoutSize: token.type === 'color' ? 16 : 22,
+          status: String(token.status ?? '').toUpperCase(),
+          source: `Figma · ${token.figmaName}\nCatalog · ${token.path}`,
+          ...(token.decision ? { evidence: `Evidence · ${token.decision}` } : {}),
+          ...(usedBy.get(token.path)?.length ? { usedBy: `Used by\n${usedBy.get(token.path).join('\n')}` } : {}),
+          ...(hasFormerPath ? { former: `Former names\n${formerPaths.join('\n')}` } : {}),
+        } };
+      }
+      const count = ordered.length;
+      const [, ...identityRest] = manifestFamily.identity.lines[0].split('\n');
+      const lines = Array.from({ length: Math.ceil(count / 5) }, (_, index) => ordered.slice(index * 5, index * 5 + 5).map((token) => token.path));
+      return {
+        path: familyPath,
+        title: manifestFamily.identity.name,
+        lifecycle: new Set(ordered.map((token) => token.lifecycle)).size === 1 ? ordered[0].lifecycle : 'mixed',
+        states: ordered.map((token) => token.path), cards, recipe: '{}', incomplete: false,
+        figma: {
+          name: manifestFamily.name,
+          identityName: manifestFamily.identity.name,
+          identityLines: [`${count} variant${count === 1 ? '' : 's'}`, ...identityRest].join('\n'),
+          lines,
+        },
+      };
+    }),
+  }));
+  guide[1] = guide[1].replace(/^\d+ raw values · \d+ families · \d+ categories/u, `${tokens.length} raw values · ${definitions.length} families · ${categories.length} categories`);
+  return { file, id: `tier-${file.replace(/[^a-z0-9]+/giu, '-')}`, title: titleFromFile(file), categories,
+    figma: { page: manifest.page.id, guide, columns: manifest.columns } };
+}
+
 async function glyphCards(recordPath, extension, tokenIndex, repository, revision) {
   const manifest = JSON.parse(await readFile(path.join(root, 'assets/icons/manifest.json'), 'utf8'))
     .sort((left, right) => left.galleryIndex - right.galleryIndex);
@@ -420,11 +513,23 @@ async function catalogData(options, generation, files) {
     return { file, document, pathLines, tier, sourceUrl, tokens };
   }));
   const tokenIndex = new Map(documents.flatMap(({ tokens }) => tokens.map((token) => [token.path, token])));
+  const usedBy = new Map();
+  for (const token of documents.flatMap(({ tokens }) => tokens)) {
+    const match = /^\{([^{}]+)\}$/u.exec(token.value);
+    if (!match) continue;
+    if (!usedBy.has(match[1])) usedBy.set(match[1], new Set());
+    usedBy.get(match[1]).add(token.path);
+  }
+  for (const [target, paths] of usedBy) usedBy.set(target, [...paths].sort());
   const styles = await build({ entryPoints: [path.join(root, 'viewer/src/viewer.css')], bundle: true, write: false });
   const constructionCss = `${styles.outputFiles[0].text}\n${assembledCss()}`;
 
   for (const { file, document, pathLines, tier, sourceUrl, tokens } of documents) {
     lifecycleEvidence(document, allDrafts);
+    if (file === '00-foundations.tokens.json' && options.catalog === path.join(root, 'token_catalog')) {
+      tiers.push(await figmaTierZero(file, tokens, tokenIndex, usedBy));
+      continue;
+    }
     const categories = [];
     for (const [rootName, rootNode] of catalogEntries(document).sort()) {
       for (const [categoryName, categoryNode] of catalogEntries(rootNode).sort()) {
@@ -570,6 +675,14 @@ function dataPlugin(catalog, generated) {
 
 async function bundle(options, catalog) {
   await mkdir(options.out, { recursive: true });
+  const fontsOut = path.join(options.out, 'fonts');
+  await mkdir(fontsOut, { recursive: true });
+  const fontWeights = new Map([[400, 'Regular'], [500, 'Medium'], [600, 'SemiBold']]);
+  for (const [, name] of fontWeights) await copyFile(path.join(root, 'viewer/fonts', `CaelumSans-${name}.woff2`), path.join(fontsOut, `CaelumSans-${name}.woff2`));
+  await copyFile(path.join(root, 'viewer/fonts/OFL.txt'), path.join(fontsOut, 'OFL.txt'));
+  await writeFile(path.join(fontsOut, 'fonts.css'), [...fontWeights].map(([weight, name]) =>
+    `@font-face { font-family: "Caelum Sans"; src: url("./CaelumSans-${name}.woff2") format("woff2"); font-style: normal; font-weight: ${weight}; font-display: swap; }`).join('\n'));
+  await writeReferences(path.join(options.out, 'figma-reference'));
   const generatedIndex = path.join(options.generated, 'index.ts');
   const plugin = dataPlugin(catalog, generatedIndex);
   await build({
