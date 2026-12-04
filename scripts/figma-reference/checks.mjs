@@ -46,7 +46,8 @@ export async function tierChecks(tier, { targetUrl, referenceUrl, snapshot }) {
   const within = (delivered, reference) => ({ within: { delivered, reference } });
   const pair = (delivered, reference, scope) => ({ delivered, reference, ...(scope ? within(...scope) : {}) });
   const groups = Object.fromEntries(['guide', 'columnTops', 'categories', 'categoryText', 'firstFamilies', 'families',
-    'familyColumns', 'identityText', 'firstLines', 'lines', 'slots', 'cardText', 'specimens', 'marks'].map((key) => [key, []]));
+    'familyColumns', 'identityText', 'firstLines', 'lines', 'slots', 'itemCards', 'labels', 'blocks', 'blockText',
+    'cardText', 'specimens', 'marks'].map((key) => [key, []]));
 
   if (guideFigma) {
     const children = childrenOf(guideFigma.id);
@@ -67,6 +68,7 @@ export async function tierChecks(tier, { targetUrl, referenceUrl, snapshot }) {
     category.families.forEach((family, familyIndex) => {
       const familyFrame = `${page} [data-figma-family=${q(family.name)}]`;
       (familyIndex === 0 ? groups.firstFamilies : groups.families).push(pair(familyFrame, ref(family.figmaId), [frame, ref(category.figmaId)]));
+      if (family.kind === 'artwork') return;
       const identity = `${familyFrame} [data-block="identity"]`;
       const variants = `${familyFrame} [data-block="variants"]`;
       groups.familyColumns.push(pair(identity, ref(family.identity.figmaId), [familyFrame, ref(family.figmaId)]));
@@ -75,15 +77,42 @@ export async function tierChecks(tier, { targetUrl, referenceUrl, snapshot }) {
       ['identity-name', 'identity-lines'].forEach((block, index) => {
         if (identityTexts[index]) groups.identityText.push(pair(`${identity} [data-block=${q(block)}]`, ref(identityTexts[index].id), [identity, ref(family.identity.figmaId)]));
       });
-      family.lines.forEach((line, lineIndex) => {
-        const lineFrame = `${variants} [data-line="${lineIndex + 1}"]`;
-        (lineIndex === 0 ? groups.firstLines : groups.lines).push(pair(lineFrame, ref(line.figmaId), [variants, ref(family.variantsFigmaId)]));
-        line.cards.forEach((card, slotIndex) => {
-          groups.slots.push(pair(`${lineFrame} [data-slot="${slotIndex + 1}"]`, ref(card.figmaId), [lineFrame, ref(line.figmaId)]));
-          const cardFrame = `${page} [data-figma-card=${q(card.key)}]`;
-          for (const block of ['title', 'readout', 'status', 'source']) {
-            if (card.blocks[block]) groups.cardText.push(pair(`${cardFrame} [data-block=${q(block)}]`, ref(card.blocks[block].figmaId), [cardFrame, ref(card.figmaId)]));
-          }
+      const cardText = (card) => {
+        const cardFrame = `${page} [data-figma-card=${q(card.id)}]`;
+        for (const block of ['title', 'readout', 'status', 'source']) {
+          if (card.blocks[block]) groups.cardText.push(pair(`${cardFrame} [data-block=${q(block)}]`, ref(card.blocks[block].figmaId), [cardFrame, ref(card.figmaId)]));
+        }
+        return cardFrame;
+      };
+      const inVariants = [variants, ref(family.variantsFigmaId)];
+      let lineIndex = 0;
+      let labelIndex = 0;
+      let blockIndex = 0;
+      for (const item of family.items) {
+        if (item.kind === 'card') {
+          cardText(item.card);
+          groups.itemCards.push(pair(`${variants} > [data-figma-card=${q(item.card.id)}]`, ref(item.card.figmaId), inVariants));
+          continue;
+        }
+        if (item.kind === 'label') {
+          labelIndex++;
+          groups.labels.push(pair(`${variants} > [data-figma-label="${labelIndex}"]`, ref(item.figmaId), inVariants));
+          continue;
+        }
+        if (item.kind === 'block') {
+          blockIndex++;
+          const blockFrame = `${variants} > [data-figma-block="${blockIndex}"]`;
+          groups.blocks.push(pair(blockFrame, ref(item.figmaId), inVariants));
+          item.texts.forEach((block, textIndex) => groups.blockText.push(pair(
+            `${blockFrame} [data-block="block-text-${textIndex + 1}"]`, ref(block.figmaId), [blockFrame, ref(item.figmaId)],
+          )));
+          continue;
+        }
+        const lineFrame = `${variants} [data-line="${++lineIndex}"]`;
+        (lineIndex === 1 ? groups.firstLines : groups.lines).push(pair(lineFrame, ref(item.figmaId), inVariants));
+        item.cards.forEach((card, slotIndex) => {
+          groups.slots.push(pair(`${lineFrame} [data-slot="${slotIndex + 1}"]`, ref(card.figmaId), [lineFrame, ref(item.figmaId)]));
+          const cardFrame = cardText(card);
           if (card.blocks.specimen) {
             const bed = `${cardFrame} [data-block="specimen"]`;
             groups.specimens.push(pair(bed, ref(card.blocks.specimen.figmaId), [cardFrame, ref(card.figmaId)]));
@@ -93,7 +122,7 @@ export async function tierChecks(tier, { targetUrl, referenceUrl, snapshot }) {
             }
           }
         });
-      });
+      }
     });
   }
 
@@ -110,15 +139,21 @@ export async function tierChecks(tier, { targetUrl, referenceUrl, snapshot }) {
     check('first-lines', 'spacing', 'The first variant line of each family sits where Figma puts it', groups.firstLines, ['x', 'y', 'width']),
     check('lines', 'spacing', 'Every later variant line has Figma\'s x and width', groups.lines, ['x', 'width']),
     check('slots', 'geometry', 'Every card slot has Figma\'s position and width inside its line', groups.slots, ['x', 'y', 'width']),
+    check('item-cards', 'geometry', 'Every standalone card has Figma\'s position and width inside variants', groups.itemCards, ['x', 'y', 'width']),
+    check('labels', 'typography', 'Variant section labels sit and read as in Figma', groups.labels, text),
+    check('blocks', 'geometry', 'Review and artwork blocks have Figma\'s x and width inside variants', groups.blocks, ['x', 'width']),
+    check('block-text', 'typography', 'Review and artwork block text sits and reads as in Figma', groups.blockText, text),
     check('card-text', 'typography', 'Title, readout, status and source blocks match Figma inside each card', groups.cardText, text),
     check('specimens', 'shape', 'Every specimen bed has Figma\'s place, size, fill and corners inside its card', groups.specimens, ['x', 'y', 'width', 'height', 'background-color', ...radii]),
     check('marks', 'color', 'Specimens that draw their value match Figma\'s drawing', groups.marks, ['x', 'y', 'width', 'height', 'background-color', ...radii]),
   ].filter((entry) => entry.pairs.length);
-  const firstCard = manifest.categories[0]?.families[0]?.lines[0]?.cards[0];
+  const figmaCards = manifest.categories.flatMap((category) => category.families).flatMap((family) => family.items ?? [])
+    .flatMap((item) => item.kind === 'line' ? item.cards : item.kind === 'card' ? [item.card] : []);
+  const [firstCard] = figmaCards;
   const interaction = firstCard ? [{
     id: `${tier}-expand`, claim: 'A card\'s collapsed provenance opens on click', author: 'human', category: 'interaction', type: 'click_then',
-    click: `${page} [data-figma-card=${q(firstCard.key)}] [data-block="details"] summary`,
-    expect: { selector: `${page} [data-figma-card=${q(firstCard.key)}] [data-block="details"][open] [data-block="evidence"]` },
+    click: `${page} [data-figma-card=${q(firstCard.id)}] [data-block="details"] summary`,
+    expect: { selector: `${page} [data-figma-card=${q(firstCard.id)}] [data-block="details"][open] [data-block="evidence"]` },
   }] : [];
   const all = [...checks, ...interaction];
   const ids = (category) => all.filter((entry) => entry.category === category).map((entry) => entry.id);
@@ -130,7 +165,7 @@ export async function tierChecks(tier, { targetUrl, referenceUrl, snapshot }) {
   return {
     checks: { item: `figma-parity-${tier}`, target: { url: targetUrl }, reference: { url: referenceUrl, label: `Figma ${manifest.page.name} (generated from snapshot)`, source: 'figma' },
       coverage, checks: all },
-    counts: { pairs: pairsCount, slots: groups.slots.length, cards: manifest.categories.reduce((sum, category) => sum + category.families.reduce((inner, family) => inner + family.lines.reduce((lines, line) => lines + line.cards.length, 0), 0), 0) },
+    counts: { pairs: pairsCount, slots: groups.slots.length + groups.itemCards.length, cards: figmaCards.length },
   };
 }
 
