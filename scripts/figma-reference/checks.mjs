@@ -16,6 +16,7 @@
 //                                  > [data-block=variants] > [data-line=<k>] > [data-slot=<j>]
 //         [data-figma-card=<catalog path>] > [data-block=title|readout|specimen|status|source|details]
 //           [data-block=specimen] > [data-specimen-mark]
+import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,17 +37,40 @@ const drawnFamilies = new Set(['color', 'space', 'size', 'radius', 'opacity', 't
 const q = (value) => JSON.stringify(String(value));
 const ref = (figmaId) => `[data-figma-id=${q(figmaId)}]`;
 
-export async function tierChecks(tier, { targetUrl, referenceUrl, snapshot }) {
+export async function tierChecks(tier, { targetUrl, referenceUrl, snapshot, paintExceptions = [] }) {
+  const paintException = new Set(paintExceptions.map(({ card, block }) => `${card}\u0000${block}`));
   const manifest = await readManifest(tier);
   const indexOf = new Map(snapshot.nodes.map((node, index) => [node.id, index]));
   const childrenOf = (figmaId) => snapshot.nodes.filter((node) => node.parent === indexOf.get(figmaId));
+  const boxOf = (figmaId) => snapshot.nodes[indexOf.get(figmaId)].box;
+  // Daniel, 2026-12-03: every block in a row is aligned. Where Figma's own cards hug their
+  // content, a block sits above its row's common top (or a bed is shorter than its row's
+  // tallest); the viewer aligns it, so only that block's top (and the bed's height) is not
+  // compared. Derived from the snapshot alone, never from what the viewer renders.
+  const outOfStep = new Map();
+  const markOutOfStep = (cards) => {
+    for (const role of ['title', 'readout', 'specimen', 'status', 'source']) {
+      const placed = cards.filter((card) => card.blocks[role]).map((card) => {
+        const [, top, , height] = boxOf(card.blocks[role].figmaId);
+        return { card, y: top - boxOf(card.figmaId)[1], height };
+      });
+      const rowTop = Math.max(...placed.map(({ y }) => y));
+      const rowHeight = Math.max(...placed.map(({ height }) => height));
+      for (const { card, y, height } of placed) {
+        const exempt = [...(rowTop - y > 0.5 ? ['y'] : []), ...(role === 'specimen' && rowHeight - height > 0.5 ? ['height'] : [])];
+        if (exempt.length) outOfStep.set(`${card.id}\u0000${role}`, exempt);
+      }
+    }
+  };
+  const minus = (properties, exempt) => properties.filter((property) => !exempt.includes(property));
   const page = `[data-figma-page=${q(pageIds[tier])}]`;
   const guideFigma = snapshot.nodes.find((node) => node.parent === -1 && /Review guide/u.test(node.n));
   const guide = `${page} [data-figma-guide]`;
   const within = (delivered, reference) => ({ within: { delivered, reference } });
   const pair = (delivered, reference, scope) => ({ delivered, reference, ...(scope ? within(...scope) : {}) });
   const groups = Object.fromEntries(['guide', 'columnTops', 'categories', 'categoryText', 'firstFamilies', 'families',
-    'familyColumns', 'identityText', 'firstLines', 'lines', 'slots', 'cardText', 'specimens', 'marks'].map((key) => [key, []]));
+    'familyColumns', 'identityText', 'firstLines', 'lines', 'slots', 'itemCards', 'labels', 'blocks', 'blockText',
+    'cardText', 'cardTextPaint', 'cardTextRow', 'specimens', 'specimensRow', 'marks'].map((key) => [key, []]));
 
   if (guideFigma) {
     const children = childrenOf(guideFigma.id);
@@ -67,6 +91,7 @@ export async function tierChecks(tier, { targetUrl, referenceUrl, snapshot }) {
     category.families.forEach((family, familyIndex) => {
       const familyFrame = `${page} [data-figma-family=${q(family.name)}]`;
       (familyIndex === 0 ? groups.firstFamilies : groups.families).push(pair(familyFrame, ref(family.figmaId), [frame, ref(category.figmaId)]));
+      if (family.kind === 'artwork') return;
       const identity = `${familyFrame} [data-block="identity"]`;
       const variants = `${familyFrame} [data-block="variants"]`;
       groups.familyColumns.push(pair(identity, ref(family.identity.figmaId), [familyFrame, ref(family.figmaId)]));
@@ -75,25 +100,56 @@ export async function tierChecks(tier, { targetUrl, referenceUrl, snapshot }) {
       ['identity-name', 'identity-lines'].forEach((block, index) => {
         if (identityTexts[index]) groups.identityText.push(pair(`${identity} [data-block=${q(block)}]`, ref(identityTexts[index].id), [identity, ref(family.identity.figmaId)]));
       });
-      family.lines.forEach((line, lineIndex) => {
-        const lineFrame = `${variants} [data-line="${lineIndex + 1}"]`;
-        (lineIndex === 0 ? groups.firstLines : groups.lines).push(pair(lineFrame, ref(line.figmaId), [variants, ref(family.variantsFigmaId)]));
-        line.cards.forEach((card, slotIndex) => {
-          groups.slots.push(pair(`${lineFrame} [data-slot="${slotIndex + 1}"]`, ref(card.figmaId), [lineFrame, ref(line.figmaId)]));
-          const cardFrame = `${page} [data-figma-card=${q(card.key)}]`;
-          for (const block of ['title', 'readout', 'status', 'source']) {
-            if (card.blocks[block]) groups.cardText.push(pair(`${cardFrame} [data-block=${q(block)}]`, ref(card.blocks[block].figmaId), [cardFrame, ref(card.figmaId)]));
-          }
+      const cardText = (card) => {
+        const cardFrame = `${page} [data-figma-card=${q(card.id)}]`;
+        for (const block of ['title', 'readout', 'status', 'source']) {
+          const key = `${card.id}\u0000${block}`;
+          if (paintException.has(key) && outOfStep.has(key)) throw new Error(`${card.id} ${block} is both a paint exception and out of step with its row`);
+          const group = paintException.has(key) ? groups.cardTextPaint : outOfStep.has(key) ? groups.cardTextRow : groups.cardText;
+          if (card.blocks[block]) group.push(pair(`${cardFrame} [data-block=${q(block)}]`, ref(card.blocks[block].figmaId), [cardFrame, ref(card.figmaId)]));
+        }
+        return cardFrame;
+      };
+      const inVariants = [variants, ref(family.variantsFigmaId)];
+      let lineIndex = 0;
+      let labelIndex = 0;
+      let blockIndex = 0;
+      for (const item of family.items) {
+        if (item.kind === 'card') {
+          cardText(item.card);
+          groups.itemCards.push(pair(`${variants} > [data-figma-card=${q(item.card.id)}]`, ref(item.card.figmaId), inVariants));
+          continue;
+        }
+        if (item.kind === 'label') {
+          labelIndex++;
+          groups.labels.push(pair(`${variants} > [data-figma-label="${labelIndex}"]`, ref(item.figmaId), inVariants));
+          continue;
+        }
+        if (item.kind === 'block') {
+          blockIndex++;
+          const blockFrame = `${variants} > [data-figma-block="${blockIndex}"]`;
+          groups.blocks.push(pair(blockFrame, ref(item.figmaId), inVariants));
+          item.texts.forEach((block, textIndex) => groups.blockText.push(pair(
+            `${blockFrame} [data-block="block-text-${textIndex + 1}"]`, ref(block.figmaId), [blockFrame, ref(item.figmaId)],
+          )));
+          continue;
+        }
+        const lineFrame = `${variants} [data-line="${++lineIndex}"]`;
+        (lineIndex === 1 ? groups.firstLines : groups.lines).push(pair(lineFrame, ref(item.figmaId), inVariants));
+        markOutOfStep(item.cards);
+        item.cards.forEach((card, slotIndex) => {
+          groups.slots.push(pair(`${lineFrame} [data-slot="${slotIndex + 1}"]`, ref(card.figmaId), [lineFrame, ref(item.figmaId)]));
+          const cardFrame = cardText(card);
           if (card.blocks.specimen) {
             const bed = `${cardFrame} [data-block="specimen"]`;
-            groups.specimens.push(pair(bed, ref(card.blocks.specimen.figmaId), [cardFrame, ref(card.figmaId)]));
+            (outOfStep.has(`${card.id}\u0000specimen`) ? groups.specimensRow : groups.specimens).push(pair(bed, ref(card.blocks.specimen.figmaId), [cardFrame, ref(card.figmaId)]));
             const [markFigma] = childrenOf(card.blocks.specimen.figmaId);
             if (drawnFamilies.has(family.name) && markFigma && markFigma.t !== 'TEXT') {
               groups.marks.push(pair(`${bed} [data-specimen-mark]`, ref(markFigma.id), [bed, ref(card.blocks.specimen.figmaId)]));
             }
           }
         });
-      });
+      }
     });
   }
 
@@ -110,15 +166,25 @@ export async function tierChecks(tier, { targetUrl, referenceUrl, snapshot }) {
     check('first-lines', 'spacing', 'The first variant line of each family sits where Figma puts it', groups.firstLines, ['x', 'y', 'width']),
     check('lines', 'spacing', 'Every later variant line has Figma\'s x and width', groups.lines, ['x', 'width']),
     check('slots', 'geometry', 'Every card slot has Figma\'s position and width inside its line', groups.slots, ['x', 'y', 'width']),
+    check('item-cards', 'geometry', 'Every standalone card has Figma\'s position and width inside variants', groups.itemCards, ['x', 'y', 'width']),
+    check('labels', 'typography', 'Variant section labels sit and read as in Figma', groups.labels, text),
+    check('blocks', 'geometry', 'Review and artwork blocks have Figma\'s x and width inside variants', groups.blocks, ['x', 'width']),
+    check('block-text', 'typography', 'Review and artwork block text sits and reads as in Figma', groups.blockText, text),
     check('card-text', 'typography', 'Title, readout, status and source blocks match Figma inside each card', groups.cardText, text),
+    check('card-text-paint-exceptions', 'typography', 'Blocks whose Figma paint is a recorded Figma defect match Figma in everything but colour', groups.cardTextPaint, text.filter((property) => property !== 'color')),
+    check('card-text-row-aligned', 'typography', 'Blocks Figma leaves above their row\'s common top match Figma in everything but that top', groups.cardTextRow, minus(text, ['y'])),
     check('specimens', 'shape', 'Every specimen bed has Figma\'s place, size, fill and corners inside its card', groups.specimens, ['x', 'y', 'width', 'height', 'background-color', ...radii]),
+    check('specimens-row-aligned', 'shape', 'Beds Figma leaves out of step with their row match Figma in place, width, fill and corners', groups.specimensRow, minus(['x', 'y', 'width', 'height', 'background-color', ...radii], ['y', 'height'])),
     check('marks', 'color', 'Specimens that draw their value match Figma\'s drawing', groups.marks, ['x', 'y', 'width', 'height', 'background-color', ...radii]),
   ].filter((entry) => entry.pairs.length);
-  const firstCard = manifest.categories[0]?.families[0]?.lines[0]?.cards[0];
-  const interaction = firstCard ? [{
+  const figmaCards = manifest.categories.flatMap((category) => category.families).flatMap((family) => family.items ?? [])
+    .flatMap((item) => item.kind === 'line' ? item.cards : item.kind === 'card' ? [item.card] : []);
+  const [firstCard] = figmaCards;
+  const collapsed = firstCard && ['evidence', 'construction', 'used-by', 'former'].find((role) => firstCard.blocks[role]);
+  const interaction = collapsed ? [{
     id: `${tier}-expand`, claim: 'A card\'s collapsed provenance opens on click', author: 'human', category: 'interaction', type: 'click_then',
-    click: `${page} [data-figma-card=${q(firstCard.key)}] [data-block="details"] summary`,
-    expect: { selector: `${page} [data-figma-card=${q(firstCard.key)}] [data-block="details"][open] [data-block="evidence"]` },
+    click: `${page} [data-figma-card=${q(firstCard.id)}] [data-block="details"] summary`,
+    expect: { selector: `${page} [data-figma-card=${q(firstCard.id)}] [data-block="details"][open] [data-block="${collapsed}"]` },
   }] : [];
   const all = [...checks, ...interaction];
   const ids = (category) => all.filter((entry) => entry.category === category).map((entry) => entry.id);
@@ -130,7 +196,7 @@ export async function tierChecks(tier, { targetUrl, referenceUrl, snapshot }) {
   return {
     checks: { item: `figma-parity-${tier}`, target: { url: targetUrl }, reference: { url: referenceUrl, label: `Figma ${manifest.page.name} (generated from snapshot)`, source: 'figma' },
       coverage, checks: all },
-    counts: { pairs: pairsCount, slots: groups.slots.length, cards: manifest.categories.reduce((sum, category) => sum + category.families.reduce((inner, family) => inner + family.lines.reduce((lines, line) => lines + line.cards.length, 0), 0), 0) },
+    counts: { pairs: pairsCount, slots: groups.slots.length + groups.itemCards.length, cards: figmaCards.length },
   };
 }
 
@@ -143,7 +209,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = fileURLToPath(new URL('../..', import.meta.url));
   const { readFile } = await import('node:fs/promises');
   const snapshot = JSON.parse(await readFile(path.join(root, 'viewer/figma', `${tier}.json`), 'utf8'));
-  const { checks, counts } = await tierChecks(tier, { targetUrl, referenceUrl, snapshot });
+  const paintFile = path.join(root, 'viewer/figma', `${tier}.paint-exceptions.json`);
+  const paintExceptions = existsSync(paintFile) ? JSON.parse(await readFile(paintFile, 'utf8')).entries : [];
+  const { checks, counts } = await tierChecks(tier, { targetUrl, referenceUrl, snapshot, paintExceptions });
   if (counts.slots !== counts.cards) throw new Error(`slot pairs ${counts.slots} differ from Figma cards ${counts.cards}`);
   await writeFile(out, `${JSON.stringify(checks, null, 2)}\n`);
   process.stdout.write(`${checks.checks.length} checks, ${counts.pairs} pairs, ${counts.slots} slots = ${counts.cards} Figma cards\n`);

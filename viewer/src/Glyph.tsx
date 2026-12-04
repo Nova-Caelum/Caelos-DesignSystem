@@ -1,6 +1,24 @@
 import type { CatalogCard } from './catalog';
 
-export function Glyph({ glyph }: { glyph: NonNullable<CatalogCard['glyph']> }) {
+type GlyphData = NonNullable<CatalogCard['glyph']>;
+
+function profileNotes(profile: GlyphData['profiles'][number]) {
+  return [
+    `Frame ${profile.frame.join(' × ')} px${profile.art ? ` · Art ${profile.art.join(' × ')} px` : ''}`,
+    profile.sourceNote && 'Comfortable not fitted in Figma',
+    profile.strokeNote,
+    profile.derivedFrom && `Drawn from ${profile.derivedFrom}, turned ${profile.degrees}°`,
+  ].filter((note): note is string => Boolean(note));
+}
+
+function glyphNotes(glyph: GlyphData) {
+  return [!glyph.inGallery && 'Not in the Figma gallery', ...glyph.meanings, glyph.harnessStatus]
+    .filter((note): note is string => Boolean(note));
+}
+
+// On a Figma board the card shows only the paired drawings, as Figma does; the catalog facts
+// about each glyph move into the card's collapsed details (GlyphNotes).
+export function Glyph({ glyph, figma = false }: { glyph: GlyphData; figma?: boolean }) {
   return <div className="glyph-content">
     <div className="glyph-profiles">{glyph.profiles.map((profile) => <figure data-glyph-profile={profile.profile} key={profile.profile}>
       <figcaption>{profile.label}</figcaption>
@@ -10,13 +28,18 @@ export function Glyph({ glyph }: { glyph: NonNullable<CatalogCard['glyph']> }) {
           style={{ inlineSize: profile.inlineSize, blockSize: profile.blockSize }}
           dangerouslySetInnerHTML={{ __html: profile.markup }} />
       </div>
-      <p>Frame {profile.frame.join(' × ')} px{profile.art && ` · Art ${profile.art.join(' × ')} px`}</p>
-      {profile.sourceNote && <p>Comfortable not fitted in Figma</p>}
-      {profile.strokeNote && <p>{profile.strokeNote}</p>}
-      {profile.derivedFrom && <p>Drawn from {profile.derivedFrom}, turned {profile.degrees}°</p>}
+      {!figma && profileNotes(profile).map((note) => <p key={note}>{note}</p>)}
     </figure>)}</div>
-    {!glyph.inGallery && <p>Not in the Figma gallery</p>}
-    {glyph.meanings.map((meaning) => <p key={meaning}>{meaning}</p>)}
-    {glyph.harnessStatus && <p>{glyph.harnessStatus}</p>}
+    {!figma && glyphNotes(glyph).map((note) => <p key={note}>{note}</p>)}
   </div>;
+}
+
+export function GlyphNotes({ glyph }: { glyph: GlyphData }) {
+  return <aside data-block="glyph-notes">
+    {glyph.profiles.map((profile) => <div data-notes-profile={profile.profile} key={profile.profile}>
+      <h5>{profile.label}</h5>
+      {profileNotes(profile).map((note) => <p key={note}>{note}</p>)}
+    </div>)}
+    {glyphNotes(glyph).map((note) => <p key={note}>{note}</p>)}
+  </aside>;
 }

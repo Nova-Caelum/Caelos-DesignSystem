@@ -1,0 +1,103 @@
+{
+  "note": "Tier 1 card blocks whose catalog-derived viewer text is newer than the Figma clean page. Every other block equals Figma exactly.",
+  "entries": [
+    {
+      "card": "primitives.shared.typography.size.label",
+      "block": "used-by",
+      "figma": "Used by\ncontrols.shared.input.text-size",
+      "viewer": "Used by\ncontrols.shared.input.text-size\ncontrols.shared.tabTrigger.type-size",
+      "reason": "Figma is stale: the current catalog alias graph adds controls.shared.tabTrigger.type-size as a consumer of this token."
+    },
+    {
+      "card": "primitives.shared.typography.line.label",
+      "block": "used-by",
+      "figma": "Used by\ncontrols.shared.input.text-line",
+      "viewer": "Used by\ncontrols.shared.input.text-line\ncontrols.shared.tabTrigger.type-line",
+      "reason": "Figma is stale: the current catalog alias graph adds controls.shared.tabTrigger.type-line as a consumer of this token."
+    },
+    {
+      "card": "primitives.shared.typography.family.ui",
+      "block": "used-by",
+      "figma": "Used by\ncontrols.shared.input.family",
+      "viewer": "Used by\ncontrols.shared.input.family\ncontrols.shared.tabTrigger.type-family",
+      "reason": "Figma is stale: the current catalog alias graph adds controls.shared.tabTrigger.type-family as a consumer of this token."
+    },
+    {
+      "card": "primitives.shared.typography.tone.default",
+      "block": "used-by",
+      "figma": "Used by\ncontrols.shared.button.foreground\ncontrols.shared.input.foreground",
+      "viewer": "Used by\ncontrols.shared.button.foreground\ncontrols.shared.input.focus-foreground",
+      "reason": "Figma is stale: the current catalog alias graph routes input focus-foreground, rather than input foreground, through this token."
+    },
+    {
+      "card": "primitives.shared.typography.tone.muted",
+      "block": "used-by",
+      "figma": "Used by\ncontrols.shared.input.supporting-ink",
+      "viewer": "Used by\ncontrols.shared.input.foreground",
+      "reason": "Figma is stale: the current catalog alias graph routes input foreground through this token."
+    },
+    {
+      "card": "primitives.shared.typography.tone.dim",
+      "block": "used-by",
+      "figma": "Used by\ncontrols.shared.button.disabled-foreground\ncontrols.shared.input.disabled-ink",
+      "viewer": "Used by\ncontrols.shared.button.disabled-foreground\ncontrols.shared.input.disabled-ink\ncontrols.shared.input.supporting-ink",
+      "reason": "Figma is stale: the current catalog alias graph also routes input supporting-ink through this token."
+    },
+    {
+      "card": "primitives.shared.recipes-focus.foreground",
+      "block": "used-by",
+      "figma": "Used by\ncontrols.shared.button.focus-foreground\ncontrols.shared.input.focus-foreground",
+      "viewer": "Used by\ncontrols.shared.button.focus-foreground\ncontrols.shared.input.hover-foreground",
+      "reason": "Figma is stale: the current catalog alias graph routes input hover-foreground, rather than input focus-foreground, through this token."
+    },
+    {
+      "card": "primitives.shared.icon.artwork-coverage",
+      "block": "construction",
+      "figma": "Construction\nbase.ratio.fraction-0-95\nComputed vector fit · rerun after changes",
+      "viewer": "Construction\nbase.ratio.fraction-0-95",
+      "reason": "Figma is stale: the current catalog construction is the base.ratio.fraction-0-95 alias; its note carries the fit provenance separately."
+    },
+    {
+      "card": "primitives.shared.icon.artwork-coverage",
+      "block": "evidence",
+      "figma": "Evidence · Daniel, 2026-11-12\nDot: preserve artwork; tighten frame",
+      "viewer": "Evidence · Daniel — 2026-11-12: systematic glyph fit; preserve small Dot and tighten its frame.",
+      "reason": "Figma is stale: the viewer prints the current catalog note recording the 2026-11-12 systematic glyph-fit decision."
+    },
+    {
+      "card": "primitives.shared.graph.pitch",
+      "block": "evidence",
+      "figma": "Evidence · No decision reference recorded",
+      "viewer": "Evidence · Proposed 27px on the spacing scale; Foundry used a 28px grid.",
+      "reason": "Figma is stale: the current catalog note records that 27px is proposed and Foundry used a 28px grid."
+    },
+    {
+      "card": "primitives.shared.graph.dot-size",
+      "block": "evidence",
+      "figma": "Evidence · Daniel requested dots for legibility. Size awaits review.",
+      "viewer": "Evidence · Dot-grid direction requested by Daniel, 2026-11-13. Diameter is 2px from the foundation scale; visual tuning awaits review.",
+      "reason": "Figma is stale: the current catalog note records the 2px foundation-scale diameter and the pending visual-tuning review."
+    },
+    {
+      "card": "primitives.shared.glass.base-alpha",
+      "block": "evidence",
+      "figma": "Evidence · No decision reference recorded",
+      "viewer": "Evidence · Daniel · 2026-11-13 · unified glass",
+      "reason": "Figma is stale: the current catalog decision records Daniel's 2026-11-13 unified-glass ruling."
+    },
+    {
+      "card": "primitives.shared.glass.blur",
+      "block": "evidence",
+      "figma": "Evidence · No decision reference recorded",
+      "viewer": "Evidence · Daniel · 2026-11-13 · unified glass",
+      "reason": "Figma is stale: the current catalog decision records Daniel's 2026-11-13 unified-glass ruling."
+    },
+    {
+      "card": "primitives.shared.glass.tint",
+      "block": "evidence",
+      "figma": "Evidence · No decision reference recorded",
+      "viewer": "Evidence · Daniel · 2026-11-13 · unified glass",
+      "reason": "Figma is stale: the current catalog decision records Daniel's 2026-11-13 unified-glass ruling."
+    }
+  ]
+}

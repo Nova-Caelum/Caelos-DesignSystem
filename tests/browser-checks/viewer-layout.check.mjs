@@ -173,9 +173,14 @@ test('FC-4 every tab has uniform rows, aligned drawings and sections, and unbrok
                   return left < bounds.left - 1 || right > bounds.right + 1 || top < bounds.top - 1 || bottom > bounds.bottom + 1
                     ? [{ element: node.tagName + '.' + node.getAttribute('class'), rect: { left, right, top, bottom } }] : [];
                 });
+                // A Figma specimen bed is a fixed Figma height; it must hold its whole drawing,
+                // never clip it (a sample's own viewport may still clip deliberately).
+                if (live && card.closest('.tier-page--figma') && (live.scrollHeight > live.clientHeight + 1 || live.scrollWidth > live.clientWidth + 1)) {
+                  overflow.push({ element: 'specimen bed clips its drawing', rect: { width: live.scrollWidth, height: live.scrollHeight, bedWidth: live.clientWidth, bedHeight: live.clientHeight } });
+                }
                 const profiles = [...card.querySelectorAll('[data-glyph-profile]')].map((figure) => {
                   const tile = figure.querySelector('.glyph-tile').getBoundingClientRect();
-                  return { top: tile.top, height: tile.height, textTop: figure.querySelector('p').getBoundingClientRect().top };
+                  return { top: tile.top, height: tile.height, textTop: figure.querySelector('figcaption').getBoundingClientRect().top };
                 });
                 const measurement = {
                   state: card.dataset.stateCard, top: box.top, height: box.height, width: box.width,
@@ -192,19 +197,30 @@ test('FC-4 every tab has uniform rows, aligned drawings and sections, and unbrok
                 grouped.set(top, [...(grouped.get(top) ?? []), measurement]);
               }
               const familyRows = [...grouped.values()];
+              // An artwork family, or one of only review blocks (Figma's Waveforms), has no cards
+              // to measure; a family whose cards exist but measure nothing is a fault, never a skip.
+              const cardless = !family.querySelector('.state-card');
+              if (cardless && (family.classList.contains('family-row--artwork') || family.querySelector('[data-figma-block]'))) continue;
+              if (!familyRows.length) throw new Error(`family ${family.dataset.family} has no measurable cards`);
               const capacity = getComputedStyle(family.querySelector('.state-cards')).gridTemplateColumns.split(' ').length;
               for (const [index, row] of familyRows.entries()) {
                 const failed = [];
                 if (spread(widths) > 1 || spread(row.map((card) => card.top)) > 1 || spread(row.map((card) => card.height)) > 1 ||
                     (index < familyRows.length - 1 && row.length !== capacity)) failed.push('I1');
-                if (row.some((card) => card.drawing === null) || spread(row.map((card) => card.drawing)) > 1) failed.push('I2');
+                // A row is uniform when every card draws, aligned, or no card draws (a Figma line of
+                // records or studies with no specimen). A row that mixes the two is not.
+                const unevenPresence = (values) => values.some((value) => value === null) && values.some((value) => value !== null);
+                const present = (values) => values.filter((value) => value !== null);
+                const drawings = row.map((card) => card.drawing);
+                if (unevenPresence(drawings) || spread(present(drawings)) > 1) failed.push('I2');
                 if (spread(row.map((card) => card.heading)) > 1) failed.push('I3');
                 if (row.some((card) => card.broken.length)) failed.push('I4');
                 if (row.some((card) => card.profiles.length && ['top', 'height', 'textTop'].some((key) => spread(card.profiles.map((profile) => profile[key])) > 1))) failed.push('I5');
                 if (row.some((card) => card.overflow.length)) failed.push('I6');
                 const sectionKeys = new Set(row.flatMap((card) => Object.keys(card.sections)));
+                const liveHeights = row.map((card) => card.liveHeight ?? null);
                 if ([...sectionKeys].some((key) => spread(row.flatMap((card) => key in card.sections ? [card.sections[key]] : [])) > 1) ||
-                    spread(row.map((card) => card.liveHeight ?? 0)) > 1) failed.push('I7');
+                    unevenPresence(liveHeights) || spread(present(liveHeights)) > 1) failed.push('I7');
                 out.push({ family: family.dataset.family, index, capacity, failed, row });
               }
             }

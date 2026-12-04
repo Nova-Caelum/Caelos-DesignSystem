@@ -6,10 +6,10 @@ export function FigmaTierPage({ tier, components }: { tier: CatalogTier; compone
   const figma = tier.figma!;
   return (
     <article className="tier-page tier-page--figma" data-tier-file={tier.file} data-figma-page={figma.page}>
-      <header data-figma-guide="">
-        <h2 data-block="guide-title">{figma.guide[0]}</h2>
-        <p data-block="guide-summary">{figma.guide[1]}</p>
-        <p data-block="guide-reading">{figma.guide[2]}</p>
+      <header data-figma-guide="" data-guide-scale={figma.guide[0].size}>
+        <h2 data-block="guide-title" data-guide-size={figma.guide[0].size} data-guide-tone={figma.guide[0].tone}>{figma.guide[0].text}</h2>
+        <p data-block="guide-summary" data-guide-size={figma.guide[1].size} data-guide-tone={figma.guide[1].tone}>{figma.guide[1].text}</p>
+        <p data-block="guide-reading" data-guide-size={figma.guide[2].size} data-guide-tone={figma.guide[2].tone}>{figma.guide[2].text}</p>
       </header>
       <div className="figma-columns">
         {Array.from({ length: figma.columns }, (_, column) => (
@@ -24,18 +24,27 @@ export function FigmaTierPage({ tier, components }: { tier: CatalogTier; compone
               <h3 className="category-title" data-block="heading">{category.figma!.heading}</h3>
               <p data-block="description">{category.figma!.description}</p>
               <p data-block="status">{category.figma!.status}</p>
-              {category.families.map((family) => (
+              {category.families.map((family) => family.figma!.kind === 'artwork' ? (
+                <section className="family-row family-row--artwork" data-artwork-width={family.figma!.artworkWidth} data-family={family.path} data-figma-family={family.figma!.name} key={family.path}>
+                  <div className="figma-recipe-gap">No catalog recipe yet</div>
+                </section>
+              ) : (
                 <section className="family-row" data-family={family.path} data-figma-family={family.figma!.name} data-states={JSON.stringify(family.states.map((state) => state.startsWith(`${family.path}.`) ? state.slice(family.path.length + 1) : state))} key={family.path}>
                   <div data-block="identity">
                     <h4 data-block="identity-name">{family.figma!.identityName}</h4>
                     <p data-block="identity-lines">{family.figma!.identityLines}</p>
                   </div>
-                  <div data-block="variants">
-                    {family.figma!.lines.map((line, lineIndex) => (
-                      <div className="state-cards" data-line={lineIndex + 1} key={lineIndex}>
-                        {line.map((state, slotIndex) => <StateCard key={state} family={family} state={state} stateId={state.startsWith(`${family.path}.`) ? state.slice(family.path.length + 1) : state} slot={slotIndex + 1} components={components} />)}
+                  <div data-block="variants" data-variants-gap={family.figma!.variantsGap}>
+                    {(family.figma!.items ?? family.figma!.lines!.map((line) => ({ kind: 'line' as const, cards: line.map((state) => ({ state })) }))).map((item, itemIndex) => item.kind === 'line' ? (
+                      <div className="state-cards" data-line={(family.figma!.items ?? []).slice(0, itemIndex + 1).filter((candidate) => candidate.kind === 'line').length || itemIndex + 1} key={itemIndex}>
+                        {item.cards.map(({ state }, slotIndex) => <StateCard key={state} family={family} state={state} stateId={state.startsWith(`${family.path}.`) ? state.slice(family.path.length + 1) : state} slot={slotIndex + 1} components={components} />)}
                       </div>
-                    ))}
+                    ) : item.kind === 'card' ? <StateCard key={item.card.state} family={family} state={item.card.state} components={components} />
+                      : item.kind === 'label' ? <p data-figma-label={(family.figma!.items ?? []).slice(0, itemIndex + 1).filter((candidate) => candidate.kind === 'label').length} key={itemIndex}>{item.text}</p>
+                      : <div data-figma-block={(family.figma!.items ?? []).slice(0, itemIndex + 1).filter((candidate) => candidate.kind === 'block').length} data-block-inset={item.inset} key={itemIndex}>
+                        {item.texts.map(({ text }, textIndex) => <p data-block={`block-text-${textIndex + 1}`} key={textIndex}>{text}</p>)}
+                        <div className="figma-recipe-gap">No catalog recipe yet</div>
+                      </div>)}
                   </div>
                 </section>
               ))}

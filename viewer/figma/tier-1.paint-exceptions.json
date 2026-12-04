@@ -1,0 +1,19 @@
+{
+  "note": "Card blocks whose Figma paint breaks Figma's own status rule (CANON in success, every other status in peach-gold). The viewer paints by the rule; the proof compares these blocks without colour.",
+  "entries": [
+    {
+      "card": "primitives.shared.icon.artwork-coverage",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma defect: the catalog status is canon and the other 47 CANON cards on this page are painted color/success; this one is painted color/peach-gold."
+    },
+    {
+      "card": "primitives.shared.graph.dot-size",
+      "block": "status",
+      "figma": "color/success",
+      "viewer": "color/peach-gold",
+      "reason": "Figma defect: the catalog status is provisional and the other 49 PROVISIONAL cards on this page are painted color/peach-gold; this one is painted color/success."
+    }
+  ]
+}

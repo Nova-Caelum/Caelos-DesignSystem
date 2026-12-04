@@ -396,14 +396,24 @@ h1 {
   margin-block-end: calc(var(--base-size-px-240) - var(--base-space-px-12) + var(--base-border-px-1));
 }
 
+.tier-page--figma [data-figma-guide][data-guide-scale="32"] {
+  gap: var(--base-space-px-12);
+  margin-block-end: calc(var(--base-size-px-240) + var(--base-space-px-20) + var(--base-border-px-1) + var(--base-border-px-1));
+}
+
 .tier-page--figma [data-figma-guide] > * { margin: var(--base-space-px-0); }
+.tier-page--figma [data-guide-tone="primary"] { color: var(--sys-color-text-primary); }
+.tier-page--figma [data-guide-tone="supporting"] { color: var(--sys-color-text-supporting); }
 .tier-page--figma [data-block="guide-title"] {
-  color: var(--sys-color-text-primary);
-  font-size: calc(var(--base-size-px-48) + var(--base-space-px-4));
   font-weight: var(--base-type-weight-semibold);
 }
-.tier-page--figma [data-block="guide-summary"] { color: var(--sys-color-text-primary); font-size: var(--base-size-px-22); font-weight: var(--base-type-weight-regular); }
-.tier-page--figma [data-block="guide-reading"] { color: var(--sys-color-text-supporting); font-size: var(--base-size-px-16); font-weight: var(--base-type-weight-regular); white-space: pre-wrap; }
+.tier-page--figma [data-block="guide-summary"] { font-weight: var(--base-type-weight-regular); }
+.tier-page--figma [data-block="guide-reading"] { font-weight: var(--base-type-weight-regular); white-space: pre-wrap; }
+.tier-page--figma [data-guide-size="52"] { font-size: calc(var(--base-size-px-48) + var(--base-space-px-4)); }
+.tier-page--figma [data-guide-size="32"] { font-size: var(--base-size-px-32); }
+.tier-page--figma [data-guide-size="22"] { font-size: var(--base-size-px-22); }
+.tier-page--figma [data-guide-size="16"] { font-size: var(--base-size-px-16); }
+.tier-page--figma [data-guide-size="13"] { font-size: var(--base-space-px-13); }
 
 .figma-columns {
   align-items: flex-start;
@@ -460,6 +470,7 @@ h1 {
   font-size: var(--base-space-px-21);
   font-weight: var(--base-type-weight-medium);
   margin: var(--base-space-px-0);
+  white-space: pre-wrap;
 }
 .tier-page--figma [data-block="identity-lines"] {
   color: var(--sys-color-text-supporting);
@@ -469,14 +480,15 @@ h1 {
   white-space: pre-wrap;
 }
 .tier-page--figma [data-block="variants"] {
-  display: grid;
-  gap: var(--base-space-px-12);
   width: calc(
     var(--base-size-px-240) + var(--base-space-px-20) + var(--base-size-px-240) + var(--base-space-px-20) +
     var(--base-size-px-240) + var(--base-space-px-20) + var(--base-size-px-240) + var(--base-space-px-20) +
     var(--base-size-px-240) + var(--base-space-px-20) + var(--base-space-px-20) + var(--base-space-px-20) + var(--base-space-px-20) + var(--base-space-px-20)
   );
+  display: grid;
+  gap: var(--base-space-px-12);
 }
+.tier-page--figma [data-block="variants"][data-variants-gap="spacious"] { gap: var(--base-size-px-28); }
 .tier-page--figma .state-cards {
   display: grid;
   gap: var(--base-space-px-20);
@@ -501,9 +513,10 @@ h1 {
   color: var(--sys-color-text-primary);
   font-size: var(--base-space-px-14);
   font-weight: var(--base-type-weight-medium);
-  height: var(--base-size-px-48);
   margin: var(--base-space-px-0);
+  min-block-size: auto;
 }
+.tier-page--figma .state-card[data-has-readout] .card-heading [data-block="title"] { height: var(--base-size-px-48); }
 .tier-page--figma .card-heading [data-block="readout"] {
   color: var(--sys-color-text-primary);
   font-size: var(--base-size-px-22);
@@ -520,6 +533,17 @@ h1 {
   overflow: hidden;
   padding: var(--base-space-px-0) var(--base-space-px-12);
 }
+.tier-page--figma .state-card[data-figma-specimen-height="74"] .live-component { height: calc(var(--base-size-px-60) + var(--base-space-px-14)); min-height: calc(var(--base-size-px-60) + var(--base-space-px-14)); }
+.tier-page--figma .state-card[data-figma-specimen-height="77"] .live-component { height: calc(var(--base-size-px-60) + var(--base-size-px-16) + var(--base-border-px-1)); min-height: calc(var(--base-size-px-60) + var(--base-size-px-16) + var(--base-border-px-1)); }
+.tier-page--figma .state-card[data-figma-specimen-height="78"] .live-component { height: calc(var(--base-size-px-60) + var(--base-space-px-18)); min-height: calc(var(--base-size-px-60) + var(--base-space-px-18)); }
+.tier-page--figma .state-card[data-figma-specimen-height="80"] .live-component { height: calc(var(--base-size-px-60) + var(--base-space-px-20)); min-height: calc(var(--base-size-px-60) + var(--base-space-px-20)); }
+.tier-page--figma .state-card[data-figma-specimen-height="82"] .live-component { height: calc(var(--base-size-px-60) + var(--base-size-px-22)); min-height: calc(var(--base-size-px-60) + var(--base-size-px-22)); }
+.tier-page--figma .state-card[data-figma-specimen-height="84"] .live-component { height: calc(var(--base-size-px-60) + var(--base-space-px-24)); min-height: calc(var(--base-size-px-60) + var(--base-space-px-24)); }
+.tier-page--figma .state-card[data-figma-specimen-height="93"] .live-component { height: calc(var(--base-size-px-60) + var(--base-size-px-32) + var(--base-border-px-1)); min-height: calc(var(--base-size-px-60) + var(--base-size-px-32) + var(--base-border-px-1)); }
+.tier-page--figma .state-card[data-figma-specimen-height="104"] .live-component { height: calc(var(--base-size-px-60) + var(--base-size-px-44)); min-height: calc(var(--base-size-px-60) + var(--base-size-px-44)); }
+.tier-page--figma .state-card[data-figma-specimen-height="110"] .live-component { height: calc(var(--base-size-px-60) + var(--base-size-px-48) + var(--base-space-px-2)); min-height: calc(var(--base-size-px-60) + var(--base-size-px-48) + var(--base-space-px-2)); }
+.tier-page--figma .state-card[data-figma-specimen-height="136"] .live-component { height: calc(var(--base-size-px-60) + var(--base-size-px-60) + var(--base-size-px-16)); min-height: calc(var(--base-size-px-60) + var(--base-size-px-60) + var(--base-size-px-16)); }
+.tier-page--figma .state-card[data-figma-specimen-height="152"] .live-component { height: calc(var(--base-size-px-60) + var(--base-size-px-60) + var(--base-size-px-32)); min-height: calc(var(--base-size-px-60) + var(--base-size-px-60) + var(--base-size-px-32)); }
 .tier-page--figma .card-title {
   color: var(--sys-color-peach-gold);
   font-size: var(--base-space-px-12);
@@ -527,6 +551,13 @@ h1 {
   margin: var(--base-space-px-0);
 }
 .tier-page--figma .state-card[data-figma-status="CANON"] .card-title { color: var(--sys-color-success); }
+.tier-page--figma .figma-card-description {
+  color: var(--sys-color-text-supporting);
+  font-size: var(--base-space-px-12);
+  font-weight: var(--base-type-weight-regular);
+  line-height: var(--base-space-px-16);
+  margin: var(--base-space-px-0);
+}
 .tier-page--figma .state-card[data-figma-card] > small[data-block="source"],
 .tier-page--figma .state-card[data-figma-card] details {
   color: var(--sys-color-text-supporting);
@@ -546,6 +577,89 @@ h1 {
 .tier-page--figma .figma-mark--opacity { height: var(--base-size-px-40); width: calc(var(--base-size-px-60) + var(--base-size-px-54) + var(--base-size-px-42)); border-radius: var(--base-space-px-6); background: var(--sys-color-text-primary); }
 .tier-page--figma .figma-type-frame { align-items: center; display: flex; height: var(--base-size-px-48); }
 .tier-page--figma .figma-mark--type { color: var(--sys-color-text-primary); white-space: nowrap; }
+.tier-page--figma [data-figma-label],
+.tier-page--figma [data-figma-block] > p { margin: var(--base-space-px-0); white-space: pre-wrap; }
+.tier-page--figma [data-figma-block] {
+  display: grid;
+  gap: var(--base-space-px-24);
+  width: calc(
+    var(--base-size-px-240) + var(--base-space-px-20) + var(--base-size-px-240) + var(--base-space-px-20) +
+    var(--base-size-px-240) + var(--base-space-px-20) + var(--base-size-px-240) + var(--base-space-px-20) +
+    var(--base-size-px-240) + var(--base-space-px-20)
+  );
+}
+.tier-page--figma [data-figma-block][data-block-inset="standard"] {
+  box-sizing: border-box;
+  padding: var(--base-space-px-24)
+    calc(var(--base-space-px-20) + var(--base-space-px-20) + var(--base-space-px-20) + var(--base-space-px-20))
+    var(--base-space-px-24) var(--base-space-px-0);
+  width: calc(
+    var(--base-size-px-240) + var(--base-space-px-20) + var(--base-size-px-240) + var(--base-space-px-20) +
+    var(--base-size-px-240) + var(--base-space-px-20) + var(--base-size-px-240) + var(--base-space-px-20) +
+    var(--base-size-px-240) + var(--base-space-px-20) + var(--base-space-px-20) + var(--base-space-px-20) + var(--base-space-px-20) + var(--base-space-px-20)
+  );
+}
+.tier-page--figma [data-figma-block] [data-block="block-text-1"] {
+  color: var(--sys-color-text-primary);
+  font-size: var(--base-space-px-21);
+  font-weight: var(--base-type-weight-medium);
+  line-height: var(--base-space-px-27);
+}
+.tier-page--figma [data-figma-block] [data-block="block-text-2"] {
+  color: var(--sys-color-text-supporting);
+  font-size: var(--base-space-px-13);
+  line-height: var(--base-size-px-17);
+}
+.tier-page--figma .figma-recipe-gap {
+  align-items: center;
+  background: var(--sys-color-ground);
+  border-radius: var(--primitives-shared-surface-card-radius);
+  color: var(--sys-color-text-supporting);
+  display: flex;
+  justify-content: center;
+  min-height: calc(var(--base-size-px-60) + var(--base-space-px-12));
+  padding: var(--base-space-px-12);
+  width: stretch;
+}
+.tier-page--figma .live-component > .figma-recipe-gap { min-height: var(--base-size-px-60); }
+.tier-page--figma .source-continuation { display: contents; }
+.tier-page--figma .family-row--artwork { display: block; }
+.tier-page--figma .family-row--artwork > .figma-recipe-gap { width: stretch; }
+.tier-page--figma .family-row--artwork[data-artwork-width="249"] { width: calc(var(--base-size-px-240) + var(--base-space-px-9)); }
+.tier-page--figma .family-row--artwork[data-artwork-width="489"] { width: calc(var(--base-size-px-240) + var(--base-size-px-240) + var(--base-space-px-9)); }
+.tier-page--figma .figma-surface-layer {
+  border-radius: var(--primitives-shared-surface-card-radius);
+  height: calc(var(--base-size-px-60) + var(--base-space-px-6));
+  width: calc(var(--base-size-px-60) + var(--base-size-px-60) + var(--base-size-px-40));
+}
+.tier-page--figma .figma-surface-layer[data-layer="chrome"] { background: var(--primitives-shared-surface-layer-chrome); }
+.tier-page--figma .figma-surface-layer[data-layer="ground"] { background: var(--primitives-shared-surface-layer-ground); }
+.tier-page--figma .figma-surface-layer[data-layer="elevated"] { background: var(--primitives-shared-surface-layer-elevated); }
+.tier-page--figma .figma-surface-layer[data-layer="elevated-2"] { background: var(--primitives-shared-surface-layer-elevated-2); }
+.tier-page--figma .figma-surface-layer[data-layer="top"] { background: var(--primitives-shared-surface-layer-top); }
+.tier-page--figma .figma-separator { background: var(--primitives-shared-foundation-separator-ink); }
+.tier-page--figma .figma-separator[data-axis="horizontal"] { height: var(--primitives-shared-foundation-separator-thickness); width: stretch; }
+.tier-page--figma .figma-separator[data-axis="vertical"] { height: stretch; width: var(--primitives-shared-foundation-separator-thickness); }
+/* In a Figma bed the catalog specimen sits in one row, drawing then value, so it fits the
+   bed's Figma height instead of stacking past it. */
+.tier-page--figma .live-component > .specimen { align-items: center; display: flex; gap: var(--base-space-px-12); }
+.tier-page--figma .live-component > .specimen > .specimen-viewport { flex: auto; margin-block-end: var(--base-space-px-0); min-width: var(--base-space-px-0); }
+.tier-page--figma .live-component > .specimen > code { flex: none; }
+.tier-page--figma .figma-relationship { display: flex; }
+.tier-page--figma .live-component > .assembled-ground { padding-block: var(--base-space-px-0); }
+.tier-page--figma .status-reference { font-size: var(--primitives-shared-typography-size-caption); line-height: var(--base-space-px-16); }
+.tier-page--figma .status-reference > p { margin: var(--base-space-px-0); }
+.tier-page--figma .figma-relationship > span { color: var(--sys-color-text-primary); display: block; font-size: var(--base-space-px-14); line-height: var(--base-space-px-20); }
+.tier-page--figma .figma-relationship[data-relationship="stack"] { flex-direction: column; gap: var(--primitives-shared-spacing-stack); }
+.tier-page--figma .figma-relationship[data-relationship="inline"] { gap: var(--primitives-shared-spacing-inline-cluster); }
+.tier-page--figma .figma-relationship[data-relationship="fields"] { flex-direction: column; }
+.tier-page--figma .figma-relationship[data-relationship="fields"][data-setting="compact"] { gap: var(--primitives-shared-spacing-field-group-compact); }
+.tier-page--figma .figma-relationship[data-relationship="fields"][data-setting="default"] { gap: var(--primitives-shared-spacing-field-group-default); }
+.tier-page--figma .figma-relationship[data-relationship="fields"][data-setting="comfortable"] { gap: var(--primitives-shared-spacing-field-group-comfortable); }
+.tier-page--figma .figma-relationship[data-relationship="inset"] { background: var(--sys-color-elevated); }
+.tier-page--figma .figma-relationship[data-relationship="inset"][data-setting="compact"] { padding: var(--primitives-shared-spacing-inset-compact); }
+.tier-page--figma .figma-relationship[data-relationship="inset"][data-setting="default"] { padding: var(--primitives-shared-spacing-inset-default); }
+.tier-page--figma .figma-relationship[data-relationship="inset"][data-setting="comfortable"] { padding: var(--primitives-shared-spacing-inset-comfortable); }
 .assembled-ground {
   width: stretch;
   min-width: var(--base-space-px-0);
@@ -566,6 +680,7 @@ h1 {
   width: stretch;
   gap: var(--sys-space-stack);
 }
+.tier-page--figma .glyph-content { align-self: start; }
 .glyph-profiles {
   display: flex;
   align-items: start;
@@ -603,12 +718,14 @@ h1 {
 
 /* Figma sizes an auto-height text box to round(1.3 × font size); the browser's "normal"
    does not round, so each Figma text size gets its rounded line height. */
-.tier-page--figma [data-block="guide-title"] { line-height: calc(var(--base-size-px-60) + var(--base-space-px-8)); }
-.tier-page--figma [data-block="guide-summary"],
+.tier-page--figma [data-guide-size="52"] { line-height: calc(var(--base-size-px-60) + var(--base-space-px-8)); }
+.tier-page--figma [data-guide-size="32"] { line-height: var(--base-size-px-42); }
+.tier-page--figma [data-guide-size="22"],
 .tier-page--figma .card-heading [data-block="readout"] { line-height: calc(var(--base-space-px-27) + var(--base-space-px-2)); }
-.tier-page--figma [data-block="guide-reading"],
+.tier-page--figma [data-guide-size="16"],
 .tier-page--figma .category-section > [data-block="description"],
 .tier-page--figma .card-heading [data-block="readout"][data-readout-size="16"] { line-height: var(--base-space-px-21); }
+.tier-page--figma [data-guide-size="13"] { line-height: var(--base-size-px-17); }
 .tier-page--figma .category-title { line-height: var(--base-size-px-42); }
 .tier-page--figma [data-block="identity-name"] { line-height: var(--base-space-px-27); }
 .tier-page--figma [data-block="identity-lines"] { line-height: var(--base-size-px-17); }
@@ -618,5 +735,9 @@ h1 {
 .tier-page--figma .state-card[data-figma-card] > small[data-block="source"],
 .tier-page--figma .state-card[data-figma-card] details { line-height: var(--base-space-px-16); }
 .tier-page--figma .state-card[data-figma-card] > small[data-block="source"] { display: block; }
+.tier-page--figma .state-card[data-figma-card] > small[data-block="source"][data-source-lines="5"] { height: calc(var(--base-size-px-60) + var(--base-space-px-20)); }
 /* Rows share tracks across a line; each block keeps its own height inside its track. */
 .tier-page--figma .state-card[data-figma-card] > * { align-self: start; }
+/* A specimen bed fills its row's track, so a row with a taller Figma bed is uniform. Size
+   containment keeps the drawing from sizing the track: each bed offers only its Figma height. */
+.tier-page--figma .state-card[data-figma-card] > .live-component { align-self: stretch; contain: size; height: auto; }

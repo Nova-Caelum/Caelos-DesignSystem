@@ -56,6 +56,17 @@ export function FigmaSpecimen({ card, family }: { card: CatalogCard; family: str
   return <span className="figma-type-frame" {...hooks}><span className="figma-mark figma-mark--type" data-specimen-mark="" style={{ fontWeight: variable }}>Aa · Caelos</span></span>;
 }
 
+export function FigmaTierOneSpecimen({ card }: { card: CatalogCard }) {
+  const specimen = card.figmaSpecimen!;
+  if (specimen.kind === 'gap') return <div className="figma-recipe-gap" data-specimen="gap">No catalog recipe yet</div>;
+  if (specimen.kind === 'surface-layer') return <div className="figma-surface-layer" data-layer={specimen.layer} />;
+  if (specimen.kind === 'separator') return <div className="figma-separator" data-axis={specimen.axis} />;
+  // Figma's relationship studies set words apart by the relationship's spacing token.
+  return <div className="figma-relationship" data-relationship={specimen.relationship} data-setting={specimen.setting}>
+    {specimen.relationship === 'inset' ? <span>Content</span> : <><span>One</span><span>Two</span></>}
+  </div>;
+}
+
 function easingCurve([xStart, yStart, xEnd, yEnd]: number[]) {
   return `M 0 1 C ${xStart} ${1 - yStart} ${xEnd} ${1 - yEnd} 1 0`;
 }

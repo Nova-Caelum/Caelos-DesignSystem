@@ -7,8 +7,13 @@ export type FigmaCardData = {
   title: string;
   readout: string;
   readoutSize: number;
+  hasReadout?: boolean;
+  hasSpecimen?: boolean;
+  specimenHeight?: number;
+  sourceLines?: number;
   status: string;
   source: string;
+  construction?: string;
   evidence?: string;
   usedBy?: string;
   former?: string;
@@ -21,6 +26,13 @@ export type CatalogCard = {
   lifecycle: string;
   title?: string;
   figma?: FigmaCardData;
+  figmaSpecimen?: {
+    kind: 'gap' | 'separator' | 'relationship' | 'surface-layer';
+    axis?: 'horizontal' | 'vertical';
+    relationship?: 'stack' | 'inline' | 'fields' | 'inset';
+    setting?: string;
+    layer?: string;
+  };
   alias?: string;
   textOnly?: string;
   statusReference?: { component: string; action: string };
@@ -82,7 +94,21 @@ export type CatalogFamily = {
   componentName?: string;
   skipReason?: string;
   incomplete: boolean;
-  figma?: { name: string; identityName: string; identityLines: string; lines: string[][] };
+  figma?: {
+    name: string;
+    kind?: 'standard' | 'artwork';
+    identityName?: string;
+    identityLines?: string;
+    variantsGap?: 'standard' | 'spacious';
+    artworkWidth?: number;
+    lines?: string[][];
+    items?: Array<
+      | { kind: 'line'; cards: Array<{ state: string }> }
+      | { kind: 'card'; card: { state: string } }
+      | { kind: 'label'; text: string }
+      | { kind: 'block'; name: string; inset?: 'standard'; texts: Array<{ text: string }> }
+    >;
+  };
 };
 export type CatalogCategory = {
   name: string;
@@ -94,7 +120,15 @@ export type CatalogTier = {
   id: string;
   title: string;
   categories: CatalogCategory[];
-  figma?: { page: string; guide: [string, string, string]; columns: number };
+  figma?: {
+    page: string;
+    guide: [
+      { text: string; size: number; tone: 'primary' | 'supporting' },
+      { text: string; size: number; tone: 'primary' | 'supporting' },
+      { text: string; size: number; tone: 'primary' | 'supporting' },
+    ];
+    columns: number;
+  };
 };
 export type ViewerCatalog = {
   build: { commit: string; repository: string };
