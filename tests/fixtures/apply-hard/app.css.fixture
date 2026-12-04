@@ -3,7 +3,7 @@
   width: 48px;
   height: 48px;
   padding: 0;
-  border: 0 solid transparent;
+  border: 0 solid;
   border-radius: 50%;
   background-color: rgb(48, 43, 58);
   color: rgb(226, 125, 113);
@@ -12,6 +12,11 @@
   font-weight: 600;
   line-height: 18px;
   opacity: 1;
+}
+
+.kit-button--touch {
+  min-width: 48px;
+  min-height: 48px;
 }
 
 .kit-button.model-pill {

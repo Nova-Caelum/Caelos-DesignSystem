@@ -122,6 +122,78 @@ test('classify reads element-state roles: default for the enabled look, disabled
   assert.deepEqual(identity.send_button.outcomes, ['apply']);
 });
 
+test('classify layers disabled roles over default roles property by property', (t) => {
+  const jobFolder = makeJob(t);
+  setRoles(jobFolder, 'live-conversation-button', {
+    default: {
+      'border-top-left-radius': 'toolbar.corner',
+      color: 'toolbar.supporting',
+    },
+    disabled: { color: 'toolbar.disabled' },
+  });
+  const observedFile = path.join(jobFolder, 'observed.json');
+  const observed = JSON.parse(readFileSync(observedFile, 'utf8'));
+  const style = observed.needs['live-conversation-button'].states.rest.style;
+  style['border-top-left-radius'] = '50%';
+  writeFileSync(observedFile, `${JSON.stringify(observed, null, 2)}\n`);
+
+  classify({ jobFolder });
+
+  const dispositions = JSON.parse(readFileSync(path.join(jobFolder, 'dispositions.json'), 'utf8'));
+  const radius = row(dispositions, 'live-conversation-button', 'rest', 'border-top-left-radius');
+  assert.equal(radius.outcome, 'apply');
+  assert.equal(radius.canon.role, 'toolbar.corner');
+  assert.equal(radius.canon.value, '12px');
+  assert.equal(row(dispositions, 'live-conversation-button', 'rest', 'color').canon.role, 'toolbar.disabled');
+});
+
+test('classify makes border colour follow the colour canon when both observed colours match', (t) => {
+  const jobFolder = makeJob(t);
+  setRoles(jobFolder, 'send-message-button', {
+    default: { color: 'toolbar.supporting' },
+  });
+  const observedFile = path.join(jobFolder, 'observed.json');
+  const observed = JSON.parse(readFileSync(observedFile, 'utf8'));
+  const style = observed.needs['send-message-button'].states.draft.style;
+  style.color = 'rgb(226, 125, 113)';
+  style['border-top-color'] = style.color;
+  writeFileSync(observedFile, `${JSON.stringify(observed, null, 2)}\n`);
+
+  classify({ jobFolder });
+
+  const dispositions = JSON.parse(readFileSync(path.join(jobFolder, 'dispositions.json'), 'utf8'));
+  const color = row(dispositions, 'send-message-button', 'draft', 'color');
+  const border = row(dispositions, 'send-message-button', 'draft', 'border-top-color');
+  assert.equal(color.outcome, 'apply');
+  assert.equal(border.outcome, 'apply');
+  assert.equal(border.follows, 'color');
+  assert.deepEqual(border.canon, color.canon);
+  const schemaFile = path.join(repository, 'engine', 'contracts', 'dispositions.schema.json');
+  const schema = parseJsonSchema(readFileSync(schemaFile, 'utf8'), 'dispositions.schema.json');
+  assert.doesNotThrow(() => validateJsonOutput(path.join(jobFolder, 'dispositions.json'), schema));
+});
+
+test('classify does not make border colour follow color when the observed colours differ', (t) => {
+  const jobFolder = makeJob(t);
+  setRoles(jobFolder, 'send-message-button', {
+    default: { color: 'toolbar.supporting' },
+  });
+  const observedFile = path.join(jobFolder, 'observed.json');
+  const observed = JSON.parse(readFileSync(observedFile, 'utf8'));
+  const style = observed.needs['send-message-button'].states.draft.style;
+  style.color = 'rgb(226, 125, 113)';
+  style['border-top-color'] = 'rgb(37, 37, 46)';
+  writeFileSync(observedFile, `${JSON.stringify(observed, null, 2)}\n`);
+
+  classify({ jobFolder });
+
+  const dispositions = JSON.parse(readFileSync(path.join(jobFolder, 'dispositions.json'), 'utf8'));
+  const border = row(dispositions, 'send-message-button', 'draft', 'border-top-color');
+  assert.equal(border.follows, undefined);
+  assert.equal(border.canon, undefined);
+  assert.notEqual(border.outcome, 'apply');
+});
+
 test('classify fails naming a roles key that is neither an element state nor a page state', (t) => {
   const jobFolder = makeJob(t);
   setRoles(jobFolder, 'send-message-button', { hover: { 'background-color': 'toolbar.sendFill' } });

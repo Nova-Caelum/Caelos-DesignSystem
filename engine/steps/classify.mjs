@@ -227,11 +227,16 @@ function writeJson(file, value) {
 
 const elementStates = ['default', 'disabled'];
 
-function roleState(match, state, observation) {
-  if (observation.disabled === true && object(match.roles?.disabled)) return 'disabled';
-  if (object(match.roles?.[state])) return state;
-  if (observation.disabled !== true && object(match.roles?.default)) return 'default';
-  return null;
+function rolePathForProperty(match, state, observation, property) {
+  const roleMaps = [
+    ...(observation.disabled === true ? [match.roles?.disabled] : []),
+    match.roles?.[state],
+    match.roles?.default,
+  ];
+  for (const roles of roleMaps) {
+    if (object(roles) && Object.hasOwn(roles, property)) return roles[property];
+  }
+  return undefined;
 }
 
 function requireRoleKeys(matches, pageStates) {
@@ -301,11 +306,24 @@ export function classify({
     if (!object(observedNeed) || observedNeed.found === false || !object(observedNeed.states)) continue;
     for (const [state, observation] of Object.entries(observedNeed.states)) {
       if (!object(observation) || observation.present === false || !object(observation.style)) continue;
-      const selectedRoleState = roleState(matchRow, state, observation);
       for (const [property, observedValue] of Object.entries(observation.style)) {
         const tokenMatches = exactTokens(catalog, observedValue);
-        const rolePath = selectedRoleState ? matchRow.roles[selectedRoleState]?.[property] : undefined;
-        const canon = rolePath ? resolvedByNeed.get(matchRow.need)?.get(rolePath) : undefined;
+        const rolePath = rolePathForProperty(matchRow, state, observation, property);
+        let canon = rolePath ? resolvedByNeed.get(matchRow.need)?.get(rolePath) : undefined;
+        let follows;
+        if (property === 'border-top-color'
+          && rolePath === undefined
+          && observation.style.color !== undefined
+          && normalise(observedValue) === normalise(observation.style.color)) {
+          const colorRolePath = rolePathForProperty(matchRow, state, observation, 'color');
+          const colorCanon = colorRolePath
+            ? resolvedByNeed.get(matchRow.need)?.get(colorRolePath)
+            : undefined;
+          if (colorCanon) {
+            canon = colorCanon;
+            follows = 'color';
+          }
+        }
         let outcome;
         if (matchRow.match === 'none, new kind') outcome = 'new-kind';
         else if (canon) outcome = normalise(observedValue) === canon.value ? 'match' : 'apply';
@@ -318,6 +336,7 @@ export function classify({
           ...(canon ? { canon } : {}),
           tokens: tokenMatches,
           outcome,
+          ...(follows ? { follows } : {}),
         };
         rows.push(result);
         summary[outcome] += 1;

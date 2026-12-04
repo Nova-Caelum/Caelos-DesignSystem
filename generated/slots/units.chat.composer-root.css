@@ -32,6 +32,7 @@
 [data-caelos-slot="units.chat.composer-root/toolbar"][data-caelos-slot="units.chat.composer-root/toolbar"][data-caelos-slot="units.chat.composer-root/toolbar"],
 [data-caelos-slot^="units.chat.composer-root/toolbar."][data-caelos-slot^="units.chat.composer-root/toolbar."][data-caelos-slot^="units.chat.composer-root/toolbar."] {
   height: var(--units-chat-composer-root-control-size);
+  min-height: var(--units-chat-composer-root-control-size);
   border-radius: var(--units-chat-composer-root-control-radius);
   color: var(--units-chat-composer-root-supporting);
 }
@@ -39,6 +40,7 @@
 [data-caelos-slot="units.chat.composer-root/toolbar"][data-caelos-slot="units.chat.composer-root/toolbar"][data-caelos-slot="units.chat.composer-root/toolbar"][data-caelos-shape="icon"],
 [data-caelos-slot^="units.chat.composer-root/toolbar."][data-caelos-slot^="units.chat.composer-root/toolbar."][data-caelos-slot^="units.chat.composer-root/toolbar."][data-caelos-shape="icon"] {
   width: var(--units-chat-composer-root-control-size);
+  min-width: var(--units-chat-composer-root-control-size);
 }
 
 [data-caelos-slot="units.chat.composer-root/toolbar"][data-caelos-slot="units.chat.composer-root/toolbar"][data-caelos-slot="units.chat.composer-root/toolbar"]:is([aria-disabled="true"], :disabled),

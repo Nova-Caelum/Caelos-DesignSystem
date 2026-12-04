@@ -161,12 +161,29 @@ test('hard-case screen runs through Apply and verifies the real rebuilt page', a
   const dispositions = readJson(path.join(job, 'dispositions.json'));
   const changedApplyRows = dispositions.rows.filter((row) => row.outcome === 'apply'
     && row.canon && row.observed !== row.canon.value);
-  assert.deepEqual(readJson(path.join(job, 'verify-diff.json')), {
+  const verify = readJson(path.join(job, 'verify-diff.json'));
+  assert.deepEqual(verify, {
     explained: changedApplyRows.length,
     unexplained: 0,
     vanished: 0,
     unrealised: 0,
   });
+  const liveRadius = dispositions.rows.find((row) => row.need === 'live-control'
+    && row.state === 'rest' && row.property === 'border-top-left-radius');
+  assert.equal(liveRadius?.outcome, 'apply');
+  assert.equal(liveRadius?.canon?.value, '12px');
+  assert.ok(dispositions.rows.some((row) => row.property === 'border-top-color'
+    && row.follows === 'color' && row.canon), 'no border colour row follows the color canon');
+  const rebuiltObservation = readJson(path.join(job, 'observed-rebuilt.json'));
+  for (const need of ['open-commands-control', 'send-control']) {
+    const heightRows = dispositions.rows.filter((row) => row.need === need
+      && row.property === 'height' && row.outcome === 'apply');
+    assert.ok(heightRows.length > 0, `${need} produced no height apply rows`);
+    for (const heightRow of heightRows) {
+      assert.equal(heightRow.canon.value, '34px');
+      assert.equal(rebuiltObservation.needs[need].states[heightRow.state].style.height, '34px');
+    }
+  }
   const modelWidths = dispositions.rows.filter((row) => row.need === 'model-control' && row.property === 'width');
   assert.ok(modelWidths.length > 0, 'model pill produced no width rows');
   // Match maps width only for icon-only controls, so the labelled pill keeps its own width and gets no apply row.

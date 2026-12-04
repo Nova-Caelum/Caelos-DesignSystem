@@ -8,7 +8,7 @@ const appExtension = 'app.caelos';
 const eligibleStatuses = new Set(['canon', 'partial']);
 const compareCodeUnits = (left, right) => left < right ? -1 : left > right ? 1 : 0;
 const rolePaints = [
-  { suffix: 'controlSize', properties: ['height'], iconProperties: ['width'] },
+  { suffix: 'controlSize', properties: ['height', 'min-height'], iconProperties: ['width', 'min-width'] },
   { suffix: 'Foreground', properties: ['color'] },
   { suffix: 'disabled', properties: ['color'], state: ':is([aria-disabled="true"], :disabled)' },
   { suffix: 'lineHeight', properties: ['line-height'] },

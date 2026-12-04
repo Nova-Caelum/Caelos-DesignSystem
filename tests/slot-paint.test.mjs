@@ -66,11 +66,17 @@ test('slot-wide roles paint bare and part selectors before named parts', (t) => 
 test('controlSize sets height slot-wide and width only on icon shapes', (t) => {
   const out = generate(t);
   const css = readFileSync(path.join(out, 'units.chat.fixture-composer.css'), 'utf8');
+  const toolbarBare = '[data-caelos-slot="units.chat.fixture-composer/toolbar"]'.repeat(3);
+  const toolbarParts = '[data-caelos-slot^="units.chat.fixture-composer/toolbar."]'.repeat(3);
+  const slotWideRule = ruleDeclarations(css, `${toolbarBare},\n${toolbarParts}`);
   const widthRules = [...css.matchAll(/(\[data-caelos-slot[^{}]+)\s*\{([^{}]*)\}/gu)]
     .filter((match) => /\bwidth:/u.test(match[2]));
 
+  assert.match(slotWideRule, /height:\s*var\(--units-chat-fixture-composer-control-size\);/u);
+  assert.match(slotWideRule, /min-height:\s*var\(--units-chat-fixture-composer-control-size\);/u);
   assert.equal(widthRules.length, 1, css);
   assert.match(widthRules[0][2], /width:\s*var\(--units-chat-fixture-composer-control-size\);/u);
+  assert.match(widthRules[0][2], /min-width:\s*var\(--units-chat-fixture-composer-control-size\);/u);
   for (const selector of widthRules[0][1].split(',')) {
     assert.match(selector, /\[data-caelos-shape="icon"\]\s*$/u);
   }
