@@ -228,6 +228,10 @@ const laterTiers = [
         ...glossary.statusReferences.map(({ component }) => `Status references / ${component}`)];
     },
   },
+  {
+    tier: 'tier-2', file: '02-controls.tokens.json', hash: '#tier-02-controls-tokens-json',
+    catalogOnlyFamilies: new Map([['Buttons', ['button']], ['Chips', ['chip']], ['Badges', ['badge']], ['Indicators', ['nova-horizonloader']]]),
+  },
 ];
 
 function catalogRecordsWithoutTokens(document) {
