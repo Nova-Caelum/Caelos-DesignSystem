@@ -1713,6 +1713,13 @@
                 "Dot"
               ],
               "intrinsicPolicy": "preserve artwork size; derive tight square frame as longest rendered artwork dimension / coverage",
+              "derivedGlyphs": {
+                "X": {
+                  "from": "Plus",
+                  "degrees": 45
+                }
+              },
+              "derivedPolicy": "Owner ruling, 2026-12-03: X is Plus turned about the frame centre, in both profiles, replacing the separately drawn X. A derived glyph keeps its source's lines and stroke weight and is never refitted to coverage; its art box follows from the turn.",
               "interaction": "Glyph frames are not tap targets. Control recipes own hit area and spacing.",
               "figmaScope": {
                 "pageId": "362:4233",

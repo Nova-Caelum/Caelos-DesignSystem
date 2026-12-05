@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import type { CatalogCard } from './catalog';
 import { specimenKind } from './specimenKind';
 import { tokenCssVariable } from './tokenVar';
+import { identifierText } from './Identifier';
 
 export function formatTokenValue(raw: unknown, type?: string, unit = ''): string {
   if (typeof raw === 'string') {
@@ -14,6 +15,56 @@ export function formatTokenValue(raw: unknown, type?: string, unit = ''): string
     return Object.entries(raw).map(([key, value]) => `${key}: ${formatTokenValue(value)}`).join(', ');
   }
   return `${raw ?? ''}${unit}`;
+}
+
+// A size wider than the bed is drawn at its true width and clipped, as in the generic size specimen.
+function FigmaSize({ hooks, variable }: { hooks: Record<string, string>; variable: string }) {
+  const viewport = useRef<HTMLDivElement>(null);
+  const [clipped, setClipped] = useState(false);
+  useEffect(() => {
+    const element = viewport.current;
+    if (!element) return;
+    const measure = () => setClipped((element.firstElementChild as HTMLElement).offsetWidth > element.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [variable]);
+  return (
+    <div className="figma-size" {...hooks}>
+      <div className="specimen-viewport" ref={viewport} data-clipped={clipped || undefined}><div className="figma-mark figma-mark--size" data-specimen-mark="" style={{ width: variable }} /></div>
+      {clipped && <small>clipped</small>}
+    </div>
+  );
+}
+
+export function FigmaSpecimen({ card, family }: { card: CatalogCard; family: string }) {
+  const token = card.tokens[0];
+  const variableName = tokenCssVariable(token.path);
+  const variable = `var(${variableName})`;
+  const kind = specimenKind(token, family);
+  const hooks = { 'data-specimen': kind, 'data-token-path': token.path, 'data-specimen-var': variableName };
+  if (family === 'color') return <div className="figma-mark figma-mark--color" {...hooks} data-specimen-mark="" style={{ background: variable }} />;
+  if (family === 'space') return token.path.endsWith('.px-0')
+    ? <span className="figma-mark figma-mark--zero" {...hooks} data-specimen-mark="">0 · no gap</span>
+    : <div className="figma-mark figma-mark--space" {...hooks} data-specimen-mark="" style={{ gap: variable, width: variable }} />;
+  if (family === 'size') return <FigmaSize hooks={hooks} variable={variable} />;
+  if (family === 'radius') return <div className="figma-mark figma-mark--radius" {...hooks} data-specimen-mark="" style={{ borderRadius: variable }} />;
+  if (family === 'opacity') return <div className="figma-mark figma-mark--opacity" {...hooks} data-specimen-mark="" style={{ opacity: variable }} />;
+  if (family === 'type / size') return <span className="figma-type-frame" {...hooks}><span className="figma-mark figma-mark--type" data-specimen-mark="" style={{ fontSize: variable }}>Aa · Caelos</span></span>;
+  if (family === 'type / line') return <span className="figma-type-frame" {...hooks}><span className="figma-mark figma-mark--type" data-specimen-mark="" style={{ lineHeight: variable }}>Aa · line height</span></span>;
+  return <span className="figma-type-frame" {...hooks}><span className="figma-mark figma-mark--type" data-specimen-mark="" style={{ fontWeight: variable }}>Aa · Caelos</span></span>;
+}
+
+export function FigmaTierOneSpecimen({ card }: { card: CatalogCard }) {
+  const specimen = card.figmaSpecimen!;
+  if (specimen.kind === 'gap') return <div className="figma-recipe-gap" data-specimen="gap">No catalog recipe yet</div>;
+  if (specimen.kind === 'surface-layer') return <div className="figma-surface-layer" data-layer={specimen.layer} />;
+  if (specimen.kind === 'separator') return <div className="figma-separator" data-axis={specimen.axis} />;
+  // Figma's relationship studies set words apart by the relationship's spacing token.
+  return <div className="figma-relationship" data-relationship={specimen.relationship} data-setting={specimen.setting}>
+    {specimen.relationship === 'inset' ? <span>Content</span> : <><span>One</span><span>Two</span></>}
+  </div>;
 }
 
 function easingCurve([xStart, yStart, xEnd, yEnd]: number[]) {
@@ -47,7 +98,7 @@ function springCurve(parameters: Record<string, number>) {
 export function Specimen({ card, family }: { card: CatalogCard; family: string }) {
   const token = card.tokens[0];
   const source = card.specimen;
-  const kind = specimenKind(card.alias && source ? source : token, card.alias ? '' : family);
+  const kind = specimenKind(card.alias && source ? source : token, card.alias ? '' : family, source);
   const variable = tokenCssVariable(card.alias ?? token.path);
   const css = `var(${variable})`;
   const raw = source?.rawValue ?? token.value;
@@ -109,9 +160,9 @@ export function Specimen({ card, family }: { card: CatalogCard; family: string }
     default: content = null;
   }
   return <div className="specimen" data-specimen={kind} data-token-path={token.path} data-specimen-var={catalog ? 'catalog' : variable}>
-    {content && <div className="specimen-viewport" ref={viewport}>{content}</div>}
+    {content && <div className="specimen-viewport" ref={viewport} data-clipped={clipped || undefined}>{content}</div>}
     {clipped && <small>clipped</small>}
-    <code>{formatTokenValue(raw, source?.type ?? token.type)}</code>
-    {card.alias && <p>→ {card.alias}</p>}
+    <code>{identifierText(formatTokenValue(raw, source?.type ?? token.type))}</code>
+    {card.alias && <p>→ {identifierText(card.alias)}</p>}
   </div>;
 }

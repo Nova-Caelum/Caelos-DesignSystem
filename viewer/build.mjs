@@ -1,9 +1,91 @@
 #!/usr/bin/env node
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFile, readdir, writeFile, mkdir } from 'node:fs/promises';
+import { copyFile, readFile, readdir, writeFile, mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { materialRecipe, materialPreset, cloudStyle } from '../src/material-preset.mjs';
+import { controlPreset, tonalButtonInkRecipe } from '../src/tier-3/control-preset.mjs';
+import { recipeCss } from './recipe-css.mjs';
+import { readManifest } from '../scripts/figma-reference/manifest.mjs';
+import { writeReferences } from '../scripts/figma-reference/generate.mjs';
+
+const reducedTransparency = '@media (prefers-reduced-transparency: reduce)';
+const textures = Object.entries(materialRecipe.variants.texture).filter(([key]) => !['auto', 'cloud'].includes(key));
+const cloud = cloudStyle('cloud');
+const cloudHover = Object.keys(cloud).find((key) => key.startsWith('&:hover'));
+const cloudFocus = Object.keys(cloud).find((key) => key.startsWith('&:focus-within'));
+const tonalEngaged = Object.keys(tonalButtonInkRecipe.base).find((key) => key.startsWith('&:is(:hover, :focus-visible)'));
+// A study holds a selected state; pointer movement must not change its comparison.
+const restingDeclarations = (recipe) => Object.fromEntries(Object.entries(recipe).filter(([key]) => !key.startsWith('&:') || key.startsWith('&::')));
+
+function assembledCss() {
+  return [
+    ...[materialPreset, controlPreset].flatMap((preset) => Object.entries(preset.globalCss ?? {}).map(([selector, recipe]) => recipeCss(selector, recipe))),
+    recipeCss('.assembled-material', materialRecipe.base),
+    recipeCss('.assembled-material', materialRecipe.variants.layer.elevated),
+    ...textures.flatMap(([texture, recipe]) => [
+      recipeCss(`.assembled-material[data-texture="${texture}"]`, recipe),
+      ...(recipe[reducedTransparency] ? [recipeCss(`.assembled-material[data-texture="${texture}"][data-reduced]`, recipe[reducedTransparency])] : []),
+    ]),
+    recipeCss('.assembled-cloud', restingDeclarations(cloud)),
+    recipeCss('.assembled-cloud[data-state="hover"]', cloud[cloudHover]),
+    recipeCss('.assembled-cloud[data-state="focus"]', cloud[cloudFocus]),
+    recipeCss('.assembled-focus', restingDeclarations(tonalButtonInkRecipe.base)),
+    recipeCss('.assembled-focus[data-state="focus"]', tonalButtonInkRecipe.base[tonalEngaged]),
+  ].join('\n');
+}
+
+function assembledCards(kind) {
+  if (kind === 'material') return textures.flatMap(([texture, recipe]) => [false, ...(recipe[reducedTransparency] ? [true] : [])].map((reduced) => ({
+    title: `${texture[0].toUpperCase()}${texture.slice(1)}${reduced ? ' · Reduced' : ''}`,
+    kind, texture, reduced, recipe: 'materialRecipe', variant: `texture: ${texture}${reduced ? ' · Reduced' : ''}`,
+    ...(reduced ? { selector: reducedTransparency } : {}),
+  })));
+  if (kind === 'cloud') return ['rest', 'hover', 'focus'].map((state) => ({
+    title: state[0].toUpperCase() + state.slice(1), kind, state, recipe: "cloudStyle('cloud')", variant: state,
+    ...(state === 'rest' ? {} : { selector: state === 'hover' ? cloudHover : cloudFocus }),
+  }));
+  return ['rest', 'focus'].map((state) => ({
+    title: `${state[0].toUpperCase()}${state.slice(1)} study`, kind, state, recipe: 'tonalButtonInkRecipe', variant: state,
+    ...(state === 'focus' ? { selector: tonalEngaged } : {}),
+  }));
+}
+
+const variableReads = (value) => [...value.matchAll(/var\(\s*(--[\w-]+)/gu)].map(([, name]) => name);
+
+function constructionVariables(css, specimen) {
+  const attributes = {
+    'data-texture': specimen.texture,
+    'data-state': specimen.state,
+    ...(specimen.reduced ? { 'data-reduced': '' } : {}),
+  };
+  const declarations = [];
+  for (const [, selectors, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/gu)) {
+    const applies = selectors.split(',').some((selector) => {
+      const plain = selector.trim().replace(/::before$/u, '');
+      const match = /^\.([\w-]+)(.*)$/u.exec(plain);
+      if (match?.[1] !== `assembled-${specimen.kind}`) return false;
+      const conditions = [...match[2].matchAll(/\[([\w-]+)(?:=(?:"([^"]*)"|([^\]\s]+)))?\]/gu)];
+      if (!conditions.every(([, name, quoted, unquoted]) => attributes[name] !== undefined
+        && (quoted === undefined && unquoted === undefined || attributes[name] === (quoted ?? unquoted)))) return false;
+      if (match[2].replace(/\[[^\]]+\]/gu, '') !== '') throw new Error(`Unsupported construction selector: ${selector}`);
+      return true;
+    });
+    if (applies) for (const declaration of body.split(';')) {
+      const colon = declaration.indexOf(':');
+      if (colon < 0) continue;
+      declarations.push({ property: declaration.slice(0, colon).trim(), reads: variableReads(declaration.slice(colon + 1)) });
+    }
+  }
+  // Layer recipes also emit auto-finish definitions. Follow only definitions
+  // read by the specimen, so an explicit Plain finish does not inherit Glass.
+  const needed = new Set(declarations.filter(({ property }) => !property.startsWith('--')).flatMap(({ reads }) => reads));
+  for (const variable of needed) {
+    for (const { property, reads } of declarations) if (property === variable) reads.forEach((name) => needed.add(name));
+  }
+  return [...new Set(declarations.filter(({ property }) => !property.startsWith('--') || needed.has(property)).flatMap(({ reads }) => reads))];
+}
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const requireFromViewer = createRequire(import.meta.url);
@@ -179,6 +261,11 @@ function tokensIn(node, prefix, tier, file, pathLines, sourceUrl) {
         lifecycle: lifecycle ?? 'not-recorded',
         ...(extension?.family ? { family: extension.family } : {}),
         ...(extension?.displayName ? { displayName: extension.displayName } : {}),
+        ...(extension?.status ? { status: extension.status } : {}),
+        ...(extension?.decision ? { decision: extension.decision } : {}),
+        ...(extension?.note ? { note: extension.note } : {}),
+        ...(extension?.figmaName ? { figmaName: extension.figmaName } : {}),
+        ...(extension?.formerPaths ? { formerPaths: extension.formerPaths } : {}),
         source: `${file}:L${line}`,
         href: `${sourceUrl}#L${line}`,
         ...(typeof value.$type === 'string' ? { type: value.$type } : {}),
@@ -278,6 +365,362 @@ function numericTokenValue(token) {
   return typeof value === 'number' || (typeof value === 'string' && value.trim() !== '') ? Number(value) : NaN;
 }
 
+function rawTokenValue(token) {
+  try { return JSON.parse(token.value); } catch { return token.value; }
+}
+
+function figmaReadout(token) {
+  const value = rawTokenValue(token);
+  if (token.type === 'color') return `Approved palette — ${value.hex}`;
+  if (token.type === 'dimension' || token.type === 'duration') return `${value.value} ${value.unit}`;
+  if (token.type === 'cubicBezier') return `cubic-bezier\n${value.join(', ')}`;
+  if (token.path.startsWith('base.opacity.')) return `${Number((Number(value) * 100).toFixed(4))}%`;
+  return Array.isArray(value) ? value.join(', ') : String(value);
+}
+
+function figmaGuide(snapshot) {
+  const guideIndex = snapshot.nodes.findIndex((node) => node.parent === -1 && /Review guide/u.test(node.n));
+  const guide = snapshot.nodes.filter((node) => node.parent === guideIndex && node.t === 'TEXT').map((node) => ({
+    text: node.s,
+    size: node.seg?.[0]?.sz,
+    tone: node.seg?.[0]?.fill?.[0]?.v === 'color/text-supporting' ? 'supporting' : 'primary',
+  }));
+  if (guide.length !== 3 || guide.some(({ size }) => !Number.isFinite(size))) throw new Error('Figma review guide has an unsupported text structure');
+  return guide;
+}
+
+function figmaCardLayout(snapshotById, card) {
+  const specimenReference = card.blocks.specimen ?? card.blocks.pair ?? card.other?.find(({ name }) => name === 'Specimen');
+  const specimen = snapshotById.get(specimenReference?.figmaId);
+  const source = snapshotById.get(card.blocks.source?.figmaId);
+  return {
+    hasReadout: Boolean(card.blocks.readout),
+    hasSpecimen: Boolean(specimenReference),
+    ...(specimen?.box?.[3] && specimen.box[3] !== 72 ? { specimenHeight: specimen.box[3] } : {}),
+    ...(source?.box?.[3] ? { sourceLines: Math.round(source.box[3] / 16) } : {}),
+  };
+}
+
+async function figmaTierZero(file, tokens, tokenIndex, usedBy) {
+  const manifest = await readManifest('tier-0');
+  const snapshot = JSON.parse(await readFile(path.join(root, 'viewer/figma/tier-0.json'), 'utf8'));
+  const familyPathOf = (family) => `base.${family.name.replaceAll(' / ', '.')}`;
+  const guide = figmaGuide(snapshot);
+  const definitions = manifest.categories.flatMap((category) => category.families.map((family) => ({
+    category, family, path: familyPathOf(family),
+  })));
+  const membership = new Map(definitions.map((definition) => [definition.path, []]));
+  for (const token of tokens) {
+    const definition = definitions.filter(({ path: familyPath }) => token.path === familyPath || token.path.startsWith(`${familyPath}.`))
+      .sort((left, right) => right.path.length - left.path.length)[0];
+    if (!definition) throw new Error(`Tier 0 token has no Figma family: ${token.path}`);
+    membership.get(definition.path).push(token);
+  }
+  const categories = manifest.categories.map((category) => ({
+    name: category.name,
+    figma: { name: category.name, column: category.column, heading: category.heading, description: category.description, status: category.status },
+    families: category.families.map((manifestFamily) => {
+      const familyPath = familyPathOf(manifestFamily);
+      const members = membership.get(familyPath);
+      const figmaOrder = manifestFamily.lines.flatMap((line) => line.cards.map((card) => card.key));
+      const ordered = figmaOrder.map((key) => tokenIndex.get(key));
+      if (ordered.some((token) => !token)) throw new Error(`${manifestFamily.name}: Figma card is absent from the catalog`);
+      const extras = members.filter((token) => !figmaOrder.includes(token.path))
+        .sort((left, right) => numericTokenValue(left) - numericTokenValue(right));
+      for (const token of extras) {
+        const numeric = numericTokenValue(token);
+        if (!Number.isFinite(numeric)) throw new Error(`${token.path}: catalog-only entry without a numeric value has no slot rule`);
+        const before = ordered.findIndex((candidate) => numericTokenValue(candidate) > numeric);
+        ordered.splice(before < 0 ? ordered.length : before, 0, token);
+      }
+      const cards = Object.create(null);
+      for (const token of ordered) {
+        const formerPaths = (Array.isArray(token.formerPaths) ? token.formerPaths : [token.formerPaths]).filter(Boolean);
+        const hasFormerPath = formerPaths.some((former) => former !== token.path);
+        const card = tokenCard(token, tokenIndex);
+        cards[token.path] = { ...card, figma: {
+          path: token.path,
+          family: manifestFamily.name,
+          title: token.displayName ?? token.path.split('.').at(-1),
+          readout: figmaReadout(token),
+          // Figma sets colour readouts at 16 and every other family's at 22.
+          readoutSize: token.type === 'color' ? 16 : 22,
+          status: String(token.status ?? '').toUpperCase(),
+          source: `Figma · ${token.figmaName}\nCatalog · ${token.path}`,
+          ...(token.decision ? { evidence: `Evidence · ${token.decision}` } : {}),
+          ...(usedBy.get(token.path)?.length ? { usedBy: `Used by\n${usedBy.get(token.path).join('\n')}` } : {}),
+          ...(hasFormerPath ? { former: `Former names\n${formerPaths.join('\n')}` } : {}),
+        } };
+      }
+      const count = ordered.length;
+      const [, ...identityRest] = manifestFamily.identity.lines[0].split('\n');
+      const lines = Array.from({ length: Math.ceil(count / 5) }, (_, index) => ordered.slice(index * 5, index * 5 + 5).map((token) => token.path));
+      return {
+        path: familyPath,
+        title: manifestFamily.identity.name,
+        lifecycle: new Set(ordered.map((token) => token.lifecycle)).size === 1 ? ordered[0].lifecycle : 'mixed',
+        states: ordered.map((token) => token.path), cards, recipe: '{}', incomplete: false,
+        figma: {
+          name: manifestFamily.name,
+          identityName: manifestFamily.identity.name,
+          identityLines: [`${count} variant${count === 1 ? '' : 's'}`, ...identityRest].join('\n'),
+          lines,
+        },
+      };
+    }),
+  }));
+  guide[1].text = guide[1].text.replace(/^\d+ raw values · \d+ families · \d+ categories/u, `${tokens.length} raw values · ${definitions.length} families · ${categories.length} categories`);
+  return { file, id: `tier-${file.replace(/[^a-z0-9]+/giu, '-')}`, title: titleFromFile(file), categories,
+    figma: { page: manifest.page.id, guide, columns: manifest.columns } };
+}
+
+function resolvedToken(token, tokenIndex) {
+  let current = token;
+  const chain = [];
+  const seen = new Set();
+  while (current) {
+    const match = /^\{([A-Za-z0-9_.-]+)\}$/u.exec(current.value);
+    if (!match || seen.has(match[1])) break;
+    seen.add(match[1]);
+    chain.push(match[1]);
+    current = tokenIndex.get(match[1]);
+  }
+  return { target: current ?? token, chain };
+}
+
+function tierOneReadout(token, tokenIndex) {
+  const { target } = resolvedToken(token, tokenIndex);
+  const value = rawTokenValue(target);
+  if (token.type === 'color' || target.type === 'color') return value.hex;
+  if (token.type === 'dimension' || token.type === 'duration' || target.type === 'dimension' || target.type === 'duration') {
+    return `${value.value} ${value.unit}${/diameter/iu.test(token.note ?? '') ? ' diameter' : ''}`;
+  }
+  if (token.path.includes('.opacity') || token.path.endsWith('-alpha') || target.path.startsWith('base.opacity.')
+    || token.path.endsWith('.saturation') || token.path.endsWith('.artwork-coverage')) return `${Number((Number(value) * 100).toFixed(4))}%`;
+  if (token.type === 'cubicBezier' || target.type === 'cubicBezier') return `cubic-bezier\n${value.join(', ')}`;
+  return Array.isArray(value) ? value.join(', ') : String(value);
+}
+
+function tierOneFigmaCard(token, manifestFamily, tokenIndex, usedBy, id = token.path) {
+  const { target, chain } = resolvedToken(token, tokenIndex);
+  const formerPaths = (Array.isArray(token.formerPaths) ? token.formerPaths : [token.formerPaths]).filter(Boolean);
+  const hasFormerPath = formerPaths.some((former) => former !== token.path);
+  return {
+    path: id, family: manifestFamily,
+    title: token.displayName ?? (target.displayName ? `${target.displayName} · ${token.path.split('.').at(-1)}` : token.path.split('.').at(-1)),
+    readout: tierOneReadout(token, tokenIndex), readoutSize: 22,
+    status: String(token.status ?? '').toUpperCase(),
+    source: `Figma · ${token.figmaName ?? token.path.replaceAll('.', '/')}\nCatalog · ${token.path}`,
+    ...(chain.length ? { construction: `Construction\n${chain.map((path, index) => `${index ? '↓ ' : ''}${path}`).join('\n')}` } : {}),
+    evidence: `Evidence · ${token.decision ?? token.note ?? 'No decision reference recorded'}`,
+    ...(usedBy.get(token.path)?.length ? { usedBy: `Used by\n${usedBy.get(token.path).join('\n')}` } : {}),
+    ...(hasFormerPath ? { former: `Former names\n${formerPaths.join('\n')}` } : {}),
+  };
+}
+
+function snapshotFigmaCard(card, family) {
+  const text = (role) => card.blocks[role]?.text;
+  return {
+    path: card.id, family, title: text('title') ?? card.key, readout: text('readout') ?? '', readoutSize: 22,
+    status: text('status') ?? '', source: text('source') ?? '',
+    ...(text('construction') ? { construction: text('construction') } : {}),
+    ...(text('evidence') ? { evidence: text('evidence') } : {}),
+    ...(text('used-by') ? { usedBy: text('used-by') } : {}),
+    ...(text('former') ? { former: text('former') } : {}),
+  };
+}
+
+const itemCards = (items) => (items ?? []).flatMap((item) => item.kind === 'line' ? item.cards : item.kind === 'card' ? [item.card] : []);
+
+async function figmaTierOne(tierData, tokens, tokenIndex, usedBy) {
+  const manifest = await readManifest('tier-1');
+  const snapshot = JSON.parse(await readFile(path.join(root, 'viewer/figma/tier-1.json'), 'utf8'));
+  const guide = figmaGuide(snapshot);
+  const snapshotById = new Map(snapshot.nodes.map((node) => [node.id, node]));
+  const genericFamilies = tierData.categories.flatMap((category) => category.families);
+  const genericCards = genericFamilies.flatMap((family) => family.states.map((state) => ({ family, state, card: family.cards[state] })));
+  const byPath = new Map(genericCards.filter(({ card }) => card.sourcePath).map((entry) => [entry.card.sourcePath, entry]));
+  const glyphs = new Map(genericCards.filter(({ card }) => card.glyph).map((entry) => [entry.card.glyph.name, entry]));
+  const assembled = genericCards.filter(({ card }) => card.assembled);
+  const manifestPaths = new Set(manifest.categories.flatMap((category) => category.families.flatMap((family) =>
+    itemCards(family.items).map((card) => card.path).filter(Boolean))));
+  const tokenByPath = new Map(tokens.map((token) => [token.path, token]));
+
+  const baseCard = (source) => source ? { ...source.card } : {
+    tokens: [], source: 'viewer/figma/tier-1.json', sourceHref: '', sourcePath: '', lifecycle: 'not-recorded',
+  };
+  function specialSource(family, card) {
+    if (family.name === 'Glyph / Default + Comfortable') return glyphs.get(card.key.replace(/^Glyph=/u, ''));
+    if (family.name === 'Interaction states') return assembled.find(({ card: candidate }) => candidate.assembled?.kind === 'focus'
+      && candidate.assembled.state === (card.key.startsWith('Focus') ? 'focus' : 'rest'));
+    if (family.name.startsWith('Surface finish /')) {
+      const reduced = /Reduced/u.test(card.key);
+      const texture = family.name.endsWith('Plain') ? 'plain' : family.name.endsWith('Graph') ? 'graph' : family.name.endsWith('Glass') ? 'glass' : 'sage';
+      return assembled.find(({ card: candidate }) => candidate.assembled?.kind === 'material'
+        && candidate.assembled.texture === texture && Boolean(candidate.assembled.reduced) === reduced);
+    }
+    if (family.name === 'Cloud states' && !/Composer/u.test(card.key)) {
+      const state = card.key.match(/State=(Rest|Hover|Focus)/u)?.[1].toLowerCase();
+      return assembled.find(({ card: candidate }) => candidate.assembled?.kind === 'cloud' && candidate.assembled.state === state);
+    }
+    return undefined;
+  }
+  function specimenFor(family, card) {
+    if (family.name === 'Fade orientation') return { kind: 'separator', axis: /Vertical/u.test(card.key) ? 'vertical' : 'horizontal' };
+    if (family.name.startsWith('Relationships /')) return { kind: 'relationship', relationship: family.name.split(' / ').at(-1).toLowerCase(), setting: card.key.match(/Setting=([^,]+)/u)?.[1].toLowerCase() };
+    if (family.name === 'Surface layers') return { kind: 'surface-layer', layer: card.key.match(/Layer=(.+)$/u)?.[1] };
+    return { kind: 'gap' };
+  }
+  // A catalog-only card in a Figma family takes the anatomy (readout, specimen bed) of the
+  // family's first Figma card, so every row of the family stays uniform.
+  function familyAnatomy(manifestFamily) {
+    return itemCards(manifestFamily.items)[0];
+  }
+  function makeCard(manifestFamily, manifestCard) {
+    if (manifestCard.path) {
+      const source = byPath.get(manifestCard.path);
+      if (!source) throw new Error(`Tier 1 Figma card has no catalog entry: ${manifestCard.path}`);
+      const card = baseCard(source);
+      const token = tokenByPath.get(manifestCard.path);
+      card.figma = { ...(token ? tierOneFigmaCard(token, manifestFamily.name, tokenIndex, usedBy, manifestCard.id) : {
+        path: manifestCard.id, family: manifestFamily.name, title: manifestCard.path.split('.').at(-1), readout: '', readoutSize: 22,
+        status: 'OPEN · INVENTORY STATUS', source: `Catalog · ${manifestCard.path}`,
+      }), ...figmaCardLayout(snapshotById, manifestCard.catalogOnly ? familyAnatomy(manifestFamily) : manifestCard) };
+      return card;
+    }
+    const source = specialSource(manifestFamily, manifestCard);
+    return { ...baseCard(source), figma: { ...snapshotFigmaCard(manifestCard, manifestFamily.name), ...figmaCardLayout(snapshotById, manifestCard) }, ...(!source ? { figmaSpecimen: specimenFor(manifestFamily, manifestCard) } : {}) };
+  }
+  function appendCards(items, extras) {
+    if (!extras.length) return items;
+    const result = [...items];
+    const last = result.at(-1);
+    let pending = extras;
+    if (last?.kind === 'line' && last.cards.length < 5) {
+      const available = 5 - last.cards.length;
+      result[result.length - 1] = { ...last, cards: [...last.cards, ...extras.slice(0, available)] };
+      pending = extras.slice(available);
+    }
+    while (pending.length) { result.push({ kind: 'line', cards: pending.slice(0, 5) }); pending = pending.slice(5); }
+    return result;
+  }
+  const claimedExtras = new Set();
+  function extraTokensFor(family) {
+    const paths = itemCards(family.items).map((card) => card.path).filter((value) => value && tokenByPath.has(value));
+    if (!paths.length) return [];
+    const segments = paths.map((value) => value.split('.'));
+    const prefix = segments[0].slice(0, -1);
+    while (prefix.length && !segments.every((parts) => prefix.every((part, index) => parts[index] === part))) prefix.pop();
+    return tokens.filter((token) => !manifestPaths.has(token.path) && !claimedExtras.has(token.path)
+      && token.path.startsWith(`${prefix.join('.')}.`) && !token.path.startsWith('primitives.shared.canvas.')
+      && !token.path.startsWith('primitives.shared.menuFeather.')).map((token) => {
+        claimedExtras.add(token.path);
+        return { id: token.path, key: token.path.split('.').at(-1), path: token.path, blocks: {}, catalogOnly: true };
+      });
+  }
+  function standardFamily(manifestFamily) {
+    const extras = extraTokensFor(manifestFamily);
+    const items = appendCards(manifestFamily.items.map((item) => item.kind === 'line'
+      ? { ...item, cards: item.cards.map((card) => ({ manifest: card, state: card.id })) }
+      : item.kind === 'card' ? { ...item, card: { manifest: item.card, state: item.card.id } }
+        : item.kind === 'block' ? {
+          ...item,
+          inset: snapshotById.get(item.figmaId)?.L?.pad?.[0] === 24 ? 'standard' : undefined,
+        } : item),
+    extras.map((card) => ({ manifest: card, state: card.id })));
+    const cardEntries = itemCards(items);
+    const cards = Object.fromEntries(cardEntries.map(({ manifest: card, state }) => [state, makeCard(manifestFamily, card)]));
+    const count = cardEntries.length;
+    const [identityCount, ...identityRest] = manifestFamily.identity.lines[0].split('\n');
+    const variantsGap = snapshot.nodes.find((node) => node.id === manifestFamily.variantsFigmaId)?.L?.g;
+    if (![12, 28].includes(variantsGap)) throw new Error(`Tier 1 ${manifestFamily.name} has unsupported variants gap: ${variantsGap}`);
+    return {
+      path: `figma.tier-1.${manifestFamily.figmaId}`, title: manifestFamily.identity.name, lifecycle: 'mixed',
+      states: cardEntries.map(({ state }) => state), cards, recipe: '{}', incomplete: false,
+      figma: { name: manifestFamily.name, kind: 'standard', identityName: manifestFamily.identity.name,
+        identityLines: [identityCount.replace(/^\d+/u, String(count)), ...identityRest].join('\n'), items,
+        variantsGap: variantsGap === 28 ? 'spacious' : 'standard' },
+    };
+  }
+  function catalogOnlyFamily(name, prefix) {
+    const members = tokens.filter((token) => token.path.startsWith(`${prefix}.`));
+    members.forEach((token) => claimedExtras.add(token.path));
+    const cards = Object.fromEntries(members.map((token) => [token.path, { ...tokenCard(token, tokenIndex), figma: tierOneFigmaCard(token, name, tokenIndex, usedBy) }]));
+    const entries = members.map((token) => ({ state: token.path, manifest: { id: token.path, path: token.path, key: token.path.split('.').at(-1), blocks: {}, catalogOnly: true } }));
+    return { path: prefix, title: name, lifecycle: 'mixed', states: members.map((token) => token.path), cards, recipe: '{}', incomplete: false,
+      figma: { name, kind: 'standard', identityName: name, identityLines: `${members.length} variants\nCatalog-only family`, items: appendCards([], entries) } };
+  }
+  const categories = manifest.categories.map((category) => ({
+    name: category.name,
+    figma: { name: category.name, column: category.column, heading: category.heading, description: category.description, status: category.status },
+    families: category.families.map((family) => family.kind === 'artwork'
+      ? { path: `figma.tier-1.${family.figmaId}`, title: family.name, lifecycle: 'not-recorded', states: [], cards: {}, recipe: '{}', incomplete: false, figma: { name: family.name, kind: 'artwork', artworkWidth: family.width } }
+      : standardFamily(family)),
+  }));
+  // The icon record's glossary words and status references have no Figma card; they keep the
+  // catalog build's cards, laid out as a catalog-only family.
+  function glossaryFamily(genericPath) {
+    const generic = genericFamilies.find((family) => family.path === genericPath);
+    if (!generic) throw new Error(`Tier 1 glossary family is missing from the catalog build: ${genericPath}`);
+    const recordPath = genericPath.split('.').slice(0, -1).join('.');
+    const ids = Object.fromEntries(generic.states.map((state) => [state, `${generic.title} / ${state}`]));
+    const cards = Object.fromEntries(generic.states.map((state) => [ids[state], { ...generic.cards[state], figma: {
+      path: ids[state], family: generic.title, title: state, readout: '', readoutSize: 22, hasReadout: false, hasSpecimen: true,
+      status: 'CATALOG GLOSSARY', source: `Catalog · ${recordPath}`,
+    } }]));
+    const entries = generic.states.map((state) => ({ state: ids[state], manifest: { id: ids[state], key: state, path: null, blocks: {}, catalogOnly: true } }));
+    return { path: genericPath, title: generic.title, lifecycle: 'mixed', states: entries.map(({ state }) => state), cards, recipe: '{}', incomplete: false,
+      figma: { name: generic.title, kind: 'standard', identityName: generic.title, identityLines: `${entries.length} variants\nCatalog-only family`, items: appendCards([], entries) } };
+  }
+  categories.find(({ name }) => name === 'Surfaces').families.push(catalogOnlyFamily('canvas', 'primitives.shared.canvas'));
+  categories.find(({ name }) => name === 'Materials').families.push(catalogOnlyFamily('menuFeather', 'primitives.shared.menuFeather'));
+  categories.find(({ name }) => name === 'Icons').families.push(
+    glossaryFamily('primitives.shared.icon.text-only'), glossaryFamily('primitives.shared.icon.status-references'));
+  const unclaimed = tokens.filter((token) => !manifestPaths.has(token.path) && !claimedExtras.has(token.path));
+  if (unclaimed.length) throw new Error(`Tier 1 tokens have no Figma family: ${unclaimed.map((token) => token.path).join(', ')}`);
+  return { ...tierData, categories, figma: { page: manifest.page.id, guide, columns: manifest.columns } };
+}
+
+async function glyphCards(recordPath, extension, tokenIndex, repository, revision) {
+  const manifest = JSON.parse(await readFile(path.join(root, 'assets/icons/manifest.json'), 'utf8'))
+    .sort((left, right) => left.galleryIndex - right.galleryIndex);
+  const glossary = extension.glossary;
+  const groups = Object.entries(glossary).filter(([, entries]) => Array.isArray(entries) && entries.some((entry) => entry.glyph));
+  const extras = [...new Map(groups.flatMap(([, entries]) => entries)
+    .filter((entry) => entry.source && !manifest.some(({ glyph }) => glyph === entry.glyph))
+    .map((entry) => [entry.glyph, entry])).values()];
+  const frameTokens = { default: `${recordPath}.size`, comfortable: 'base.space.px-24' };
+  const frameValues = Object.fromEntries(Object.entries(frameTokens).map(([profile, tokenPath]) =>
+    [profile, tokenCard(tokenIndex.get(tokenPath), tokenIndex).specimen.rawValue.value]));
+  const ordinary = manifest.find(({ glyph }) => !extension.artworkSizing.intrinsicGlyphs.includes(glyph));
+  if (frameValues.default !== ordinary.default.frame[0]) {
+    throw new Error(`Catalog-against-Figma mismatch: ${recordPath}.size resolves to ${frameValues.default} px; manifest Default frame is ${ordinary.default.frame[0]} px`);
+  }
+  const sentenceCase = (key) => key.replace(/([a-z])([A-Z])/gu, '$1 $2').toLowerCase().replace(/^./u, (letter) => letter.toUpperCase());
+  return Promise.all([...manifest, ...extras].map(async (entry) => {
+    const inGallery = entry.galleryIndex !== undefined;
+    const intrinsic = extension.artworkSizing.intrinsicGlyphs.includes(entry.glyph);
+    const profiles = await Promise.all(Object.entries(frameTokens).map(async ([profile, tokenPath]) => {
+      const metrics = inGallery ? entry[profile] : undefined;
+      const source = inGallery ? `assets/icons/${profile}/${entry.glyph}.svg` : entry.source;
+      const frame = metrics?.frame ?? [frameValues[profile], frameValues[profile]];
+      const dimensions = frame.map((extent) => intrinsic || extent !== frameValues[profile]
+        ? `${extent}px` : `var(--${tokenPath.replaceAll('.', '-')})`);
+      return {
+        profile, label: sentenceCase(profile), markup: (await readFile(path.join(root, source), 'utf8')).trim(),
+        inlineSize: dimensions[0], blockSize: dimensions[1], frame, art: metrics?.art,
+        source, sourceHref: `${repository}/blob/${revision}/${source}`,
+        sourceNote: metrics?.sourceNote, strokeNote: metrics?.strokeNote,
+        derivedFrom: metrics?.derivedFrom, degrees: extension.artworkSizing.derivedGlyphs[entry.glyph]?.degrees,
+      };
+    }));
+    const meanings = groups.flatMap(([group, entries]) => entries.filter(({ glyph }) => glyph === entry.glyph)
+      .map(({ action, meaning }) => `${sentenceCase(group)}: ${action}${meaning ? ` — ${meaning}` : ''}`));
+    const harness = glossary.harnesses.some(({ glyph }) => glyph === entry.glyph);
+    return { name: entry.glyph, profiles, meanings, inGallery, harnessStatus: harness ? glossary.harnessStatus : undefined };
+  }));
+}
+
 async function catalogData(options, generation, files) {
   const revision = optionalCommand('rev-parse', 'HEAD');
   if (!revision) throw new Error("cannot read the build's Git commit for source links");
@@ -299,10 +742,27 @@ async function catalogData(options, generation, files) {
     const tokens = tokensIn(document, [], tier, file, pathLines, sourceUrl);
     return { file, document, pathLines, tier, sourceUrl, tokens };
   }));
-  const tokenIndex = new Map(documents.flatMap(({ tokens }) => tokens.map((token) => [token.path, token])));
+  // Aliases resolve as the published CSS does: through the dark (default) mode. The light file
+  // repeats the dark file's paths, so indexing it would let light values overwrite the default.
+  const tokenIndex = new Map(documents.filter(({ file }) => !file.endsWith('.light.tokens.json'))
+    .flatMap(({ tokens }) => tokens.map((token) => [token.path, token])));
+  const usedBy = new Map();
+  for (const token of documents.flatMap(({ tokens }) => tokens)) {
+    const match = /^\{([^{}]+)\}$/u.exec(token.value);
+    if (!match) continue;
+    if (!usedBy.has(match[1])) usedBy.set(match[1], new Set());
+    usedBy.get(match[1]).add(token.path);
+  }
+  for (const [target, paths] of usedBy) usedBy.set(target, [...paths].sort());
+  const styles = await build({ entryPoints: [path.join(root, 'viewer/src/viewer.css')], bundle: true, write: false });
+  const constructionCss = `${styles.outputFiles[0].text}\n${assembledCss()}`;
 
   for (const { file, document, pathLines, tier, sourceUrl, tokens } of documents) {
     lifecycleEvidence(document, allDrafts);
+    if (file === '00-foundations.tokens.json' && options.catalog === path.join(root, 'token_catalog')) {
+      tiers.push(await figmaTierZero(file, tokens, tokenIndex, usedBy));
+      continue;
+    }
     const categories = [];
     for (const [rootName, rootNode] of catalogEntries(document).sort()) {
       for (const [categoryName, categoryNode] of catalogEntries(rootNode).sort()) {
@@ -316,6 +776,16 @@ async function catalogData(options, generation, files) {
             incomplete: tier > 0 && node.$extensions?.['app.caelos'] === undefined,
           });
           return families.get(familyPath);
+        }
+        function addAssembled(kind, title, familyPath, node, card) {
+          // Exported recipes bind to this repository's catalog, not a supplied scratch catalog.
+          if (options.catalog !== path.join(root, 'token_catalog')) return;
+          const family = familyFor(familyPath, title, node);
+          family.incomplete = false;
+          for (const assembled of assembledCards(kind)) {
+            const reads = constructionVariables(constructionCss, assembled);
+            addCard(family, assembled.title, { ...card, tokens: [], assembled: { ...assembled, reads } });
+          }
         }
         if (tier === 0) {
           for (const token of tokens.filter((token) => token.path.startsWith(`${categoryPath}.`))) {
@@ -331,6 +801,14 @@ async function catalogData(options, generation, files) {
               family.states.sort((left, right) => values.get(left) - values.get(right));
             }
           }
+          if (categoryPath === 'sys.material') {
+            const materialTokens = tokens.filter((token) => token.path.startsWith(`${categoryPath}.`));
+            const first = materialTokens[0];
+            if (first) addAssembled('material', 'Surface finish', `${categoryPath}.surface-finish`, categoryNode, {
+              tokens: materialTokens, source: first.source, sourceHref: first.href,
+              sourcePath: first.path, lifecycle: familyLifecycle(categoryNode),
+            });
+          }
         } else {
           for (const [recordName, recordNode] of catalogEntries(categoryNode)) {
             const recordPath = `${categoryPath}.${recordName}`;
@@ -341,6 +819,30 @@ async function catalogData(options, generation, files) {
               tokens: recordTokens, source: `${file}:L${line}`, sourceHref: `${sourceUrl}#L${line}`,
               sourcePath: recordPath, lifecycle: familyLifecycle(recordNode),
             };
+            if (recordPath === 'primitives.shared.icon' && extension?.glossary) {
+              const family = familyFor(`${recordPath}.glyphs`, 'Glyphs · Default + Comfortable', recordNode);
+              const glyphTokens = ['ink', 'size', 'stroke-weight.default', 'stroke-weight.comfortable', 'artwork-coverage']
+                .map((suffix) => tokenIndex.get(`${recordPath}.${suffix}`));
+              for (const glyph of await glyphCards(recordPath, extension, tokenIndex, repository, revision)) {
+                addCard(family, glyph.name, { ...recordCard, tokens: glyphTokens, glyph,
+                  source: glyph.profiles[0].source, sourceHref: glyph.profiles[0].sourceHref });
+              }
+              const textFamily = familyFor(`${recordPath}.text-only`, 'Text-only actions', recordNode);
+              for (const word of extension.glossary.textOnly) addCard(textFamily, word, {
+                ...recordCard, tokens: [tokenIndex.get(`${recordPath}.ink`)], textOnly: word,
+              });
+              const statusFamily = familyFor(`${recordPath}.status-references`, 'Status references', recordNode);
+              for (const reference of extension.glossary.statusReferences) addCard(statusFamily, reference.component, {
+                ...recordCard, tokens: [], statusReference: reference,
+              });
+            }
+            if (recordPath === 'primitives.shared.glass') {
+              addAssembled('material', 'Surface finish', `${categoryPath}.surface-finish`, recordNode, recordCard);
+            } else if (recordPath === 'primitives.shared.cloud') {
+              addAssembled('cloud', 'Cloud states', `${categoryPath}.cloud-states`, recordNode, recordCard);
+            } else if (recordPath === 'primitives.shared.recipes-focus') {
+              addAssembled('focus', 'Interaction states', `${categoryPath}.interaction-states`, recordNode, recordCard);
+            }
             if (generated.has(recordPath)) {
               const family = familyFor(recordPath, recordName, recordNode);
               family.componentName = componentName(recordName);
@@ -381,7 +883,9 @@ async function catalogData(options, generation, files) {
         categories.push({ name: categoryPath, families: [...families.values()] });
       }
     }
-    tiers.push({ file, id: `tier-${file.replace(/[^a-z0-9]+/giu, '-')}`, title: titleFromFile(file), categories });
+    const tierData = { file, id: `tier-${file.replace(/[^a-z0-9]+/giu, '-')}`, title: titleFromFile(file), categories };
+    tiers.push(file === '01-primitives.tokens.json' && options.catalog === path.join(root, 'token_catalog')
+      ? await figmaTierOne(tierData, tokens, tokenIndex, usedBy) : tierData);
   }
 
   const now = new Date(options.now).getTime();
@@ -406,6 +910,14 @@ function dataPlugin(catalog, generated) {
 
 async function bundle(options, catalog) {
   await mkdir(options.out, { recursive: true });
+  const fontsOut = path.join(options.out, 'fonts');
+  await mkdir(fontsOut, { recursive: true });
+  const fontWeights = new Map([[400, 'Regular'], [500, 'Medium'], [600, 'SemiBold']]);
+  for (const [, name] of fontWeights) await copyFile(path.join(root, 'viewer/fonts', `CaelumSans-${name}.woff2`), path.join(fontsOut, `CaelumSans-${name}.woff2`));
+  await copyFile(path.join(root, 'viewer/fonts/OFL.txt'), path.join(fontsOut, 'OFL.txt'));
+  await writeFile(path.join(fontsOut, 'fonts.css'), [...fontWeights].map(([weight, name]) =>
+    `@font-face { font-family: "Caelum Sans"; src: url("./CaelumSans-${name}.woff2") format("woff2"); font-style: normal; font-weight: ${weight}; font-display: swap; }`).join('\n'));
+  await writeReferences(path.join(options.out, 'figma-reference'));
   const generatedIndex = path.join(options.generated, 'index.ts');
   const plugin = dataPlugin(catalog, generatedIndex);
   await build({
@@ -421,6 +933,8 @@ async function bundle(options, catalog) {
     platform: 'browser',
     sourcemap: false,
   });
+  const cssPath = path.join(options.out, 'app.css');
+  await writeFile(cssPath, `${await readFile(cssPath, 'utf8')}\n${assembledCss()}`);
   const server = await build({
     absWorkingDir: root,
     bundle: true,

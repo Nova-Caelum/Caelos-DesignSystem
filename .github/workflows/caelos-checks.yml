@@ -2,8 +2,14 @@ name: Caelos checks
 # Called by an app repository on its pull requests. It runs this repository's main-branch copy of
 # the app checks against the pull request, so a pull request cannot weaken its own checker:
 #   - the checker is always this repository's main, never a ref the caller chooses;
-#   - the pull request's files are read as data; none of its code or package scripts run;
+#   - in the `checks` job the pull request's files are read as data; none of its code or package
+#     scripts run there;
 #   - the gate config and the baseline comparison come from the pull request's base commit;
+#   - the behaviour lists run in a browser against a build of the pull request. The build is the
+#     one place the pull request's code runs: the `build` job, with `contents: read`, no secrets,
+#     and its own VM. It hands the checker a static folder; the checker never builds or installs
+#     the pull request. The built app's own JavaScript still runs inside the browser under test;
+#   - the base commit's behaviour lines run too, so deleting a line cannot hide a break;
 #   - a check that cannot run fails the job.
 # The caller is a job of its own whose `uses:` names this file; the check it produces is named
 # `<caller job id> / checks`.
@@ -12,9 +18,16 @@ on:
 permissions:
   contents: read
 jobs:
-  checks:
+  # Builds the pull request so the behaviour lists can run against it. This job runs the pull
+  # request's code (npm ci, the app's build script) and so is given nothing privileged. When the
+  # pull request has no behaviour lists, on the head or the base, it builds nothing.
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      lists: ${{ steps.detect.outputs.lists }}
     defaults:
       run:
         shell: bash
@@ -27,6 +40,80 @@ jobs:
           set -euo pipefail
           if [ -z "$BASE_SHA" ] || [ -z "$HEAD_SHA" ]; then
             echo "::error::Caelos checks run only on pull_request events; no base or head commit was given"
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Look for behaviour lists on the head and the base
+        id: detect
+        run: |
+          set -euo pipefail
+          if ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+            echo "::error::cannot resolve the base commit ${BASE_SHA}"
+            exit 1
+          fi
+          if [ -e behaviours ] || git cat-file -e "${BASE_SHA}:behaviours" 2>/dev/null; then
+            echo "lists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "lists=false" >> "$GITHUB_OUTPUT"
+            echo "no behaviour lists; nothing to build"
+          fi
+
+      - if: steps.detect.outputs.lists == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: lts/*
+          package-manager-cache: false
+
+      - name: Build the pull request
+        if: steps.detect.outputs.lists == 'true'
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+          if [ ! -f out/index.html ]; then
+            echo "::error::the build did not write out/index.html; the behaviour check runs against a static export in out/ (next.config output: \"export\")"
+            exit 1
+          fi
+
+      - name: Hand the built app to the checker
+        if: steps.detect.outputs.lists == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: built-app
+          path: out
+          if-no-files-found: error
+          retention-days: 1
+
+  checks:
+    needs: build
+    # A skipped required check reads as passed, so this job always runs and says why it failed.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Require a pull request, and a build that succeeded
+        env:
+          BUILD_RESULT: ${{ needs.build.result }}
+        run: |
+          set -euo pipefail
+          if [ -z "$BASE_SHA" ] || [ -z "$HEAD_SHA" ]; then
+            echo "::error::Caelos checks run only on pull_request events; no base or head commit was given"
+            exit 1
+          fi
+          if [ "$BUILD_RESULT" != "success" ]; then
+            echo "::error::the build job ended '$BUILD_RESULT', so the behaviour check could not run; open the build job's log, fix the build, and push again"
             exit 1
           fi
 
@@ -86,20 +173,69 @@ jobs:
           set -euo pipefail
           npm --prefix "$GITHUB_WORKSPACE/checker" run check:app -- --base "$BASE_SHA" "$GITHUB_WORKSPACE/app"
 
-      # Behaviour lists run in a browser against a built copy of the app. Building the app would
-      # run the pull request's code, which this workflow never does, so when lists exist on the
-      # head or the base the check is invoked without a built app and its refusal fails the job.
+      # Behaviour lists run in a browser against the built copy of the pull request. The head's
+      # lists run, and so do the base's, so a pull request that deletes a line while keeping the
+      # break still fails. When the lists are identical the base run would repeat the head run
+      # and is skipped. A refusal (exit 2) is a failure with its reason, never a pass.
+      - name: Download the built app
+        if: needs.build.outputs.lists == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: built-app
+          path: ${{ runner.temp }}/built-app
+
+      - name: Install the browser
+        if: needs.build.outputs.lists == 'true'
+        working-directory: checker
+        run: npx playwright install --with-deps chromium
+
       - name: Behaviour check
         working-directory: app
+        env:
+          LISTS: ${{ needs.build.outputs.lists }}
         run: |
           set -euo pipefail
-          if [ ! -e behaviours ] && ! git cat-file -e "${BASE_SHA}:behaviours" 2>/dev/null; then
+          has_lists=false
+          if [ -e behaviours ] || git cat-file -e "${BASE_SHA}:behaviours" 2>/dev/null; then has_lists=true; fi
+          if [ "$has_lists" != "$LISTS" ]; then
+            echo "::error::the build job saw lists=$LISTS but this job sees lists=$has_lists; rerun the workflow"
+            exit 1
+          fi
+          if [ "$has_lists" = false ]; then
             echo "no behaviour lists"
             exit 0
           fi
-          echo "::error::behaviour lists found; they need a built copy of the app, which this workflow does not build"
-          npm --prefix "$GITHUB_WORKSPACE/checker" run check:behaviour -- \
-            --app "$RUNNER_TEMP/no-built-app" \
-            --behaviours "$GITHUB_WORKSPACE/app/behaviours" \
-            --out "$RUNNER_TEMP/behaviour-results.json" \
-            --unsteady "$RUNNER_TEMP/unsteady-lines.json"
+          built="$RUNNER_TEMP/built-app"
+          if [ ! -f "$built/index.html" ]; then
+            echo "::error::the built app is missing at $built; the build job did not hand one over"
+            exit 1
+          fi
+          out="$RUNNER_TEMP/behaviour"; mkdir -p "$out"
+          check() {  # check <label> <behaviours folder>
+            npm --prefix "$GITHUB_WORKSPACE/checker" run check:behaviour -- \
+              --app "$built" --behaviours "$2" \
+              --out "$out/$1-results.json" --unsteady "$out/$1-unsteady-lines.json"
+          }
+          status=0
+          set +e
+          if [ -e behaviours ]; then
+            echo "::group::head behaviour lists"
+            check head "$GITHUB_WORKSPACE/app/behaviours" || { echo "::error::the head's behaviour lists failed (exit $?); see the lines above for the behaviour"; status=1; }
+            echo "::endgroup::"
+          else
+            echo "::notice::the head has no behaviours folder; only the base's lists run"
+          fi
+          if git cat-file -e "${BASE_SHA}:behaviours" 2>/dev/null; then
+            if git diff --quiet "$BASE_SHA" "$HEAD_SHA" -- behaviours; then
+              echo "the base's lists are the head's lists; one run covers both"
+            else
+              # The base's lists come out beside their own source, which is where a list's screen
+              # path points; the head's build is what they run against.
+              base_tree="$RUNNER_TEMP/base-tree"; mkdir -p "$base_tree"
+              git archive "$BASE_SHA" | tar -x -C "$base_tree"
+              echo "::group::base behaviour lists (so deleting a line cannot hide a break)"
+              check base "$base_tree/behaviours" || { echo "::error::the base's behaviour lists failed against this pull request (exit $?); a behaviour the base lists is broken or its line was removed"; status=1; }
+              echo "::endgroup::"
+            fi
+          fi
+          exit "$status"

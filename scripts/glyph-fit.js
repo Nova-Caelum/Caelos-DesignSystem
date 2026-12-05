@@ -62,7 +62,8 @@ async function fitGlyphGallery(figma, config, apply = false, onlyGlyphs = null) 
     const frameBefore = { width: instance.width, height: instance.height };
     const coverage = coverageVar.resolveForConsumer(instance).value;
     if (Math.abs(coverage - config.coverage) > 0.000001) throw new Error('Catalog/Figma coverage drift');
-    const intrinsic = config.intrinsicGlyphs.includes(glyph);
+    const derived = Object.hasOwn(config.derivedGlyphs, glyph);
+    const intrinsic = !derived && config.intrinsicGlyphs.includes(glyph);
     const plan = glyphFitPlan(before, frameBefore, coverage, intrinsic);
     const descendants = artwork.findAll(() => true);
     const strokes = descendants.filter(n => typeof n.strokeWeight === 'number').map(n => [n, n.strokeWeight]);
@@ -78,7 +79,7 @@ async function fitGlyphGallery(figma, config, apply = false, onlyGlyphs = null) 
       }
       // Figma render bounds include strokes. Re-measure after restoring line weights,
       // rather than estimating outlines from the SVG viewport or changing stroke weight.
-      for (let attempt = 0; !intrinsic && attempt < 16; attempt++) {
+      for (let attempt = 0; !intrinsic && !derived && attempt < 16; attempt++) {
         const bounds = measure();
         const next = glyphFitPlan(bounds, instance, coverage);
         if (Math.abs(next.scale - 1) < 0.00002) break;
@@ -86,31 +87,74 @@ async function fitGlyphGallery(figma, config, apply = false, onlyGlyphs = null) 
         for (const [node, weight] of strokes) node.strokeWeight = weight;
         mutated.add(artwork.id); descendants.forEach(n => mutated.add(n.id));
       }
-      for (let attempt = 0; attempt < 8; attempt++) {
-        const bounds = measure();
-        const frame = instance.absoluteBoundingBox;
-        const dx = frame.x + instance.width / 2 - bounds.x - bounds.width / 2;
-        const dy = frame.y + instance.height / 2 - bounds.y - bounds.height / 2;
-        if (Math.abs(dx) <= 0.002 && Math.abs(dy) <= 0.002) break;
-        artwork.x += dx;
-        artwork.y += dy;
-      }
+      centerGlyphArtwork(artwork, instance);
       mutated.add(artwork.id);
-      master.description = `Artwork coverage: primitives.shared.icon.artwork-coverage. ${intrinsic ? 'Intrinsic artwork preserved; frame derived from coverage.' : 'Frame size preserved; geometry uniformly fitted with source stroke weights.'} Control recipes own tap-target padding.`;
+      master.description = `Artwork coverage: primitives.shared.icon.artwork-coverage. ${derived ? 'Derived artwork and frame preserved; artwork centered.' : intrinsic ? 'Intrinsic artwork preserved; frame derived from coverage.' : 'Frame size preserved; geometry uniformly fitted with source stroke weights.'} Control recipes own tap-target padding.`;
       mutated.add(master.id);
     }
     const after = measure();
     const frame = instance.absoluteBoundingBox;
-    const errors = glyphFitViolations(after, frame, coverage);
+    const errors = glyphFitViolations(after, frame, coverage).filter(error => !derived || error !== 'coverage');
     const strokeChanges = strokes.filter(([node, weight]) => Math.abs(node.strokeWeight - weight) > 0.000001).length;
     if (strokeChanges) errors.push('stroke-weight');
     if (intrinsic && (Math.abs(after.width - before.width) > 0.002 || Math.abs(after.height - before.height) > 0.002)) errors.push('intrinsic-size');
-    if (!intrinsic && (instance.width !== frameBefore.width || instance.height !== frameBefore.height)) errors.push('frame-size');
+    if (!intrinsic && !derived && (instance.width !== frameBefore.width || instance.height !== frameBefore.height)) errors.push('frame-size');
     result.push({ glyph, masterId: master.id, instanceId: instance.id, before, after, frame, coverage, intrinsic, strokeChanges, errors });
   }
   return { mutatedNodeIds: [...mutated], count: result.length, failures: result.filter(r => r.errors.length), results: result };
 }
-if (typeof module !== 'undefined') module.exports = { unionPaintBounds, glyphFitPlan, glyphFitViolations, paintedGlyphNodes };
+function centerGlyphArtwork(artwork, instance) {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const bounds = unionPaintBounds(paintedGlyphNodes(instance).map(n => n.absoluteRenderBounds));
+    const frame = instance.absoluteBoundingBox;
+    const dx = frame.x + instance.width / 2 - bounds.x - bounds.width / 2;
+    const dy = frame.y + instance.height / 2 - bounds.y - bounds.height / 2;
+    if (Math.abs(dx) <= 0.002 && Math.abs(dy) <= 0.002) break;
+    artwork.x += dx;
+    artwork.y += dy;
+  }
+}
+function derivedGlyphViolations(source, derived, degrees) {
+  const errors = [];
+  if (source.leaves.length !== derived.leaves.length || source.leaves.some((leaf, index) =>
+    JSON.stringify(leaf.vectorPaths) !== JSON.stringify(derived.leaves[index]?.vectorPaths))) errors.push('derived-geometry');
+  if (source.leaves.some((leaf, index) => derived.leaves[index] &&
+    Math.abs(leaf.strokeWeight - derived.leaves[index].strokeWeight) > 0.000001)) errors.push('derived-stroke');
+  const turn = ((derived.rotation - source.rotation - degrees) % 360 + 360) % 360;
+  if (Math.min(turn, 360 - turn) > 0.000001) errors.push('derived-turn');
+  return errors;
+}
+async function deriveGlyphArtwork(figma, config, glyph, apply = false) {
+  const rule = config.derivedGlyphs[glyph];
+  if (!rule || !Number.isFinite(rule.degrees)) throw new Error('Missing or invalid derivation: ' + glyph);
+  const page = await figma.getNodeByIdAsync(config.pageId);
+  if (figma.currentPage.id !== page.id) await figma.setCurrentPageAsync(page);
+  const set = await figma.getNodeByIdAsync(config.componentSetId);
+  const gallery = await figma.getNodeByIdAsync(config.galleryId);
+  const masterFor = name => set.children.find(node => node.name.replace(/^Glyph=/, '') === name);
+  const source = masterFor(rule.from), derived = masterFor(glyph);
+  if (source?.children.length !== 1 || derived?.children.length !== 1) throw new Error('Expected one source and derived artwork: ' + glyph);
+  let instance;
+  for (const candidate of gallery.findAllWithCriteria({ types: ['INSTANCE'] })) {
+    if ((await candidate.getMainComponentAsync())?.id === derived.id) { instance = candidate; break; }
+  }
+  if (!instance) throw new Error('Missing derived specimen: ' + glyph);
+  if (apply) {
+    const old = derived.children[0];
+    const clone = source.children[0].clone();
+    derived.appendChild(clone);
+    old.remove();
+    if (derived.layoutMode !== 'NONE') clone.layoutPositioning = 'ABSOLUTE';
+    clone.rotation = source.children[0].rotation + rule.degrees;
+    centerGlyphArtwork(clone, instance);
+  }
+  const snapshot = artwork => ({ rotation: artwork.rotation,
+    leaves: (artwork.vectorPaths ? [artwork] : artwork.findAll(node => 'vectorPaths' in node))
+      .map(node => ({ vectorPaths: node.vectorPaths, strokeWeight: node.strokeWeight })),
+  });
+  return derivedGlyphViolations(snapshot(source.children[0]), snapshot(derived.children[0]), rule.degrees);
+}
+if (typeof module !== 'undefined') module.exports = { unionPaintBounds, glyphFitPlan, glyphFitViolations, paintedGlyphNodes, fitGlyphGallery, derivedGlyphViolations, deriveGlyphArtwork };
 
 async function updateGlyphLabels(figma, config, results) {
   const gallery = await figma.getNodeByIdAsync(config.galleryId);

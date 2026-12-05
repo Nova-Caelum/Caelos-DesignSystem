@@ -150,7 +150,8 @@ async function main() {
         if (!cssSource.includes("'" + key + "':") && !cssSource.includes('"' + key + '":')) reference(key, cssTokens, pos);
         return 'TOKEN';
       }).replace(/\{([\w.-]+)\}/g, (_, key) => { reference(key, tokens, pos); return 'TOKEN'; });
-      if (numeric.test(withoutVars) || scanText('a { color: ' + withoutVars + '; }', {allowed: new Set()}).length) report(pos, 'raw style value');
+      const wholeRowSpan = ['grid-row', 'grid-row-end'].includes(prop) && /^\s*span\s+[1-9]\d*\s*$/.test(raw);
+      if ((!wholeRowSpan && numeric.test(withoutVars)) || scanText('a { color: ' + withoutVars + '; }', {allowed: new Set()}).length) report(pos, 'raw style value');
     }
     function declarations(text, pos) {
       for (const m of text.matchAll(/(?:^|[;{(\s])([\w-]+)\s*:\s*([^;{}"']+)/g)) {

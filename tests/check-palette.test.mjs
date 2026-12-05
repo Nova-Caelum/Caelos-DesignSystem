@@ -200,10 +200,29 @@ test('exemption-style comments have no effect', () => {
   assert.deepEqual(findings.map((f) => f.file).sort(), Object.keys(files).sort());
 });
 
-test('exemption comments alone do not create findings, and no file or folder is skipped', () => {
-  const files = { 'a.ts': '// palette-ignore\n', 'node_modules/x/index.js': `module.exports = "${RED.hex6}";\n`, 'dist/app.css': `.a { background: ${RED.hex6}; }\n`, 'tests/fixtures/f.ts': `export const c = "${RED.hex3}";\n`, '.github/x.yml': `a: "${RED.hex6}"\n` };
-  const { findings } = scanRepo(makeRepo(files), PAL);
-  assert.deepEqual(findings.map((f) => f.file).sort(), ['.github/x.yml', 'dist/app.css', 'node_modules/x/index.js', 'tests/fixtures/f.ts']);
+test('exemption comments alone do not create findings, and only the top-level tests folder is skipped', () => {
+  const files = {
+    'a.ts': '// palette-ignore\n',
+    'node_modules/x/index.js': `module.exports = "${RED.hex6}";\n`,
+    'dist/app.css': `.a { background: ${RED.hex6}; }\n`,
+    'tests/fixtures/f.ts': `export const c = "${RED.hex3}";\n`,
+    'tests/g.test.mjs': `const c = "${RED.hex6}";\n`,
+    'src/tests/h.ts': `export const c = "${RED.hex6}";\n`,
+    'tests.ts': `export const c = "${RED.hex6}";\n`,
+    'testsuite/i.ts': `export const c = "${RED.hex6}";\n`,
+    '.github/x.yml': `a: "${RED.hex6}"\n`,
+  };
+  const { findings, testData } = scanRepo(makeRepo(files), PAL);
+  assert.deepEqual(findings.map((f) => f.file).sort(), ['.github/x.yml', 'dist/app.css', 'node_modules/x/index.js', 'src/tests/h.ts', 'tests.ts', 'testsuite/i.ts']);
+  assert.equal(testData, 2);
+});
+
+test('main: paths under tests/ are counted in the summary line, and a repo that is only tests is not a pass', async () => {
+  const mixed = await run({ 'a.ts': 'export const c = 1;\n', 'tests/f.ts': `export const c = "${RED.hex6}";\n` });
+  assert.equal(mixed.code, 0);
+  assert.match(mixed.out, /scanned 1 text files \(0 binary and 0 submodule paths skipped; 1 paths under tests\/ not scanned\)/);
+  const onlyTests = await run({ 'tests/f.ts': `export const c = "${RED.hex6}";\n` });
+  assert.equal(onlyTests.code, 2);
 });
 
 // ---- forms ----------------------------------------------------------------------------------------

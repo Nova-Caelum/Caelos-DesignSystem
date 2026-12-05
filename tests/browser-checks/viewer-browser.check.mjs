@@ -120,7 +120,7 @@ test('the real built fixture viewer names an entry with no cards', async () => {
   assert.match(run.result.stdout, /controls\.shared\.Button/);
 });
 
-test('the real built catalog viewer wraps state cards at five per line', async () => {
+test('the real built catalog viewer wraps state cards uniformly with full non-final lines', async () => {
   const folder = await mkdtemp(path.join(tmpdir(), 'viewer-browser-layout-'));
   const viewportHeight = 900;
   let browser;
@@ -167,6 +167,7 @@ test('the real built catalog viewer wraps state cards at five per line', async (
             family: node.closest('[data-family]')?.getAttribute('data-family') ?? 'unknown family',
             rowRight: rowBounds.right,
             cards,
+            capacity: getComputedStyle(node).gridTemplateColumns.split(' ').length,
             lineCounts: [...cardsPerLine.values()],
           };
         }),
@@ -177,8 +178,8 @@ test('the real built catalog viewer wraps state cards at five per line', async (
         `${width}px / all families: document scrollWidth ${layout.documentScrollWidth}px exceeds innerWidth ${layout.innerWidth}px`,
       );
       assert.ok(
-        layout.rows.some((row) => row.cards.length >= 6),
-        `${width}px / all families: the real catalog must include a family with six or more state cards`,
+        layout.rows.some((row) => row.lineCounts.length > 1),
+        `${width}px / all families: the real catalog must exercise wrapping`,
       );
       for (const row of layout.rows) {
         for (const card of row.cards) {
@@ -198,23 +199,15 @@ test('the real built catalog viewer wraps state cards at five per line', async (
           );
         }
         assert.ok(
-          Math.max(...row.lineCounts) <= 5,
-          `${width}px / ${row.family}: expected at most five state cards per line, found ${Math.max(...row.lineCounts)}`,
+          Math.max(...row.cards.map((card) => card.width)) - Math.min(...row.cards.map((card) => card.width)) <= 1,
+          `${width}px / ${row.family}: all cards must have the same width`,
         );
-        if (row.cards.length >= 6) {
-          assert.ok(
-            row.lineCounts.length >= 2,
-            `${width}px / ${row.family}: expected ${row.cards.length} state cards to span at least two lines`,
+        for (const lineCount of row.lineCounts.slice(0, -1)) {
+          assert.equal(
+            lineCount,
+            row.capacity,
+            `${width}px / ${row.family}: each non-final line must fill the grid's ${row.capacity} available columns`,
           );
-        }
-        if (width === 1920) {
-          for (const lineCount of row.lineCounts.slice(0, -1)) {
-            assert.equal(
-              lineCount,
-              5,
-              `${width}px / ${row.family}: expected each non-final line to hold five state cards, found ${lineCount}`,
-            );
-          }
         }
       }
     }

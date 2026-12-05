@@ -22,7 +22,7 @@
     "hooks": "husky",
     "roles:map": "node scripts/roles-map.mjs",
     "test": "node --test",
-    "test:browser": "node --test tests/browser-checks/behaviour-browser.check.mjs tests/browser-checks/viewer-browser.check.mjs tests/browser-checks/templates-browser.check.mjs tests/browser-checks/viewer-canvas.check.mjs tests/browser-checks/viewer-stale-banner.check.mjs tests/browser-checks/viewer-specimens.check.mjs",
+    "test:browser": "node --test tests/browser-checks/behaviour-browser.check.mjs tests/browser-checks/viewer-browser.check.mjs tests/browser-checks/templates-browser.check.mjs tests/browser-checks/viewer-canvas.check.mjs tests/browser-checks/viewer-stale-banner.check.mjs tests/browser-checks/viewer-specimens.check.mjs tests/browser-checks/viewer-layout.check.mjs tests/browser-checks/viewer-figma-parity.check.mjs",
     "build:tokens": "node style-dictionary.config.mjs",
     "build:slots": "node scripts/generate-slot-paint.mjs",
     "build:components": "node scripts/generate-components.mjs",
