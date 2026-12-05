@@ -1,0 +1,38 @@
+{
+  "region": {
+    "tier": 2,
+    "name": "fixtures.shared.region",
+    "componentName": "FixtureRegion",
+    "className": "fixture-region",
+    "record": {
+      "kind": "region",
+      "layerOrder": [
+        "screen"
+      ]
+    }
+  },
+  "status": {
+    "tier": 2,
+    "name": "fixtures.shared.status",
+    "componentName": "FixtureStatus",
+    "className": "fixture-status",
+    "record": {
+      "kind": "status",
+      "layerOrder": [
+        "message"
+      ]
+    }
+  },
+  "paragraph": {
+    "tier": 2,
+    "name": "fixtures.shared.paragraph",
+    "componentName": "FixtureParagraph",
+    "className": "fixture-paragraph",
+    "record": {
+      "kind": "paragraph",
+      "layerOrder": [
+        "note"
+      ]
+    }
+  }
+}
