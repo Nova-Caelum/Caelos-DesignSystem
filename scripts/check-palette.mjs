@@ -1,4 +1,5 @@
-// Palette check. Every colour in every git-tracked text file under the scan root must be in the
+// Palette check. Every colour in every git-tracked text file under the scan root, outside the
+// top-level tests/ folder, must be in the
 // product palette, which is read at run time from the Nova Caelum brand library through the vault
 // gateway. palettes.md, read the same way, must hold no hex code at all: every hex lives in the
 // palette record. With --tokens FILE, that file (relative to the scan root) must hold exactly the
@@ -10,7 +11,11 @@
 //
 // The scan root is data. Nothing under it is executed or imported, and a link inside it is never
 // followed out of it. The output holds hashes, line numbers and the scanned colours with file:line;
-// it never holds palette or vault text. There are no exclusions, no ignore comments and no allowlist.
+// it never holds palette or vault text. There are no ignore comments and no allowlist. One folder is
+// not scanned: the top-level tests/ folder (Daniel, 2026-12-05). Test data is not product, ships in no
+// package, and has to hold wrong colours to prove that checks catch them. The folder name is fixed
+// here, in the copy of this script that main runs, so a change cannot exempt itself. A folder named
+// tests anywhere else is scanned like any other.
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -453,6 +458,9 @@ export function scanText(text, palette) {
 // ---------------------------------------------------------------------------------------------
 // Repository scan
 
+// The one folder that is not scanned, as git lists it: relative to the scan root, forward slashes.
+export const TEST_DATA_PREFIX = 'tests/';
+
 export function scanRepo(root, palette) {
   let listed;
   try {
@@ -466,7 +474,12 @@ export function scanRepo(root, palette) {
   let scanned = 0;
   let binary = 0;
   let submodules = 0;
+  let testData = 0;
   for (const rel of files) {
+    if (rel.startsWith(TEST_DATA_PREFIX)) {
+      testData++;
+      continue;
+    }
     const full = path.join(root, rel);
     let buf;
     try {
@@ -492,7 +505,7 @@ export function scanRepo(root, palette) {
     for (const f of scanText(buf.toString('utf8'), palette)) findings.push({ file: rel, ...f });
   }
   if (scanned === 0) throw new ConfigError('no tracked text files were scanned');
-  return { findings, scanned, binary, submodules };
+  return { findings, scanned, binary, submodules, testData };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -535,12 +548,12 @@ export async function main(argv, env, io = {}) {
     }
     const palette = parsePalette(paletteText);
     const root = path.resolve(opts.root ?? '.');
-    const { findings, scanned, binary, submodules } = scanRepo(root, palette);
+    const { findings, scanned, binary, submodules, testData } = scanRepo(root, palette);
     const tokenProblems = opts.tokens ? compareTokens(readTokens(root, opts.tokens), palette) : [];
     if (opts.catalog) tokenProblems.push(...compareTokens(readTokens(root, opts.catalog, parseCatalogColors), palette)
       .map((message) => opts.catalog + ': ' + message));
     out(`palette source: ${source}\n`);
-    out(`scanned ${scanned} text files (${binary} binary and ${submodules} submodule paths skipped)\n`);
+    out(`scanned ${scanned} text files (${binary} binary and ${submodules} submodule paths skipped; ${testData} paths under ${TEST_DATA_PREFIX} not scanned)\n`);
     if (opts.tokens && !tokenProblems.length) out(`${opts.tokens} matches the palette record (${palette.roles.size} roles)\n`);
     if (mdHexLines.length) err(`FAIL palettes.md: hex code at line ${mdHexLines.join(', ')}; palettes.md must name colours only\n`);
     for (const f of findings) err(`FAIL ${f.file}:${f.line}:${f.col}  ${f.value}  ${f.reason}\n`);
