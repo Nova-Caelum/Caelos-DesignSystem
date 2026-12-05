@@ -38,6 +38,8 @@ writeFileSync('token_catalog/versions.lock.json', '{}\\n');
   const built = spawnSync('npm', ['run', 'build:all'], { cwd, encoding: 'utf8' });
   assert.equal(built.status, 0, built.stderr);
   git(cwd, ['init', '-q']);
+  git(cwd, ['config', 'gc.auto', '0']);
+  git(cwd, ['config', 'maintenance.auto', 'false']);
   git(cwd, ['add', '.']);
   git(cwd, ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'fixture']);
   return cwd;

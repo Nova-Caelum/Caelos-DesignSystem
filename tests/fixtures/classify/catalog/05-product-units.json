@@ -1,0 +1,37 @@
+{
+  "units": {
+    "chat": {
+      "composer-root": {
+        "$extensions": {
+          "app.caelos": {
+            "slotRoles": {
+              "toolbar": {
+                "sendFill": "composer/send-fill",
+                "disabled": "composer/disabled",
+                "sendForeground": "controls/shared/button/foreground"
+              }
+            }
+          }
+        },
+        "send-fill": {
+          "$type": "color",
+          "$value": "{sys.color.action-blue}",
+          "$extensions": {
+            "app.caelos": {
+              "figmaName": "composer/send-fill"
+            }
+          }
+        },
+        "disabled": {
+          "$type": "color",
+          "$value": "{sys.color.text-faint}",
+          "$extensions": {
+            "app.caelos": {
+              "figmaName": "composer/disabled"
+            }
+          }
+        }
+      }
+    }
+  }
+}

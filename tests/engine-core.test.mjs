@@ -9,8 +9,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import test from 'node:test';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
-const cli = path.join(repository, 'engine', 'cli.mjs');
-const fixtureRoot = path.join(repository, 'tests', 'fixtures', 'engine');
+const cli = path.join(repository, 'atelier-engine', 'cli.mjs');
+const fixtureRoot = path.join(repository, 'tests', 'fixtures', 'atelier-engine');
 const fixtureCommit = '1234567890abcdef1234567890abcdef12345678';
 
 function json(file) {
@@ -139,7 +139,7 @@ test('(e) a missing named chain is refused by name', () => {
 });
 
 test('(f) duplicate step names are refused', async () => {
-  const { validateChain } = await import(pathToFileURL(path.join(repository, 'engine', 'lib', 'chain.mjs')));
+  const { validateChain } = await import(pathToFileURL(path.join(repository, 'atelier-engine', 'lib', 'chain.mjs')));
   assert.throws(
     () => validateChain(json(path.join(fixtureRoot, 'duplicate.chain.json')), 'duplicate.chain.json'),
     /duplicate step name same/,

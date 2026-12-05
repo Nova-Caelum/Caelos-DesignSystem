@@ -1,0 +1,21 @@
+{
+  "container": "plain",
+  "arrangement": [
+    {
+      "region": "main",
+      "needs": ["primary-action"]
+    }
+  ],
+  "needs": [
+    {
+      "id": "primary-action",
+      "what": "A control that runs the primary action",
+      "purpose": "Run the primary action",
+      "role": "button",
+      "states": ["active"],
+      "parts": [],
+      "observedAs": { "role": "button", "name": "Run" },
+      "triggers": ["run-primary-action"]
+    }
+  ]
+}

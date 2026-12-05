@@ -1,5 +1,14 @@
 export const requiredFields = ["kind", "layerOrder", "variants.variant", "defaultVariants.variant", "states", "statePaints"];
 export const interactiveElement = "textarea";
+export const contract = {
+  role: 'textbox',
+  roleAt: 'root',
+  layers: 'fixed',
+  states: ['hover', 'focus-visible', 'active', 'aria-disabled', 'aria-invalid', 'aria-multiline'],
+  parts: [],
+  innerRoles: [],
+  contentSlot: false,
+};
 
 const quote = (value) => JSON.stringify(value);
 const compareCodeUnits = (left, right) => left < right ? -1 : left > right ? 1 : 0;
@@ -90,7 +99,6 @@ export function ${componentName}({
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     onKeyDown?.(event);
     if (event.defaultPrevented) return;
-    if (event.key === 'Escape') event.currentTarget.blur();
     if (onSubmit && event.key === 'Enter' && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
       if (!props.disabled && !props.readOnly) onSubmit(event.currentTarget.value);

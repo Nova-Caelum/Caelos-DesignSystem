@@ -1,0 +1,12 @@
+#!/usr/bin/env node
+
+import { writeFileSync } from 'node:fs';
+import path from 'node:path';
+
+// A build that changes only the extended kind's own output (Button for kind button).
+if (process.argv.slice(2).join(' ') !== 'run build:components') {
+  process.stderr.write(`unexpected npm arguments: ${process.argv.slice(2).join(' ')}\n`);
+  process.exitCode = 2;
+} else {
+  writeFileSync(path.join(process.cwd(), 'generated/components/Button.tsx'), 'rebuilt by fixture build\n');
+}

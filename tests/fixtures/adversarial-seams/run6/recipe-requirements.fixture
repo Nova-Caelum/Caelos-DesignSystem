@@ -1,0 +1,1980 @@
+{
+  "entries": [
+    {
+      "entry": "patterns.shared.actionBar",
+      "tier": 4,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "actionBar",
+        "recipeInStaging": false,
+        "slots": [
+          "trigger",
+          "dialog",
+          "input",
+          "anchors",
+          "results",
+          "review",
+          "footer"
+        ],
+        "states": [
+          "closed",
+          "choosing-action",
+          "editing-argument",
+          "reviewing",
+          "executing",
+          "empty",
+          "loading",
+          "error"
+        ],
+        "modes": [
+          "dark"
+        ],
+        "reviewNotes": [
+          "The prototype opens from a trigger or Command/Control+K. Escape steps back through arguments before closing. Closing returns focus to the invoking control.",
+          "Candidate matches stay in the list until confirmed. Confirmed arguments remain editable during review. Validate the selection before execution and retain input on failure.",
+          "The reference host can append to the current draft, open a recent conversation and change appearance. Draft insertion leaves sending to the user. Hosts own history access, routing and permissions.",
+          "The selected Cloud direction and the earlier prototype share interaction ideas. The leading command icon, confirmed-item treatment and keyboard hints need visual review against the selected direction."
+        ]
+      },
+      "identity": "unverified"
+    },
+    {
+      "entry": "controls.shared.button",
+      "tier": 2,
+      "kind": "button",
+      "requiredFields": [
+        "kind",
+        "layerOrder",
+        "variants.variant",
+        "defaultVariants.variant",
+        "states",
+        "statePaints"
+      ],
+      "missingFields": [],
+      "needsKind": false,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "partial",
+        "inventoryName": "button",
+        "recipeInStaging": true,
+        "kind": "button",
+        "layerOrder": [
+          "root"
+        ],
+        "variants": {
+          "variant": [
+            "primary",
+            "tonal",
+            "text"
+          ]
+        },
+        "defaultVariants": {
+          "variant": "tonal"
+        },
+        "states": [
+          "default",
+          "hover",
+          "pressed",
+          "success",
+          "focus",
+          "disabled"
+        ],
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ],
+        "decisions": [
+          "D50",
+          "D82",
+          "D25",
+          "D85"
+        ],
+        "note": "All three emphasis styles expose Default, Hover, Pressed, Success, Focus and Disabled. Hover and Focus share one appearance per style. Primary (D85) keeps the cream label on a brighter Action Blue Hover fill with the Elevated 2 lens and label halo plus the soft edge glow; Tonal and Text use the blue foreground and soft glow. Tonal uses a translucent violet/sage wash, then the shared glass material when pressed. Text stays unfilled and glows around its glyphs. Geometry uses lower-tier tokens; full component and production host wiring remain open.",
+        "statePaints": {
+          "primary": {
+            "default": "accent-rest",
+            "hover": "accent-engaged",
+            "pressed": "accent-pressed",
+            "success": "accent-success",
+            "focus": "accent-engaged",
+            "disabled": "surface-disabled"
+          },
+          "tonal": {
+            "default": "cloud-rest",
+            "hover": "cloud-engaged",
+            "pressed": "glass-pressed",
+            "success": "cloud-success",
+            "focus": "cloud-engaged",
+            "disabled": "surface-disabled"
+          },
+          "text": {
+            "default": "ink-rest",
+            "hover": "ink-engaged",
+            "pressed": "ink-pressed",
+            "success": "ink-success",
+            "focus": "ink-engaged",
+            "disabled": "ink-disabled"
+          }
+        },
+        "constructionPolicy": "Construction and state appearances select shared definitions. Those definitions reference lower-tier tokens directly. Remaining button leaves are runtime compatibility exports, not extra visual parameters.",
+        "feedbackPolicy": {
+          "principle": "Every user action must provide visual feedback.",
+          "pressed": "Immediate acknowledgement while a control is being activated; never waits for an operation result. Tonal and Text use Ready Blue without glow; Text adds an underline. The same visible feedback applies with reduced motion. Primary is unchanged.",
+          "success": "Optional confirmation after an operation actually succeeds and its result is not immediately visible, such as saving, sending, or generating a script in the background. Never infer success from a click or a timer.",
+          "visibleOutcome": "Opening a menu, dialog, or destination page is already visual feedback and does not require a Success button state.",
+          "hoverAndFocus": "Share the same appearance; retain separate pointer-hover and keyboard-focus behavior. Pressed remains distinct during activation.",
+          "successLabel": "✓ Success",
+          "reset": "Return to default when the next edit or next eligible action is reported by the host; never reset on a timer or by clicking Success.",
+          "pending": "Wait for the real operation result. A stale completion must not mark newer edits as saved.",
+          "failure": "Show an error with retry; never show Success after failure.",
+          "implementation": "createActionFeedback() manages result and revision state; the host supplies edits, completion, eligibility, visible pending/error feedback, and accessible announcements. No production consumer is wired by this catalog change."
+        },
+        "surfaceTreatment": {
+          "angle": "{primitives.shared.cloud.angle}",
+          "wash-start": "{primitives.shared.cloud.wash-start}",
+          "wash-end": "{primitives.shared.cloud.wash-end}",
+          "wash-start-alpha": "{primitives.shared.cloud.wash-start-alpha}",
+          "wash-end-alpha": "{primitives.shared.cloud.wash-end-alpha}",
+          "glow-ink": "{primitives.shared.surface.button.default}",
+          "glow-opacity": "{base.opacity.fraction-0-07}",
+          "glow-blur": "{base.blur.px-12}",
+          "glow-offset": "{primitives.shared.surface.button.glow-offset}"
+        },
+        "surfacePolicy": {
+          "washStates": [
+            "default",
+            "hover",
+            "focus",
+            "pressed"
+          ],
+          "plainStates": [
+            "success",
+            "disabled"
+          ],
+          "description": "135-degree ready/sage wash and centered soft glow. Reuses the Cloud ingredients; all layers follow the host medium radius. Primary Default, Hover and Focus use the D85 material (Action Blue mix, 135-degree Ready-to-Sage wash clearing at 48%, Elevated 2 lens and label halo); Pressed keeps the Cloud wash. Success keeps the plain sage tint to preserve cream-text contrast. No hard border. This is a current-token adaptation of the recovered surface, not a verified match to the deployed console."
+        },
+        "tonalSurfacePolicy": {
+          "pressedRecipe": "material({ texture: glass })",
+          "description": "Default/Hover/Focus use the Cloud body and violet/sage wash. Pressed uses Ready Blue foreground without glow and composes the complete unified glass finish, including 125% saturation, overlap input and opaque fallback. Success uses sage-green text over the translucent body with a quiet sage wash. Disabled uses the shared opaque disabled bed. No hard border.",
+          "reference": "Caelos_staging packages/ui/src/recipes.ts at be3aec0ccf597141020bea35e6f4cbb3b982a012: tonal violet/sage gradient; the current-token glass pressed state follows Daniel’s request, not a claimed deployed-console match.",
+          "figmaLimit": "Gradient alpha/geometry are sync-derived. Figma background blur previews glass; CSS saturation, overlap response and reduced-transparency fallback require runtime verification."
+        },
+        "textSurfacePolicy": "Default Text layout: no surface fill; Hover/Focus blue glyph glow, Pressed Ready Blue with underline and no glow. Menu layout uses the named menuLayout policy. Success/reset behavior is shared.",
+        "recipeExports": {
+          "primary": "primaryButtonInk",
+          "tonal": "tonalButtonInk",
+          "text": "textButtonInk"
+        },
+        "construction": {
+          "type-size": "font-size/14px",
+          "type-line": "line-height/20px",
+          "type-family": "font-family/ui",
+          "type-weight": "font-weight/500",
+          "pad-x": "spacing/15px",
+          "pad-y": "spacing/8px",
+          "gap": "spacing/8px",
+          "height": "height/44px",
+          "radius": "radius/12px",
+          "press-height": "height/42px"
+        },
+        "historicalInventory": {
+          "buttonVariants": {
+            "$description": "Set host button size and action emphasis.",
+            "$extensions": {
+              "app.caelos": {
+                "status": "open",
+                "inventoryName": "buttonVariants",
+                "recipeInStaging": true,
+                "variants": {
+                  "variant": [
+                    "default",
+                    "outline",
+                    "secondary",
+                    "ghost",
+                    "destructive",
+                    "link"
+                  ],
+                  "size": [
+                    "default",
+                    "xs",
+                    "sm",
+                    "lg",
+                    "icon",
+                    "icon-xs",
+                    "icon-sm",
+                    "icon-lg"
+                  ]
+                },
+                "defaultVariants": {
+                  "variant": "default",
+                  "size": "default"
+                },
+                "modes": [
+                  "dark",
+                  "light",
+                  "reduced-motion",
+                  "reduced-transparency"
+                ],
+                "decisions": [
+                  "D50"
+                ]
+              }
+            }
+          },
+          "controlSkin": {
+            "$description": "Express destructive and non-destructive control emphasis.",
+            "$extensions": {
+              "app.caelos": {
+                "status": "open",
+                "inventoryName": "controlSkin",
+                "recipeInStaging": true,
+                "variants": {
+                  "kind": [
+                    "danger",
+                    "glass"
+                  ]
+                },
+                "defaultVariants": {
+                  "kind": "danger"
+                },
+                "states": [
+                  "hover",
+                  "disabled"
+                ],
+                "modes": [
+                  "dark",
+                  "light",
+                  "reduced-motion",
+                  "reduced-transparency"
+                ]
+              }
+            }
+          }
+        },
+        "openRequirements": "Historical buttonVariants host sizes and controlSkin destructive emphasis remain unmapped. No coordinated sm/md/lg profiles are approved by this consolidation.",
+        "unmappedVariants": {
+          "size": [
+            "sm",
+            "md"
+          ],
+          "danger": [
+            true
+          ]
+        },
+        "stateDecorations": {
+          "text": {
+            "pressed": "underline"
+          }
+        },
+        "menuLayout": {
+          "approval": "Daniel visual approval 2026-11-14",
+          "implementation": "Figma component layout; runtime recipe export not yet implemented",
+          "construction": "Reuse the complete Tier 2 Text button, Layout=Menu. Leading icon, label/supporting text and conditional selected check remain shared children.",
+          "figmaVariants": [
+            "685:3433",
+            "685:3682",
+            "685:3689",
+            "685:3696",
+            "685:3703",
+            "685:3710",
+            "685:3717"
+          ],
+          "highlight": "primitives.shared.menuFeather",
+          "geometry": {
+            "padding": "{base.space.px-12}",
+            "gap": "{base.space.px-12}",
+            "minimumHeight": "{base.size.px-44}"
+          },
+          "states": {
+            "default": "Default semantic ink; no highlight; no selection check unless selected.",
+            "hover": "Blue text and icon; feathered gradient highlight.",
+            "focus": "Same appearance as Hover; keyboard focus remains a distinct interaction.",
+            "selected": "Blue text, icon and visible check; feathered gradient highlight.",
+            "pressed": "Blue text and selected check; no highlight, glow or underline.",
+            "disabled": "Shared disabled ink; remains visible and noninteractive."
+          },
+          "actionMenu": "Every row has a leading icon and text. A selection check represents selection, not command execution."
+        }
+      }
+    },
+    {
+      "entry": "controls.chat.ConnectionIndicator",
+      "tier": 2,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "components.chat.connection-indicator.ConnectionIndicator",
+        "recipeInStaging": false,
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ]
+      }
+    },
+    {
+      "entry": "overlays.shared.ActionMenuTrigger",
+      "tier": 3,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "packages.ui.src.overlays.ActionMenuTrigger",
+        "recipeInStaging": false,
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ]
+      }
+    },
+    {
+      "entry": "patterns.shared.identity",
+      "tier": 4,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "identity",
+        "recipeInStaging": true,
+        "slots": [
+          "root",
+          "text",
+          "name",
+          "description",
+          "actions"
+        ],
+        "variants": {
+          "variant": [
+            "chip",
+            "card"
+          ]
+        },
+        "defaultVariants": {
+          "variant": "card"
+        },
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ]
+      }
+    },
+    {
+      "entry": "overlays.shared.menu",
+      "tier": 3,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "madeOf": [
+          "base.motion.duration.ms-160",
+          "base.motion.duration.ms-260",
+          "base.motion.easing.curve-0-16-1-0-3-1",
+          "base.motion.easing.curve-0-4-0-0-8-0-3"
+        ],
+        "status": "partial",
+        "inventoryName": "menu",
+        "recipeInStaging": true,
+        "slots": [
+          "content",
+          "item",
+          "label",
+          "separator"
+        ],
+        "variants": {
+          "layout": [
+            "action"
+          ]
+        },
+        "states": [
+          "disabled",
+          "closed"
+        ],
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ],
+        "decisions": [
+          "D33"
+        ]
+      }
+    },
+    {
+      "entry": "overlays.shared.popover-PopoverTrigger",
+      "tier": 3,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "components.ui.popover.PopoverTrigger",
+        "recipeInStaging": false,
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ]
+      }
+    },
+    {
+      "entry": "controls.shared.badge",
+      "tier": 2,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "partial",
+        "inventoryName": "badge",
+        "recipeInStaging": true,
+        "variants": {
+          "shape": [
+            "rounded",
+            "pill",
+            "circle"
+          ],
+          "tone": [
+            "neutral",
+            "peach-gold",
+            "sage",
+            "danger-red"
+          ]
+        },
+        "defaultVariants": {
+          "shape": "rounded",
+          "tone": "neutral"
+        },
+        "states": [],
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ],
+        "historicalInventory": {
+          "variants": {
+            "variant": [
+              "default",
+              "secondary",
+              "destructive",
+              "outline",
+              "ghost",
+              "link"
+            ]
+          },
+          "states": [
+            "hover",
+            "focus-visible",
+            "focus",
+            "error"
+          ],
+          "name": "badgeVariants"
+        },
+        "note": "One passive information recipe with independent shape and reusable colour choices. Planning, In progress, Complete and Blocked are example content, not separate recipes or interaction states. No hover, focus, pressed or tab stop. Former noninteractive status/count/category chips belong here. Avatars retain their identity-specific recipe while badges share their tinted-wash visual language. Dark v1 review; runtime component export remains open.",
+        "construction": {
+          "height": "height/32px",
+          "pad-x": "spacing/12px",
+          "pad-y": "spacing/6px",
+          "gap": "spacing/4px",
+          "type-size": "font-size/14px",
+          "type-line": "line-height/20px",
+          "type-family": "font-family/ui",
+          "type-weight": "font-weight/500"
+        },
+        "shapeRadii": {
+          "rounded": "radius/12px",
+          "pill": "radius/22px",
+          "circle": "radius/22px"
+        },
+        "tonePaints": {
+          "neutral": "{sys.color.text-supporting}",
+          "peach-gold": "{sys.color.peach-gold}",
+          "sage": "{sys.color.success}",
+          "danger-red": "{sys.color.danger}"
+        },
+        "basePaint": {
+          "fill": "{primitives.shared.glass.body}",
+          "fillOpacity": "{primitives.shared.glass.base-alpha}",
+          "tintInk": "{primitives.shared.glass.tint-ink}",
+          "tintOpacity": "{primitives.shared.glass.tint}",
+          "falloffAt": "{primitives.shared.glass.falloff-at}",
+          "falloffStrength": "{primitives.shared.glass.falloff-strength}",
+          "blur": "{primitives.shared.glass.blur}",
+          "saturation": "{primitives.shared.glass.saturation}",
+          "overlapClear": "{primitives.shared.glass.overlap-clear}",
+          "overlapCovered": "{primitives.shared.glass.overlap-covered}",
+          "saturationNeutral": "{primitives.shared.glass.saturation-neutral}",
+          "angle": "{primitives.shared.cloud.angle}",
+          "washEnd": "{sys.color.structural-violet}",
+          "washStartAlpha": "{base.opacity.fraction-0-23}",
+          "washEndAlpha": "{base.opacity.fraction-0-07}",
+          "glowBlur": "{primitives.shared.recipes-focus.glow-blur}",
+          "glowOpacity": "{primitives.shared.recipes-focus.glow-opacity}",
+          "glowOffset": "{base.space.px-0}",
+          "glowSpread": "{base.space.px-0}"
+        },
+        "useCases": {
+          "delivery-status": {
+            "label": "Delivery status badge",
+            "description": "Passive chat delivery information; uses the badge tone and shape choices, not a separate control family.",
+            "source": "Caelos_staging components/chat/delivery-chip.tsx",
+            "status": "partial",
+            "note": "State-to-label/tone mapping and host wiring remain to be audited. No interactive states."
+          }
+        },
+        "materialConstruction": "Shared glass body, tint and blur with a diagonal wash from the selected tone to Structural Violet. tonePaints selects label ink, washStart and glowInk together. All shapes use the existing soft glow blur and opacity with zero offset and spread. No stroke or hard outline. Background saturation is 125% in the shared material contract; Figma cannot preview saturation or adaptive overlap. Gradient and glow colour alpha are catalog-derived; resync after token changes. Reduced-transparency fallback and host behavior await runtime implementation.",
+        "evidence": [
+          "Daniel badge review: increase breathing room and reflect the avatar/permission/question material language; visual approval pending.",
+          "Caelos_staging packages/ui/src/alert-recipe.ts: permission tonal wash; question shared glass. Visual reference only; reconstruction uses current Tier 0/1 ingredients.",
+          "Caelos_staging packages/ui/src/recipes.ts: avatar identity wash; Figma Avatar source 377:6793. Identity-specific behavior remains separate.",
+          "Daniel badge direction: soft matching-tone glow on every shape; progress uses yellow/gold, complete sage and blocked red. New rendering awaits visual review.",
+          "Caelos_staging novacaelum-caelos-fusion: lib/taskgraph/presentation.ts maps in-progress to progress and done/completed to done; packages/ui/src/recipes.ts and tokens.ts resolve progress to product Peach Gold. Current sys.color.peach-gold describes attention/progress; sys.color.golden-sand describes marketing/identity."
+        ],
+        "toneExamples": {
+          "neutral": "Planning",
+          "peach-gold": "In progress",
+          "sage": "Complete",
+          "danger-red": "Blocked"
+        }
+      }
+    },
+    {
+      "entry": "overlays.shared.DialogTrigger",
+      "tier": 3,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "components.ui.dialog.DialogTrigger",
+        "recipeInStaging": false,
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ]
+      }
+    },
+    {
+      "entry": "overlays.shared.Popover",
+      "tier": 3,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "packages.ui.src.foundation.Popover",
+        "recipeInStaging": false,
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ]
+      },
+      "identity": "unverified"
+    },
+    {
+      "entry": "patterns.shared.Tabs",
+      "tier": 4,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "packages.ui.src.components.Tabs",
+        "recipeInStaging": false,
+        "variants": {
+          "enclosed": [
+            "boolean"
+          ],
+          "disabled": [
+            "boolean"
+          ]
+        },
+        "states": [
+          "disabled",
+          "closed"
+        ],
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ]
+      },
+      "identity": "unverified"
+    },
+    {
+      "entry": "controls.shared.tabTrigger",
+      "tier": 2,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "partial",
+        "inventoryName": "tabTrigger",
+        "variants": {
+          "appearance": [
+            "filled",
+            "underline"
+          ],
+          "selection": [
+            "unselected",
+            "selected"
+          ]
+        },
+        "states": [
+          "rest",
+          "hover",
+          "focus",
+          "disabled"
+        ],
+        "modes": [
+          "dark"
+        ],
+        "figmaSpecimen": "377:6625",
+        "note": "Two appearances: Filled (formerly Standard) and Underline. Tonal consolidates into Filled, preserving selection and interaction state. Shared geometry and typography use lower-tier tokens; horizontal padding uses space/px-15. Radius applies to Filled; underline thickness applies to Underline. State specimens remain review evidence; complete recipe and keyboard navigation remain open."
+      }
+    },
+    {
+      "entry": "patterns.shared.TabsContent",
+      "tier": 4,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "packages.ui.src.components.TabsContent",
+        "recipeInStaging": false,
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ]
+      }
+    },
+    {
+      "entry": "units.chat.Conversation",
+      "tier": 5,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "components.ai-elements.conversation.Conversation",
+        "recipeInStaging": false,
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ]
+      },
+      "identity": "unverified"
+    },
+    {
+      "entry": "units.chat.conversationMessage",
+      "tier": 5,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "conversationMessage",
+        "recipeInStaging": true,
+        "slots": [
+          "root",
+          "turn",
+          "name",
+          "avatarTurn",
+          "avatar",
+          "body",
+          "prose",
+          "phrase",
+          "actions"
+        ],
+        "variants": {
+          "speaker": [
+            "sage",
+            "ready"
+          ],
+          "arrival": [
+            "phrase",
+            "paragraph",
+            "none"
+          ]
+        },
+        "defaultVariants": {
+          "speaker": "sage",
+          "arrival": "phrase"
+        },
+        "states": [
+          "active"
+        ],
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ]
+      }
+    },
+    {
+      "entry": "units.chat.chatStatus",
+      "tier": 5,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "chatStatus",
+        "recipeInStaging": true,
+        "slots": [
+          "root",
+          "icon",
+          "label"
+        ],
+        "variants": {
+          "status": [
+            "attention",
+            "responding",
+            "rest",
+            "idle"
+          ],
+          "display": [
+            "compact",
+            "labeled"
+          ]
+        },
+        "defaultVariants": {
+          "status": "rest",
+          "display": "labeled"
+        },
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ]
+      }
+    },
+    {
+      "entry": "units.chat.ReasoningTrigger",
+      "tier": 5,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "components.ai-elements.reasoning.ReasoningTrigger",
+        "recipeInStaging": false,
+        "states": [
+          "hover",
+          "open"
+        ],
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ]
+      }
+    },
+    {
+      "entry": "units.chat.ReasoningContent",
+      "tier": 5,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "components.ai-elements.reasoning.ReasoningContent",
+        "recipeInStaging": false,
+        "states": [
+          "open"
+        ],
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ]
+      }
+    },
+    {
+      "entry": "units.chat.activity",
+      "tier": 5,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "activity",
+        "recipeInStaging": true,
+        "slots": [
+          "root",
+          "agentName",
+          "summary",
+          "summaryChevron",
+          "chain",
+          "step",
+          "stepBody",
+          "stepTrigger",
+          "stepAnchor",
+          "stepLabel",
+          "stepStatus",
+          "stepChevron",
+          "detailText",
+          "detailCode",
+          "detailEmbed"
+        ],
+        "variants": {
+          "speaker": [
+            "neutral",
+            "sage",
+            "ready"
+          ],
+          "summary": [
+            true,
+            false
+          ],
+          "anchored": [
+            true,
+            false
+          ]
+        },
+        "defaultVariants": {
+          "summary": false,
+          "anchored": false
+        },
+        "states": [
+          "active",
+          "open"
+        ],
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ]
+      }
+    },
+    {
+      "entry": "controls.shared.Link",
+      "tier": 2,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "client.link.Link",
+        "recipeInStaging": false,
+        "variants": {
+          "prefetch": [
+            "boolean"
+          ]
+        },
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ]
+      }
+    },
+    {
+      "entry": "units.chat.MessageActions",
+      "tier": 5,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "components.chat.message-actions.MessageActions",
+        "recipeInStaging": false,
+        "states": [
+          "loading"
+        ],
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ]
+      }
+    },
+    {
+      "entry": "controls.shared.input",
+      "tier": 2,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "partial",
+        "inventoryName": "input",
+        "recipeInStaging": true,
+        "slots": [
+          "root",
+          "control",
+          "icon",
+          "clear",
+          "label",
+          "description"
+        ],
+        "variants": {
+          "variant": [
+            "text",
+            "search",
+            "large"
+          ]
+        },
+        "defaultVariants": {
+          "variant": "text"
+        },
+        "states": [
+          "hover",
+          "focus",
+          "active",
+          "disabled",
+          "error"
+        ],
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ],
+        "decisions": [
+          "D12",
+          "D52",
+          "D25"
+        ],
+        "darkReview": {
+          "states": [
+            "rest",
+            "hover",
+            "focus",
+            "disabled",
+            "needs-attention"
+          ],
+          "requiredError": "empty required text field",
+          "multilineResize": "vertical",
+          "note": "Current role selections for geometry, surfaces and typography are pending visual review.",
+          "textHierarchy": "Rest: muted label and entered field text; dim supporting and placeholder text. Hover: editable field text uses hover-foreground blue. Focus: entered text uses the primary text role across text, search and multiline inputs; labels and supporting copy keep their own roles. Focus retains its Cloud wash and soft glow. Disabled and error treatments remain distinct."
+        }
+      }
+    },
+    {
+      "entry": "controls.shared.IconButton",
+      "tier": 2,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "packages.ui.src.components.IconButton",
+        "recipeInStaging": false,
+        "variants": {
+          "tooltip": [
+            "boolean"
+          ]
+        },
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ]
+      }
+    },
+    {
+      "entry": "units.chat.ThinkingMessage",
+      "tier": 5,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "components.chat.message.ThinkingMessage",
+        "recipeInStaging": false,
+        "states": [
+          "active",
+          "loading"
+        ],
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ]
+      }
+    },
+    {
+      "entry": "units.chat.composer-root",
+      "tier": 5,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "madeOf": [
+          "base.border.px-1",
+          "base.motion.duration.ms-0",
+          "base.motion.duration.ms-160",
+          "base.motion.duration.ms-260",
+          "base.motion.easing.curve-0-16-1-0-3-1",
+          "base.motion.easing.curve-0-4-0-0-8-0-3",
+          "base.radius.md",
+          "base.radius.px-13",
+          "base.radius.px-22",
+          "base.radius.px-27",
+          "base.size.px-17",
+          "base.size.px-34",
+          "base.size.px-42",
+          "base.size.px-47",
+          "base.space.px-10",
+          "base.space.px-14",
+          "base.space.px-18",
+          "base.space.px-2",
+          "base.space.px-20",
+          "base.space.px-3",
+          "base.space.px-4",
+          "base.space.px-5",
+          "base.space.px-6",
+          "base.space.px-7",
+          "base.space.px-9",
+          "base.type.family.ui",
+          "base.type.line.px-19",
+          "base.type.line.px-20",
+          "base.type.line.px-24",
+          "base.type.size.px-12",
+          "base.type.size.px-14",
+          "base.type.weight.medium",
+          "sys.color.action-blue",
+          "sys.color.elevated",
+          "sys.color.elevated-2",
+          "sys.color.ground",
+          "sys.color.text-faint",
+          "sys.color.text-primary",
+          "sys.color.text-supporting",
+          "sys.color.text-tertiary",
+          "sys.color.top"
+        ],
+        "status": "partial",
+        "inventoryName": "composer.root",
+        "recipeInStaging": true,
+        "slots": [
+          "shell",
+          "editor",
+          "toolbar",
+          "dock",
+          "picker",
+          "context",
+          "backdrop",
+          "menuMotion"
+        ],
+        "variants": {
+          "State": [
+            "Empty",
+            "Draft",
+            "Expanded",
+            "Model",
+            "Reply",
+            "Add",
+            "Context",
+            "Live",
+            "Dictating",
+            "Sending",
+            "Disabled",
+            "Pinned model",
+            "Pinned reply"
+          ],
+          "Agents": [
+            "Single",
+            "Multi"
+          ],
+          "Motion": [
+            "Normal",
+            "Reduced"
+          ]
+        },
+        "defaultVariants": {
+          "State": "Empty",
+          "Agents": "Single",
+          "Motion": "Normal"
+        },
+        "states": [
+          "Empty",
+          "Draft",
+          "Expanded",
+          "Model",
+          "Reply",
+          "Add",
+          "Context",
+          "Live",
+          "Dictating",
+          "Sending",
+          "Disabled",
+          "Pinned model",
+          "Pinned reply"
+        ],
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ],
+        "decisions": [
+          "D01",
+          "D02",
+          "D03",
+          "D04",
+          "D05",
+          "D06",
+          "D07",
+          "D53",
+          "D54",
+          "D55",
+          "D56",
+          "D57",
+          "D77",
+          "D78"
+        ],
+        "slotRoles": {
+          "shell": {
+            "paddingTop": "composer/shell-top",
+            "paddingInline": "composer/shell-inline",
+            "paddingBottom": "composer/shell-bottom",
+            "radius": "composer/shell-radius",
+            "expandedRadius": "composer/expanded-radius",
+            "fill": "composer/fill",
+            "edge": "composer/neutral-edge",
+            "edgeWidth": "composer/hairline"
+          },
+          "editor": {
+            "inset": "composer/editor-inset",
+            "font": "composer/family",
+            "weight": "composer/weight",
+            "size": "composer/editor-size",
+            "lineHeight": "composer/editor-line",
+            "text": "composer/text",
+            "placeholder": "composer/muted"
+          },
+          "toolbar": {
+            "offset": "composer/controls-offset",
+            "gap": "composer/control-gap",
+            "controlSize": "composer/control-size",
+            "corner": "composer/control-radius",
+            "glyph": "composer/glyph-size",
+            "supporting": "composer/supporting",
+            "disabled": "composer/disabled",
+            "sendFill": "composer/send-fill",
+            "sendForeground": "controls/shared/button/foreground"
+          },
+          "dock": {
+            "reserve": "composer/dock-reserve",
+            "gap": "composer/dock-gap",
+            "floor": "composer/dock-floor"
+          },
+          "picker": {
+            "height": "composer/dock-height",
+            "padding": "composer/dock-pad",
+            "radius": "composer/dock-radius",
+            "optionInset": "composer/option-inset",
+            "fill": "composer/option-fill",
+            "selectedFill": "composer/selected-fill",
+            "modelSize": "composer/model-size",
+            "modelLine": "composer/model-line",
+            "replySize": "composer/reply-size",
+            "replyLine": "composer/reply-line"
+          },
+          "context": {
+            "gap": "composer/context-gap"
+          },
+          "backdrop": {
+            "fill": "composer/ground"
+          },
+          "menuMotion": {
+            "openDuration": "composer/open-ms",
+            "closeDuration": "composer/close-ms",
+            "openCurve": "composer/open-curve",
+            "closeCurve": "composer/close-curve",
+            "reducedDuration": "composer/reduced-ms"
+          }
+        },
+        "constraints": [
+          "Pinned model and Pinned reply require Multi.",
+          "Set density explicitly. Available width never selects a density.",
+          "Reserve dock clearance when closed. Only model and reply use the dock. Open Add separately at its trigger. Flip the compact picker above when viewport space requires it.",
+          "Grow from one to eight lines, then scroll. Figma demonstrates short and expanded examples.",
+          "Single agent omits the agent table. In Multi, the model table owns identity, model, reasoning and permission. The reply table owns identity and reply format.",
+          "Unavailable controls stay visible, use the disabled treatment and reject interactions.",
+          "Use current product colour roles, Caelum Sans for UI and a rounded neutral edge."
+        ],
+        "modeEvidence": {
+          "dark": "Figma visual draft",
+          "reduced-motion": "instant menu transitions in Figma",
+          "light": "open",
+          "reduced-transparency": "open"
+        },
+        "controlInks": {
+          "unavailable": "{sys.color.text-faint}",
+          "send": "{controls.shared.button.foreground}"
+        }
+      }
+    },
+    {
+      "entry": "overlays.shared.alert",
+      "tier": 3,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "madeOf": [
+          "base.border.px-1",
+          "base.radius.xl",
+          "base.size.px-16",
+          "base.space.px-10",
+          "base.space.px-9"
+        ],
+        "status": "partial",
+        "inventoryName": "alert",
+        "recipeInStaging": true,
+        "slots": [
+          "stage",
+          "root",
+          "head",
+          "icon",
+          "title",
+          "kicker",
+          "pager",
+          "body",
+          "lede",
+          "command",
+          "actions",
+          "choices"
+        ],
+        "variants": {
+          "tone": [
+            "progress",
+            "accent",
+            "ready",
+            "danger",
+            "sage",
+            "none"
+          ],
+          "material": [
+            "tonal",
+            "glass"
+          ],
+          "edge": [
+            "system",
+            "tone"
+          ],
+          "glow": [
+            true,
+            false
+          ]
+        },
+        "defaultVariants": {
+          "tone": "none",
+          "material": "tonal",
+          "edge": "system",
+          "glow": true
+        },
+        "states": [
+          "active",
+          "open"
+        ],
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ],
+        "decisions": [
+          "D62",
+          "D26"
+        ],
+        "note": "Padding is decided as 15 / 18 / 18px, but which side takes which value was not recorded (D62)."
+      }
+    },
+    {
+      "entry": "units.chat.ConversationScrollButton",
+      "tier": 5,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "components.ai-elements.conversation.ConversationScrollButton",
+        "recipeInStaging": false,
+        "states": [
+          "hover"
+        ],
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ]
+      }
+    },
+    {
+      "entry": "patterns.shared.disclosure",
+      "tier": 4,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "disclosure",
+        "recipeInStaging": true,
+        "slots": [
+          "root",
+          "heading",
+          "trigger",
+          "chevron",
+          "panel",
+          "content"
+        ],
+        "states": [
+          "open"
+        ],
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ]
+      }
+    },
+    {
+      "entry": "controls.shared.chip",
+      "tier": 2,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "partial",
+        "inventoryName": "chip",
+        "recipeInStaging": true,
+        "variants": {
+          "purpose": [
+            "filter-menu",
+            "toggle"
+          ],
+          "shape": [
+            "rounded",
+            "pill",
+            "circle"
+          ]
+        },
+        "defaultVariants": {
+          "purpose": "filter-menu",
+          "shape": "rounded"
+        },
+        "states": [
+          "default",
+          "hover",
+          "focus",
+          "pressed",
+          "disabled"
+        ],
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ],
+        "decisions": [
+          "D81",
+          "D24"
+        ],
+        "note": "Interactive only. Filter-menu opens options; toggle changes one value directly. Pressed acknowledges activation or an open menu, not successful completion. No Success state. Applied filter summary is host-owned and distinct from menu-open state. Dark v1; static Figma review, runtime menu/keyboard wiring remains open. Pressed uses Ready Blue on the shared glass surface without glow, including reduced motion.",
+        "historicalInventory": {
+          "variants": {
+            "variant": [
+              "filter",
+              "status",
+              "count",
+              "category"
+            ],
+            "tone": [
+              "neutral",
+              "ready",
+              "progress",
+              "done",
+              "sage",
+              "danger",
+              "atmospheric",
+              "structural"
+            ]
+          },
+          "states": [
+            "hover",
+            "active",
+            "disabled"
+          ]
+        },
+        "statePaints": {
+          "default": "cloud-rest",
+          "hover": "cloud-engaged",
+          "pressed": "glass-pressed",
+          "focus": "cloud-engaged",
+          "disabled": "surface-disabled"
+        },
+        "shapeRadii": {
+          "rounded": "radius/12px",
+          "pill": "radius/22px",
+          "circle": "radius/22px"
+        },
+        "reference": {
+          "repository": "Nova-Caelum/Caelos_staging",
+          "revision": "be3aec0ccf597141020bea35e6f4cbb3b982a012",
+          "trigger": "packages/ui/src/filter-sort-menu.tsx",
+          "surface": "packages/ui/src/recipes.ts",
+          "finding": "Filter & sort uses the small tonal Button. The chip class is the requested design-system classification; its cloud and glass parameters reuse current primitives rather than historical raw values."
+        },
+        "construction": {
+          "type-size": "font-size/14px",
+          "type-line": "line-height/20px",
+          "type-family": "font-family/ui",
+          "type-weight": "font-weight/500",
+          "pad-x": "spacing/12px",
+          "pad-y": "spacing/4px",
+          "gap": "spacing/8px",
+          "height": "height/42px",
+          "radius": "radius/12px"
+        }
+      }
+    },
+    {
+      "entry": "overlays.shared.Drawer",
+      "tier": 3,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "packages.ui.src.overlays.Drawer",
+        "recipeInStaging": false,
+        "variants": {
+          "open": [
+            "boolean"
+          ]
+        },
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ]
+      },
+      "identity": "unverified"
+    },
+    {
+      "entry": "overlays.shared.overlays-Dialog",
+      "tier": 3,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "packages.ui.src.overlays.Dialog",
+        "recipeInStaging": false,
+        "variants": {
+          "open": [
+            "boolean"
+          ]
+        },
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ]
+      },
+      "identity": "unverified"
+    },
+    {
+      "entry": "overlays.shared.DialogClose",
+      "tier": 3,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "components.ui.dialog.DialogClose",
+        "recipeInStaging": false,
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ]
+      }
+    },
+    {
+      "entry": "units.chat.ChatItem",
+      "tier": 5,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "components.chat.sidebar-history-item.ChatItem",
+        "recipeInStaging": false,
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ]
+      }
+    },
+    {
+      "entry": "overlays.shared.overlay",
+      "tier": 3,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "overlay",
+        "recipeInStaging": true,
+        "slots": [
+          "backdrop",
+          "content",
+          "header",
+          "title",
+          "body"
+        ],
+        "variants": {
+          "placement": [
+            "dialog",
+            "drawer"
+          ]
+        },
+        "defaultVariants": {
+          "placement": "dialog"
+        },
+        "states": [
+          "closed"
+        ],
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ]
+      },
+      "identity": "unverified"
+    },
+    {
+      "entry": "patterns.shared.row",
+      "tier": 4,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "row",
+        "recipeInStaging": true,
+        "variants": {
+          "variant": [
+            "sidebar",
+            "list",
+            "tab",
+            "tabUnderline",
+            "crumb"
+          ],
+          "size": [
+            "sm",
+            "md"
+          ]
+        },
+        "defaultVariants": {
+          "variant": "sidebar",
+          "size": "md"
+        },
+        "states": [
+          "hover",
+          "focus-visible",
+          "focus",
+          "active",
+          "selected"
+        ],
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ]
+      }
+    },
+    {
+      "entry": "units.chat.DocumentPreview",
+      "tier": 5,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "components.chat.document-preview.DocumentPreview",
+        "recipeInStaging": false,
+        "variants": {
+          "isReadonly": [
+            "boolean"
+          ],
+          "isUpdate": [
+            "boolean"
+          ]
+        },
+        "states": [
+          "loading"
+        ],
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ]
+      },
+      "identity": "unverified"
+    },
+    {
+      "entry": "overlays.shared.contextMenu",
+      "tier": 3,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "madeOf": [
+          "base.motion.duration.ms-160",
+          "base.motion.duration.ms-260",
+          "base.motion.easing.curve-0-16-1-0-3-1",
+          "base.motion.easing.curve-0-4-0-0-8-0-3"
+        ],
+        "status": "partial",
+        "inventoryName": "contextMenu",
+        "recipeInStaging": true,
+        "slots": [
+          "content",
+          "item",
+          "label",
+          "separator"
+        ],
+        "variants": {
+          "target": [
+            "chat",
+            "project",
+            "initiative",
+            "module",
+            "task",
+            "cycle",
+            "file"
+          ]
+        },
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ],
+        "decisions": [
+          "D33"
+        ]
+      }
+    },
+    {
+      "entry": "units.chat.ModelSelector",
+      "tier": 5,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "components.ai-elements.model-selector.ModelSelector",
+        "recipeInStaging": false,
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ],
+        "movedFromTier": 4
+      },
+      "identity": "unverified"
+    },
+    {
+      "entry": "units.chat.ModelSelectorContent",
+      "tier": 5,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "components.ai-elements.model-selector.ModelSelectorContent",
+        "recipeInStaging": false,
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ],
+        "movedFromTier": 4
+      }
+    },
+    {
+      "entry": "units.chat.ModelSelectorInput",
+      "tier": 5,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "components.ai-elements.model-selector.ModelSelectorInput",
+        "recipeInStaging": false,
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ],
+        "movedFromTier": 4
+      }
+    },
+    {
+      "entry": "units.chat.ModelSelectorItem",
+      "tier": 5,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "components.ai-elements.model-selector.ModelSelectorItem",
+        "recipeInStaging": false,
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ],
+        "movedFromTier": 4
+      }
+    },
+    {
+      "entry": "patterns.shared.controlLayout",
+      "tier": 4,
+      "kind": null,
+      "requiredFields": null,
+      "missingFields": null,
+      "needsKind": true,
+      "currentRecipe": {
+        "lifecycle": "promoted",
+        "status": "open",
+        "inventoryName": "controlLayout",
+        "recipeInStaging": true,
+        "slots": [
+          "button",
+          "input",
+          "label",
+          "popover",
+          "skeleton",
+          "spinner",
+          "tooltip",
+          "group",
+          "groupText",
+          "groupSeparator",
+          "message",
+          "userMessage",
+          "messageContent",
+          "messageActions",
+          "srOnly",
+          "branches",
+          "branch",
+          "branchSelector",
+          "branchPage",
+          "response",
+          "messageToolbar",
+          "attachmentStack",
+          "loading",
+          "session",
+          "surface",
+          "artifactProse",
+          "artifactGutter",
+          "artifactAction",
+          "artifactTools",
+          "artifactClose"
+        ],
+        "states": [
+          "hover",
+          "focus-visible",
+          "focus",
+          "active",
+          "disabled",
+          "loading"
+        ],
+        "modes": [
+          "dark",
+          "light",
+          "reduced-motion",
+          "reduced-transparency"
+        ]
+      },
+      "identity": "unverified"
+    }
+  ],
+  "templates": {
+    "button": [
+      "kind",
+      "layerOrder",
+      "variants.variant",
+      "defaultVariants.variant",
+      "states",
+      "statePaints"
+    ],
+    "disclosure": [
+      "kind",
+      "contents",
+      "madeOf",
+      "layerOrder",
+      "variants.variant",
+      "defaultVariants.variant",
+      "states"
+    ],
+    "input": [
+      "kind",
+      "layerOrder",
+      "variants.variant",
+      "defaultVariants.variant",
+      "states",
+      "statePaints"
+    ],
+    "menu": [
+      "kind",
+      "contents",
+      "madeOf",
+      "layerOrder",
+      "variants.variant",
+      "defaultVariants.variant",
+      "states"
+    ],
+    "sheet": [
+      "kind",
+      "contents",
+      "madeOf",
+      "layerOrder",
+      "variants.variant",
+      "defaultVariants.variant",
+      "states"
+    ],
+    "tabs": [
+      "kind",
+      "contents",
+      "madeOf",
+      "layerOrder",
+      "variants.variant",
+      "defaultVariants.variant",
+      "states"
+    ]
+  }
+}

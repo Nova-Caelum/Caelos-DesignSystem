@@ -2,11 +2,13 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import {
   cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync,
 } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
+const require = createRequire(import.meta.url);
 const directory = 'token_catalog';
 const extension = 'app.caelos';
 const tierFile = /^0[0-5]-[\w.-]+\.tokens\.json$/;
@@ -343,7 +345,7 @@ export function guardBaseNone({ base, candidate, gitRoot }) {
   }
 }
 
-function readCatalog(context, tree) {
+export function readCatalog(context, tree) {
   let files;
   if (tree) {
     files = [...treeFiles(tree, directory, context)].map((file) => file.slice(directory.length + 1));
@@ -431,6 +433,29 @@ function pairedEntries(file, catalog, context) {
   return paired;
 }
 
+export function readRequiredFields(source) {
+  const ts = require('typescript');
+  const parsed = ts.createSourceFile('template.mjs', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
+  const declarations = [];
+  for (const statement of parsed.statements) {
+    if (!ts.isVariableStatement(statement) ||
+        !statement.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword) ||
+        (statement.declarationList.flags & ts.NodeFlags.Const) === 0) continue;
+    for (const declaration of statement.declarationList.declarations) {
+      if (ts.isIdentifier(declaration.name) && declaration.name.text === 'requiredFields') {
+        declarations.push(declaration.initializer);
+      }
+    }
+  }
+  if (declarations.length !== 1 || !ts.isArrayLiteralExpression(declarations[0])) return undefined;
+  const fields = [];
+  for (const element of declarations[0].elements) {
+    if (!ts.isStringLiteral(element) && !ts.isNoSubstitutionTemplateLiteral(element)) return undefined;
+    fields.push(element.text);
+  }
+  return fields;
+}
+
 function templateFields() {
   const root = path.join(trustedRoot, 'templates');
   let entries;
@@ -441,20 +466,13 @@ function templateFields() {
     throw error;
   }
   const templates = new Map();
-  const declaration = /export\s+const\s+requiredFields\s*=\s*(\[(?:\s|,|"(?:\\.|[^"\\])*")*\])\s*;/m;
   for (const entry of entries.filter((file) => file.isFile() && file.name.endsWith('.mjs'))) {
     const file = path.join(entry.parentPath, entry.name);
     const relative = path.relative(trustedRoot, file);
     const source = readFileSync(file, 'utf8');
-    const match = declaration.exec(source);
-    if (!match) {
-      throw new Error(`${relative}: declare export const requiredFields = [<JSON array of strings>];`);
-    }
-    let requiredFields;
-    try {
-      requiredFields = JSON.parse(match[1]);
-    } catch {
-      throw new Error(`${relative}: declare export const requiredFields = [<JSON array of strings>];`);
+    const requiredFields = readRequiredFields(source);
+    if (requiredFields === undefined) {
+      throw new Error(`${relative}: declare export const requiredFields = [<array of string literals>];`);
     }
     const kind = path.basename(entry.name, '.mjs');
     if (!stringList(requiredFields) || requiredFields.some((field) => field.split('.').some((segment) => !segment)) ||

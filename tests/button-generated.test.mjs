@@ -20,8 +20,12 @@ test('the real catalog generates the shared Button component', (t) => {
   ], { cwd: root, encoding: 'utf8' });
 
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /Generated components: 1/u);
+  const index = readFileSync(path.join(output, 'index.ts'), 'utf8');
+  const componentCount = [...index.matchAll(/^export \{ .+ \} from ['"]\.\/.+['"];$/gmu)].length;
+  assert.match(result.stdout, new RegExp(`Generated components: ${componentCount}\\b`, 'u'));
   const source = readFileSync(path.join(output, 'Button.tsx'), 'utf8');
   assert.match(source, /data-entry="controls\.shared\.button"/u);
+  assert.doesNotMatch(source, /\.blur\(\)/u);
+  assert.match(source, /onKeyDown\?\.\(event\)/u);
   assert.ok(readFileSync(path.join(output, 'Button.css'), 'utf8').length > 0);
 });

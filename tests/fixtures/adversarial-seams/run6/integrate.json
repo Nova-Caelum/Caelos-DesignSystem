@@ -1,0 +1,134 @@
+{
+  "jobId": "try-apply-chat-6",
+  "drafts": [
+    {
+      "need": "usage-panel",
+      "entry": "overlays.shared.Popover",
+      "tier": 3,
+      "case": "complete-existing",
+      "recipe": {
+        "lifecycle": "draft",
+        "draftedBy": "try-apply-chat-6",
+        "kind": "region",
+        "gapFill": "reference",
+        "layerOrder": ["summary", "provider-detail"]
+      }
+    },
+    {
+      "need": "composer-notice",
+      "entry": "overlays.shared.alert",
+      "tier": 3,
+      "case": "complete-existing",
+      "recipe": {
+        "lifecycle": "draft",
+        "draftedBy": "try-apply-chat-6",
+        "kind": "status",
+        "gapFill": "reference",
+        "layerOrder": ["message", "dismiss"]
+      }
+    },
+    {
+      "need": "file-preview",
+      "entry": "units.chat.DocumentPreview",
+      "tier": 5,
+      "case": "complete-existing",
+      "recipe": {
+        "lifecycle": "draft",
+        "draftedBy": "try-apply-chat-6",
+        "kind": "region",
+        "gapFill": "reference",
+        "layerOrder": ["path-header", "content", "editor", "actions"]
+      }
+    },
+    {
+      "need": "model-search",
+      "entry": "units.chat.ModelSelectorInput",
+      "tier": 5,
+      "case": "complete-existing",
+      "recipe": {
+        "lifecycle": "draft",
+        "draftedBy": "try-apply-chat-6",
+        "kind": "searchbox",
+        "gapFill": "reference",
+        "layerOrder": ["input"]
+      }
+    },
+    {
+      "need": "reasoning-level-region",
+      "entry": "patterns.shared.controlLayout",
+      "tier": 4,
+      "case": "complete-existing",
+      "recipe": {
+        "lifecycle": "draft",
+        "draftedBy": "try-apply-chat-6",
+        "kind": "region",
+        "gapFill": "reference",
+        "layerOrder": ["label", "value", "explanation"]
+      }
+    }
+  ],
+  "gaps": [
+    {"need":"ask-about-file-action","entry":"overlays.shared.contextMenu","gapFill":"reference","flagged":true,"detail":"The part-of menu decision supplies no standalone recipe kind; no draft was emitted.","neededKind":"menu"},
+    {"need":"back-to-files-control","entry":"controls.shared.IconButton","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing button recipe fields: layerOrder, variants.variant, defaultVariants.variant, states, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"button"},
+    {"need":"caelos-provider-tab","entry":"controls.shared.tabTrigger","gapFill":"reference","flagged":true,"detail":"The part-of tabs decision supplies no standalone recipe kind; no draft was emitted.","neededKind":"tabs"},
+    {"need":"cancel-message-edit-control","entry":"units.chat.MessageActions","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing button recipe fields: layerOrder, variants.variant, defaultVariants.variant, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"button"},
+    {"need":"cancel-rename-control","entry":"overlays.shared.DialogClose","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing button recipe fields: layerOrder, variants.variant, defaultVariants.variant, states, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"button"},
+    {"need":"chat-actions-menu","entry":"overlays.shared.menu","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing menu recipe fields: contents, layerOrder, variants.variant, defaultVariants.variant; kind was omitted and no partial draft was emitted.","neededKind":"menu"},
+    {"need":"chat-list-dialog","entry":"overlays.shared.overlays-Dialog","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing sheet recipe fields: contents, madeOf, layerOrder, variants.variant, defaultVariants.variant, states; kind was omitted and no partial draft was emitted.","neededKind":"sheet"},
+    {"need":"chat-row","entry":"units.chat.ChatItem","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing button recipe fields: layerOrder, variants.variant, defaultVariants.variant, states, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"button"},
+    {"need":"chat-title-control","entry":"overlays.shared.ActionMenuTrigger","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing button recipe fields: layerOrder, variants.variant, defaultVariants.variant, states, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"button"},
+    {"need":"chat-title-field","entry":"controls.shared.input","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing input recipe fields: layerOrder, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"input"},
+    {"need":"chatgpt-tab","entry":"controls.shared.tabTrigger","gapFill":"reference","flagged":true,"detail":"The part-of tabs decision supplies no standalone recipe kind; no draft was emitted.","neededKind":"tabs"},
+    {"need":"chatgpt-usage-panel","entry":"patterns.shared.TabsContent","gapFill":"reference","flagged":true,"detail":"The part-of tabs decision supplies no standalone recipe kind; no draft was emitted.","neededKind":"tabs"},
+    {"need":"close-chat-list-control","entry":"overlays.shared.DialogClose","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing button recipe fields: layerOrder, variants.variant, defaultVariants.variant, states, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"button"},
+    {"need":"close-files-control","entry":"overlays.shared.DialogClose","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing button recipe fields: layerOrder, variants.variant, defaultVariants.variant, states, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"button"},
+    {"need":"close-model-selector-control","entry":"overlays.shared.DialogClose","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing button recipe fields: layerOrder, variants.variant, defaultVariants.variant, states, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"button"},
+    {"need":"command-menu","entry":"units.chat.composer-root","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing menu recipe fields: contents, layerOrder, variants.variant, defaultVariants.variant; kind was omitted and no partial draft was emitted.","neededKind":"menu"},
+    {"need":"compact-chat-action","entry":"overlays.shared.menu","gapFill":"reference","flagged":true,"detail":"The part-of menu decision supplies no standalone recipe kind; no draft was emitted.","neededKind":"menu"},
+    {"need":"composer-file-menu","entry":"units.chat.composer-root","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing menu recipe fields: contents, layerOrder, variants.variant, defaultVariants.variant; kind was omitted and no partial draft was emitted.","neededKind":"menu"},
+    {"need":"composer-folder-item","entry":"units.chat.composer-root","gapFill":"reference","flagged":true,"detail":"The part-of menu decision supplies no standalone recipe kind; no draft was emitted.","neededKind":"menu"},
+    {"need":"composer-notice","entry":"overlays.shared.alert","gapFill":"reference","flagged":true,"detail":"Reference-visible Composer notice structure supplies kind status and layerOrder message, dismiss; sign-off is required."},
+    {"need":"context-control","entry":"overlays.shared.popover-PopoverTrigger","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing button recipe fields: layerOrder, variants.variant, defaultVariants.variant, states, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"button"},
+    {"need":"context-heading","entry":"none","gapFill":"reference","flagged":true,"detail":"The reference supplies a heading layer, but Match supplies no catalog entry or tier; no draft was emitted.","neededKind":"heading"},
+    {"need":"copy-message-control","entry":"units.chat.MessageActions","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing button recipe fields: layerOrder, variants.variant, defaultVariants.variant, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"button"},
+    {"need":"copy-reply-control","entry":"units.chat.MessageActions","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing button recipe fields: layerOrder, variants.variant, defaultVariants.variant, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"button"},
+    {"need":"dictate-control","entry":"units.chat.composer-root","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing button recipe fields: layerOrder, variants.variant, defaultVariants.variant, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"button"},
+    {"need":"edit-message-control","entry":"units.chat.MessageActions","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing button recipe fields: layerOrder, variants.variant, defaultVariants.variant, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"button"},
+    {"need":"favorite-model-control","entry":"controls.shared.IconButton","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing button recipe fields: layerOrder, variants.variant, defaultVariants.variant, states, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"button"},
+    {"need":"file-command-item","entry":"units.chat.composer-root","gapFill":"reference","flagged":true,"detail":"The part-of menu decision supplies no standalone recipe kind; no draft was emitted.","neededKind":"menu"},
+    {"need":"file-edit-form","entry":"units.chat.DocumentPreview","gapFill":"reference","flagged":true,"detail":"Reference-visible edit state supplies editor and actions to the shared DocumentPreview draft emitted for file-preview; sign-off is required."},
+    {"need":"file-editor","entry":"controls.shared.input","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing input recipe fields: layerOrder, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"input"},
+    {"need":"file-options-control","entry":"overlays.shared.ActionMenuTrigger","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing button recipe fields: layerOrder, variants.variant, defaultVariants.variant, states, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"button"},
+    {"need":"file-preview","entry":"units.chat.DocumentPreview","gapFill":"reference","flagged":true,"detail":"Reference-visible preview and edit states supply kind region and the shared layerOrder path-header, content, editor, actions; sign-off is required."},
+    {"need":"file-row","entry":"patterns.shared.row","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing button recipe fields: layerOrder, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"button"},
+    {"need":"files-control","entry":"overlays.shared.DialogTrigger","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing button recipe fields: layerOrder, variants.variant, defaultVariants.variant, states, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"button"},
+    {"need":"files-dialog","entry":"overlays.shared.overlays-Dialog","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing sheet recipe fields: contents, madeOf, layerOrder, variants.variant, defaultVariants.variant, states; kind was omitted and no partial draft was emitted.","neededKind":"sheet"},
+    {"need":"long-work-summary","entry":"units.chat.activity","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing button recipe fields: layerOrder, variants.variant, defaultVariants.variant, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"button"},
+    {"need":"low-balance-status","entry":"controls.shared.badge","gapFill":"reference","flagged":true,"detail":"The not-now decision supplies no generator kind; no draft was emitted.","neededKind":"undecided"},
+    {"need":"message-input","entry":"units.chat.composer-root","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing input recipe fields: layerOrder, variants.variant, defaultVariants.variant, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"input"},
+    {"need":"message-path","entry":"controls.shared.Link","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing button recipe fields: layerOrder, variants.variant, defaultVariants.variant, states, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"button"},
+    {"need":"messaging-view-toggle","entry":"overlays.shared.menu","gapFill":"reference","flagged":true,"detail":"The part-of menu decision supplies no standalone recipe kind; no draft was emitted.","neededKind":"menu"},
+    {"need":"model-option","entry":"units.chat.ModelSelectorItem","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing button recipe fields: layerOrder, variants.variant, defaultVariants.variant, states, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"button"},
+    {"need":"model-search","entry":"units.chat.ModelSelectorInput","gapFill":"reference","flagged":true,"detail":"The reference Search field supplies kind searchbox and its input layer; sign-off is required."},
+    {"need":"model-selector-dialog","entry":"units.chat.ModelSelectorContent","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing sheet recipe fields: contents, madeOf, layerOrder, variants.variant, defaultVariants.variant, states; kind was omitted and no partial draft was emitted.","neededKind":"sheet"},
+    {"need":"open-commands-control","entry":"units.chat.composer-root","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing button recipe fields: layerOrder, variants.variant, defaultVariants.variant, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"button"},
+    {"need":"openrouter-tab","entry":"controls.shared.tabTrigger","gapFill":"reference","flagged":true,"detail":"The part-of tabs decision supplies no standalone recipe kind; no draft was emitted.","neededKind":"tabs"},
+    {"need":"openrouter-usage-panel","entry":"patterns.shared.TabsContent","gapFill":"reference","flagged":true,"detail":"The part-of tabs decision supplies no standalone recipe kind; no draft was emitted.","neededKind":"tabs"},
+    {"need":"qwen-provider-tab","entry":"controls.shared.tabTrigger","gapFill":"reference","flagged":true,"detail":"The part-of tabs decision supplies no standalone recipe kind; no draft was emitted.","neededKind":"tabs"},
+    {"need":"reasoning-level-region","entry":"patterns.shared.controlLayout","gapFill":"reference","flagged":true,"detail":"Reference-visible Reasoning level structure supplies kind region and layerOrder label, value, explanation; sign-off is required."},
+    {"need":"reconnect-chat-action","entry":"overlays.shared.menu","gapFill":"reference","flagged":true,"detail":"The part-of menu decision supplies no standalone recipe kind; no draft was emitted.","neededKind":"menu"},
+    {"need":"relay-status","entry":"controls.chat.ConnectionIndicator","gapFill":"reference","flagged":true,"detail":"The not-now decision supplies no generator kind; no draft was emitted.","neededKind":"undecided"},
+    {"need":"rename-chat-action","entry":"overlays.shared.menu","gapFill":"reference","flagged":true,"detail":"The part-of menu decision supplies no standalone recipe kind; no draft was emitted.","neededKind":"menu"},
+    {"need":"rename-chat-dialog","entry":"overlays.shared.overlays-Dialog","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing sheet recipe fields: contents, madeOf, layerOrder, variants.variant, defaultVariants.variant, states; kind was omitted and no partial draft was emitted.","neededKind":"sheet"},
+    {"need":"resend-message-control","entry":"units.chat.MessageActions","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing button recipe fields: layerOrder, variants.variant, defaultVariants.variant, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"button"},
+    {"need":"review-command-item","entry":"units.chat.composer-root","gapFill":"reference","flagged":true,"detail":"The part-of menu decision supplies no standalone recipe kind; no draft was emitted.","neededKind":"menu"},
+    {"need":"select-model-control","entry":"units.chat.composer-root","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing button recipe fields: layerOrder, variants.variant, defaultVariants.variant, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"button"},
+    {"need":"short-work-summary","entry":"units.chat.activity","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing button recipe fields: layerOrder, variants.variant, defaultVariants.variant, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"button"},
+    {"need":"start-live-control","entry":"units.chat.composer-root","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing button recipe fields: layerOrder, variants.variant, defaultVariants.variant, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"button"},
+    {"need":"terminal-chat-row","entry":"units.chat.ChatItem","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing button recipe fields: layerOrder, variants.variant, defaultVariants.variant, states, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"button"},
+    {"need":"test-command-item","entry":"units.chat.composer-root","gapFill":"reference","flagged":true,"detail":"The part-of menu decision supplies no standalone recipe kind; no draft was emitted.","neededKind":"menu"},
+    {"need":"thought-disclosure","entry":"units.chat.ReasoningTrigger","gapFill":"reference","flagged":true,"detail":"The reference does not supply all missing button recipe fields: layerOrder, variants.variant, defaultVariants.variant, statePaints; kind was omitted and no partial draft was emitted.","neededKind":"button"},
+    {"need":"usage-panel","entry":"overlays.shared.Popover","gapFill":"reference","flagged":true,"detail":"Reference-visible Usage structure supplies kind region and layerOrder summary, provider-detail; sign-off is required."},
+    {"need":"voice-reply-command-item","entry":"units.chat.composer-root","gapFill":"reference","flagged":true,"detail":"The part-of menu decision supplies no standalone recipe kind; no draft was emitted.","neededKind":"menu"}
+  ]
+}

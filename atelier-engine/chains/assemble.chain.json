@@ -1,0 +1,97 @@
+{
+  "chain": "assemble",
+  "steps": [
+    {
+      "step": "match",
+      "kind": "model",
+      "instructions": "atelier-engine/contracts/match.instructions.md",
+      "schema": "atelier-engine/contracts/match.schema.json",
+      "inputs": ["wireframe.json"],
+      "outputs": ["match.json"],
+      "check": "npm run check:catalog"
+    },
+    {
+      "step": "diagnose",
+      "kind": "script",
+      "script": "atelier-engine/steps/diagnose.mjs",
+      "inputs": ["wireframe.json", "match.json", "behaviours.json"],
+      "outputs": ["recipe-requirements.json", "kind-matches.json"],
+      "check": "npm run check:catalog"
+    },
+    {
+      "step": "kind-gate",
+      "kind": "script",
+      "script": "atelier-engine/steps/kind-gate.mjs",
+      "inputs": ["kind-matches.json"],
+      "outputs": ["kind-decisions.json", "kind-confirm.md", "kind-confirm.json"],
+      "check": "npm run check:catalog"
+    },
+    {
+      "step": "template",
+      "kind": "model",
+      "instructions": "atelier-engine/contracts/template.instructions.md",
+      "schema": "atelier-engine/contracts/template.schema.json",
+      "inputs": ["kind-decisions.json", "kind-matches.json", "wireframe.json", "reference"],
+      "outputs": ["template-drafts.json"],
+      "check": "npm run check:catalog"
+    },
+    {
+      "step": "template-land",
+      "kind": "script",
+      "script": "atelier-engine/steps/template-land.mjs",
+      "inputs": ["template-drafts.json"],
+      "outputs": ["template-land.json"],
+      "check": "npm run check:catalog"
+    },
+    {
+      "step": "integrate",
+      "kind": "model",
+      "instructions": "atelier-engine/contracts/integrate.instructions.md",
+      "schema": "atelier-engine/contracts/integrate.schema.json",
+      "inputs": ["job.json", "wireframe.json", "match.json", "recipe-requirements.json", "kind-matches.json", "kind-decisions.json", "template-land.json", "reference"],
+      "outputs": ["integrate.json"],
+      "check": "npm run check:catalog"
+    },
+    {
+      "step": "generate",
+      "kind": "script",
+      "script": "atelier-engine/steps/generate.mjs",
+      "inputs": ["integrate.json", "match.json", "kind-decisions.json"],
+      "outputs": ["generated-components.json"],
+      "check": "npm run check:catalog"
+    },
+    {
+      "step": "copy-contract-kit",
+      "kind": "script",
+      "script": "atelier-engine/steps/copy-contract-kit.mjs",
+      "inputs": ["backend-contract"],
+      "outputs": ["contract-kit.json"],
+      "check": "npm run check:catalog"
+    },
+    {
+      "step": "assemble",
+      "kind": "model",
+      "instructions": "atelier-engine/contracts/assemble.instructions.md",
+      "schema": "atelier-engine/contracts/assemble.schema.json",
+      "inputs": ["wireframe.json", "match.json", "integrate.json", "generated-components.json", "backend-contract", "contract-kit.json", "behaviours.json"],
+      "outputs": ["assemble.json"],
+      "check": "npm run check:catalog"
+    },
+    {
+      "step": "count-handlers",
+      "kind": "script",
+      "script": "atelier-engine/steps/count-handlers.mjs",
+      "inputs": ["assemble.json", "behaviours.json"],
+      "outputs": ["handler-count.json"],
+      "check": "npm run check:catalog"
+    },
+    {
+      "step": "finish",
+      "kind": "script",
+      "script": "atelier-engine/lib/finish.mjs",
+      "inputs": ["integrate.json", "assemble.json", "handler-count.json"],
+      "outputs": ["finish.json"],
+      "check": "npm run check:catalog"
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "landed": [
+    {
+      "kind": "toolbar",
+      "action": "new",
+      "file": "templates/toolbar.mjs"
+    },
+    {
+      "kind": "button",
+      "action": "extend",
+      "file": "templates/button.mjs"
+    },
+    {
+      "kind": "region",
+      "action": "new",
+      "file": "templates/region.mjs"
+    },
+    {
+      "kind": "heading",
+      "action": "new",
+      "file": "templates/heading.mjs"
+    },
+    {
+      "kind": "bubble",
+      "action": "new",
+      "file": "templates/bubble.mjs"
+    },
+    {
+      "kind": "status",
+      "action": "new",
+      "file": "templates/status.mjs"
+    },
+    {
+      "kind": "input",
+      "action": "extend",
+      "file": "templates/input.mjs"
+    },
+    {
+      "kind": "sheet",
+      "action": "extend",
+      "file": "templates/sheet.mjs"
+    },
+    {
+      "kind": "searchbox",
+      "action": "new",
+      "file": "templates/searchbox.mjs"
+    },
+    {
+      "kind": "slider",
+      "action": "new",
+      "file": "templates/slider.mjs"
+    }
+  ],
+  "refused": []
+}

@@ -1,0 +1,11 @@
+#!/usr/bin/env node
+
+import { writeFileSync } from 'node:fs';
+import path from 'node:path';
+
+if (process.argv.slice(2).join(' ') !== 'run build:components') {
+  process.stderr.write(`unexpected npm arguments: ${process.argv.slice(2).join(' ')}\n`);
+  process.exitCode = 2;
+} else {
+  writeFileSync(path.join(process.cwd(), 'generated/components/Other.tsx'), 'changed by fixture build\n');
+}

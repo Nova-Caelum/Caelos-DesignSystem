@@ -1,0 +1,16 @@
+{
+  "needs": [
+    {
+      "need": "direct-button",
+      "decision": "not-now"
+    },
+    {
+      "need": "composer-root",
+      "decision": "reuse button"
+    },
+    {
+      "need": "unmapped-input",
+      "decision": "reuse input"
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Observe fixture</title>
+  </head>
+  <body>
+    <label>
+      Message
+      <input aria-label="Message" type="text" />
+    </label>
+    <button id="composer-action" aria-label="Compose" disabled>Compose</button>
+    <button id="mode-action" aria-label="Start">Mode</button>
+    <button class="repeated" aria-label="Repeated">First</button>
+    <button class="repeated" aria-label="Repeated">Second</button>
+    <button class="mixed" aria-label="Mixed">One</button>
+    <button class="mixed" aria-label="Mixed">Two</button>
+    <button id="menu-trigger" aria-label="Open menu" aria-expanded="false">Menu</button>
+    <button id="slow-trigger" aria-label="Start slow">Slow</button>
+    <button id="remember-trigger" aria-label="Remember">Remember</button>
+    <button id="forgettable" aria-label="Forgettable">Forgettable</button>
+    <div role="menu" aria-label="Fixture menu" hidden>
+      <button role="menuitem" aria-label="Pick">Pick</button>
+    </div>
+    <script>
+      const input = document.querySelector('input');
+      const composerAction = document.querySelector('#composer-action');
+      const modeAction = document.querySelector('#mode-action');
+
+      composerAction.style.boxSizing = 'border-box';
+      composerAction.style.width = '34px';
+      composerAction.style.height = '34px';
+      composerAction.style.padding = '4px 6px';
+      composerAction.style.border = '1px solid rgb(70, 70, 80)';
+      composerAction.style.borderRadius = '8px';
+      composerAction.style.backgroundColor = 'rgb(37, 37, 46)';
+      composerAction.style.color = 'rgb(230, 230, 235)';
+      composerAction.style.fontSize = '14px';
+      composerAction.style.fontWeight = '600';
+      composerAction.style.lineHeight = '20px';
+      composerAction.style.opacity = '0.5';
+
+      for (const button of document.querySelectorAll('.repeated, .mixed')) {
+        button.style.boxSizing = 'border-box';
+        button.style.width = '28px';
+        button.style.height = '28px';
+        button.style.padding = '0';
+        button.style.border = '0';
+        button.style.backgroundColor = 'rgb(20, 20, 30)';
+        button.style.color = 'rgb(240, 240, 240)';
+      }
+      document.querySelectorAll('.mixed')[1].style.backgroundColor = 'rgb(200, 40, 40)';
+
+      const menuTrigger = document.querySelector('#menu-trigger');
+      const menu = document.querySelector('[role="menu"]');
+      const menuItem = menu.querySelector('[role="menuitem"]');
+      menuItem.style.opacity = '0';
+      menuItem.style.transition = 'opacity 400ms linear';
+      menuTrigger.addEventListener('click', () => {
+        menu.hidden = false;
+        menuTrigger.setAttribute('aria-expanded', 'true');
+        requestAnimationFrame(() => requestAnimationFrame(() => { menuItem.style.opacity = '1'; }));
+      });
+
+      const slowTrigger = document.querySelector('#slow-trigger');
+      slowTrigger.style.transition = 'opacity 60000ms linear';
+      slowTrigger.addEventListener('click', () => {
+        requestAnimationFrame(() => requestAnimationFrame(() => { slowTrigger.style.opacity = '0.5'; }));
+      });
+
+      // ?splash=<ms> holds the page inert at load, like an app splash screen.
+      const splashMs = Number(new URLSearchParams(location.search).get('splash') ?? 0);
+      if (splashMs > 0) {
+        document.body.setAttribute('inert', '');
+        setTimeout(() => document.body.removeAttribute('inert'), splashMs);
+      }
+
+      // A click that persists to storage: a later page state must not inherit it.
+      if (localStorage.getItem('remembered') === 'yes') document.querySelector('#forgettable').remove();
+      document.querySelector('#remember-trigger').addEventListener('click', () => {
+        localStorage.setItem('remembered', 'yes');
+      });
+
+      input.addEventListener('input', () => {
+        const hasDraft = input.value.length > 0;
+        composerAction.disabled = !hasDraft;
+        composerAction.style.backgroundColor = hasDraft
+          ? 'rgb(103, 139, 236)'
+          : 'rgb(37, 37, 46)';
+        composerAction.style.opacity = hasDraft ? '1' : '0.5';
+        modeAction.setAttribute('aria-label', hasDraft ? 'Send' : 'Start');
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,1067 @@
+{
+  "jobId": "try-apply-chat-6",
+  "generated": [
+    "generated/components/Alert.css",
+    "generated/components/Alert.tsx"
+  ],
+  "components": [
+    {
+      "entry": "overlays.shared.alert",
+      "component": "Alert"
+    },
+    {
+      "entry": "controls.shared.button",
+      "component": "Button"
+    }
+  ],
+  "emptyComponents": [],
+  "needComponents": [
+    {
+      "need": "top-bar",
+      "entry": "patterns.shared.actionBar",
+      "via": "kept"
+    },
+    {
+      "need": "chats-control",
+      "component": "Button",
+      "entry": "controls.shared.button",
+      "via": "entry"
+    },
+    {
+      "need": "relay-status",
+      "entry": "controls.chat.ConnectionIndicator",
+      "via": "kept"
+    },
+    {
+      "need": "chat-title-control",
+      "entry": "overlays.shared.ActionMenuTrigger",
+      "via": "kept"
+    },
+    {
+      "need": "messaging-chat-title-control",
+      "entry": "patterns.shared.identity",
+      "via": "kept"
+    },
+    {
+      "need": "chat-actions-menu",
+      "entry": "overlays.shared.menu",
+      "via": "kept"
+    },
+    {
+      "need": "rename-chat-action",
+      "entry": "overlays.shared.menu",
+      "via": "kept"
+    },
+    {
+      "need": "compact-chat-action",
+      "entry": "overlays.shared.menu",
+      "via": "kept"
+    },
+    {
+      "need": "reconnect-chat-action",
+      "entry": "overlays.shared.menu",
+      "via": "kept"
+    },
+    {
+      "need": "messaging-view-toggle",
+      "entry": "overlays.shared.menu",
+      "via": "kept"
+    },
+    {
+      "need": "pixel-logo-toggle",
+      "entry": "overlays.shared.menu",
+      "via": "kept"
+    },
+    {
+      "need": "context-control",
+      "entry": "overlays.shared.popover-PopoverTrigger",
+      "via": "kept"
+    },
+    {
+      "need": "context-meter-indicator",
+      "entry": "none, new kind",
+      "via": "kept"
+    },
+    {
+      "need": "balance-warning-badge",
+      "entry": "controls.shared.badge",
+      "via": "kept"
+    },
+    {
+      "need": "files-control",
+      "entry": "overlays.shared.DialogTrigger",
+      "via": "kept"
+    },
+    {
+      "need": "usage-panel",
+      "entry": "overlays.shared.Popover",
+      "via": "kept"
+    },
+    {
+      "need": "context-heading",
+      "entry": "none",
+      "via": "kept"
+    },
+    {
+      "need": "context-usage-summary",
+      "entry": "controls.shared.badge",
+      "via": "kept"
+    },
+    {
+      "need": "usage-tabs",
+      "entry": "patterns.shared.Tabs",
+      "via": "kept"
+    },
+    {
+      "need": "openrouter-tab",
+      "entry": "controls.shared.tabTrigger",
+      "via": "kept"
+    },
+    {
+      "need": "chatgpt-tab",
+      "entry": "controls.shared.tabTrigger",
+      "via": "kept"
+    },
+    {
+      "need": "openrouter-usage-panel",
+      "entry": "patterns.shared.TabsContent",
+      "via": "kept"
+    },
+    {
+      "need": "low-balance-status",
+      "entry": "controls.shared.badge",
+      "via": "kept"
+    },
+    {
+      "need": "chatgpt-usage-panel",
+      "entry": "patterns.shared.TabsContent",
+      "via": "kept"
+    },
+    {
+      "need": "message-list",
+      "entry": "units.chat.Conversation",
+      "via": "kept"
+    },
+    {
+      "need": "message-bubble",
+      "entry": "units.chat.conversationMessage",
+      "via": "kept"
+    },
+    {
+      "need": "message-author",
+      "entry": "units.chat.conversationMessage",
+      "via": "kept"
+    },
+    {
+      "need": "message-body",
+      "entry": "units.chat.conversationMessage",
+      "via": "kept"
+    },
+    {
+      "need": "message-timestamp",
+      "entry": "units.chat.conversationMessage",
+      "via": "kept"
+    },
+    {
+      "need": "delivery-receipt",
+      "entry": "units.chat.chatStatus",
+      "via": "kept"
+    },
+    {
+      "need": "thought-disclosure",
+      "entry": "units.chat.ReasoningTrigger",
+      "via": "kept"
+    },
+    {
+      "need": "thought-detail",
+      "entry": "units.chat.ReasoningContent",
+      "via": "kept"
+    },
+    {
+      "need": "long-work-summary",
+      "entry": "units.chat.activity",
+      "via": "kept"
+    },
+    {
+      "need": "short-work-summary",
+      "entry": "units.chat.activity",
+      "via": "kept"
+    },
+    {
+      "need": "work-summary-detail",
+      "entry": "units.chat.activity",
+      "via": "kept"
+    },
+    {
+      "need": "work-summary-path",
+      "entry": "controls.shared.Link",
+      "via": "kept"
+    },
+    {
+      "need": "message-path",
+      "entry": "controls.shared.Link",
+      "via": "kept"
+    },
+    {
+      "need": "edit-message-control",
+      "entry": "units.chat.MessageActions",
+      "via": "kept"
+    },
+    {
+      "need": "message-edit-field",
+      "entry": "controls.shared.input",
+      "via": "kept"
+    },
+    {
+      "need": "save-message-edit-control",
+      "entry": "units.chat.MessageActions",
+      "via": "kept"
+    },
+    {
+      "need": "cancel-message-edit-control",
+      "entry": "units.chat.MessageActions",
+      "via": "kept"
+    },
+    {
+      "need": "resend-message-control",
+      "entry": "units.chat.MessageActions",
+      "via": "kept"
+    },
+    {
+      "need": "copy-reply-control",
+      "entry": "units.chat.MessageActions",
+      "via": "kept"
+    },
+    {
+      "need": "copy-message-control",
+      "entry": "units.chat.MessageActions",
+      "via": "kept"
+    },
+    {
+      "need": "read-full-message-control",
+      "entry": "units.chat.MessageActions",
+      "via": "kept"
+    },
+    {
+      "need": "voice-note-play-control",
+      "entry": "controls.shared.IconButton",
+      "via": "kept"
+    },
+    {
+      "need": "message-progress-indicator",
+      "entry": "units.chat.ThinkingMessage",
+      "via": "kept"
+    },
+    {
+      "need": "ready-line",
+      "entry": "units.chat.chatStatus",
+      "via": "kept"
+    },
+    {
+      "need": "composer",
+      "entry": "units.chat.composer-root",
+      "via": "kept"
+    },
+    {
+      "need": "composer-notice",
+      "component": "Alert",
+      "entry": "overlays.shared.alert",
+      "via": "entry"
+    },
+    {
+      "need": "composer-notice-dismiss",
+      "entry": "controls.shared.IconButton",
+      "via": "kept"
+    },
+    {
+      "need": "jump-latest-control",
+      "entry": "units.chat.ConversationScrollButton",
+      "via": "kept"
+    },
+    {
+      "need": "queue-disclosure",
+      "entry": "patterns.shared.disclosure",
+      "via": "kept"
+    },
+    {
+      "need": "queued-message-detail",
+      "entry": "patterns.shared.disclosure",
+      "via": "kept"
+    },
+    {
+      "need": "voice-reply-pill",
+      "entry": "controls.shared.chip",
+      "via": "kept"
+    },
+    {
+      "need": "turn-off-voice-reply-control",
+      "entry": "controls.shared.IconButton",
+      "via": "kept"
+    },
+    {
+      "need": "docked-voice-player",
+      "entry": "none, new kind",
+      "via": "kept"
+    },
+    {
+      "need": "message-input",
+      "entry": "units.chat.composer-root",
+      "via": "kept"
+    },
+    {
+      "need": "composer-path-chip",
+      "entry": "controls.shared.badge",
+      "via": "kept"
+    },
+    {
+      "need": "transcribing-indicator",
+      "entry": "units.chat.chatStatus",
+      "via": "kept"
+    },
+    {
+      "need": "command-menu",
+      "entry": "units.chat.composer-root",
+      "via": "kept"
+    },
+    {
+      "need": "file-command-item",
+      "entry": "units.chat.composer-root",
+      "via": "kept"
+    },
+    {
+      "need": "voice-reply-command-item",
+      "entry": "units.chat.composer-root",
+      "via": "kept"
+    },
+    {
+      "need": "test-command-item",
+      "entry": "units.chat.composer-root",
+      "via": "kept"
+    },
+    {
+      "need": "review-command-item",
+      "entry": "units.chat.composer-root",
+      "via": "kept"
+    },
+    {
+      "need": "composer-file-menu",
+      "entry": "units.chat.composer-root",
+      "via": "kept"
+    },
+    {
+      "need": "composer-folder-item",
+      "entry": "units.chat.composer-root",
+      "via": "kept"
+    },
+    {
+      "need": "composer-file-item",
+      "entry": "units.chat.composer-root",
+      "via": "kept"
+    },
+    {
+      "need": "composer-toolbar",
+      "entry": "units.chat.composer-root",
+      "via": "kept"
+    },
+    {
+      "need": "open-commands-control",
+      "entry": "units.chat.composer-root",
+      "via": "kept"
+    },
+    {
+      "need": "select-model-control",
+      "entry": "units.chat.composer-root",
+      "via": "kept"
+    },
+    {
+      "need": "dictate-control",
+      "entry": "units.chat.composer-root",
+      "via": "kept"
+    },
+    {
+      "need": "start-live-control",
+      "entry": "units.chat.composer-root",
+      "via": "kept"
+    },
+    {
+      "need": "live-unavailable-control",
+      "entry": "units.chat.composer-root",
+      "via": "kept"
+    },
+    {
+      "need": "send-message-control",
+      "entry": "units.chat.composer-root",
+      "via": "kept"
+    },
+    {
+      "need": "stop-response-control",
+      "entry": "units.chat.composer-root",
+      "via": "kept"
+    },
+    {
+      "need": "chat-list-panel",
+      "entry": "overlays.shared.Drawer",
+      "via": "kept"
+    },
+    {
+      "need": "chat-list-dialog",
+      "entry": "overlays.shared.overlays-Dialog",
+      "via": "kept"
+    },
+    {
+      "need": "close-chat-list-control",
+      "entry": "overlays.shared.DialogClose",
+      "via": "kept"
+    },
+    {
+      "need": "new-chat-control",
+      "component": "Button",
+      "entry": "controls.shared.button",
+      "via": "entry"
+    },
+    {
+      "need": "chat-row",
+      "entry": "units.chat.ChatItem",
+      "via": "kept"
+    },
+    {
+      "need": "terminal-chat-row",
+      "entry": "units.chat.ChatItem",
+      "via": "kept"
+    },
+    {
+      "need": "settings-control",
+      "component": "Button",
+      "entry": "controls.shared.button",
+      "via": "entry"
+    },
+    {
+      "need": "appearance-control",
+      "component": "Button",
+      "entry": "controls.shared.button",
+      "via": "entry"
+    },
+    {
+      "need": "preview-splash-control",
+      "component": "Button",
+      "entry": "controls.shared.button",
+      "via": "entry"
+    },
+    {
+      "need": "rename-chat-form",
+      "entry": "overlays.shared.overlays-Dialog",
+      "via": "kept"
+    },
+    {
+      "need": "rename-chat-dialog",
+      "entry": "overlays.shared.overlays-Dialog",
+      "via": "kept"
+    },
+    {
+      "need": "chat-title-field",
+      "entry": "controls.shared.input",
+      "via": "kept"
+    },
+    {
+      "need": "save-title-control",
+      "component": "Button",
+      "entry": "controls.shared.button",
+      "via": "entry"
+    },
+    {
+      "need": "cancel-rename-control",
+      "entry": "overlays.shared.DialogClose",
+      "via": "kept"
+    },
+    {
+      "need": "files-panel",
+      "entry": "overlays.shared.overlay",
+      "via": "kept"
+    },
+    {
+      "need": "files-dialog",
+      "entry": "overlays.shared.overlays-Dialog",
+      "via": "kept"
+    },
+    {
+      "need": "close-files-control",
+      "entry": "overlays.shared.DialogClose",
+      "via": "kept"
+    },
+    {
+      "need": "file-row",
+      "entry": "patterns.shared.row",
+      "via": "kept"
+    },
+    {
+      "need": "file-preview",
+      "entry": "units.chat.DocumentPreview",
+      "via": "kept"
+    },
+    {
+      "need": "back-to-files-control",
+      "entry": "controls.shared.IconButton",
+      "via": "kept"
+    },
+    {
+      "need": "file-options-control",
+      "entry": "overlays.shared.ActionMenuTrigger",
+      "via": "kept"
+    },
+    {
+      "need": "file-options-menu",
+      "entry": "overlays.shared.contextMenu",
+      "via": "kept"
+    },
+    {
+      "need": "ask-about-file-action",
+      "entry": "overlays.shared.contextMenu",
+      "via": "kept"
+    },
+    {
+      "need": "edit-file-control",
+      "component": "Button",
+      "entry": "controls.shared.button",
+      "via": "entry"
+    },
+    {
+      "need": "file-edit-form",
+      "entry": "units.chat.DocumentPreview",
+      "via": "kept"
+    },
+    {
+      "need": "file-editor",
+      "entry": "controls.shared.input",
+      "via": "kept"
+    },
+    {
+      "need": "save-file-control",
+      "component": "Button",
+      "entry": "controls.shared.button",
+      "via": "entry"
+    },
+    {
+      "need": "model-selector-panel",
+      "entry": "units.chat.ModelSelector",
+      "via": "kept"
+    },
+    {
+      "need": "model-selector-dialog",
+      "entry": "units.chat.ModelSelectorContent",
+      "via": "kept"
+    },
+    {
+      "need": "close-model-selector-control",
+      "entry": "overlays.shared.DialogClose",
+      "via": "kept"
+    },
+    {
+      "need": "model-search",
+      "entry": "units.chat.ModelSelectorInput",
+      "via": "kept"
+    },
+    {
+      "need": "model-provider-tabs",
+      "entry": "patterns.shared.Tabs",
+      "via": "kept"
+    },
+    {
+      "need": "caelos-provider-tab",
+      "entry": "controls.shared.tabTrigger",
+      "via": "kept"
+    },
+    {
+      "need": "qwen-provider-tab",
+      "entry": "controls.shared.tabTrigger",
+      "via": "kept"
+    },
+    {
+      "need": "model-option",
+      "entry": "units.chat.ModelSelectorItem",
+      "via": "kept"
+    },
+    {
+      "need": "favorite-model-control",
+      "entry": "controls.shared.IconButton",
+      "via": "kept"
+    },
+    {
+      "need": "show-more-models-control",
+      "component": "Button",
+      "entry": "controls.shared.button",
+      "via": "entry"
+    },
+    {
+      "need": "compact-model-selector-control",
+      "component": "Button",
+      "entry": "controls.shared.button",
+      "via": "entry"
+    },
+    {
+      "need": "reasoning-level-region",
+      "entry": "patterns.shared.controlLayout",
+      "via": "kept"
+    },
+    {
+      "need": "reasoning-effort-slider",
+      "entry": "none, new kind",
+      "via": "kept"
+    },
+    {
+      "need": "message-reader-panel",
+      "entry": "overlays.shared.overlays-Dialog",
+      "via": "kept"
+    },
+    {
+      "need": "message-reader-dialog",
+      "entry": "overlays.shared.overlays-Dialog",
+      "via": "kept"
+    },
+    {
+      "need": "close-message-reader-control",
+      "entry": "overlays.shared.DialogClose",
+      "via": "kept"
+    },
+    {
+      "need": "reader-message-body",
+      "entry": "units.chat.conversationMessage",
+      "via": "kept"
+    },
+    {
+      "need": "splash-preview",
+      "entry": "overlays.shared.overlay",
+      "via": "kept"
+    }
+  ],
+  "gaps": [
+    {
+      "entry": "controls.shared.avatar",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "controls.shared.badge",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "controls.shared.chip",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "controls.shared.input",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "controls.shared.quietTrigger",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "controls.shared.recipes-control",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "controls.shared.rippleLoader",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "controls.shared.sidebar-recipe-control",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "overlays.shared.contextMenu",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "overlays.shared.menu",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "overlays.shared.notification",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "overlays.shared.overlay",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "overlays.shared.tooltip",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "patterns.shared.ProgressiveSelector-style",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "patterns.shared.artifactCard",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "patterns.shared.artifactStrip",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "patterns.shared.buttonGroupVariants",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "patterns.shared.card",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "patterns.shared.chatOverviewLayout",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "patterns.shared.controlLayout",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "patterns.shared.disclosure",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "patterns.shared.filterSort",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "patterns.shared.identity",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "patterns.shared.inputGroupAddonVariants",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "patterns.shared.inputGroupButtonVariants",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "patterns.shared.interactionLayout",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "patterns.shared.overviewCard",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "patterns.shared.progressiveSelectorCss",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "patterns.shared.projectOverviewLayout",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "patterns.shared.row",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "patterns.shared.sidebarSearch",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.chat.composerKeyframes",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.accountLayout",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.agentAvatarSizes",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.approvedHeaderLayout",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.approvedHeaderMotion",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.artifactPaperBody",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.canvas",
+      "reason": "no template for kind \"canvas\""
+    },
+    {
+      "entry": "primitives.shared.centered",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.chatheadMaterial",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.chevronMotion",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.conversationType",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.feather",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.foundation",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.glass",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.glyph",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.graph",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.icon",
+      "reason": "no template for kind \"icon\""
+    },
+    {
+      "entry": "primitives.shared.interaction-layout-recipe-column",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.lettering",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.metaType",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.proseType",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.recipes-focus",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.relation",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.reveal",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.scrollArea",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.sidebar-recipe-column",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.sidebar-recipe-focus",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.spacing",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.surface",
+      "reason": "no template for kind \"surface\""
+    },
+    {
+      "entry": "primitives.shared.title",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.titleType",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.titleTypography",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.typography",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "primitives.shared.workspace-layout-recipe-column",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "units.chat.ResponsiveConversationPreview-style",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "units.chat.activity",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "units.chat.agentMessage",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "units.chat.artifactPreview",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "units.chat.chatStatus",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "units.chat.composer-internal-style",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "units.chat.composer-root",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "units.chat.composerCss",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "units.chat.conversationMessage",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "units.chat.errorMessage",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "units.chat.fileCard",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "units.chat.inlineSource",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "units.chat.recovery",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    },
+    {
+      "entry": "units.chat.userMessage",
+      "reason": "missing required field \"kind\"",
+      "field": "kind"
+    }
+  ],
+  "refusedDrafts": [
+    {
+      "entry": "overlays.shared.Popover",
+      "tier": 3,
+      "case": "complete-existing",
+      "reasons": [
+        "tier 3 entry overlays.shared.Popover: requires madeOf; add madeOf to the recipe record"
+      ]
+    },
+    {
+      "entry": "units.chat.DocumentPreview",
+      "tier": 5,
+      "case": "complete-existing",
+      "reasons": [
+        "tier 5 entry units.chat.DocumentPreview: requires madeOf; add madeOf to the recipe record"
+      ]
+    },
+    {
+      "entry": "units.chat.ModelSelectorInput",
+      "tier": 5,
+      "case": "complete-existing",
+      "reasons": [
+        "tier 5 entry units.chat.ModelSelectorInput: requires madeOf; add madeOf to the recipe record"
+      ]
+    },
+    {
+      "entry": "patterns.shared.controlLayout",
+      "tier": 4,
+      "case": "complete-existing",
+      "reasons": [
+        "tier 4 entry patterns.shared.controlLayout: requires madeOf; add madeOf to the recipe record"
+      ]
+    }
+  ],
+  "kindBaselineRemoved": [
+    "no-kind overlays.shared.alert"
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "jobId": "try-gen",
+  "drafts": [
+    {
+      "need": "existing-button-template",
+      "entry": "controls.shared.button",
+      "tier": 2,
+      "case": "complete-existing",
+      "recipe": {
+        "lifecycle": "draft",
+        "draftedBy": "try-gen",
+        "kind": "button",
+        "gapFill": "reference"
+      }
+    },
+    {
+      "need": "badge-supporting-tone",
+      "entry": "controls.shared.badge",
+      "tier": 2,
+      "case": "complete-existing",
+      "recipe": {
+        "lifecycle": "draft",
+        "draftedBy": "try-gen",
+        "kind": "badge",
+        "statePaints": {
+          "default": {
+            "foreground": "{primitives.shared.typography.tone.supporting}"
+          }
+        },
+        "gapFill": "reference"
+      }
+    }
+  ],
+  "gaps": []
+}

@@ -76,6 +76,10 @@ test('H snapshot mode skips an untracked symlink instead of copying it', (t) => 
   symlinkSync(outside, path.join(cwd, 'cache-link'));
   let result = spawnSync('git', ['init', '-q'], { cwd, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
+  result = spawnSync('git', ['config', 'gc.auto', '0'], { cwd, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  result = spawnSync('git', ['config', 'maintenance.auto', 'false'], { cwd, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
   result = spawnSync('git', ['add', 'scripts', 'bin'], { cwd, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
   result = run(['--catalog', 'scripts/drift.mjs', 'check:one', '--', '--base', 'base-ref'], {
@@ -90,6 +94,10 @@ test('H snapshot mode refuses a tracked symlink to a directory', (t) => {
   t.after(() => rmSync(outside, { recursive: true, force: true }));
   symlinkSync(outside, path.join(cwd, 'linked-directory'));
   let result = spawnSync('git', ['init', '-q'], { cwd, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  result = spawnSync('git', ['config', 'gc.auto', '0'], { cwd, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  result = spawnSync('git', ['config', 'maintenance.auto', 'false'], { cwd, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
   result = spawnSync('git', ['add', 'scripts', 'bin', 'linked-directory'], { cwd, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);

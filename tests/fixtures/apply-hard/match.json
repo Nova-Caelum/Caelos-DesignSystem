@@ -1,0 +1,12 @@
+{
+  "matches": [
+    { "need": "message-editor", "match": "units.chat.composer-root", "slot": "editor.input", "roles": { "default": { "padding-left": "editor.inset", "font-size": "editor.size", "line-height": "editor.lineHeight" } } },
+    { "need": "open-commands-control", "match": "units.chat.composer-root", "slot": "toolbar.commands", "roles": { "default": { "width": "toolbar.controlSize", "height": "toolbar.controlSize", "border-top-left-radius": "toolbar.corner", "color": "toolbar.supporting" } } },
+    { "need": "model-control", "match": "units.chat.composer-root", "slot": "toolbar.model", "roles": { "default": { "height": "toolbar.controlSize", "border-top-left-radius": "toolbar.corner", "color": "toolbar.supporting" } } },
+    { "need": "live-control", "match": "units.chat.composer-root", "slot": "toolbar.live", "roles": { "default": { "width": "toolbar.controlSize", "height": "toolbar.controlSize", "border-top-left-radius": "toolbar.corner", "color": "toolbar.supporting" }, "disabled": { "color": "toolbar.disabled" } } },
+    { "need": "send-control", "match": "units.chat.composer-root", "slot": "toolbar.send", "roles": { "default": { "width": "toolbar.controlSize", "height": "toolbar.controlSize", "border-top-left-radius": "toolbar.corner", "background-color": "toolbar.sendFill", "color": "toolbar.sendForeground" } } },
+    { "need": "copy-message-control", "match": "controls.shared.button" },
+    { "need": "attach-file-item", "match": "controls.shared.button" },
+    { "need": "voice-reply-item", "match": "controls.shared.button" }
+  ]
+}

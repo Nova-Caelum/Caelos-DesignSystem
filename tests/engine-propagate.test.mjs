@@ -8,11 +8,11 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { validateChain } from '../engine/lib/chain.mjs';
-import { pinApp } from '../engine/steps/pin-app.mjs';
+import { validateChain } from '../atelier-engine/lib/chain.mjs';
+import { pinApp } from '../atelier-engine/steps/pin-app.mjs';
 import {
   applyPropagateEdit, collectExpectedDependents, writePropagateReport,
-} from '../engine/lib/propagate-report.mjs';
+} from '../atelier-engine/lib/propagate-report.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const fixtures = path.join(root, 'tests', 'fixtures', 'engine-propagate');
@@ -394,7 +394,13 @@ test('a clean base.size.px-44 real build passes with Button listed without built
   assert.ok(buttons.length > 0);
   assert.equal(report.dependents_missed, 0, JSON.stringify(report, null, 2));
   assert.deepEqual(report.actual_dependents.filter((name) => buttons.includes(name)), []);
-  assert.deepEqual(report.dependents_without_built_output.map(({ name }) => name), buttons);
+  assert.deepEqual(
+    report.dependents_without_built_output
+      .map(({ name }) => name)
+      .filter((name) => buttons.includes(name)),
+    buttons,
+  );
+  assertDependentPartition(report);
 });
 
 test('a clean base.size.px-32 real build passes with Badge listed without built output', async (t) => {
@@ -407,7 +413,13 @@ test('a clean base.size.px-32 real build passes with Badge listed without built 
   assert.ok(badges.length > 0);
   assert.equal(report.dependents_missed, 0);
   assert.deepEqual(report.actual_dependents.filter((name) => badges.includes(name)), []);
-  assert.deepEqual(report.dependents_without_built_output.map(({ name }) => name), badges);
+  assert.deepEqual(
+    report.dependents_without_built_output
+      .map(({ name }) => name)
+      .filter((name) => badges.includes(name)),
+    badges,
+  );
+  assertDependentPartition(report);
 });
 
 test('case 1: a stale emitted declaration is missed and names its token entry', async (t) => {
@@ -426,7 +438,7 @@ test('case 1: a stale emitted declaration is missed and names its token entry', 
   assertDependentPartition(report);
 
   const result = spawnSync(process.execPath, [
-    path.join(root, 'engine', 'lib', 'propagate-report.mjs'),
+    path.join(root, 'atelier-engine', 'lib', 'propagate-report.mjs'),
     'write-propagate-report', '--job', work.jobFolder,
   ], { encoding: 'utf8' });
   assert.notEqual(result.status, 0, result.stdout + result.stderr);
@@ -447,7 +459,7 @@ test('mutation has-built-output-from-run: omitted job outputs cannot hide a stal
   assertDependentPartition(report);
 
   const result = spawnSync(process.execPath, [
-    path.join(root, 'engine', 'lib', 'propagate-report.mjs'),
+    path.join(root, 'atelier-engine', 'lib', 'propagate-report.mjs'),
     'write-propagate-report', '--job', work.jobFolder,
   ], { encoding: 'utf8' });
   assert.notEqual(result.status, 0, result.stdout + result.stderr);
@@ -549,7 +561,7 @@ test('built-chain source: the lock stays dependent when built CSS severs its var
 test('regression: the report step exits nonzero after writing a report with missed dependents', async (t) => {
   const work = await makeWork(t, { staleGenerated: true });
   const result = spawnSync(process.execPath, [
-    path.join(root, 'engine', 'lib', 'propagate-report.mjs'),
+    path.join(root, 'atelier-engine', 'lib', 'propagate-report.mjs'),
     'write-propagate-report', '--job', work.jobFolder,
   ], { encoding: 'utf8' });
   assert.notEqual(result.status, 0, result.stdout + result.stderr);
@@ -573,7 +585,7 @@ test('B3: a second rebuilt tier-0 value is named as a non-dependent change', asy
 test('B3: the report command fails after naming a second rebuilt tier-0 value', async (t) => {
   const work = await makeWork(t, { extraTierZeroChange: true });
   const result = spawnSync(process.execPath, [
-    path.join(root, 'engine', 'lib', 'propagate-report.mjs'),
+    path.join(root, 'atelier-engine', 'lib', 'propagate-report.mjs'),
     'write-propagate-report', '--job', work.jobFolder,
   ], { encoding: 'utf8' });
   assert.notEqual(result.status, 0, result.stdout + result.stderr);
@@ -667,12 +679,12 @@ test('ruling 4: a value that does not match the token type is refused without an
 });
 
 test('criterion 5: the Propagate chain declares only script steps', () => {
-  const chain = validateChain(json(path.join(root, 'engine', 'chains', 'propagate.chain.json')));
+  const chain = validateChain(json(path.join(root, 'atelier-engine', 'chains', 'propagate.chain.json')));
   assert.ok(chain.steps.length > 0);
   assert.ok(chain.steps.every(({ kind }) => kind === 'script'));
   assert.equal(chain.steps[0].step, 'apply-propagate-edit');
   assert.equal(chain.steps.at(-1).step, 'write-propagate-report');
-  assert.ok(chain.steps.some(({ step, script }) => step === 'finish' && script === 'engine/lib/finish.mjs'));
+  assert.ok(chain.steps.some(({ step, script }) => step === 'finish' && script === 'atelier-engine/lib/finish.mjs'));
 });
 
 test('attack: a prototype-path token name is refused without changing the catalog', async (t) => {

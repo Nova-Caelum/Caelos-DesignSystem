@@ -1,0 +1,30 @@
+{
+  "jobId": "try-gen",
+  "drafts": [
+    {
+      "need": "incomplete-menu-template",
+      "entry": "overlays.shared.menu",
+      "tier": 3,
+      "case": "complete-existing",
+      "recipe": {
+        "lifecycle": "draft",
+        "draftedBy": "try-gen",
+        "kind": "menu",
+        "gapFill": "reference"
+      }
+    },
+    {
+      "need": "incomplete-context-menu-template",
+      "entry": "overlays.shared.contextMenu",
+      "tier": 3,
+      "case": "complete-existing",
+      "recipe": {
+        "lifecycle": "draft",
+        "draftedBy": "try-gen",
+        "kind": "menu",
+        "gapFill": "reference"
+      }
+    }
+  ],
+  "gaps": []
+}

@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Observed original styles",
+  "type": "object",
+  "required": ["url", "commit", "pageStates", "needs"],
+  "additionalProperties": false,
+  "properties": {
+    "url": { "type": "string", "minLength": 1 },
+    "commit": { "type": "string", "minLength": 1 },
+    "pageStates": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "needs": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "$ref": "#/$defs/need" }
+    },
+    "unobserved": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  },
+  "$defs": {
+    "need": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["found", "reason"],
+          "additionalProperties": false,
+          "properties": {
+            "found": { "const": false },
+            "reason": { "enum": ["no observedAs", "absent in every page state"] }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["found", "states"],
+          "additionalProperties": false,
+          "properties": {
+            "found": { "const": true },
+            "states": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": {
+                "oneOf": [
+                  { "$ref": "#/$defs/absentState" },
+                  { "$ref": "#/$defs/observedState" }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "absentState": {
+      "type": "object",
+      "required": ["present"],
+      "additionalProperties": false,
+      "properties": {
+        "present": { "const": false }
+      }
+    },
+    "observedState": {
+      "type": "object",
+      "required": ["disabled", "visible", "box", "text", "style"],
+      "additionalProperties": false,
+      "properties": {
+        "disabled": { "type": "boolean" },
+        "visible": { "type": "boolean" },
+        "box": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "number", "minimum": 0 }
+        },
+        "text": { "type": "string" },
+        "style": { "$ref": "#/$defs/style" },
+        "instances": { "type": "integer", "minimum": 2 }
+      }
+    },
+    "style": {
+      "type": "object",
+      "required": [
+        "background-color",
+        "color",
+        "border-top-color",
+        "border-top-width",
+        "border-top-left-radius",
+        "width",
+        "height",
+        "padding-top",
+        "padding-left",
+        "font-size",
+        "font-weight",
+        "line-height",
+        "opacity"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "background-color": { "type": "string" },
+        "color": { "type": "string" },
+        "border-top-color": { "type": "string" },
+        "border-top-width": { "type": "string" },
+        "border-top-left-radius": { "type": "string" },
+        "width": { "type": "string" },
+        "height": { "type": "string" },
+        "padding-top": { "type": "string" },
+        "padding-left": { "type": "string" },
+        "font-size": { "type": "string" },
+        "font-weight": { "type": "string" },
+        "line-height": { "type": "string" },
+        "opacity": { "type": "string" }
+      }
+    }
+  }
+}

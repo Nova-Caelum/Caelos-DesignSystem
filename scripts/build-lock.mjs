@@ -457,7 +457,7 @@ function createDependencyWalker(catalog, clean) {
   };
 }
 
-async function buildLockContext(catalogDirectory, schemaFile) {
+export async function buildLockContext(catalogDirectory, schemaFile) {
   const schema = JSON.parse(await readFile(schemaFile, 'utf8'));
   const catalog = await loadCatalog(catalogDirectory);
   const changeResolver = createResolver(catalog, ignoredFields(schema, 'x-caelos-ignore-for-change'));

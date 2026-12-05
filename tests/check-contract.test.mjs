@@ -9,13 +9,13 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { copyContractKit } from '../engine/steps/copy-contract-kit.mjs';
+import { copyContractKit } from '../atelier-engine/steps/copy-contract-kit.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.join(HERE, '..');
 const CHECK_CONTRACT = path.join(REPO, 'scripts', 'check-contract.mjs');
-const COPY_STEP = path.join(REPO, 'engine', 'steps', 'copy-contract-kit.mjs');
-const KIT = path.join(REPO, 'engine', 'contract-kit');
+const COPY_STEP = path.join(REPO, 'atelier-engine', 'steps', 'copy-contract-kit.mjs');
+const KIT = path.join(REPO, 'atelier-engine', 'contract-kit');
 // Resolved the way the suite finds its dependencies: through NODE_PATH too, which the commit hook
 // sets when it runs the suite in a snapshot with no node_modules of its own.
 const require = createRequire(import.meta.url);

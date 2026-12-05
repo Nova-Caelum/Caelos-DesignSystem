@@ -366,6 +366,8 @@ function generatedWorkspace(t, { components = false } = {}) {
   }
   assert.equal(command(cwd, 'npm', ['run', 'build:all']).status, 0);
   git(cwd, ['init', '-q']);
+  git(cwd, ['config', 'gc.auto', '0']);
+  git(cwd, ['config', 'maintenance.auto', 'false']);
   snapshot(cwd);
   return cwd;
 }

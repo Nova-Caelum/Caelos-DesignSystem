@@ -47,7 +47,7 @@ function run(command, arguments_, options = {}) {
 function catalogOptions(options = {}) {
   return {
     ...options,
-    env: { ...options.env, CAELOS_CATALOG_GIT_ROOT: catalogGitRoot },
+    env: { ...options.env, CAELOS_CATALOG_GIT_ROOT: catalogGitRoot, CAELOS_CHECK_ENGINE_ONLY: 'engine-identity-match.test.mjs' },
   };
 }
 
@@ -68,6 +68,8 @@ function repositoryAt(directory, { remote = true } = {}) {
   mkdirSync(directory, { recursive: true });
   for (const arguments_ of [
     ['init', '-q'],
+    ['config', 'gc.auto', '0'],
+    ['config', 'maintenance.auto', 'false'],
     ['config', 'user.email', 'viewer@example.test'],
     ['config', 'user.name', 'Viewer Test'],
   ]) {

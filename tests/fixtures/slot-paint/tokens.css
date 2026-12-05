@@ -1,0 +1,11 @@
+:root {
+  --units-chat-fixture-composer-control-size: var(--units-chat-composer-root-control-size);
+  --units-chat-fixture-composer-control-radius: var(--units-chat-composer-root-control-radius);
+  --units-chat-fixture-composer-supporting: var(--units-chat-composer-root-supporting);
+  --units-chat-fixture-composer-send-fill: var(--units-chat-composer-root-send-fill);
+  --units-chat-fixture-composer-send-foreground: var(--controls-shared-button-foreground);
+  --units-chat-fixture-composer-disabled: var(--units-chat-composer-root-disabled);
+  --units-chat-fixture-composer-editor-size: var(--units-chat-composer-root-editor-size);
+  --units-chat-fixture-composer-editor-line: var(--units-chat-composer-root-editor-line);
+  --units-chat-fixture-composer-editor-inset: var(--units-chat-composer-root-editor-inset);
+}

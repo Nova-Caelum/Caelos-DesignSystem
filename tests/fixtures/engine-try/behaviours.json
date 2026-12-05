@@ -1,0 +1,17 @@
+{
+  "screen": "source-screen",
+  "lines": [
+    {
+      "id": "run-primary-action",
+      "kind": "action",
+      "handler": "handlePrimaryAction",
+      "covers": [
+        { "prop": "onClick", "at": "5:18" }
+      ],
+      "steps": [
+        { "do": "click", "role": "button", "name": "Run" },
+        { "do": "expect", "role": "button", "name": "Run", "expect": "visible" }
+      ]
+    }
+  ]
+}

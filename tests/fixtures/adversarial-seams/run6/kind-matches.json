@@ -1,0 +1,4589 @@
+{
+  "needs": [
+    {
+      "need": "top-bar",
+      "role": "toolbar",
+      "parts": [
+        "center",
+        "leading",
+        "utilities"
+      ],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "chats-control",
+      "role": "button",
+      "parts": [],
+      "outcome": "extend",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "states",
+          "missingStates": [
+            "aria-expanded"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "relay-status",
+      "role": "img",
+      "parts": [
+        "status dot"
+      ],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "chat-title-control",
+      "role": "button",
+      "parts": [
+        "chevron",
+        "title"
+      ],
+      "outcome": "extend",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "states",
+          "missingStates": [
+            "aria-expanded"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "messaging-chat-title-control",
+      "role": "button",
+      "parts": [
+        "avatar",
+        "chevron",
+        "presence",
+        "title"
+      ],
+      "outcome": "extend",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "states",
+          "missingStates": [
+            "aria-expanded"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "chat-actions-menu",
+      "role": "menu",
+      "parts": [
+        "content",
+        "item",
+        "separator"
+      ],
+      "outcome": "reuse",
+      "kind": "menu",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "rename-chat-action",
+      "role": "menuitem",
+      "parts": [
+        "item"
+      ],
+      "outcome": "part-of",
+      "kind": "menu",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "partOf": true
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "compact-chat-action",
+      "role": "menuitem",
+      "parts": [
+        "item"
+      ],
+      "outcome": "part-of",
+      "kind": "menu",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "partOf": true
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "reconnect-chat-action",
+      "role": "menuitem",
+      "parts": [
+        "item"
+      ],
+      "outcome": "part-of",
+      "kind": "menu",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "partOf": true
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "messaging-view-toggle",
+      "role": "menuitemcheckbox",
+      "parts": [
+        "item"
+      ],
+      "outcome": "part-of",
+      "kind": "menu",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "partOf": true
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "pixel-logo-toggle",
+      "role": "menuitemcheckbox",
+      "parts": [
+        "item"
+      ],
+      "outcome": "part-of",
+      "kind": "menu",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "partOf": true
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "context-control",
+      "role": "button",
+      "parts": [
+        "badge",
+        "balance badge",
+        "label",
+        "meter"
+      ],
+      "outcome": "extend",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "states",
+          "missingStates": [
+            "aria-expanded"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "context-meter-indicator",
+      "role": "visual",
+      "parts": [
+        "meter"
+      ],
+      "outcome": "part-of-need",
+      "partOf": "context-control",
+      "candidates": [],
+      "roleStatus": "open"
+    },
+    {
+      "need": "balance-warning-badge",
+      "role": "visual",
+      "parts": [
+        "badge"
+      ],
+      "outcome": "part-of-need",
+      "partOf": "context-control",
+      "candidates": [],
+      "roleStatus": "open"
+    },
+    {
+      "need": "files-control",
+      "role": "button",
+      "parts": [],
+      "outcome": "extend",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "states",
+          "missingStates": [
+            "aria-expanded"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "usage-panel",
+      "role": "region",
+      "parts": [
+        "provider detail",
+        "summary"
+      ],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "context-heading",
+      "role": "heading",
+      "parts": [],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "context-usage-summary",
+      "role": "visual",
+      "parts": [
+        "remaining value",
+        "used value"
+      ],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "usage-tabs",
+      "role": "navigation",
+      "parts": [
+        "tab",
+        "tablist",
+        "tabpanel"
+      ],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "openrouter-tab",
+      "role": "tab",
+      "parts": [
+        "tab"
+      ],
+      "outcome": "part-of",
+      "kind": "tabs",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "partOf": true
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "chatgpt-tab",
+      "role": "tab",
+      "parts": [
+        "tab"
+      ],
+      "outcome": "part-of",
+      "kind": "tabs",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "partOf": true
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "openrouter-usage-panel",
+      "role": "tabpanel",
+      "parts": [
+        "tabpanel"
+      ],
+      "outcome": "part-of",
+      "kind": "tabs",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "partOf": true
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "low-balance-status",
+      "role": "img",
+      "parts": [
+        "warning mark"
+      ],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "chatgpt-usage-panel",
+      "role": "tabpanel",
+      "parts": [
+        "tabpanel"
+      ],
+      "outcome": "part-of",
+      "kind": "tabs",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "partOf": true
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "message-list",
+      "role": "region",
+      "parts": [
+        "bottom fade",
+        "scroll viewport",
+        "thread"
+      ],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "message-bubble",
+      "role": "visual",
+      "parts": [
+        "author",
+        "body",
+        "bubble",
+        "receipt",
+        "timestamp"
+      ],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "message-author",
+      "role": "visual",
+      "parts": [
+        "author"
+      ],
+      "outcome": "part-of-need",
+      "partOf": "message-bubble",
+      "candidates": [],
+      "roleStatus": "open"
+    },
+    {
+      "need": "message-body",
+      "role": "visual",
+      "parts": [
+        "body"
+      ],
+      "outcome": "part-of-need",
+      "partOf": "message-bubble",
+      "candidates": [],
+      "roleStatus": "open"
+    },
+    {
+      "need": "message-timestamp",
+      "role": "visual",
+      "parts": [
+        "timestamp"
+      ],
+      "outcome": "part-of-need",
+      "partOf": "message-bubble",
+      "candidates": [],
+      "roleStatus": "open"
+    },
+    {
+      "need": "delivery-receipt",
+      "role": "visual",
+      "parts": [
+        "receipt"
+      ],
+      "outcome": "part-of-need",
+      "partOf": "message-bubble",
+      "candidates": [],
+      "roleStatus": "open"
+    },
+    {
+      "need": "thought-disclosure",
+      "role": "button",
+      "parts": [
+        "content",
+        "panel",
+        "trigger"
+      ],
+      "outcome": "extend",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "states",
+          "missingStates": [
+            "aria-expanded"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "thought-detail",
+      "role": "visual",
+      "parts": [
+        "content",
+        "panel"
+      ],
+      "outcome": "part-of-need",
+      "partOf": "thought-disclosure",
+      "candidates": [],
+      "roleStatus": "open"
+    },
+    {
+      "need": "long-work-summary",
+      "role": "button",
+      "parts": [
+        "content",
+        "panel",
+        "step list",
+        "trigger"
+      ],
+      "outcome": "extend",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "states",
+          "missingStates": [
+            "aria-expanded"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "short-work-summary",
+      "role": "button",
+      "parts": [
+        "trigger"
+      ],
+      "outcome": "extend",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "states",
+          "missingStates": [
+            "aria-expanded"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "work-summary-detail",
+      "role": "visual",
+      "parts": [
+        "content",
+        "panel",
+        "step list"
+      ],
+      "outcome": "part-of-need",
+      "partOf": "long-work-summary",
+      "candidates": [],
+      "roleStatus": "open"
+    },
+    {
+      "need": "work-summary-path",
+      "role": "button",
+      "parts": [
+        "path"
+      ],
+      "outcome": "reuse",
+      "kind": "button",
+      "asContent": [
+        "path"
+      ],
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "message-path",
+      "role": "button",
+      "parts": [
+        "path"
+      ],
+      "outcome": "reuse",
+      "kind": "button",
+      "asContent": [
+        "path"
+      ],
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "edit-message-control",
+      "role": "button",
+      "parts": [],
+      "outcome": "reuse",
+      "kind": "button",
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "message-edit-field",
+      "role": "textbox",
+      "parts": [],
+      "outcome": "reuse",
+      "kind": "input",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "save-message-edit-control",
+      "role": "button",
+      "parts": [],
+      "outcome": "reuse",
+      "kind": "button",
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "cancel-message-edit-control",
+      "role": "button",
+      "parts": [],
+      "outcome": "reuse",
+      "kind": "button",
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "resend-message-control",
+      "role": "button",
+      "parts": [],
+      "outcome": "reuse",
+      "kind": "button",
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "copy-reply-control",
+      "role": "button",
+      "parts": [],
+      "outcome": "reuse",
+      "kind": "button",
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "copy-message-control",
+      "role": "button",
+      "parts": [],
+      "outcome": "reuse",
+      "kind": "button",
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "read-full-message-control",
+      "role": "button",
+      "parts": [],
+      "outcome": "reuse",
+      "kind": "button",
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "voice-note-play-control",
+      "role": "button",
+      "parts": [],
+      "outcome": "extend",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "states",
+          "missingStates": [
+            "aria-pressed"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active",
+            "aria-pressed"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "message-progress-indicator",
+      "role": "status",
+      "parts": [
+        "label",
+        "pulse"
+      ],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "ready-line",
+      "role": "visual",
+      "parts": [
+        "label",
+        "line"
+      ],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "composer",
+      "role": "form",
+      "parts": [
+        "input surface",
+        "notice rail",
+        "pill rail",
+        "toolbar slot"
+      ],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "composer-notice",
+      "role": "status",
+      "parts": [
+        "close",
+        "dismiss",
+        "message"
+      ],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "composer-notice-dismiss",
+      "role": "button",
+      "parts": [
+        "close"
+      ],
+      "outcome": "reuse",
+      "kind": "button",
+      "asContent": [
+        "close"
+      ],
+      "partOfIgnored": "composer-notice",
+      "partOfIgnoredReason": "widget roles are components even when nested",
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "jump-latest-control",
+      "role": "button",
+      "parts": [],
+      "outcome": "reuse",
+      "kind": "button",
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "queue-disclosure",
+      "role": "button",
+      "parts": [
+        "content",
+        "panel",
+        "queue list",
+        "trigger"
+      ],
+      "outcome": "extend",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "states",
+          "missingStates": [
+            "aria-expanded"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "queued-message-detail",
+      "role": "visual",
+      "parts": [
+        "content",
+        "panel",
+        "queue list"
+      ],
+      "outcome": "part-of-need",
+      "partOf": "queue-disclosure",
+      "candidates": [],
+      "roleStatus": "open"
+    },
+    {
+      "need": "voice-reply-pill",
+      "role": "button",
+      "parts": [
+        "icon",
+        "label"
+      ],
+      "outcome": "extend",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "states",
+          "missingStates": [
+            "aria-expanded"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "turn-off-voice-reply-control",
+      "role": "button",
+      "parts": [],
+      "outcome": "reuse",
+      "kind": "button",
+      "partOfIgnored": "voice-reply-pill",
+      "partOfIgnoredReason": "widget roles are components even when nested",
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "docked-voice-player",
+      "role": "group",
+      "parts": [
+        "duration",
+        "playback",
+        "timeline"
+      ],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "message-input",
+      "role": "textbox",
+      "parts": [
+        "input",
+        "mirror"
+      ],
+      "outcome": "extend",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "parts",
+          "missingStates": [],
+          "missingParts": [
+            "input",
+            "mirror"
+          ]
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "composer-path-chip",
+      "role": "visual",
+      "parts": [
+        "path chip"
+      ],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "transcribing-indicator",
+      "role": "status",
+      "parts": [
+        "label",
+        "pulse"
+      ],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "command-menu",
+      "role": "menu",
+      "parts": [
+        "content",
+        "item"
+      ],
+      "outcome": "reuse",
+      "kind": "menu",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "file-command-item",
+      "role": "menuitem",
+      "parts": [
+        "item"
+      ],
+      "outcome": "part-of",
+      "kind": "menu",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "partOf": true
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "voice-reply-command-item",
+      "role": "menuitem",
+      "parts": [
+        "item"
+      ],
+      "outcome": "part-of",
+      "kind": "menu",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "partOf": true
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "test-command-item",
+      "role": "menuitem",
+      "parts": [
+        "item"
+      ],
+      "outcome": "part-of",
+      "kind": "menu",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "partOf": true
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "review-command-item",
+      "role": "menuitem",
+      "parts": [
+        "item"
+      ],
+      "outcome": "part-of",
+      "kind": "menu",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "partOf": true
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "composer-file-menu",
+      "role": "menu",
+      "parts": [
+        "content",
+        "item"
+      ],
+      "outcome": "reuse",
+      "kind": "menu",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "composer-folder-item",
+      "role": "menuitem",
+      "parts": [
+        "item"
+      ],
+      "outcome": "part-of",
+      "kind": "menu",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "partOf": true
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "composer-file-item",
+      "role": "menuitem",
+      "parts": [
+        "item"
+      ],
+      "outcome": "part-of",
+      "kind": "menu",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "partOf": true
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "composer-toolbar",
+      "role": "toolbar",
+      "parts": [
+        "primary action",
+        "tools"
+      ],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "open-commands-control",
+      "role": "button",
+      "parts": [],
+      "outcome": "extend",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "states",
+          "missingStates": [
+            "aria-expanded"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "select-model-control",
+      "role": "button",
+      "parts": [
+        "chevron",
+        "effort label",
+        "model label",
+        "model mark"
+      ],
+      "outcome": "extend",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "states",
+          "missingStates": [
+            "aria-expanded"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "dictate-control",
+      "role": "button",
+      "parts": [],
+      "outcome": "extend",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "states",
+          "missingStates": [
+            "aria-pressed"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active",
+            "aria-pressed"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "start-live-control",
+      "role": "button",
+      "parts": [],
+      "outcome": "reuse",
+      "kind": "button",
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "live-unavailable-control",
+      "role": "button",
+      "parts": [],
+      "outcome": "confirm-tie",
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "send-message-control",
+      "role": "button",
+      "parts": [],
+      "outcome": "reuse",
+      "kind": "button",
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "stop-response-control",
+      "role": "button",
+      "parts": [],
+      "outcome": "reuse",
+      "kind": "button",
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "chat-list-panel",
+      "role": "navigation",
+      "parts": [
+        "chat list",
+        "destinations",
+        "header"
+      ],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "chat-list-dialog",
+      "role": "dialog",
+      "parts": [
+        "close",
+        "content",
+        "dialog",
+        "title"
+      ],
+      "outcome": "extend",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "states",
+          "missingStates": [
+            "aria-modal"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "close-chat-list-control",
+      "role": "button",
+      "parts": [
+        "close"
+      ],
+      "outcome": "reuse",
+      "kind": "button",
+      "asContent": [
+        "close"
+      ],
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "new-chat-control",
+      "role": "button",
+      "parts": [],
+      "outcome": "reuse",
+      "kind": "button",
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "chat-row",
+      "role": "button",
+      "parts": [
+        "recency",
+        "source",
+        "state mark",
+        "title"
+      ],
+      "outcome": "extend",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "states",
+          "missingStates": [
+            "aria-current"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active",
+            "aria-current"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "terminal-chat-row",
+      "role": "button",
+      "parts": [
+        "recency",
+        "source",
+        "terminal mark",
+        "title"
+      ],
+      "outcome": "reuse",
+      "kind": "button",
+      "asContent": [
+        "recency",
+        "source",
+        "terminal mark",
+        "title"
+      ],
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "settings-control",
+      "role": "button",
+      "parts": [],
+      "outcome": "reuse",
+      "kind": "button",
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "appearance-control",
+      "role": "button",
+      "parts": [],
+      "outcome": "reuse",
+      "kind": "button",
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "preview-splash-control",
+      "role": "button",
+      "parts": [],
+      "outcome": "reuse",
+      "kind": "button",
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "rename-chat-form",
+      "role": "form",
+      "parts": [
+        "actions",
+        "dialog shell"
+      ],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "rename-chat-dialog",
+      "role": "dialog",
+      "parts": [
+        "content",
+        "dialog",
+        "title"
+      ],
+      "outcome": "extend",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "states",
+          "missingStates": [
+            "aria-modal"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "chat-title-field",
+      "role": "textbox",
+      "parts": [],
+      "outcome": "reuse",
+      "kind": "input",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "save-title-control",
+      "role": "button",
+      "parts": [],
+      "outcome": "reuse",
+      "kind": "button",
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "cancel-rename-control",
+      "role": "button",
+      "parts": [],
+      "outcome": "reuse",
+      "kind": "button",
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "files-panel",
+      "role": "region",
+      "parts": [
+        "actions",
+        "browser",
+        "preview"
+      ],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "files-dialog",
+      "role": "dialog",
+      "parts": [
+        "close",
+        "content",
+        "dialog",
+        "title"
+      ],
+      "outcome": "extend",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "states",
+          "missingStates": [
+            "aria-modal"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "close-files-control",
+      "role": "button",
+      "parts": [
+        "close"
+      ],
+      "outcome": "reuse",
+      "kind": "button",
+      "asContent": [
+        "close"
+      ],
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "file-row",
+      "role": "button",
+      "parts": [
+        "file mark",
+        "path"
+      ],
+      "outcome": "extend",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "states",
+          "missingStates": [
+            "aria-current"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active",
+            "aria-current"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "file-preview",
+      "role": "region",
+      "parts": [
+        "content",
+        "path header"
+      ],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "back-to-files-control",
+      "role": "button",
+      "parts": [],
+      "outcome": "reuse",
+      "kind": "button",
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "file-options-control",
+      "role": "button",
+      "parts": [
+        "trigger"
+      ],
+      "outcome": "extend",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "states",
+          "missingStates": [
+            "aria-expanded"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "file-options-menu",
+      "role": "menu",
+      "parts": [
+        "content",
+        "item"
+      ],
+      "outcome": "reuse",
+      "kind": "menu",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "ask-about-file-action",
+      "role": "menuitem",
+      "parts": [
+        "item"
+      ],
+      "outcome": "part-of",
+      "kind": "menu",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "partOf": true
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "edit-file-control",
+      "role": "button",
+      "parts": [],
+      "outcome": "reuse",
+      "kind": "button",
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "file-edit-form",
+      "role": "region",
+      "parts": [
+        "actions",
+        "editor"
+      ],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "file-editor",
+      "role": "textbox",
+      "parts": [],
+      "outcome": "reuse",
+      "kind": "input",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "save-file-control",
+      "role": "button",
+      "parts": [],
+      "outcome": "reuse",
+      "kind": "button",
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "model-selector-panel",
+      "role": "region",
+      "parts": [
+        "header",
+        "model list",
+        "providers",
+        "reasoning",
+        "search"
+      ],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "model-selector-dialog",
+      "role": "dialog",
+      "parts": [
+        "close",
+        "content",
+        "dialog",
+        "title"
+      ],
+      "outcome": "extend",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "states",
+          "missingStates": [
+            "aria-modal"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "close-model-selector-control",
+      "role": "button",
+      "parts": [
+        "close"
+      ],
+      "outcome": "reuse",
+      "kind": "button",
+      "asContent": [
+        "close"
+      ],
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "model-search",
+      "role": "searchbox",
+      "parts": [],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "model-provider-tabs",
+      "role": "navigation",
+      "parts": [
+        "tab",
+        "tablist",
+        "tabpanel"
+      ],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "caelos-provider-tab",
+      "role": "tab",
+      "parts": [
+        "tab"
+      ],
+      "outcome": "part-of",
+      "kind": "tabs",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "partOf": true
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "qwen-provider-tab",
+      "role": "tab",
+      "parts": [
+        "tab"
+      ],
+      "outcome": "part-of",
+      "kind": "tabs",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "partOf": true
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "model-option",
+      "role": "button",
+      "parts": [
+        "model mark",
+        "name",
+        "provider",
+        "selection mark"
+      ],
+      "outcome": "extend",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "states",
+          "missingStates": [
+            "aria-pressed"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active",
+            "aria-pressed"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "favorite-model-control",
+      "role": "button",
+      "parts": [
+        "star"
+      ],
+      "outcome": "extend",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "states",
+          "missingStates": [
+            "aria-pressed"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active",
+            "aria-pressed"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "show-more-models-control",
+      "role": "button",
+      "parts": [],
+      "outcome": "extend",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "states",
+          "missingStates": [
+            "aria-expanded"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "compact-model-selector-control",
+      "role": "button",
+      "parts": [],
+      "outcome": "reuse",
+      "kind": "button",
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "reasoning-level-region",
+      "role": "region",
+      "parts": [
+        "explanation",
+        "label",
+        "value"
+      ],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "reasoning-effort-slider",
+      "role": "slider",
+      "parts": [
+        "fill",
+        "thumb",
+        "track"
+      ],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "message-reader-panel",
+      "role": "region",
+      "parts": [
+        "content",
+        "reader"
+      ],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "message-reader-dialog",
+      "role": "dialog",
+      "parts": [
+        "close",
+        "content",
+        "dialog",
+        "title"
+      ],
+      "outcome": "extend",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "states",
+          "missingStates": [
+            "aria-modal"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "close-message-reader-control",
+      "role": "button",
+      "parts": [
+        "close"
+      ],
+      "outcome": "reuse",
+      "kind": "button",
+      "asContent": [
+        "close"
+      ],
+      "candidates": [
+        {
+          "kind": "button"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "states",
+          "missingStates": [
+            "hover",
+            "focus-visible",
+            "active"
+          ],
+          "missingParts": []
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "covered"
+    },
+    {
+      "need": "reader-message-body",
+      "role": "visual",
+      "parts": [
+        "body"
+      ],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    },
+    {
+      "need": "splash-preview",
+      "role": "banner",
+      "parts": [
+        "backdrop",
+        "content"
+      ],
+      "outcome": "new",
+      "candidates": [
+        {
+          "kind": "button",
+          "failedGate": "role"
+        },
+        {
+          "kind": "disclosure",
+          "failedGate": "role"
+        },
+        {
+          "kind": "input",
+          "failedGate": "role"
+        },
+        {
+          "kind": "menu",
+          "failedGate": "role"
+        },
+        {
+          "kind": "sheet",
+          "failedGate": "role"
+        },
+        {
+          "kind": "tabs",
+          "failedGate": "role"
+        }
+      ],
+      "roleStatus": "open"
+    }
+  ],
+  "counts": {
+    "reuse": 37,
+    "extend": 26,
+    "new": 30,
+    "partOf": 18,
+    "partOfNeed": 9,
+    "markup": 0,
+    "tie": 1,
+    "refused": 0
+  },
+  "unclaimedBehaviour": [
+    {
+      "role": "button",
+      "name": "Relay chat list endpoints, caelos-relay, 3 h ago"
+    },
+    {
+      "role": "button",
+      "name": "Relay chat list endpoints"
+    },
+    {
+      "role": "button",
+      "name": "Gateway STT rollout"
+    },
+    {
+      "role": "button",
+      "name": "Fresh title"
+    },
+    {
+      "role": "region",
+      "name": "Preview chat-screen.tsx"
+    },
+    {
+      "role": "menuitem",
+      "name": "components, folder"
+    },
+    {
+      "role": "menuitem",
+      "name": "chat, folder"
+    },
+    {
+      "role": "menuitem",
+      "name": "README.md, in ."
+    },
+    {
+      "role": "button",
+      "name": "Add Astra to favorites"
+    },
+    {
+      "role": "button",
+      "name": "Remove Astra from favorites"
+    },
+    {
+      "role": "button",
+      "name": "Luna ChatGPT"
+    },
+    {
+      "role": "button",
+      "name": "Auto Caelos Gateway"
+    },
+    {
+      "role": "button",
+      "name": "Qwen4 Max Qwen Cloud"
+    },
+    {
+      "role": "button",
+      "name": "Qwen3.8 Max Qwen Cloud"
+    },
+    {
+      "role": "button",
+      "name": "DeepSeek V4.1 Flash Qwen Cloud"
+    },
+    {
+      "role": "region",
+      "name": "Preview README.md"
+    },
+    {
+      "role": "button",
+      "name": "Aelpha, Connected, chat New chat, chat actions"
+    }
+  ]
+}

@@ -1,0 +1,215 @@
+{
+  "originalUrl": "http://127.0.0.1:3047",
+  "rebuiltUrl": "http://127.0.0.1:3046",
+  "commit": "25c2a0c5fdb44e4ff88a4e2b11be2cffc52c922e",
+  "pageStates": [
+    {
+      "name": "rest",
+      "before": []
+    },
+    {
+      "name": "draft",
+      "before": [
+        {
+          "fill": {
+            "role": "textbox",
+            "name": "Message Aelpha"
+          },
+          "value": "hello"
+        }
+      ]
+    },
+    {
+      "name": "commands",
+      "before": [
+        {
+          "click": {
+            "role": "button",
+            "name": "Open commands"
+          }
+        }
+      ]
+    },
+    {
+      "name": "slash",
+      "before": [
+        {
+          "fill": {
+            "role": "textbox",
+            "name": "Message Aelpha"
+          },
+          "value": "/"
+        }
+      ]
+    },
+    {
+      "name": "model",
+      "before": [
+        {
+          "click": {
+            "role": "button",
+            "name": "Select model"
+          }
+        }
+      ]
+    },
+    {
+      "name": "chats",
+      "before": [
+        {
+          "click": {
+            "role": "button",
+            "name": "Chats"
+          }
+        }
+      ]
+    },
+    {
+      "name": "chat-actions",
+      "before": [
+        {
+          "click": {
+            "role": "button",
+            "name": "Auth refresh regression"
+          }
+        }
+      ]
+    },
+    {
+      "name": "rename",
+      "before": [
+        {
+          "click": {
+            "role": "button",
+            "name": "Auth refresh regression"
+          }
+        },
+        {
+          "click": {
+            "role": "menuitem",
+            "name": "Rename"
+          }
+        }
+      ]
+    },
+    {
+      "name": "context",
+      "before": [
+        {
+          "click": {
+            "role": "button",
+            "name": "Context, 32% used, OpenRouter balance low"
+          }
+        }
+      ]
+    },
+    {
+      "name": "context-chatgpt",
+      "before": [
+        {
+          "click": {
+            "role": "button",
+            "name": "Context, 32% used, OpenRouter balance low"
+          }
+        },
+        {
+          "click": {
+            "role": "tab",
+            "name": "ChatGPT"
+          }
+        }
+      ]
+    },
+    {
+      "name": "files",
+      "before": [
+        {
+          "click": {
+            "role": "button",
+            "name": "Files"
+          }
+        }
+      ]
+    },
+    {
+      "name": "file-preview",
+      "before": [
+        {
+          "click": {
+            "role": "button",
+            "name": "notes/plan.md"
+          }
+        }
+      ]
+    },
+    {
+      "name": "settings",
+      "before": [
+        {
+          "click": {
+            "role": "button",
+            "name": "Chats"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Settings"
+          }
+        }
+      ]
+    },
+    {
+      "name": "file-options",
+      "before": [
+        {
+          "click": {
+            "role": "button",
+            "name": "notes/plan.md"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "File options"
+          }
+        }
+      ]
+    },
+    {
+      "name": "file-edit",
+      "before": [
+        {
+          "click": {
+            "role": "button",
+            "name": "notes/plan.md"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Edit"
+          }
+        }
+      ]
+    },
+    {
+      "name": "file-mention",
+      "before": [
+        {
+          "fill": {
+            "role": "textbox",
+            "name": "Message Aelpha"
+          },
+          "value": "/"
+        },
+        {
+          "click": {
+            "role": "menuitem",
+            "name": "/file Insert a file path"
+          }
+        }
+      ]
+    }
+  ]
+}

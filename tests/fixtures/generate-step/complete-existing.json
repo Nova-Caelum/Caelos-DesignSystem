@@ -1,0 +1,18 @@
+{
+  "jobId": "try-gen",
+  "drafts": [
+    {
+      "need": "existing-button-template",
+      "entry": "controls.shared.button",
+      "tier": 2,
+      "case": "complete-existing",
+      "recipe": {
+        "lifecycle": "draft",
+        "draftedBy": "try-gen",
+        "kind": "button",
+        "gapFill": "reference"
+      }
+    }
+  ],
+  "gaps": []
+}

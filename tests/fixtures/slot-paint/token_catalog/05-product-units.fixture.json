@@ -1,0 +1,112 @@
+{
+  "units": {
+    "chat": {
+      "fixture-composer": {
+        "$extensions": {
+          "app.caelos": {
+            "status": "partial",
+            "slotRoles": {
+              "editor": {
+                "size": "fixture/editor-size",
+                "lineHeight": "fixture/editor-line",
+                "inset": "fixture/editor-inset"
+              },
+              "toolbar": {
+                "controlSize": "fixture/control-size",
+                "corner": "fixture/control-radius",
+                "supporting": "fixture/supporting",
+                "sendFill": "fixture/send-fill",
+                "sendForeground": "fixture/send-foreground",
+                "disabled": "fixture/disabled",
+                "modelSize": "fixture/control-size",
+                "replySize": "fixture/control-size",
+                "mysteryGlow": "fixture/send-fill"
+              }
+            }
+          }
+        },
+        "control-size": {
+          "$type": "dimension",
+          "$value": "{base.size.px-34}",
+          "$extensions": {
+            "app.caelos": {
+              "figmaName": "fixture/control-size"
+            }
+          }
+        },
+        "control-radius": {
+          "$type": "dimension",
+          "$value": "{base.radius.md}",
+          "$extensions": {
+            "app.caelos": {
+              "figmaName": "fixture/control-radius"
+            }
+          }
+        },
+        "supporting": {
+          "$type": "color",
+          "$value": "{sys.color.text-supporting}",
+          "$extensions": {
+            "app.caelos": {
+              "figmaName": "fixture/supporting"
+            }
+          }
+        },
+        "send-fill": {
+          "$type": "color",
+          "$value": "{sys.color.action-blue}",
+          "$extensions": {
+            "app.caelos": {
+              "figmaName": "fixture/send-fill"
+            }
+          }
+        },
+        "send-foreground": {
+          "$type": "color",
+          "$value": "{controls.shared.button.foreground}",
+          "$extensions": {
+            "app.caelos": {
+              "figmaName": "fixture/send-foreground"
+            }
+          }
+        },
+        "disabled": {
+          "$type": "color",
+          "$value": "{sys.color.text-faint}",
+          "$extensions": {
+            "app.caelos": {
+              "figmaName": "fixture/disabled"
+            }
+          }
+        },
+        "editor-size": {
+          "$type": "dimension",
+          "$value": "{base.type.size.px-14}",
+          "$extensions": {
+            "app.caelos": {
+              "figmaName": "fixture/editor-size"
+            }
+          }
+        },
+        "editor-line": {
+          "$type": "dimension",
+          "$value": "{base.type.line.px-24}",
+          "$extensions": {
+            "app.caelos": {
+              "figmaName": "fixture/editor-line"
+            }
+          }
+        },
+        "editor-inset": {
+          "$type": "dimension",
+          "$value": "{base.space.px-7}",
+          "$extensions": {
+            "app.caelos": {
+              "figmaName": "fixture/editor-inset"
+            }
+          }
+        }
+      }
+    }
+  }
+}

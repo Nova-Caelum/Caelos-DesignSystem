@@ -1,0 +1,44 @@
+{
+  "base": {
+    "color": {
+      "action-blue": {
+        "$type": "color",
+        "$value": "#678BEC"
+      },
+      "text-faint": {
+        "$type": "color",
+        "$value": "#53546E"
+      },
+      "elevated-2": {
+        "$type": "color",
+        "$value": "#25252E"
+      }
+    },
+    "space": {
+      "px-6": {
+        "$type": "dimension",
+        "$value": "6px"
+      },
+      "px-16": {
+        "$type": "dimension",
+        "$value": "16px"
+      }
+    }
+  },
+  "sys": {
+    "color": {
+      "action-blue": {
+        "$type": "color",
+        "$value": "{base.color.action-blue}"
+      },
+      "text-faint": {
+        "$type": "color",
+        "$value": "{base.color.text-faint}"
+      },
+      "elevated-2": {
+        "$type": "color",
+        "$value": "{base.color.elevated-2}"
+      }
+    }
+  }
+}

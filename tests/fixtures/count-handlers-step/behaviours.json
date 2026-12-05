@@ -1,0 +1,23 @@
+{
+  "screen": "ignored-by-step.tsx",
+  "lines": [
+    {
+      "id": "save",
+      "kind": "action",
+      "handler": "handleSave",
+      "steps": [
+        { "do": "click", "role": "button", "name": "Save" },
+        { "do": "expect", "role": "status", "name": "Saved", "expect": "visible" }
+      ]
+    },
+    {
+      "id": "cancel",
+      "kind": "action",
+      "handler": "handleCancel",
+      "steps": [
+        { "do": "click", "role": "button", "name": "Cancel" },
+        { "do": "expect", "role": "status", "name": "Cancelled", "expect": "visible" }
+      ]
+    }
+  ]
+}

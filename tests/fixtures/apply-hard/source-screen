@@ -1,0 +1,19 @@
+export default function SourceScreen() {
+  function openCommands() {}
+  return (
+    <main>
+      <button>Copy message</button><button>Copy message</button><button>Copy message</button>
+      <form aria-label="Message composer">
+        <textarea aria-label="Message" />
+        <button type="button" aria-label="Open commands" onClick={openCommands}>⌘</button>
+        <button type="button">Sonnet 5</button>
+        <button type="button" disabled>Live</button>
+        <button type="button" aria-label="Send">↑</button>
+        <div role="menu" aria-label="Commands">
+          <button type="button" role="menuitem">Attach file</button>
+          <button type="button" role="menuitem">Voice reply</button>
+        </div>
+      </form>
+    </main>
+  );
+}

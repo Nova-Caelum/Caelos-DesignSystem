@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Apply hard case</title>
+    <link rel="stylesheet" href="/base.css.fixture" />
+    <link rel="stylesheet" href="/tokens.css" />
+    <link rel="stylesheet" href="/app.css.fixture" />
+  </head>
+  <body>
+    <main class="screen">
+      <section class="copies" aria-label="Messages">
+        <button class="kit-button copy-message" type="button">Copy message</button>
+        <button class="kit-button copy-message" type="button">Copy message</button>
+        <button class="kit-button copy-message" type="button">Copy message</button>
+      </section>
+      <form class="composer" aria-label="Message composer" onsubmit="return false">
+        <textarea class="message-editor" aria-label="Message"></textarea>
+        <div class="toolbar" aria-label="Composer toolbar">
+          <button class="kit-button kit-button--touch" type="button" aria-label="Open commands">⌘</button>
+          <button class="kit-button model-pill" type="button">Sonnet 5</button>
+          <button class="kit-button kit-button--touch" type="button" aria-label="Live" disabled>≋</button>
+          <button class="kit-button kit-button--touch" type="button" aria-label="Send">↑</button>
+        </div>
+        <div class="commands-menu" role="menu" aria-label="Commands" hidden>
+          <button class="kit-button menu-item" type="button" role="menuitem">Attach file</button>
+          <button class="kit-button menu-item" type="button" role="menuitem">Voice reply</button>
+        </div>
+      </form>
+    </main>
+    <script>
+      document.documentElement.style.margin = '0';
+      document.documentElement.style.minHeight = '100%';
+      document.body.style.margin = '0';
+      document.body.style.minHeight = '100%';
+      document.body.style.padding = '24px';
+      document.body.style.background = 'rgb(23, 22, 31)';
+      document.body.style.color = 'rgb(237, 227, 207)';
+      document.body.style.fontFamily = 'sans-serif';
+
+      const screen = document.querySelector('.screen');
+      screen.style.display = 'grid';
+      screen.style.gap = '20px';
+      screen.style.width = '420px';
+      for (const row of document.querySelectorAll('.copies, .toolbar')) {
+        row.style.display = 'flex';
+        row.style.gap = '8px';
+        row.style.alignItems = 'center';
+      }
+      const composer = document.querySelector('.composer');
+      composer.style.display = 'grid';
+      composer.style.gap = '10px';
+      composer.style.padding = '14px';
+      composer.style.background = 'rgb(37, 37, 46)';
+      composer.style.borderRadius = '18px';
+
+      const editor = document.querySelector('.message-editor');
+      editor.style.boxSizing = 'border-box';
+      editor.style.width = '100%';
+      editor.style.height = '64px';
+      editor.style.padding = '10px';
+      editor.style.border = '0 solid transparent';
+      editor.style.borderRadius = '8px';
+      editor.style.background = 'rgb(30, 30, 39)';
+      editor.style.color = 'rgb(237, 227, 207)';
+      editor.style.fontFamily = 'sans-serif';
+      editor.style.fontSize = '18px';
+      editor.style.fontWeight = '400';
+      editor.style.lineHeight = '30px';
+      editor.style.opacity = '1';
+
+      const commands = document.querySelector('[role="menu"]');
+      commands.style.position = 'fixed';
+      commands.style.inset = '0';
+      commands.style.zIndex = '1';
+      commands.style.alignContent = 'start';
+      commands.style.gap = '4px';
+      document.querySelector('[aria-label="Open commands"]').addEventListener('click', () => {
+        commands.hidden = false;
+        commands.style.display = 'grid';
+      });
+    </script>
+  </body>
+</html>

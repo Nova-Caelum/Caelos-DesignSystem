@@ -1,0 +1,62 @@
+[
+  {
+    "id": "craft-duplicate-need",
+    "contract": "craft",
+    "description": "Repeat a need id with otherwise legal fields."
+  },
+  {
+    "id": "craft-observed-name-whitespace",
+    "contract": "craft",
+    "description": "Add trailing whitespace to a legal observedAs name."
+  },
+  {
+    "id": "match-missing-need-row",
+    "contract": "match",
+    "description": "Omit one wireframe need from the Match rows."
+  },
+  {
+    "id": "match-cross-slot-role",
+    "contract": "match",
+    "description": "Map toolbar.commands font-size to picker.modelSize."
+  },
+  {
+    "id": "match-unpainted-role-property",
+    "contract": "match",
+    "description": "Map picker.fileItem height to picker.height, which slot paint does not emit."
+  },
+  {
+    "id": "template-empty-drafts",
+    "contract": "template",
+    "description": "Return no template drafts despite nonempty new/extend decisions."
+  },
+  {
+    "id": "integrate-empty-results",
+    "contract": "integrate",
+    "description": "Return no drafts or gaps despite nonempty fill dispositions."
+  },
+  {
+    "id": "integrate-optional-fields-absent",
+    "contract": "integrate",
+    "description": "Remove every optional recipe field from one draft."
+  },
+  {
+    "id": "assemble-empty-handlers",
+    "contract": "assemble",
+    "description": "Declare no handlers while retaining the source and behaviour list."
+  },
+  {
+    "id": "assemble-empty-slot-stylesheets",
+    "contract": "assemble",
+    "description": "Declare no slot stylesheets while retaining data-caelos-slot marks."
+  },
+  {
+    "id": "assemble-partial-repeated-mark",
+    "contract": "assemble",
+    "description": "Mark only one branch of a repeated menu item expression."
+  },
+  {
+    "id": "assemble-whitespace-slot-name",
+    "contract": "assemble",
+    "description": "Use a nonempty slot stylesheet name with trailing whitespace."
+  }
+]

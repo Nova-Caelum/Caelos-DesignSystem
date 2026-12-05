@@ -1,0 +1,15 @@
+{
+  "screen": "source-screen",
+  "componentRoles": { "Button": "button" },
+  "lines": [
+    {
+      "id": "run-primary-action",
+      "kind": "action",
+      "handler": "handlePrimaryAction",
+      "steps": [
+        { "do": "click", "role": "button", "name": "Run" },
+        { "do": "expect", "role": "button", "name": "Run", "expect": "visible" }
+      ]
+    }
+  ]
+}

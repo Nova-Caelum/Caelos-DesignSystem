@@ -1,24 +1,25 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
-  chmodSync, cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync,
+  chmodSync, cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync,
+  writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import test from 'node:test';
 
-import { defaultDeployReader, finishJob } from '../engine/lib/finish.mjs';
+import { defaultDeployReader, finishJob } from '../atelier-engine/lib/finish.mjs';
 import {
   captureEngineOutputHashes, recomputeCrossJobEvidence, storeEngineOutputHashes, writeJobEvidence,
-} from '../engine/lib/evidence.mjs';
-import { pinApp } from '../engine/steps/pin-app.mjs';
-import { runCodexStep } from '../engine/adapters/codex.mjs';
-import { runJob } from '../engine/lib/run.mjs';
+} from '../atelier-engine/lib/evidence.mjs';
+import { pinApp } from '../atelier-engine/steps/pin-app.mjs';
+import { runCodexStep } from '../atelier-engine/adapters/codex.mjs';
+import { runJob } from '../atelier-engine/lib/run.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const fixtureRoot = path.join(repository, 'tests', 'fixtures', 'engine-finish');
-const refusedModels = JSON.parse(readFileSync(path.join(repository, 'engine', 'refused-models.json'), 'utf8')).models;
+const refusedModels = JSON.parse(readFileSync(path.join(repository, 'atelier-engine', 'refused-models.json'), 'utf8')).models;
 const outputHashesName = 'output-hashes.json';
 
 function readJson(file) {
@@ -39,6 +40,17 @@ function makeRepository(source, target) {
   cpSync(source, target, { recursive: true });
   command(target, 'git', 'init', '-q');
   return commit(target, 'fixture base');
+}
+
+async function makeRunnerRepository(root) {
+  const runnerRoot = path.join(root, 'runner');
+  mkdirSync(runnerRoot);
+  cpSync(path.join(repository, 'atelier-engine'), path.join(runnerRoot, 'atelier-engine'), { recursive: true });
+  command(runnerRoot, 'git', 'init', '-q');
+  const head = commit(runnerRoot, 'runner fixture base');
+  symlinkSync(path.join(repository, 'node_modules'), path.join(runnerRoot, 'node_modules'), 'dir');
+  const module = await import(pathToFileURL(path.join(runnerRoot, 'atelier-engine', 'lib', 'run.mjs')).href);
+  return { runJob: module.runJob, head };
 }
 
 function promoteRecord(signedAt = '2026-11-26T10:00:00.000Z', jobId = 'job-apply') {
@@ -458,7 +470,8 @@ test('round 2: an undeclared tier catalog draft from this job fails finish', asy
 test('E4: the runner stores output hashes immediately before entering finish', async (t) => {
   const work = makeWork(t);
   const runnerRepository = path.join(work.root, 'runner-repository');
-  cpSync(path.join(repository, 'engine'), path.join(runnerRepository, 'engine'), { recursive: true });
+  cpSync(path.join(repository, 'atelier-engine'), path.join(runnerRepository, 'atelier-engine'), { recursive: true });
+  symlinkSync(path.join(repository, 'node_modules'), path.join(runnerRepository, 'node_modules'), 'dir');
   mkdirSync(path.join(runnerRepository, 'scripts'));
   cpSync(
     path.join(repository, 'scripts', 'check-recipes.mjs'),
@@ -467,7 +480,7 @@ test('E4: the runner stores output hashes immediately before entering finish', a
   command(runnerRepository, 'git', 'init', '-q');
   commit(runnerRepository, 'runner fixture base');
   const { runJob: runRunnerJob } = await import(
-    pathToFileURL(path.join(runnerRepository, 'engine', 'lib', 'run.mjs')).href,
+    pathToFileURL(path.join(runnerRepository, 'atelier-engine', 'lib', 'run.mjs')).href,
   );
   rmSync(path.join(work.jobFolder, outputHashesName));
   rmSync(path.join(work.jobFolder, 'events.jsonl'));
@@ -768,7 +781,7 @@ test('B7: CLI aggregates every explicit job with non-zero cross-job counts', (t)
   writeJobShare(first, []);
   writeFileSync(path.join(first.evidenceFolder, second.job.finish.evidenceFile), '{"names_not_reaching_tier_0":0,"names_not_reaching_tier_0_entries":[]}\n');
   const result = spawnSync(process.execPath, [
-    path.join(repository, 'engine', 'cli.mjs'), 'evidence',
+    path.join(repository, 'atelier-engine', 'cli.mjs'), 'evidence',
     '--job', first.jobFolder, '--job', second.jobFolder, '--evidence', first.evidenceFolder,
   ], { cwd: repository, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
@@ -786,7 +799,7 @@ test('B7: CLI discovers every job beneath a jobs root', (t) => {
   writeJobShare(first, []);
   writeFileSync(path.join(first.evidenceFolder, second.job.finish.evidenceFile), '{"names_not_reaching_tier_0":0,"names_not_reaching_tier_0_entries":[]}\n');
   const result = spawnSync(process.execPath, [
-    path.join(repository, 'engine', 'cli.mjs'), 'evidence',
+    path.join(repository, 'atelier-engine', 'cli.mjs'), 'evidence',
     '--jobs-root', jobsRoot, '--evidence', first.evidenceFolder,
   ], { cwd: repository, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
@@ -861,7 +874,7 @@ test('attack: a promote record dated after the app merge yields job_passed false
   assert.equal(report.job_passed, false);
 });
 
-test('model record: the run setting is written before the model step and ignores stream content', (t) => {
+test('model record: the run setting is written before the model step and ignores stream content', async (t) => {
   const root = mkdtempSync(path.join(tmpdir(), 'engine-model-record-'));
   const source = path.join(root, 'source');
   const jobFolder = path.join(root, 'job');
@@ -875,6 +888,7 @@ test('model record: the run setting is written before the model step and ignores
   command(source, 'git', 'init', '-q');
   const base = commit(source, 'model fixture base');
   const expectedModel = 'fixture-run-model';
+  const runner = await makeRunnerRepository(root);
   let observedBeforeStep = false;
   writeFileSync(path.join(jobFolder, 'input.json'), '{}\n');
   writeFileSync(path.join(jobFolder, 'job.json'), '{"chain":"fixture-model-record"}\n');
@@ -886,7 +900,7 @@ test('model record: the run setting is written before the model step and ignores
     }],
   }, null, 2)}\n`);
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const result = runJob(jobFolder, {
+  const result = runner.runJob(jobFolder, {
     model: expectedModel,
     harnessCheck() {},
     stepRunner({ row }) {
@@ -906,8 +920,8 @@ test('model record: the run setting is written before the model step and ignores
   const events = readFileSync(path.join(jobFolder, 'events.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
   const record = events.find(({ kind }) => kind === 'node.enter');
   assert.deepEqual(
-    { step: record.step, model: record.model, model_source: record.model_source },
-    { step: 'model', model: expectedModel, model_source: 'run-setting' },
+    { step: record.step, model: record.model, model_source: record.model_source, base: record.base },
+    { step: 'model', model: expectedModel, model_source: 'run-setting', base: runner.head },
   );
 });
 
@@ -921,8 +935,9 @@ test('runner refuses a model chain with no run setting before writing events', (
   assert.equal(existsSync(path.join(work.jobFolder, 'events.jsonl')), false);
 });
 
-test('runner uses CAELOS_STEP_MODEL when the CLI run setting is absent', (t) => {
+test('runner uses CAELOS_STEP_MODEL when the CLI run setting is absent', async (t) => {
   const work = makeWork(t);
+  const runner = await makeRunnerRepository(work.root);
   rmSync(path.join(work.jobFolder, 'events.jsonl'));
   const previous = process.env.CAELOS_STEP_MODEL;
   process.env.CAELOS_STEP_MODEL = 'fixture-env-model';
@@ -930,11 +945,13 @@ test('runner uses CAELOS_STEP_MODEL when the CLI run setting is absent', (t) => 
     if (previous === undefined) delete process.env.CAELOS_STEP_MODEL;
     else process.env.CAELOS_STEP_MODEL = previous;
   });
-  assert.equal(runJob(work.jobFolder, {
+  assert.equal(runner.runJob(work.jobFolder, {
     harnessCheck() {}, catalogCheck() {}, stepRunner() {},
   }).complete, true);
   const events = readFileSync(path.join(work.jobFolder, 'events.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
-  assert.equal(events.find(({ kind }) => kind === 'node.enter').model, 'fixture-env-model');
+  const record = events.find(({ kind }) => kind === 'node.enter');
+  assert.equal(record.model, 'fixture-env-model');
+  assert.equal(record.base, runner.head);
 });
 
 test('runner refuses a refused run setting before the harness or step can run', (t) => {
@@ -989,7 +1006,8 @@ test('runner wiring: a paused finish step is resumed instead of recorded as comp
   const runnerRepository = path.join(root, 'repository');
   const jobFolder = path.join(root, 'job');
   const bin = path.join(root, 'bin');
-  cpSync(path.join(repository, 'engine'), path.join(runnerRepository, 'engine'), { recursive: true });
+  cpSync(path.join(repository, 'atelier-engine'), path.join(runnerRepository, 'atelier-engine'), { recursive: true });
+  symlinkSync(path.join(repository, 'node_modules'), path.join(runnerRepository, 'node_modules'), 'dir');
   mkdirSync(path.join(runnerRepository, 'scripts'));
   cpSync(
     path.join(repository, 'scripts', 'check-recipes.mjs'),
@@ -1005,7 +1023,7 @@ test('runner wiring: a paused finish step is resumed instead of recorded as comp
   const npm = path.join(bin, 'npm');
   writeFileSync(npm, '#!/bin/sh\nexit 0\n');
   chmodSync(npm, 0o755);
-  writeFileSync(path.join(runnerRepository, 'engine', 'chains', 'fixture-finish-pause.chain.json'), `${JSON.stringify({
+  writeFileSync(path.join(runnerRepository, 'atelier-engine', 'chains', 'fixture-finish-pause.chain.json'), `${JSON.stringify({
     chain: 'fixture-finish-pause', steps: [{
       step: 'finish', kind: 'script', script: 'tests/fixtures/engine-finish/pause-step.mjs',
       inputs: ['job.json'], outputs: ['finish.json'], check: 'npm run check:catalog',
@@ -1016,7 +1034,7 @@ test('runner wiring: a paused finish step is resumed instead of recorded as comp
   writeFileSync(path.join(jobFolder, 'job.json'), '{"chain":"fixture-finish-pause"}\n');
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const invoke = () => spawnSync(
-    process.execPath, [path.join(runnerRepository, 'engine', 'cli.mjs'), 'run', '--job', jobFolder],
+    process.execPath, [path.join(runnerRepository, 'atelier-engine', 'cli.mjs'), 'run', '--job', jobFolder],
     { cwd: runnerRepository, encoding: 'utf8', env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` } },
   );
   const first = invoke();

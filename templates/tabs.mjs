@@ -1,4 +1,13 @@
 export const requiredFields = ["kind", "contents", "madeOf", "layerOrder", "variants.variant", "defaultVariants.variant", "states"];
+export const contract = {
+  role: 'tablist',
+  roleAt: 0,
+  layers: 'fixed',
+  states: ['aria-disabled'],
+  parts: ['tablist', 'tab', 'tabpanel'],
+  innerRoles: ['tab', 'tabpanel'],
+  contentSlot: true,
+};
 
 const quote = (value) => JSON.stringify(value);
 const union = (values) => values.map(quote).join(" | ");

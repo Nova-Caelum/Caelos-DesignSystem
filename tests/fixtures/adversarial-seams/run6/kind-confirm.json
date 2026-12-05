@@ -1,0 +1,26 @@
+{
+  "answers": {
+    "1": "new:region",
+    "2": "not-now",
+    "3": "new:status",
+    "4": "new:toolbar",
+    "5": "not-now",
+    "6": "not-now",
+    "7": "new:heading",
+    "8": "not-now",
+    "9": "new:bubble",
+    "10": "not-now",
+    "11": "not-now",
+    "12": "not-now",
+    "13": "new:searchbox",
+    "14": "new:slider",
+    "15": "not-now",
+    "16": "not-now",
+    "17": "extend",
+    "18": "extend",
+    "19": "extend",
+    "20": "extend",
+    "21": "extend",
+    "22": "reuse:button"
+  }
+}

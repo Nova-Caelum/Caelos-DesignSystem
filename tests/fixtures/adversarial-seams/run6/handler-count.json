@@ -1,0 +1,2297 @@
+{
+  "passed": true,
+  "entries": [
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 210,
+      "column": 128,
+      "at": "210:128",
+      "element": {
+        "tag": "button",
+        "at": "210:11",
+        "role": "button",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "onOpenFile",
+      "handler": "onOpenFile",
+      "line": 216,
+      "column": 71,
+      "at": "216:71",
+      "element": {
+        "tag": "PathChip",
+        "at": "216:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClick",
+      "handler": "onClick",
+      "line": 248,
+      "column": 38,
+      "at": "248:38",
+      "element": {
+        "tag": "div",
+        "at": "248:6",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onOpenFile",
+      "handler": "onOpenFile",
+      "line": 255,
+      "column": 73,
+      "at": "255:73",
+      "element": {
+        "tag": "PathChip",
+        "at": "255:35",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "{...}",
+      "handler": "spread",
+      "line": 256,
+      "column": 48,
+      "at": "256:48",
+      "element": {
+        "tag": "code",
+        "at": "256:21",
+        "role": null,
+        "name": null
+      },
+      "reason": "spread",
+      "tied": false
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 779,
+      "column": 13,
+      "at": "779:13",
+      "element": {
+        "tag": "button",
+        "at": "773:12",
+        "role": "button",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "{...}",
+      "handler": "spread",
+      "line": 1367,
+      "column": 147,
+      "at": "1367:147",
+      "element": {
+        "tag": "main",
+        "at": "1367:6",
+        "role": null,
+        "name": null
+      },
+      "reason": "spread",
+      "tied": false
+    },
+    {
+      "prop": "onKeyDown",
+      "handler": "inline",
+      "line": 1373,
+      "column": 9,
+      "at": "1373:9",
+      "element": {
+        "tag": "header",
+        "at": "1368:8",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1387,
+      "column": 11,
+      "at": "1387:11",
+      "element": {
+        "tag": "Button",
+        "at": "1380:10",
+        "role": "button",
+        "name": "Chats"
+      },
+      "tied": true
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1415,
+      "column": 13,
+      "at": "1415:13",
+      "element": {
+        "tag": "button",
+        "at": "1407:12",
+        "role": "button",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1440,
+      "column": 195,
+      "at": "1440:195",
+      "element": {
+        "tag": "button",
+        "at": "1440:16",
+        "role": "menuitem",
+        "name": "Rename"
+      },
+      "tied": true
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1441,
+      "column": 157,
+      "at": "1441:157",
+      "element": {
+        "tag": "button",
+        "at": "1441:16",
+        "role": "menuitem",
+        "name": "Compact"
+      },
+      "tied": true
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1442,
+      "column": 119,
+      "at": "1442:119",
+      "element": {
+        "tag": "button",
+        "at": "1442:16",
+        "role": "menuitem",
+        "name": "Reconnect"
+      },
+      "tied": true
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1449,
+      "column": 17,
+      "at": "1449:17",
+      "element": {
+        "tag": "button",
+        "at": "1444:16",
+        "role": "menuitemcheckbox",
+        "name": "Messaging view"
+      },
+      "tied": true
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1460,
+      "column": 19,
+      "at": "1460:19",
+      "element": {
+        "tag": "button",
+        "at": "1455:18",
+        "role": "menuitemcheckbox",
+        "name": "Pixel logo"
+      },
+      "tied": true
+    },
+    {
+      "prop": "onClick",
+      "handler": "toggleUsage",
+      "line": 1479,
+      "column": 15,
+      "at": "1479:15",
+      "element": {
+        "tag": "button",
+        "at": "1472:14",
+        "role": "button",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1489,
+      "column": 15,
+      "at": "1489:15",
+      "element": {
+        "tag": "button",
+        "at": "1485:14",
+        "role": "button",
+        "name": "Files"
+      },
+      "tied": true
+    },
+    {
+      "prop": "onChange",
+      "handler": "setUsageTab",
+      "line": 1513,
+      "column": 19,
+      "at": "1513:19",
+      "element": {
+        "tag": "UsageTabs",
+        "at": "1509:18",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onEdit",
+      "handler": "inline",
+      "line": 1553,
+      "column": 21,
+      "at": "1553:21",
+      "element": {
+        "tag": "MessageActions",
+        "at": "1550:20",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onResend",
+      "handler": "inline",
+      "line": 1554,
+      "column": 21,
+      "at": "1554:21",
+      "element": {
+        "tag": "MessageActions",
+        "at": "1550:20",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onError",
+      "handler": "setNotice",
+      "line": 1555,
+      "column": 21,
+      "at": "1555:21",
+      "element": {
+        "tag": "MessageActions",
+        "at": "1550:20",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onError",
+      "handler": "setNotice",
+      "line": 1559,
+      "column": 73,
+      "at": "1559:73",
+      "element": {
+        "tag": "MessageActions",
+        "at": "1559:22",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onOpenFile",
+      "handler": "inline",
+      "line": 1587,
+      "column": 19,
+      "at": "1587:19",
+      "element": {
+        "tag": "WorkSummary",
+        "at": "1583:18",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onOpenFile",
+      "handler": "inline",
+      "line": 1586,
+      "column": 70,
+      "at": "1586:70",
+      "element": {
+        "tag": "MarkdownMessage",
+        "at": "1586:42",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onGrow",
+      "handler": "followRevealedText",
+      "line": 1598,
+      "column": 21,
+      "at": "1598:21",
+      "element": {
+        "tag": "PacedAnswer",
+        "at": "1592:20",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onOpenFile",
+      "handler": "inline",
+      "line": 1600,
+      "column": 59,
+      "at": "1600:59",
+      "element": {
+        "tag": "MarkdownMessage",
+        "at": "1600:24",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClick",
+      "handler": "onClick",
+      "line": 1600,
+      "column": 103,
+      "at": "1600:103",
+      "element": {
+        "tag": "MarkdownMessage",
+        "at": "1600:24",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onCancel",
+      "handler": "inline",
+      "line": 1607,
+      "column": 19,
+      "at": "1607:19",
+      "element": {
+        "tag": "MessageEditor",
+        "at": "1605:18",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onSend",
+      "handler": "inline",
+      "line": 1608,
+      "column": 19,
+      "at": "1608:19",
+      "element": {
+        "tag": "MessageEditor",
+        "at": "1605:18",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onOpenFile",
+      "handler": "inline",
+      "line": 1631,
+      "column": 69,
+      "at": "1631:69",
+      "element": {
+        "tag": "FileAwareText",
+        "at": "1631:24",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1650,
+      "column": 23,
+      "at": "1650:23",
+      "element": {
+        "tag": "button",
+        "at": "1646:22",
+        "role": "button",
+        "name": "Read full message"
+      },
+      "tied": true
+    },
+    {
+      "prop": "onOpenFile",
+      "handler": "inline",
+      "line": 1677,
+      "column": 79,
+      "at": "1677:79",
+      "element": {
+        "tag": "TypingBubble",
+        "at": "1677:16",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onOpenFile",
+      "handler": "inline",
+      "line": 1680,
+      "column": 49,
+      "at": "1680:49",
+      "element": {
+        "tag": "WorkingIndicator",
+        "at": "1680:14",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1697,
+      "column": 93,
+      "at": "1697:93",
+      "element": {
+        "tag": "button",
+        "at": "1697:12",
+        "role": "button",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "onShowMessage",
+      "handler": "showDockedNoteMessage",
+      "line": 1705,
+      "column": 71,
+      "at": "1705:71",
+      "element": {
+        "tag": "VoiceNotePill",
+        "at": "1705:14",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1713,
+      "column": 15,
+      "at": "1713:15",
+      "element": {
+        "tag": "button",
+        "at": "1708:14",
+        "role": "button",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1720,
+      "column": 128,
+      "at": "1720:128",
+      "element": {
+        "tag": "button",
+        "at": "1720:14",
+        "role": "button",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "onTurnOff",
+      "handler": "turnOffVoiceReply",
+      "line": 1728,
+      "column": 50,
+      "at": "1728:50",
+      "element": {
+        "tag": "VoiceReplyPill",
+        "at": "1728:35",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onPickFolder",
+      "handler": "pickFileFolder",
+      "line": 1734,
+      "column": 65,
+      "at": "1734:65",
+      "element": {
+        "tag": "FilePickerRows",
+        "at": "1734:16",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onPickFile",
+      "handler": "pickFile",
+      "line": 1734,
+      "column": 95,
+      "at": "1734:95",
+      "element": {
+        "tag": "FilePickerRows",
+        "at": "1734:16",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClick",
+      "handler": "selectFileCommand",
+      "line": 1744,
+      "column": 19,
+      "at": "1744:19",
+      "element": {
+        "tag": "button",
+        "at": "1740:18",
+        "role": "menuitem",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClick",
+      "handler": "selectVoiceReply",
+      "line": 1756,
+      "column": 19,
+      "at": "1756:19",
+      "element": {
+        "tag": "button",
+        "at": "1751:18",
+        "role": "menuitem",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1768,
+      "column": 19,
+      "at": "1768:19",
+      "element": {
+        "tag": "button",
+        "at": "1763:18",
+        "role": "menuitem",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "onChange",
+      "handler": "inline",
+      "line": 1822,
+      "column": 15,
+      "at": "1822:15",
+      "element": {
+        "tag": "textarea",
+        "at": "1810:14",
+        "role": "textbox",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "onSelect",
+      "handler": "inline",
+      "line": 1847,
+      "column": 15,
+      "at": "1847:15",
+      "element": {
+        "tag": "textarea",
+        "at": "1810:14",
+        "role": "textbox",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "onScroll",
+      "handler": "syncSkillMirror",
+      "line": 1854,
+      "column": 15,
+      "at": "1854:15",
+      "element": {
+        "tag": "textarea",
+        "at": "1810:14",
+        "role": "textbox",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "onKeyDown",
+      "handler": "inline",
+      "line": 1855,
+      "column": 15,
+      "at": "1855:15",
+      "element": {
+        "tag": "textarea",
+        "at": "1810:14",
+        "role": "textbox",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "onCancel",
+      "handler": "endVoiceInput",
+      "line": 1879,
+      "column": 21,
+      "at": "1879:21",
+      "element": {
+        "tag": "VoiceInput",
+        "at": "1878:20",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onTranscript",
+      "handler": "handleTranscript",
+      "line": 1881,
+      "column": 21,
+      "at": "1881:21",
+      "element": {
+        "tag": "VoiceInput",
+        "at": "1878:20",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onDone",
+      "handler": "handleVoiceDone",
+      "line": 1882,
+      "column": 21,
+      "at": "1882:21",
+      "element": {
+        "tag": "VoiceInput",
+        "at": "1878:20",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onPhaseChange",
+      "handler": "setVoicePhase",
+      "line": 1883,
+      "column": 21,
+      "at": "1883:21",
+      "element": {
+        "tag": "VoiceInput",
+        "at": "1878:20",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onError",
+      "handler": "handleVoiceError",
+      "line": 1884,
+      "column": 21,
+      "at": "1884:21",
+      "element": {
+        "tag": "VoiceInput",
+        "at": "1878:20",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onLevel",
+      "handler": "handleVoiceLevel",
+      "line": 1885,
+      "column": 21,
+      "at": "1885:21",
+      "element": {
+        "tag": "VoiceInput",
+        "at": "1878:20",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1893,
+      "column": 23,
+      "at": "1893:23",
+      "element": {
+        "tag": "button",
+        "at": "1888:22",
+        "role": "button",
+        "name": "Send message"
+      },
+      "tied": true
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1908,
+      "column": 19,
+      "at": "1908:19",
+      "element": {
+        "tag": "button",
+        "at": "1902:18",
+        "role": "button",
+        "name": "Open commands"
+      },
+      "tied": true
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1920,
+      "column": 19,
+      "at": "1920:19",
+      "element": {
+        "tag": "button",
+        "at": "1914:18",
+        "role": "button",
+        "name": "Select model"
+      },
+      "tied": true
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1937,
+      "column": 19,
+      "at": "1937:19",
+      "element": {
+        "tag": "button",
+        "at": "1931:18",
+        "role": "button",
+        "name": "Dictate a message"
+      },
+      "tied": true
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1951,
+      "column": 19,
+      "at": "1951:19",
+      "element": {
+        "tag": "button",
+        "at": "1946:18",
+        "role": "button",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "onSave",
+      "handler": "inline",
+      "line": 1973,
+      "column": 11,
+      "at": "1973:11",
+      "element": {
+        "tag": "RenameChatDialog",
+        "at": "1971:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClose",
+      "handler": "closeRename",
+      "line": 1978,
+      "column": 11,
+      "at": "1978:11",
+      "element": {
+        "tag": "RenameChatDialog",
+        "at": "1971:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClose",
+      "handler": "inline",
+      "line": 1990,
+      "column": 11,
+      "at": "1990:11",
+      "element": {
+        "tag": "ModelSelectorSheet",
+        "at": "1984:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onFavoritesChange",
+      "handler": "setFavorites",
+      "line": 1991,
+      "column": 11,
+      "at": "1991:11",
+      "element": {
+        "tag": "ModelSelectorSheet",
+        "at": "1984:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onModelChange",
+      "handler": "handleModelChange",
+      "line": 1992,
+      "column": 11,
+      "at": "1992:11",
+      "element": {
+        "tag": "ModelSelectorSheet",
+        "at": "1984:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onStateChange",
+      "handler": "setAppState",
+      "line": 1993,
+      "column": 11,
+      "at": "1993:11",
+      "element": {
+        "tag": "ModelSelectorSheet",
+        "at": "1984:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onNotice",
+      "handler": "setNotice",
+      "line": 1994,
+      "column": 11,
+      "at": "1994:11",
+      "element": {
+        "tag": "ModelSelectorSheet",
+        "at": "1984:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClose",
+      "handler": "closeChatList",
+      "line": 2003,
+      "column": 11,
+      "at": "2003:11",
+      "element": {
+        "tag": "ChatListSheet",
+        "at": "1999:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onNewChat",
+      "handler": "inline",
+      "line": 2004,
+      "column": 11,
+      "at": "2004:11",
+      "element": {
+        "tag": "ChatListSheet",
+        "at": "1999:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onOpenChat",
+      "handler": "openChatFromList",
+      "line": 2005,
+      "column": 11,
+      "at": "2005:11",
+      "element": {
+        "tag": "ChatListSheet",
+        "at": "1999:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onSplashDemo",
+      "handler": "inline",
+      "line": 2006,
+      "column": 11,
+      "at": "2006:11",
+      "element": {
+        "tag": "ChatListSheet",
+        "at": "1999:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClose",
+      "handler": "inline",
+      "line": 2019,
+      "column": 11,
+      "at": "2019:11",
+      "element": {
+        "tag": "FilesSheet",
+        "at": "2014:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onAskFile",
+      "handler": "askAelphaAboutFile",
+      "line": 2023,
+      "column": 11,
+      "at": "2023:11",
+      "element": {
+        "tag": "FilesSheet",
+        "at": "2014:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onNotice",
+      "handler": "setNotice",
+      "line": 2024,
+      "column": 11,
+      "at": "2024:11",
+      "element": {
+        "tag": "FilesSheet",
+        "at": "2014:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onSaved",
+      "handler": "inline",
+      "line": 2025,
+      "column": 11,
+      "at": "2025:11",
+      "element": {
+        "tag": "FilesSheet",
+        "at": "2014:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClose",
+      "handler": "inline",
+      "line": 2038,
+      "column": 9,
+      "at": "2038:9",
+      "element": {
+        "tag": "MessageReader",
+        "at": "2035:8",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onOpenFile",
+      "handler": "openFileFromReader",
+      "line": 2042,
+      "column": 71,
+      "at": "2042:71",
+      "element": {
+        "tag": "MarkdownMessage",
+        "at": "2042:12",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onOpenFile",
+      "handler": "openFileFromReader",
+      "line": 2045,
+      "column": 56,
+      "at": "2045:56",
+      "element": {
+        "tag": "FileAwareText",
+        "at": "2045:16",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onFinished",
+      "handler": "inline",
+      "line": 2056,
+      "column": 9,
+      "at": "2056:9",
+      "element": {
+        "tag": "SplashScreen",
+        "at": "2051:8",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    }
+  ],
+  "covered": [
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1387,
+      "column": 11,
+      "at": "1387:11",
+      "element": {
+        "tag": "Button",
+        "at": "1380:10",
+        "role": "button",
+        "name": "Chats"
+      },
+      "tied": true
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1440,
+      "column": 195,
+      "at": "1440:195",
+      "element": {
+        "tag": "button",
+        "at": "1440:16",
+        "role": "menuitem",
+        "name": "Rename"
+      },
+      "tied": true
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1441,
+      "column": 157,
+      "at": "1441:157",
+      "element": {
+        "tag": "button",
+        "at": "1441:16",
+        "role": "menuitem",
+        "name": "Compact"
+      },
+      "tied": true
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1442,
+      "column": 119,
+      "at": "1442:119",
+      "element": {
+        "tag": "button",
+        "at": "1442:16",
+        "role": "menuitem",
+        "name": "Reconnect"
+      },
+      "tied": true
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1449,
+      "column": 17,
+      "at": "1449:17",
+      "element": {
+        "tag": "button",
+        "at": "1444:16",
+        "role": "menuitemcheckbox",
+        "name": "Messaging view"
+      },
+      "tied": true
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1460,
+      "column": 19,
+      "at": "1460:19",
+      "element": {
+        "tag": "button",
+        "at": "1455:18",
+        "role": "menuitemcheckbox",
+        "name": "Pixel logo"
+      },
+      "tied": true
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1489,
+      "column": 15,
+      "at": "1489:15",
+      "element": {
+        "tag": "button",
+        "at": "1485:14",
+        "role": "button",
+        "name": "Files"
+      },
+      "tied": true
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1650,
+      "column": 23,
+      "at": "1650:23",
+      "element": {
+        "tag": "button",
+        "at": "1646:22",
+        "role": "button",
+        "name": "Read full message"
+      },
+      "tied": true
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1893,
+      "column": 23,
+      "at": "1893:23",
+      "element": {
+        "tag": "button",
+        "at": "1888:22",
+        "role": "button",
+        "name": "Send message"
+      },
+      "tied": true
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1908,
+      "column": 19,
+      "at": "1908:19",
+      "element": {
+        "tag": "button",
+        "at": "1902:18",
+        "role": "button",
+        "name": "Open commands"
+      },
+      "tied": true
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1920,
+      "column": 19,
+      "at": "1920:19",
+      "element": {
+        "tag": "button",
+        "at": "1914:18",
+        "role": "button",
+        "name": "Select model"
+      },
+      "tied": true
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1937,
+      "column": 19,
+      "at": "1937:19",
+      "element": {
+        "tag": "button",
+        "at": "1931:18",
+        "role": "button",
+        "name": "Dictate a message"
+      },
+      "tied": true
+    }
+  ],
+  "declared": [
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 210,
+      "column": 128,
+      "at": "210:128",
+      "element": {
+        "tag": "button",
+        "at": "210:11",
+        "role": "button",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "onOpenFile",
+      "handler": "onOpenFile",
+      "line": 216,
+      "column": 71,
+      "at": "216:71",
+      "element": {
+        "tag": "PathChip",
+        "at": "216:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClick",
+      "handler": "onClick",
+      "line": 248,
+      "column": 38,
+      "at": "248:38",
+      "element": {
+        "tag": "div",
+        "at": "248:6",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onOpenFile",
+      "handler": "onOpenFile",
+      "line": 255,
+      "column": 73,
+      "at": "255:73",
+      "element": {
+        "tag": "PathChip",
+        "at": "255:35",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "{...}",
+      "handler": "spread",
+      "line": 256,
+      "column": 48,
+      "at": "256:48",
+      "element": {
+        "tag": "code",
+        "at": "256:21",
+        "role": null,
+        "name": null
+      },
+      "reason": "spread",
+      "tied": false
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 779,
+      "column": 13,
+      "at": "779:13",
+      "element": {
+        "tag": "button",
+        "at": "773:12",
+        "role": "button",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "{...}",
+      "handler": "spread",
+      "line": 1367,
+      "column": 147,
+      "at": "1367:147",
+      "element": {
+        "tag": "main",
+        "at": "1367:6",
+        "role": null,
+        "name": null
+      },
+      "reason": "spread",
+      "tied": false
+    },
+    {
+      "prop": "onKeyDown",
+      "handler": "inline",
+      "line": 1373,
+      "column": 9,
+      "at": "1373:9",
+      "element": {
+        "tag": "header",
+        "at": "1368:8",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1415,
+      "column": 13,
+      "at": "1415:13",
+      "element": {
+        "tag": "button",
+        "at": "1407:12",
+        "role": "button",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClick",
+      "handler": "toggleUsage",
+      "line": 1479,
+      "column": 15,
+      "at": "1479:15",
+      "element": {
+        "tag": "button",
+        "at": "1472:14",
+        "role": "button",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "onChange",
+      "handler": "setUsageTab",
+      "line": 1513,
+      "column": 19,
+      "at": "1513:19",
+      "element": {
+        "tag": "UsageTabs",
+        "at": "1509:18",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onEdit",
+      "handler": "inline",
+      "line": 1553,
+      "column": 21,
+      "at": "1553:21",
+      "element": {
+        "tag": "MessageActions",
+        "at": "1550:20",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onResend",
+      "handler": "inline",
+      "line": 1554,
+      "column": 21,
+      "at": "1554:21",
+      "element": {
+        "tag": "MessageActions",
+        "at": "1550:20",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onError",
+      "handler": "setNotice",
+      "line": 1555,
+      "column": 21,
+      "at": "1555:21",
+      "element": {
+        "tag": "MessageActions",
+        "at": "1550:20",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onError",
+      "handler": "setNotice",
+      "line": 1559,
+      "column": 73,
+      "at": "1559:73",
+      "element": {
+        "tag": "MessageActions",
+        "at": "1559:22",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onOpenFile",
+      "handler": "inline",
+      "line": 1587,
+      "column": 19,
+      "at": "1587:19",
+      "element": {
+        "tag": "WorkSummary",
+        "at": "1583:18",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onOpenFile",
+      "handler": "inline",
+      "line": 1586,
+      "column": 70,
+      "at": "1586:70",
+      "element": {
+        "tag": "MarkdownMessage",
+        "at": "1586:42",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onGrow",
+      "handler": "followRevealedText",
+      "line": 1598,
+      "column": 21,
+      "at": "1598:21",
+      "element": {
+        "tag": "PacedAnswer",
+        "at": "1592:20",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onOpenFile",
+      "handler": "inline",
+      "line": 1600,
+      "column": 59,
+      "at": "1600:59",
+      "element": {
+        "tag": "MarkdownMessage",
+        "at": "1600:24",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClick",
+      "handler": "onClick",
+      "line": 1600,
+      "column": 103,
+      "at": "1600:103",
+      "element": {
+        "tag": "MarkdownMessage",
+        "at": "1600:24",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onCancel",
+      "handler": "inline",
+      "line": 1607,
+      "column": 19,
+      "at": "1607:19",
+      "element": {
+        "tag": "MessageEditor",
+        "at": "1605:18",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onSend",
+      "handler": "inline",
+      "line": 1608,
+      "column": 19,
+      "at": "1608:19",
+      "element": {
+        "tag": "MessageEditor",
+        "at": "1605:18",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onOpenFile",
+      "handler": "inline",
+      "line": 1631,
+      "column": 69,
+      "at": "1631:69",
+      "element": {
+        "tag": "FileAwareText",
+        "at": "1631:24",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onOpenFile",
+      "handler": "inline",
+      "line": 1677,
+      "column": 79,
+      "at": "1677:79",
+      "element": {
+        "tag": "TypingBubble",
+        "at": "1677:16",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onOpenFile",
+      "handler": "inline",
+      "line": 1680,
+      "column": 49,
+      "at": "1680:49",
+      "element": {
+        "tag": "WorkingIndicator",
+        "at": "1680:14",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1697,
+      "column": 93,
+      "at": "1697:93",
+      "element": {
+        "tag": "button",
+        "at": "1697:12",
+        "role": "button",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "onShowMessage",
+      "handler": "showDockedNoteMessage",
+      "line": 1705,
+      "column": 71,
+      "at": "1705:71",
+      "element": {
+        "tag": "VoiceNotePill",
+        "at": "1705:14",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1713,
+      "column": 15,
+      "at": "1713:15",
+      "element": {
+        "tag": "button",
+        "at": "1708:14",
+        "role": "button",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1720,
+      "column": 128,
+      "at": "1720:128",
+      "element": {
+        "tag": "button",
+        "at": "1720:14",
+        "role": "button",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "onTurnOff",
+      "handler": "turnOffVoiceReply",
+      "line": 1728,
+      "column": 50,
+      "at": "1728:50",
+      "element": {
+        "tag": "VoiceReplyPill",
+        "at": "1728:35",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onPickFolder",
+      "handler": "pickFileFolder",
+      "line": 1734,
+      "column": 65,
+      "at": "1734:65",
+      "element": {
+        "tag": "FilePickerRows",
+        "at": "1734:16",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onPickFile",
+      "handler": "pickFile",
+      "line": 1734,
+      "column": 95,
+      "at": "1734:95",
+      "element": {
+        "tag": "FilePickerRows",
+        "at": "1734:16",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClick",
+      "handler": "selectFileCommand",
+      "line": 1744,
+      "column": 19,
+      "at": "1744:19",
+      "element": {
+        "tag": "button",
+        "at": "1740:18",
+        "role": "menuitem",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClick",
+      "handler": "selectVoiceReply",
+      "line": 1756,
+      "column": 19,
+      "at": "1756:19",
+      "element": {
+        "tag": "button",
+        "at": "1751:18",
+        "role": "menuitem",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1768,
+      "column": 19,
+      "at": "1768:19",
+      "element": {
+        "tag": "button",
+        "at": "1763:18",
+        "role": "menuitem",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "onChange",
+      "handler": "inline",
+      "line": 1822,
+      "column": 15,
+      "at": "1822:15",
+      "element": {
+        "tag": "textarea",
+        "at": "1810:14",
+        "role": "textbox",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "onSelect",
+      "handler": "inline",
+      "line": 1847,
+      "column": 15,
+      "at": "1847:15",
+      "element": {
+        "tag": "textarea",
+        "at": "1810:14",
+        "role": "textbox",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "onScroll",
+      "handler": "syncSkillMirror",
+      "line": 1854,
+      "column": 15,
+      "at": "1854:15",
+      "element": {
+        "tag": "textarea",
+        "at": "1810:14",
+        "role": "textbox",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "onKeyDown",
+      "handler": "inline",
+      "line": 1855,
+      "column": 15,
+      "at": "1855:15",
+      "element": {
+        "tag": "textarea",
+        "at": "1810:14",
+        "role": "textbox",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "onCancel",
+      "handler": "endVoiceInput",
+      "line": 1879,
+      "column": 21,
+      "at": "1879:21",
+      "element": {
+        "tag": "VoiceInput",
+        "at": "1878:20",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onTranscript",
+      "handler": "handleTranscript",
+      "line": 1881,
+      "column": 21,
+      "at": "1881:21",
+      "element": {
+        "tag": "VoiceInput",
+        "at": "1878:20",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onDone",
+      "handler": "handleVoiceDone",
+      "line": 1882,
+      "column": 21,
+      "at": "1882:21",
+      "element": {
+        "tag": "VoiceInput",
+        "at": "1878:20",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onPhaseChange",
+      "handler": "setVoicePhase",
+      "line": 1883,
+      "column": 21,
+      "at": "1883:21",
+      "element": {
+        "tag": "VoiceInput",
+        "at": "1878:20",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onError",
+      "handler": "handleVoiceError",
+      "line": 1884,
+      "column": 21,
+      "at": "1884:21",
+      "element": {
+        "tag": "VoiceInput",
+        "at": "1878:20",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onLevel",
+      "handler": "handleVoiceLevel",
+      "line": 1885,
+      "column": 21,
+      "at": "1885:21",
+      "element": {
+        "tag": "VoiceInput",
+        "at": "1878:20",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClick",
+      "handler": "inline",
+      "line": 1951,
+      "column": 19,
+      "at": "1951:19",
+      "element": {
+        "tag": "button",
+        "at": "1946:18",
+        "role": "button",
+        "name": null
+      },
+      "reason": "name unknown",
+      "tied": false
+    },
+    {
+      "prop": "onSave",
+      "handler": "inline",
+      "line": 1973,
+      "column": 11,
+      "at": "1973:11",
+      "element": {
+        "tag": "RenameChatDialog",
+        "at": "1971:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClose",
+      "handler": "closeRename",
+      "line": 1978,
+      "column": 11,
+      "at": "1978:11",
+      "element": {
+        "tag": "RenameChatDialog",
+        "at": "1971:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClose",
+      "handler": "inline",
+      "line": 1990,
+      "column": 11,
+      "at": "1990:11",
+      "element": {
+        "tag": "ModelSelectorSheet",
+        "at": "1984:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onFavoritesChange",
+      "handler": "setFavorites",
+      "line": 1991,
+      "column": 11,
+      "at": "1991:11",
+      "element": {
+        "tag": "ModelSelectorSheet",
+        "at": "1984:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onModelChange",
+      "handler": "handleModelChange",
+      "line": 1992,
+      "column": 11,
+      "at": "1992:11",
+      "element": {
+        "tag": "ModelSelectorSheet",
+        "at": "1984:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onStateChange",
+      "handler": "setAppState",
+      "line": 1993,
+      "column": 11,
+      "at": "1993:11",
+      "element": {
+        "tag": "ModelSelectorSheet",
+        "at": "1984:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onNotice",
+      "handler": "setNotice",
+      "line": 1994,
+      "column": 11,
+      "at": "1994:11",
+      "element": {
+        "tag": "ModelSelectorSheet",
+        "at": "1984:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClose",
+      "handler": "closeChatList",
+      "line": 2003,
+      "column": 11,
+      "at": "2003:11",
+      "element": {
+        "tag": "ChatListSheet",
+        "at": "1999:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onNewChat",
+      "handler": "inline",
+      "line": 2004,
+      "column": 11,
+      "at": "2004:11",
+      "element": {
+        "tag": "ChatListSheet",
+        "at": "1999:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onOpenChat",
+      "handler": "openChatFromList",
+      "line": 2005,
+      "column": 11,
+      "at": "2005:11",
+      "element": {
+        "tag": "ChatListSheet",
+        "at": "1999:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onSplashDemo",
+      "handler": "inline",
+      "line": 2006,
+      "column": 11,
+      "at": "2006:11",
+      "element": {
+        "tag": "ChatListSheet",
+        "at": "1999:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClose",
+      "handler": "inline",
+      "line": 2019,
+      "column": 11,
+      "at": "2019:11",
+      "element": {
+        "tag": "FilesSheet",
+        "at": "2014:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onAskFile",
+      "handler": "askAelphaAboutFile",
+      "line": 2023,
+      "column": 11,
+      "at": "2023:11",
+      "element": {
+        "tag": "FilesSheet",
+        "at": "2014:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onNotice",
+      "handler": "setNotice",
+      "line": 2024,
+      "column": 11,
+      "at": "2024:11",
+      "element": {
+        "tag": "FilesSheet",
+        "at": "2014:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onSaved",
+      "handler": "inline",
+      "line": 2025,
+      "column": 11,
+      "at": "2025:11",
+      "element": {
+        "tag": "FilesSheet",
+        "at": "2014:10",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onClose",
+      "handler": "inline",
+      "line": 2038,
+      "column": 9,
+      "at": "2038:9",
+      "element": {
+        "tag": "MessageReader",
+        "at": "2035:8",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onOpenFile",
+      "handler": "openFileFromReader",
+      "line": 2042,
+      "column": 71,
+      "at": "2042:71",
+      "element": {
+        "tag": "MarkdownMessage",
+        "at": "2042:12",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onOpenFile",
+      "handler": "openFileFromReader",
+      "line": 2045,
+      "column": 56,
+      "at": "2045:56",
+      "element": {
+        "tag": "FileAwareText",
+        "at": "2045:16",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    },
+    {
+      "prop": "onFinished",
+      "handler": "inline",
+      "line": 2056,
+      "column": 9,
+      "at": "2056:9",
+      "element": {
+        "tag": "SplashScreen",
+        "at": "2051:8",
+        "role": null,
+        "name": null
+      },
+      "reason": "role unknown",
+      "tied": false
+    }
+  ],
+  "missing": [],
+  "problems": []
+}

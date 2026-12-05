@@ -1,0 +1,2061 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type MouseEventHandler,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  AudioLines,
+  Bot,
+  Box,
+  ChevronDown,
+  FolderOpen,
+  MessagesSquare,
+  Mic,
+  Plus,
+  Square,
+  TriangleAlert,
+  X,
+} from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+
+import {
+  createAelphaClient,
+  type AelphaError,
+  type Balance,
+  type ChatEvent,
+  type ChatSummary,
+  type Command,
+  type ConnectionStatus,
+  type Effort,
+  type FileContent,
+  type FileEntry,
+  type Message,
+  type Model,
+  type ChatGptUsage,
+  type RenameChatResult,
+  type State,
+  type ToolStep,
+} from "@/lib/aelpha-client";
+import {
+  appendDelta,
+  COMMAND_OUTPUT_PREFIX,
+  createReconnectReload,
+  keepCommandOutput,
+  streamingReply,
+} from "@/lib/chat-reload";
+import {
+  enterFolder,
+  FILE_COMMAND,
+  FILE_SEARCH_MIN_CHARS,
+  FILE_ICON_SLOT,
+  findFileToken,
+  hasComposerPaths,
+  inlinePathKind,
+  insertFilePath,
+  splitComposerPaths,
+  splitInlinePaths,
+  startFilePath,
+  toSentText,
+  type ComposerEdit,
+} from "@/lib/file-token";
+import { messagePreview, previousMessageExcerpt } from "@/lib/message-excerpt";
+import { createMockAelphaClient } from "@/lib/mock-aelpha-client";
+import { renameChatWithReconciliation } from "@/lib/chat-rename";
+import { MAX_REVEAL_MS, WAVE_MS } from "@/lib/paced-reveal";
+import { getProviderMark } from "@/lib/providers";
+import { composerLabel } from "@/lib/model-label";
+import { balanceLevel, dollars } from "@/lib/usage-format";
+import { BotCheckIcon, BotXIcon } from "./bot-status-icons";
+import { CreditCardXIcon } from "./credit-card-x-icon";
+import { ChatGptUsageSection } from "./chatgpt-usage-section";
+import { UsageTabs } from "./usage-tabs";
+
+import { HorizonRing } from "../loaders/horizon-ring";
+import { SPLASH_CYCLE_MS, SPLASH_MIN_MS, SplashScreen } from "../splash/splash-screen";
+import { useSize } from '../settings/sizing';
+import { ChatListSheet, type ChatListStatus } from "./chat-list-sheet";
+import { FileTypeIcon, fileKindOf, pathToneOf } from "./file-type-icon";
+import { FilePickerRows } from "./file-picker-rows";
+import { FilesSheet } from "./files-sheet";
+import { MessageActions, MessageEditor } from "./message-actions";
+import { MessageReader } from "./message-reader";
+import { ModelSelectorSheet } from "./model-selector-sheet";
+import { PacedAnswer } from "./paced-answer";
+import { RenameChatDialog } from "./rename-chat-dialog";
+import { VoiceInput, type VoiceLevel, type VoicePhase } from "./voice-input";
+import { useVoiceNotePlayer, VoiceNotePill, VoiceNoteRow } from "./voice-note";
+import { VoiceReplyPill } from "./voice-reply-pill";
+import { SwitchTrack } from "@/components/switch/switch-track";
+import { useAvatarVariant } from "@/lib/avatar-variant";
+import { useChatView } from "@/lib/chat-view";
+import { AelphaAvatar, type AelphaAvatarState } from "../avatar/aelpha-avatar";
+import { activityOf, splitReplyParts, ThoughtRow, TypingBubble, WorkingIndicator, WorkingPill, WorkSummary } from "./work-steps";
+import styles from "./chat-screen.module.css";
+
+const BOTTOM_THRESHOLD_PX = 48;
+
+const EDGE_SWIPE_ZONE_PX = 24;
+const EDGE_SWIPE_SLOP_PX = 10;
+const EDGE_SWIPE_OPEN_PX = 64;
+const EDGE_SWIPE_FLICK_PX = 24;
+const EDGE_SWIPE_FLICK_VELOCITY = 0.5;
+const COARSE_POINTER_QUERY = "(pointer: coarse)";
+
+function subscribeCoarsePointer(onChange: () => void) {
+  const query = window.matchMedia(COARSE_POINTER_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function useCoarsePointer() {
+  return useSyncExternalStore(
+    subscribeCoarsePointer,
+    () => window.matchMedia(COARSE_POINTER_QUERY).matches,
+    () => false,
+  );
+}
+
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+function subscribeReducedMotion(onChange: () => void) {
+  const query = window.matchMedia(REDUCED_MOTION_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function useReducedMotion() {
+  return useSyncExternalStore(
+    subscribeReducedMotion,
+    () => window.matchMedia(REDUCED_MOTION_QUERY).matches,
+    () => false,
+  );
+}
+
+const initialState: State = {
+  model: null,
+  effort: null,
+  context: null,
+  working: false,
+  followUp: [],
+  title: null,
+  cwd: null,
+};
+
+// An older relay answers a method it does not know with a non-retryable error in words like these (as for `transcribe`).
+const RELAY_WITHOUT_METHOD = /unknown method|unsupported|not supported|not implemented|no such method|method not found/i;
+const VIEW_ONLY_PLACEHOLDER = "Open in a terminal. Watching only.";
+
+// Rows the app handles itself: picking one changes the composer and nothing is sent to Aelpha.
+const VOICE_REPLY_COMMAND = "voice-reply";
+const APP_COMMANDS = [{ name: VOICE_REPLY_COMMAND, description: "Reply with a voice note" }];
+const VOICE_REPLY_TOKEN = /^\/voice-reply\s/;
+
+const VOICE_WORD_MS = WAVE_MS * 1.2;
+const VOICE_MAX_REVEAL_MS = MAX_REVEAL_MS * 1.2;
+
+function appendWords(current: string, words: string) {
+  if (!words) return current;
+  return current.trim() ? `${current.trimEnd()} ${words}` : words;
+}
+
+function messageAuthor(role: Message["role"]) {
+  return role === "assistant" ? "Aelpha" : role === "user" ? "You" : "System";
+}
+
+function displayedMessageText(message: Message) {
+  return message.role === "assistant" ? splitReplyParts(message).answer : message.text;
+}
+
+function formatTime(value: string) {
+  return new Intl.DateTimeFormat("en", {
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(value));
+}
+
+function ProviderMark({ provider }: { provider: string }) {
+  const mark = getProviderMark(provider);
+
+  if (!mark?.src) {
+    return <span className={styles.alphaMark} aria-hidden="true">α</span>;
+  }
+
+  return (
+    <span
+      className={styles.providerMark}
+      style={{
+        maskImage: `url(${mark.src})`,
+        WebkitMaskImage: `url(${mark.src})`,
+      }}
+      aria-hidden="true"
+    />
+  );
+}
+
+function PathChip({ path, kind, onOpenFile }: { path: string; kind: "file" | "folder"; onOpenFile: (path: string) => void }) {
+  if (kind === "folder") {
+    return <span className={styles.folderPath}><FileTypeIcon kind="folder" size="inline" />{path}</span>;
+  }
+  return <button type="button" className={`${styles.filePathButton} kit-button kit-button--text`} data-tone={pathToneOf(path)} onClick={() => onOpenFile(path)}><FileTypeIcon kind={fileKindOf(path)} size="inline" inheritColor />{path}</button>;
+}
+
+function FileAwareText({ text, onOpenFile }: { text: string; onOpenFile: (path: string) => void }) {
+  return splitInlinePaths(text).map((segment, index) =>
+    "path" in segment
+      ? <PathChip key={index} path={segment.path} kind={segment.kind} onOpenFile={onOpenFile} />
+      : segment.text,
+  );
+}
+
+/** The composer mirror's text: picked paths drawn as file chips, glyph for glyph with the textarea above. */
+function ComposerMirrorText({ text }: { text: string }) {
+  return splitComposerPaths(text).map((segment, index) => {
+    if (!("path" in segment)) return segment.text;
+    const isFolder = segment.kind === "folder";
+    return (
+      <span key={index} className={styles.composerPath} data-tone={isFolder ? undefined : pathToneOf(segment.path)}>
+        <span className={styles.composerPathIconSlot}>
+          <span className={styles.composerPathHidden}>{FILE_ICON_SLOT}</span>
+          <FileTypeIcon kind={isFolder ? "folder" : fileKindOf(segment.path)} size="inline" inheritColor={!isFolder} />
+        </span>
+        {segment.path}
+      </span>
+    );
+  });
+}
+
+function MarkdownMessage({
+  text,
+  onOpenFile,
+  onClick,
+}: {
+  text: string;
+  onOpenFile: (path: string) => void;
+  onClick?: MouseEventHandler<HTMLDivElement>;
+}) {
+  return (
+    <div className={styles.markdown} onClick={onClick}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        components={{
+          code({ children, className, ...props }) {
+            const value = String(children).replace(/\n$/, "");
+            const pathKind = className ? null : inlinePathKind(value);
+            if (pathKind) return <PathChip path={value} kind={pathKind} onOpenFile={onOpenFile} />;
+            return <code className={className} {...props}>{children}</code>;
+          },
+        }}
+      >
+        {text}
+      </ReactMarkdown>
+    </div>
+  );
+}
+
+function ContextMeter({ percent, showPercent }: { percent: number; showPercent: boolean }) {
+  return (
+    <span className={styles.contextMeter} aria-hidden="true">
+      <span
+        className={styles.contextTrack}
+        style={{ background: `conic-gradient(var(--sys-color-ready) ${percent}%, var(--sys-color-structural-violet) 0)` }}
+      />
+      {showPercent && <span className={styles.contextPercent}>{percent}%</span>}
+    </span>
+  );
+}
+
+export function ChatScreen() {
+  const size = useSize();
+  const relayUrl = process.env.NEXT_PUBLIC_RELAY_URL ?? "";
+  const client = useMemo(
+    () => relayUrl ? createAelphaClient(relayUrl) : createMockAelphaClient(),
+    [relayUrl],
+  );
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const transcriptRef = useRef<HTMLDivElement>(null);
+  const composerWrapRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+ const shellRef = useRef<HTMLElement>(null);
+  const [slashMenuEl, setSlashMenuEl] = useState<HTMLDivElement | null>(null);
+  const voiceGlowRef = useRef<HTMLDivElement>(null);
+  const voiceWordsRef = useRef<string[]>([]);
+  const voiceWordTimerRef = useRef(0);
+  const afterVoiceWordsRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => window.clearTimeout(voiceWordTimerRef.current), []);
+  const composerRegionRef = useRef<HTMLElement>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const favoriteFallbackNotifiedRef = useRef(false);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [readerMessageId, setReaderMessageId] = useState<string | null>(null);
+  const readerDialogRef = useRef<HTMLDialogElement>(null);
+  const [appState, setAppState] = useState<State>(initialState);
+  const [connection, setConnection] = useState<ConnectionStatus>("reconnecting");
+  const [commands, setCommands] = useState<Command[]>([]);
+  const skillMirrorRef = useRef<HTMLDivElement>(null);
+  const [models, setModels] = useState<Model[]>([]);
+  const [efforts, setEfforts] = useState<Effort[]>([]);
+  const [favorites, setFavorites] = useState<{ provider: string; id: string }[]>([]);
+  const [modelSheetOpen, setModelSheetOpen] = useState(false);
+  const [filesSheetOpen, setFilesSheetOpen] = useState(false);
+  const [chatListOpen, setChatListOpen] = useState(false);
+  const [chatListStatus, setChatListStatus] = useState<ChatListStatus>({ kind: "loading" });
+  // Boot and the Appearance preview share one splash lifecycle.
+  const [splash, setSplash] = useState<"boot" | "demo" | null>("boot");
+  const [bootReady, setBootReady] = useState(false);
+  const splashReturnFocusRef = useRef<HTMLElement | null>(null);
+  // The page is inert while the splash plays, which drops focus; once the splash is gone, give it back.
+  useEffect(() => {
+    if (splash) return;
+    const returnFocus = splashReturnFocusRef.current;
+    splashReturnFocusRef.current = null;
+    if (returnFocus?.isConnected) returnFocus.focus();
+    else if (returnFocus) document.getElementById('chat-settings-gear')?.focus();
+  }, [splash]);
+  const chatsButtonRef = useRef<HTMLButtonElement>(null);
+  const chatListRequestRef = useRef(0);
+  const edgeSwipeRef = useRef<{ id: number; startX: number; startY: number; lastX: number; lastTime: number; velocity: number } | null>(null);
+  const chatLoadRef = useRef(0);
+  // Set while `switchChat` waits for its `openChat`/`newChat`: a reconnect must not load over it.
+  const switchPendingRef = useRef(0);
+  const [fileEntries, setFileEntries] = useState<FileEntry[]>([]);
+  const [initialFile, setInitialFile] = useState<FileContent | null>(null);
+  const [draft, setDraft] = useState("");
+  // The composer's caret, or null while a range is selected. Only the `/file` token reads it.
+  const [caret, setCaret] = useState<number | null>(0);
+  const [voiceActive, setVoiceActive] = useState(false);
+  const [draftSource, setDraftSource] = useState<"voice" | null>(null);
+  const [voicePhase, setVoicePhase] = useState<VoicePhase>("listening");
+  const micButtonRef = useRef<HTMLButtonElement>(null);
+  const [voiceReply, setVoiceReply] = useState(false);
+  const [voiceReplyAnnouncement, setVoiceReplyAnnouncement] = useState("");
+  // Set when the person turns the chip off while the draft holds dictated text; later clips then leave it off.
+  const voiceReplyDismissedRef = useRef(false);
+  const voiceNotePlayer = useVoiceNotePlayer(client);
+  const dockedNoteButtonRef = useRef<HTMLButtonElement>(null);
+  const [menu, setMenu] = useState<"commands" | null>(null);
+  const [titleMenuOpen, setTitleMenuOpen] = useState(false);
+  const titleButtonRef = useRef<HTMLButtonElement>(null);
+  const [renameTarget, setRenameTarget] = useState<Pick<State, "chatId" | "title"> | null>(null);
+  const [renameAnnouncement, setRenameAnnouncement] = useState("");
+  const [chatView, setChatView] = useChatView();
+  const [avatarVariant, setAvatarVariant] = useAvatarVariant();
+  const messaging = chatView === "messaging";
+  const [queueExpanded, setQueueExpanded] = useState(false);
+  const [contextExpanded, setContextExpanded] = useState(false);
+  const [balance, setBalance] = useState<Balance | null>(null);
+  const [chatGptUsage, setChatGptUsage] = useState<ChatGptUsage | null>(null);
+  const [chatGptError, setChatGptError] = useState<string | null>(null);
+  // No ChatGPT account signed in to Aelpha: the panel leaves the section out rather than show an error.
+  const [chatGptSignedOut, setChatGptSignedOut] = useState(false);
+  const [usageTab, setUsageTab] = useState<"openrouter" | "chatgpt">("openrouter");
+  const [balanceError, setBalanceError] = useState<string | null>(null);
+  const [balanceErrorShown, setBalanceErrorShown] = useState(false);
+  const balanceErrorRef = useRef<HTMLDivElement>(null);
+  const contextButtonRef = useRef<HTMLButtonElement>(null);
+  const usagePanelRef = useRef<HTMLDivElement>(null);
+  const balanceRequestedRef = useRef(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [liveSteps, setLiveSteps] = useState<ToolStep[]>([]);
+  const [sendPending, setSendPending] = useState(false);
+  const [hasNewBelow, setHasNewBelow] = useState(false);
+  const [awayFromBottom, setAwayFromBottom] = useState(false);
+  const stickToBottomRef = useRef(true);
+  const lastScrollTopRef = useRef(0);
+  const pendingEchoesRef = useRef(new Map<string, string>());
+  const isCoarsePointer = useCoarsePointer();
+  const reducedMotion = useReducedMotion();
+  // Answer text already on screen per message id: loaded history and streamed text, both shown without a reveal.
+  const [historyAnswers] = useState(() => new Map<string, string>());
+  // Replies still being streamed, by id; the reply's final `message` event replaces them.
+  const provisionalRef = useRef(new Map<string, Message>());
+  // Replies that already arrived whole; a late `delta` for one of them is ignored.
+  const settledRef = useRef(new Set<string>());
+
+  const applyChatRename = useCallback(({ id, title }: RenameChatResult) => {
+    setAppState((state) => state.chatId === id ? { ...state, title } : state);
+    setChatListStatus((status) => status.kind === "ready"
+      ? {
+          ...status,
+          chats: status.chats.map((chat) => chat.id === id ? { ...chat, title } : chat),
+        }
+      : status);
+    setRenameTarget((target) => target?.chatId === id ? { ...target, title } : target);
+  }, []);
+
+  // A loaded chat is history: its replies are registered as already shown, so nothing in it re-animates.
+  // `reconnected`: the load is a reconnect's, so the app's own rows are kept rather than replaced away.
+  const applyLoadedChat = useCallback((nextMessages: Message[], nextState: State, reconnected = false) => {
+    // Loaded mid-turn, the trailing reply is still being written: it stays provisional so its deltas
+    // keep appending to it. Every other reply is history, whose deltas are stale and ignored.
+    const streaming = streamingReply(nextMessages, nextState);
+    // The loaded messages are authoritative: a streamed reply that is not among them is dropped.
+    for (const id of provisionalRef.current.keys()) historyAnswers.delete(id);
+    provisionalRef.current.clear();
+    for (const message of nextMessages) {
+      if (message.role !== "assistant") continue;
+      historyAnswers.set(message.id, splitReplyParts(message).answer);
+      settledRef.current.add(message.id);
+    }
+    if (streaming) {
+      settledRef.current.delete(streaming.id);
+      provisionalRef.current.set(streaming.id, streaming);
+    }
+    setMessages((current) => (reconnected ? keepCommandOutput(nextMessages, current) : nextMessages));
+    setAppState(nextState);
+  }, [historyAnswers]);
+
+  useEffect(() => {
+    let active = true;
+
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+
+    const showProvisional = (reply: Message) => {
+      provisionalRef.current.set(reply.id, reply);
+      historyAnswers.set(reply.id, splitReplyParts(reply).answer);
+      setMessages((current) =>
+        current.some((message) => message.id === reply.id)
+          ? current.map((message) => (message.id === reply.id ? reply : message))
+          : [...current, reply],
+      );
+    };
+
+    // The relay does not replay what it produced while the phone was away, so every reconnect reloads.
+    // Effect-local, so a remount's replayed `connected` counts as the mount's, not as a reconnect.
+    const reloadOnConnect = createReconnectReload({
+      client,
+      claim: () => ++chatLoadRef.current,
+      isCurrent: (claim) => active && claim === chatLoadRef.current,
+      switching: () => switchPendingRef.current > 0,
+      apply: ({ messages: nextMessages, state: nextState }) => applyLoadedChat(nextMessages, nextState, true),
+    });
+
+    const onEvent = (event: ChatEvent) => {
+      if (!active) return;
+      if (event.type === "connection") {
+        setConnection(event.status);
+        if (event.status === "connected") void reloadOnConnect();
+      }
+      if (event.type === "state") setAppState(event.state);
+      if (event.type === "chat_renamed") applyChatRename(event);
+      if (event.type === "working") {
+        setAppState((state) => ({ ...state, working: event.working }));
+        if (!event.working) {
+          setSendPending(false);
+          setLiveSteps([]);
+        }
+      }
+      if (event.type === "delta" && !settledRef.current.has(event.messageId)) {
+        showProvisional(appendDelta(provisionalRef.current.get(event.messageId), event.messageId, event.text));
+      }
+      if (event.type === "step") {
+        const reply = [...provisionalRef.current.values()].at(-1);
+        if (reply) {
+          const known = reply.steps ?? [];
+          const parts = reply.parts ?? [];
+          showProvisional({
+            ...reply,
+            steps: known.some((step) => step.id === event.step.id)
+              ? known.map((step) => (step.id === event.step.id ? event.step : step))
+              : [...known, event.step],
+            parts: parts.some((part) => part.kind === "step" && part.id === event.step.id)
+              ? parts
+              : [...parts, { kind: "step", id: event.step.id }],
+          });
+        }
+        setLiveSteps((current) => {
+          const index = current.findIndex((step) => step.id === event.step.id);
+          if (index === -1) return [...current, event.step];
+          return current.map((step) => (step.id === event.step.id ? event.step : step));
+        });
+      }
+      if (event.type === "message" && event.message.role === "assistant") {
+        // A settled reply arriving again only carries its voice note; the next turn's live steps stay.
+        const update = settledRef.current.has(event.message.id);
+        provisionalRef.current.delete(event.message.id);
+        settledRef.current.add(event.message.id);
+        if (!update) setLiveSteps([]);
+      }
+      if (event.type === "command_output") {
+        const id = `${COMMAND_OUTPUT_PREFIX}${crypto.randomUUID()}`;
+        setSendPending(false);
+        setMessages((current) => [
+          ...current,
+          { id, role: "system", text: event.text, createdAt: new Date().toISOString() },
+        ]);
+      }
+      if (event.type === "message") {
+        let echoedLocalId: string | undefined;
+        if (event.message.role === "user") {
+          for (const [localId, text] of pendingEchoesRef.current) {
+            if (text === event.message.text) {
+              echoedLocalId = localId;
+              pendingEchoesRef.current.delete(localId);
+              break;
+            }
+          }
+        }
+        setMessages((current) => {
+          if (echoedLocalId) {
+            return current.map((message) => (message.id === echoedLocalId ? event.message : message));
+          }
+          const index = current.findIndex((message) => message.id === event.message.id);
+          if (index === -1) return [...current, event.message];
+          return current.map((message) =>
+            message.id === event.message.id ? event.message : message,
+          );
+        });
+      }
+      if (event.type === "queue") {
+        // A turn started elsewhere just before the send, so the relay queued it: the queue pill shows it, not the chat.
+        const queuedEchoIds = [...pendingEchoesRef.current]
+          .filter(([, text]) => event.followUp.includes(text))
+          .map(([id]) => id);
+        if (queuedEchoIds.length > 0) {
+          for (const id of queuedEchoIds) pendingEchoesRef.current.delete(id);
+          setMessages((current) => current.filter((message) => !queuedEchoIds.includes(message.id)));
+        }
+        setAppState((state) => ({ ...state, followUp: event.followUp }));
+      }
+      if (event.type === "error") setNotice(event.message);
+    };
+
+    const unsubscribe = client.subscribe(onEvent);
+
+    const mountLoad = ++chatLoadRef.current;
+
+    Promise.all([
+      client.getMessages(),
+      client.getState(),
+      client.getCommands(),
+      client.getModels(),
+    ]).then(([nextMessages, nextState, nextCommands, nextModels]) => {
+      if (!active) return;
+      // A reconnect or a switch may have loaded a newer chat while this was in flight.
+      if (mountLoad === chatLoadRef.current) applyLoadedChat(nextMessages, nextState);
+      setCommands(nextCommands);
+      setModels(nextModels);
+    }).catch((error: Error) => {
+      if (active) setNotice(error.message);
+    }).finally(() => {
+      if (active) setBootReady(true);
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+      closeTimerRef.current = setTimeout(() => client.close(), 0);
+    };
+  }, [client, historyAnswers, applyLoadedChat, applyChatRename]);
+
+  useEffect(() => {
+    const transcript = transcriptRef.current;
+    if (!transcript) return;
+    const onScroll = () => {
+      const { scrollTop, scrollHeight, clientHeight } = transcript;
+      const atBottom = scrollHeight - scrollTop - clientHeight <= BOTTOM_THRESHOLD_PX;
+      setAwayFromBottom(!atBottom);
+      // Only an upward scroll releases the stick; content growing below or a clamp never does.
+      if (atBottom) {
+        stickToBottomRef.current = true;
+        setHasNewBelow(false);
+      } else if (scrollTop < lastScrollTopRef.current) {
+        stickToBottomRef.current = false;
+      }
+      lastScrollTopRef.current = scrollTop;
+    };
+    const composerRegion = composerRegionRef.current;
+    // Keep the latest message in view when the transcript or composer resizes, such as when the keyboard opens.
+    const resizeObserver = new ResizeObserver(() => {
+      if (composerRegion) {
+        transcript.style.setProperty("--chat-composer-height", `${composerRegion.offsetHeight}px`);
+        const composerTop = composerWrapRef.current?.offsetTop ?? 0;
+        composerRegion.style.setProperty("--chat-composer-top", `${composerTop}px`);
+      }
+      if (!stickToBottomRef.current) return;
+      transcript.scrollTo({ top: transcript.scrollHeight });
+      lastScrollTopRef.current = transcript.scrollTop;
+    });
+    resizeObserver.observe(transcript);
+    if (composerRegion) resizeObserver.observe(composerRegion);
+    if (composerWrapRef.current) resizeObserver.observe(composerWrapRef.current);
+    transcript.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      resizeObserver.disconnect();
+      transcript.removeEventListener("scroll", onScroll);
+    };
+  }, []);
+
+  // iOS leaves the layout viewport full height under the on-screen keyboard and scrolls the page to reveal the
+  // caret, which carries the header out of sight. While the keyboard is open, fit the screen to the visible area
+  // and follow its offset, so the header stays at the top and the composer sits just above the keyboard.
+  useLayoutEffect(() => {
+    const shell = shellRef.current;
+    const viewport = window.visualViewport;
+    if (!shell || !viewport) return;
+    const KEYBOARD_MIN_PX = 120;
+    const fit = () => {
+      if (window.innerHeight - viewport.height < KEYBOARD_MIN_PX) {
+        shell.style.removeProperty("--chat-viewport-height");
+        shell.style.removeProperty("--chat-viewport-top");
+        return;
+      }
+      shell.style.setProperty("--chat-viewport-height", `${viewport.height}px`);
+      shell.style.setProperty("--chat-viewport-top", `${viewport.offsetTop}px`);
+    };
+    fit();
+    viewport.addEventListener("resize", fit);
+    viewport.addEventListener("scroll", fit);
+    return () => {
+      viewport.removeEventListener("resize", fit);
+      viewport.removeEventListener("scroll", fit);
+    };
+  }, []);
+
+  // The menu grows upward from the composer; cap it so its top stays below the title bar and inside the
+  // visible area, which shrinks when the on-screen keyboard opens.
+  useLayoutEffect(() => {
+    const slashMenu = slashMenuEl;
+    if (!slashMenu) return;
+    const GAP_PX = 8;
+    const fit = () => {
+      const viewport = window.visualViewport;
+      const visibleTop = viewport ? viewport.offsetTop : 0;
+      const headerBottom = headerRef.current?.getBoundingClientRect().bottom ?? 0;
+      const reachableTop = Math.max(visibleTop, headerBottom) + GAP_PX;
+      const available = slashMenu.getBoundingClientRect().bottom - reachableTop;
+      slashMenu.style.setProperty("--slash-menu-max", `${Math.max(available, 0)}px`);
+    };
+    fit();
+    const resizeObserver = new ResizeObserver(fit);
+    if (composerWrapRef.current) resizeObserver.observe(composerWrapRef.current);
+    if (headerRef.current) resizeObserver.observe(headerRef.current);
+    window.visualViewport?.addEventListener("resize", fit);
+    window.visualViewport?.addEventListener("scroll", fit);
+    window.addEventListener("resize", fit);
+    return () => {
+      resizeObserver.disconnect();
+      window.visualViewport?.removeEventListener("resize", fit);
+      window.visualViewport?.removeEventListener("scroll", fit);
+      window.removeEventListener("resize", fit);
+    };
+  }, [slashMenuEl]);
+
+  useLayoutEffect(() => {
+    const transcript = transcriptRef.current;
+    if (!transcript) return;
+    if (stickToBottomRef.current) {
+      transcript.scrollTo({ top: transcript.scrollHeight });
+      lastScrollTopRef.current = transcript.scrollTop;
+    } else {
+      setHasNewBelow(true);
+    }
+  }, [messages, appState.working, liveSteps]);
+
+  const followRevealedText = useCallback(() => {
+    const transcript = transcriptRef.current;
+    if (!transcript) return;
+    if (stickToBottomRef.current) {
+      transcript.scrollTo({ top: transcript.scrollHeight });
+      lastScrollTopRef.current = transcript.scrollTop;
+    } else {
+      setHasNewBelow(true);
+    }
+  }, []);
+
+  const scrollToBottom = (behavior: ScrollBehavior) => {
+    stickToBottomRef.current = true;
+    setHasNewBelow(false);
+    const transcript = transcriptRef.current;
+    transcript?.scrollTo({ top: transcript.scrollHeight, behavior });
+  };
+
+  useEffect(() => {
+    if (menu !== "commands") return;
+    const closeOnOutside = (event: PointerEvent) => {
+      if (!composerWrapRef.current?.contains(event.target as Node)) setMenu(null);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenu(null);
+    };
+    document.addEventListener("pointerdown", closeOnOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [menu]);
+
+  const isWorking = appState.working || sendPending;
+  // Another Aelpha (a terminal) holds this chat: everything still renders, but nothing can be written to it.
+  const viewOnly = appState.readOnly === "terminal";
+  const showVoiceReplyPill = voiceReply && !voiceActive && !viewOnly;
+  const selectedModel = appState.model;
+  const contextPercent = Math.round(appState.context?.percent ?? 32);
+
+  // A failed read clears the balance, so a badge or warning icon never rests on a figure we could not confirm.
+  const loadBalance = useCallback(() => {
+    setBalanceError(null);
+    setBalanceErrorShown(false);
+    client.getBalance().then(
+      (next) => setBalance(next),
+      (error: AelphaError) => {
+        setBalance(null);
+        setBalanceError(error?.message || "Couldn't load the balance.");
+      },
+    );
+  }, [client]);
+
+  // The balance is read once when the client first connects, so a low balance shows on the meter without opening the panel.
+  useEffect(() => {
+    if (connection !== "connected" || balanceRequestedRef.current) return;
+    balanceRequestedRef.current = true;
+    loadBalance();
+  }, [connection, loadBalance]);
+
+  const loadChatGptUsage = useCallback(() => {
+    setChatGptError(null);
+    client.getChatGptUsage().then(
+      (next) => {
+        setChatGptUsage(next);
+        setChatGptSignedOut(false);
+      },
+      (error: AelphaError) => {
+        setChatGptUsage(null);
+        if (error?.retryable === false) setChatGptSignedOut(true);
+        else setChatGptError(error?.message || "Couldn't read ChatGPT usage.");
+      },
+    );
+  }, [client]);
+
+  // The usage panel reads the OpenRouter balance and ChatGPT usage again each time it opens.
+  const toggleUsage = () => {
+    if (!contextExpanded) {
+      loadBalance();
+      loadChatGptUsage();
+      // Opens on the tab for the provider of the loaded model; anything that isn't ChatGPT starts on OpenRouter.
+      setUsageTab(getProviderMark(selectedModel?.provider ?? "")?.id === "openai-codex" ? "chatgpt" : "openrouter");
+    }
+    setContextExpanded(!contextExpanded);
+  };
+  const balanceStatus = balance ? balanceLevel(balance.balance) : "ok";
+  const balanceIsLow = balanceStatus !== "ok";
+
+  const openRouterUsage = (
+    <>
+      {balance && (
+        <>
+          <p className={`${styles.usageValue} ${styles.balanceLine} ${balanceIsLow ? styles[`balance_${balanceStatus}`] : ""}`}>
+            {balanceIsLow && <TriangleAlert role="img" aria-label="Low balance" />}
+            <span>{dollars(balance.balance)} left</span>
+          </p>
+          <p className={styles.usageDetail}>
+            This month <span className={styles.usageFigure}>{dollars(balance.usedThisMonth)}</span> · Today <span className={styles.usageFigure}>{dollars(balance.usedToday)}</span>
+          </p>
+        </>
+      )}
+      {balanceError && (
+        <div ref={balanceErrorRef} className={styles.balanceErrorWrap}>
+          <button
+            className={`${styles.balanceErrorButton} kit-button kit-button--text kit-button--touch`}
+            type="button"
+            aria-label={`OpenRouter balance unavailable. ${balanceError}`}
+            aria-expanded={balanceErrorShown}
+            aria-controls="balance-error"
+            onClick={() => setBalanceErrorShown((shown) => !shown)}
+          >
+            <CreditCardXIcon aria-hidden="true" />
+          </button>
+          {balanceErrorShown && (
+            <p id="balance-error" role="status" className={styles.balanceErrorTip}>{balanceError}</p>
+          )}
+        </div>
+      )}
+      {!balance && !balanceError && <p className={styles.usageDetail}>Loading…</p>}
+    </>
+  );
+
+  // Same exits as the title menu, plus a tap outside; focus goes back to the meter.
+  useEffect(() => {
+    if (!contextExpanded) return;
+    const closeOnOutside = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (!balanceErrorRef.current?.contains(target)) setBalanceErrorShown(false);
+      if (usagePanelRef.current?.contains(target) || contextButtonRef.current?.contains(target)) return;
+      setContextExpanded(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setContextExpanded(false);
+      contextButtonRef.current?.focus();
+    };
+    document.addEventListener("pointerdown", closeOnOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [contextExpanded]);
+  const connectionLabel = connection === "connected" ? "Connected" : connection === "reconnecting" ? "Reconnecting…" : "Offline";
+  const activity = activityOf(liveSteps, appState.working);
+  // Like a messenger's "typing…": the header names what Aelpha is doing while it works.
+  const statusLabel = messaging && isWorking && connection === "connected" ? `${activity.verb}…` : connectionLabel;
+  const avatarState: AelphaAvatarState = connection !== "connected" ? "offline" : isWorking ? "working" : "idle";
+  // A plain connection is just the coloured dot; words appear only for states the colour alone shouldn't carry.
+  const statusText = connection === "connected" && statusLabel === connectionLabel ? null : statusLabel;
+  const statusLine = statusText
+    ? <span className={`${styles.connectionLabel} ${styles.contactStatus}`}>{statusText}</span>
+    : null;
+  const chatTitle = appState.title ?? "New chat";
+
+  let lastUserIndex = -1;
+  messages.forEach((message, index) => {
+    if (message.role === "user") lastUserIndex = index;
+  });
+  const lastUserMessage = messages[lastUserIndex];
+  const lastUserReceipt = !lastUserMessage
+    ? null
+    : appState.working || messages.slice(lastUserIndex + 1).some((message) => message.role === "assistant")
+      ? "Seen"
+      : lastUserMessage.id.startsWith("local-echo-")
+        ? "Sending…"
+        : "Delivered";
+  const lastMessage = messages.at(-1);
+  // Once the answer itself is streaming into its bubble, the typing bubble steps aside.
+  const answerStreaming = lastMessage?.role === "assistant" && appState.working && splitReplyParts(lastMessage).answer.trim() !== "";
+
+  const startRename = () => {
+    setTitleMenuOpen(false);
+    setMenu(null);
+    setRenameAnnouncement("");
+    setRenameTarget({ chatId: appState.chatId, title: appState.title });
+  };
+  const renameChatId = renameTarget?.chatId;
+  const closeRename = (savedTitle?: string) => {
+    setRenameTarget(null);
+    if (savedTitle) setRenameAnnouncement(`Chat renamed to ${savedTitle}.`);
+    titleButtonRef.current?.focus({ preventScroll: true });
+  };
+  const filteredCommands = draft.startsWith("/")
+    ? commands.filter((command) =>
+        command.name.toLowerCase().includes(draft.slice(1).toLowerCase()),
+      )
+    : commands;
+  const filteredAppCommands = APP_COMMANDS.filter((command) =>
+    !draft.startsWith("/") || command.name.toLowerCase().includes(draft.slice(1).toLowerCase()),
+  );
+  const showFileCommand = !draft.startsWith("/") || FILE_COMMAND.name.includes(draft.slice(1).toLowerCase());
+  // While the caret sits in a `/file` token, the slash menu lists files instead of commands.
+  const fileToken = findFileToken(draft, caret);
+  const fileSearchTooShort = fileToken?.mode === "name" && fileToken.query.length < FILE_SEARCH_MIN_CHARS;
+
+  // The draft's first token, up to the first whitespace. It is a skill only when its name is exactly a skill command.
+  const skillCommandLength = (() => {
+    if (!draft.startsWith("/")) return 0;
+    const token = /^\/(\S*)/.exec(draft)?.[1] ?? "";
+    return token.startsWith("skill:") && commands.some((command) => command.name === token) ? token.length + 1 : 0;
+  })();
+  // The mirror draws the draft whenever it has a skill chip or a picked file chip.
+  const mirrorActive = skillCommandLength > 0 || hasComposerPaths(draft);
+
+  const syncSkillMirror = useCallback(() => {
+    const textarea = textareaRef.current;
+    const mirror = skillMirrorRef.current;
+    if (!textarea || !mirror) return;
+    // A classic scrollbar narrows the textarea's text box, so the mirror gives up the same width to wrap alike.
+    mirror.style.top = `${textarea.offsetTop}px`;
+    mirror.style.left = `${textarea.offsetLeft}px`;
+    mirror.style.width = `${textarea.offsetWidth}px`;
+    mirror.style.height = `${textarea.offsetHeight}px`;
+    const scrollbar = textarea.offsetWidth - textarea.clientWidth;
+    mirror.style.paddingInlineEnd = `calc(${getComputedStyle(textarea).paddingInlineEnd} + ${scrollbar}px)`;
+    mirror.scrollTop = textarea.scrollTop;
+  }, []);
+
+  const resizeTextarea = useCallback(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    textarea.style.height = "auto";
+    const maxHeight = Number.parseFloat(getComputedStyle(textarea).maxHeight) || textarea.scrollHeight;
+    textarea.style.height = `${Math.min(textarea.scrollHeight, maxHeight)}px`;
+  }, []);
+
+  // Text that arrives from dictation changes the draft without typing, so measure after every committed change.
+  useLayoutEffect(() => {
+    resizeTextarea();
+  }, [draft, resizeTextarea]);
+
+  useLayoutEffect(() => {
+    syncSkillMirror();
+  }, [draft, mirrorActive, syncSkillMirror]);
+
+  useEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    const observer = new ResizeObserver(syncSkillMirror);
+    observer.observe(textarea);
+    return () => observer.disconnect();
+  }, [syncSkillMirror]);
+
+  /** Resolves with the refusal, or null once the relay accepts the text. */
+  const endEditing = (id: string) => {
+    setEditingId(null);
+    requestAnimationFrame(() => {
+      document.getElementById(`message-${id}`)?.querySelector<HTMLButtonElement>("[data-edit-message]")?.focus();
+    });
+  };
+
+  const sendText = async (text: string, source: "voice" | null = null, voiceReplyRequested = false): Promise<AelphaError | null> => {
+    const isCommand = text.startsWith("/");
+    // The message lands in the chat the moment it is sent; the relay's echo replaces it in place.
+    // While Aelpha works the relay queues it as a follow-up instead, which the queue pill shows.
+    let echoId: string | null = null;
+    if (isCommand || !isWorking) {
+      const id = `local-echo-${crypto.randomUUID()}`;
+      echoId = id;
+      pendingEchoesRef.current.set(id, text);
+      setMessages((current) => [
+        ...current,
+        { id, role: "user", text, ...(source ? { source } : {}), createdAt: new Date().toISOString() },
+      ]);
+    }
+    if (!isCommand) setSendPending(true);
+    stickToBottomRef.current = true;
+    requestAnimationFrame(() => scrollToBottom("auto"));
+    try {
+      const options = {
+        ...(source === "voice" ? { source: "voice" as const } : {}),
+        ...(voiceReplyRequested ? { replyAs: "voice" as const } : {}),
+      };
+      if (Object.keys(options).length > 0) await client.send(text, options);
+      else await client.send(text);
+      return null;
+    } catch (error) {
+      setSendPending(false);
+      // A refused message never entered the chat, so its local echo goes too.
+      if (echoId) {
+        const id = echoId;
+        pendingEchoesRef.current.delete(id);
+        setMessages((current) => current.filter((message) => message.id !== id));
+      }
+      setNotice((error as Error).message);
+      return error as AelphaError;
+    }
+  };
+
+  // Written straight to the glow layer each frame so it follows the voice without re-rendering the composer.
+  const handleVoiceLevel = ({ halo, bloom }: VoiceLevel) => {
+    const glow = voiceGlowRef.current;
+    if (!glow) return;
+    glow.style.setProperty("--voice-halo", halo.toFixed(4));
+    glow.style.setProperty("--voice-bloom", bloom.toFixed(4));
+  };
+
+  const endVoiceInput = () => {
+    setVoiceActive(false);
+    requestAnimationFrame(() => micButtonRef.current?.focus());
+  };
+
+  const handleVoiceError = (message: string) => {
+    setVoiceActive(false);
+    setNotice(message);
+  };
+
+  /*
+   * Dictated text joins the draft as each clip is transcribed and waits there: the person edits it, then sends.
+   * Rather than landing all at once, a clip's words are written in one by one at the answer pace, and a
+   * long clip speeds up so it still finishes in time. Dictation runs 20% slower than answers: the person is
+   * reading back their own words. Reduced motion writes the clip at once.
+   */
+  const flushVoiceWords = () => {
+    window.clearTimeout(voiceWordTimerRef.current);
+    voiceWordTimerRef.current = 0;
+    const rest = voiceWordsRef.current.join(" ");
+    voiceWordsRef.current = [];
+    if (rest) setDraft((current) => appendWords(current, rest));
+    const afterWords = afterVoiceWordsRef.current;
+    afterVoiceWordsRef.current = null;
+    afterWords?.();
+    return rest;
+  };
+
+  const writeNextVoiceWords = () => {
+    const queue = voiceWordsRef.current;
+    if (queue.length === 0) {
+      flushVoiceWords();
+      return;
+    }
+    const intervalMs = Math.min(VOICE_WORD_MS, VOICE_MAX_REVEAL_MS / queue.length);
+    const count = Math.max(1, Math.ceil(16 / intervalMs));
+    const words = queue.splice(0, count).join(" ");
+    setDraft((current) => appendWords(current, words));
+    voiceWordTimerRef.current = window.setTimeout(writeNextVoiceWords, Math.max(16, intervalMs));
+  };
+
+  const handleTranscript = (text: string) => {
+    setDraftSource("voice");
+    // A dictated draft asks for a voice reply, unless the person turned that off for this draft.
+    if (!viewOnly && !voiceReply && !voiceReplyDismissedRef.current) setVoiceReplyState(true, "Voice reply on.");
+    if (reducedMotion) {
+      setDraft((current) => appendWords(current, text));
+      return;
+    }
+    voiceWordsRef.current.push(...text.split(/\s+/).filter(Boolean));
+    if (!voiceWordTimerRef.current) writeNextVoiceWords();
+  };
+
+  const handleVoiceDone = (heardSpeech: boolean) => {
+    setVoiceActive(false);
+    if (!heardSpeech) {
+      setNotice("Didn't catch that. Try again.");
+      requestAnimationFrame(() => micButtonRef.current?.focus());
+      return;
+    }
+    const focusDraft = () =>
+      requestAnimationFrame(() => {
+        const textarea = textareaRef.current;
+        if (!textarea) return;
+        textarea.focus();
+        textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+      });
+    if (voiceWordTimerRef.current) afterVoiceWordsRef.current = focusDraft;
+    else focusDraft();
+  };
+
+  const sendDraft = async () => {
+    const composed = appendWords(draft, flushVoiceWords()).trim();
+    const text = toSentText(composed);
+    if (!text) return;
+    // `/voice-reply` on its own is the app's row, not a message.
+    if (text === `/${VOICE_REPLY_COMMAND}`) {
+      setDraft("");
+      setMenu(null);
+      turnOnVoiceReply();
+      return;
+    }
+    const source = draftSource;
+    const replyAsVoice = voiceReply;
+    const dismissed = voiceReplyDismissedRef.current;
+    setDraft("");
+    setDraftSource(null);
+    voiceReplyDismissedRef.current = false;
+    setMenu(null);
+    setVoiceActive(false);
+    if (replyAsVoice) setVoiceReplyState(false, "");
+    requestAnimationFrame(resizeTextarea);
+    const refusal = await sendText(text, source, replyAsVoice);
+    // Refused (view-only, offline, …): the words are still the person's, so they go back into the composer.
+    if (refusal) {
+      setDraft((current) => current || composed);
+      setDraftSource((current) => current ?? source);
+      if (replyAsVoice) setVoiceReplyState(true, "");
+      voiceReplyDismissedRef.current = dismissed;
+    }
+  };
+
+  const setVoiceReplyState = (on: boolean, announcement: string) => {
+    setVoiceReply(on);
+    setVoiceReplyAnnouncement(announcement);
+  };
+
+  const turnOnVoiceReply = () => {
+    setVoiceReplyState(true, "Voice reply on. The next reply also comes as a voice note.");
+    requestAnimationFrame(() => {
+      resizeTextarea();
+      textareaRef.current?.focus();
+    });
+  };
+
+  const turnOffVoiceReply = () => {
+    if (draftSource === "voice") voiceReplyDismissedRef.current = true;
+    setVoiceReplyState(false, "Voice reply off.");
+    requestAnimationFrame(() => textareaRef.current?.focus());
+  };
+
+  const selectVoiceReply = () => {
+    setDraft((current) => (current.startsWith("/") ? current.replace(/^\/\S*\s?/, "") : current));
+    setMenu(null);
+    turnOnVoiceReply();
+  };
+
+  const handlePrimaryAction = async () => {
+    if (viewOnly) return;
+    if (appState.working) {
+      try {
+        await client.stop();
+      } catch (error) {
+        setNotice((error as Error).message);
+      }
+      return;
+    }
+    if (draft.trim()) {
+      await sendDraft();
+    }
+  };
+
+  const applyComposerEdit = ({ text, caret: nextCaret }: ComposerEdit) => {
+    setDraft(text);
+    setCaret(nextCaret);
+    requestAnimationFrame(() => {
+      const textarea = textareaRef.current;
+      if (!textarea) return;
+      resizeTextarea();
+      textarea.focus();
+      textarea.setSelectionRange(nextCaret, nextCaret);
+    });
+  };
+
+  const selectFileCommand = () => {
+    setMenu("commands");
+    applyComposerEdit(startFilePath(draft, caret ?? draft.length));
+  };
+
+  const pickFileFolder = (entry: FileEntry) => {
+    if (fileToken) applyComposerEdit(enterFolder(draft, fileToken, entry.path));
+  };
+
+  const pickFile = (entry: FileEntry) => {
+    if (!fileToken) return;
+    setMenu(null);
+    applyComposerEdit(insertFilePath(draft, fileToken, entry.path));
+  };
+
+  const selectCommand = (command: Command) => {
+    setDraft(`/${command.name} `);
+    setMenu(null);
+    requestAnimationFrame(() => {
+      resizeTextarea();
+      textareaRef.current?.focus();
+    });
+  };
+
+  const showFavoriteFallbackNotice = () => {
+    if (favoriteFallbackNotifiedRef.current) return;
+    favoriteFallbackNotifiedRef.current = true;
+    setNotice("Favorites are saved on this device while the relay is unavailable.");
+  };
+
+  const openModelSelector = async () => {
+  setMenu(null);
+  setModelSheetOpen(true);
+
+    const [modelResult, effortResult, favoriteResult] = await Promise.allSettled([
+      client.getModels(),
+      client.getEfforts(),
+      client.getFavorites(),
+    ]);
+
+    if (modelResult.status === "fulfilled") setModels(modelResult.value);
+    if (effortResult.status === "fulfilled") setEfforts(effortResult.value);
+
+    if (favoriteResult.status === "fulfilled") {
+      setFavorites(favoriteResult.value);
+    } else {
+      try {
+        const stored = localStorage.getItem("caelos-model-favorites");
+        setFavorites(stored ? JSON.parse(stored) : []);
+      } catch {
+        setFavorites([]);
+      }
+      showFavoriteFallbackNotice();
+    }
+  };
+
+  const handleModelChange = async (model: Model) => {
+    const unchanged = appState.model?.provider === model.provider && appState.model.id === model.id;
+    await client.setModel(model.provider, model.id);
+    const nextState = await client.getState();
+    setAppState(nextState);
+    setEfforts(await client.getEfforts());
+
+    if (!unchanged) {
+      setMessages((current) => [
+        ...current,
+        {
+          id: `system-model-${Date.now()}`,
+          role: "system",
+          text: `Model changed to ${model.label}.`,
+          createdAt: new Date().toISOString(),
+        },
+      ]);
+    }
+
+    return nextState;
+  };
+
+  const openFiles = async (filePath?: string) => {
+    setMenu(null);
+    setModelSheetOpen(false);
+    try {
+      const [entries, file] = await Promise.all([
+        client.listDir(""),
+        filePath ? client.readFile(filePath) : Promise.resolve(null),
+      ]);
+      setFileEntries(entries);
+      setInitialFile(file);
+      setFilesSheetOpen(true);
+    } catch (error) {
+      setNotice((error as Error).message);
+    }
+  };
+
+  const openChatList = async () => {
+    setMenu(null);
+    setTitleMenuOpen(false);
+    setContextExpanded(false);
+    setChatListStatus({ kind: "loading" });
+    setChatListOpen(true);
+    const request = ++chatListRequestRef.current;
+    try {
+      const chats = await client.listChats();
+      if (request === chatListRequestRef.current) setChatListStatus({ kind: "ready", chats });
+    } catch (error) {
+      if (request !== chatListRequestRef.current) return;
+      const { message, retryable } = error as AelphaError;
+      setChatListStatus({
+        kind: "error",
+        message: retryable === false && RELAY_WITHOUT_METHOD.test(message)
+          ? "The chat list isn't available on this relay yet."
+          : message,
+      });
+    }
+  };
+
+  // A swipe right that starts at the left edge opens the chat list, like the Chats button.
+  const edgeSwipeHandlers = {
+    onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
+      if (event.button > 0 || chatListOpen || filesSheetOpen || modelSheetOpen) return;
+      if (event.clientX - event.currentTarget.getBoundingClientRect().left > EDGE_SWIPE_ZONE_PX) return;
+      edgeSwipeRef.current = { id: event.pointerId, startX: event.clientX, startY: event.clientY, lastX: event.clientX, lastTime: event.timeStamp, velocity: 0 };
+    },
+    onPointerMove: (event: ReactPointerEvent<HTMLElement>) => {
+      const swipe = edgeSwipeRef.current;
+      if (!swipe || swipe.id !== event.pointerId) return;
+      const dx = event.clientX - swipe.startX;
+      const dy = Math.abs(event.clientY - swipe.startY);
+      // A vertical drag is the transcript scrolling, not a swipe.
+      if (dy > EDGE_SWIPE_SLOP_PX && dy > Math.abs(dx)) {
+        edgeSwipeRef.current = null;
+        return;
+      }
+      swipe.velocity = (event.clientX - swipe.lastX) / Math.max(1, event.timeStamp - swipe.lastTime);
+      swipe.lastX = event.clientX;
+      swipe.lastTime = event.timeStamp;
+    },
+    onPointerUp: (event: ReactPointerEvent<HTMLElement>) => {
+      const swipe = edgeSwipeRef.current;
+      if (!swipe || swipe.id !== event.pointerId) return;
+      edgeSwipeRef.current = null;
+      const dx = event.clientX - swipe.startX;
+      const dy = Math.abs(event.clientY - swipe.startY);
+      if (dy > dx) return;
+      if (dx >= EDGE_SWIPE_OPEN_PX || (dx >= EDGE_SWIPE_FLICK_PX && swipe.velocity >= EDGE_SWIPE_FLICK_VELOCITY)) void openChatList();
+    },
+    onPointerCancel: () => {
+      edgeSwipeRef.current = null;
+    },
+  };
+
+  const closeChatList = () => {
+    chatListRequestRef.current += 1;
+    setChatListOpen(false);
+    requestAnimationFrame(() => chatsButtonRef.current?.focus());
+  };
+
+  // Leaving a chat drops everything that belonged to its live turn; the next chat's history replaces the transcript.
+  const resetOpenChat = () => {
+    setReaderMessageId(null);
+    setLiveSteps([]);
+    setSendPending(false);
+    setQueueExpanded(false);
+    pendingEchoesRef.current.clear();
+    for (const id of provisionalRef.current.keys()) historyAnswers.delete(id);
+    provisionalRef.current.clear();
+    window.clearTimeout(voiceWordTimerRef.current);
+    voiceWordTimerRef.current = 0;
+    voiceWordsRef.current = [];
+    afterVoiceWordsRef.current = null;
+    // Unmounting the voice row cancels listening and discards the clip.
+    setVoiceActive(false);
+    voiceNotePlayer.stop();
+    setVoiceReplyState(false, "");
+    voiceReplyDismissedRef.current = false;
+    setMenu(null);
+    setTitleMenuOpen(false);
+    stickToBottomRef.current = true;
+    setHasNewBelow(false);
+  };
+
+  const dockedNote = voiceNotePlayer.playback.messageId && voiceNotePlayer.playback.status !== "idle" && voiceNotePlayer.playback.status !== "loading"
+    ? messages.find((message) => message.id === voiceNotePlayer.playback.messageId)?.voiceNote
+    : undefined;
+
+  const showDockedNoteMessage = () => {
+    const id = voiceNotePlayer.playback.messageId;
+    const article = id ? document.getElementById(`message-${id}`) : null;
+    if (!article) return;
+    stickToBottomRef.current = false;
+    article.scrollIntoView({ block: "center", behavior: reducedMotion ? "auto" : "smooth" });
+    dockedNoteButtonRef.current?.focus({ preventScroll: true });
+  };
+
+  // Reloads the way a reconnect does, so the new chat arrives as history.
+  const switchChat = async (enter: () => Promise<void>) => {
+    closeChatList();
+    const load = ++chatLoadRef.current;
+    try {
+      // While the call waits (it sits in the client's outbox when offline) a reconnect holds its reload.
+      switchPendingRef.current += 1;
+      try {
+        await enter();
+      } finally {
+        switchPendingRef.current -= 1;
+      }
+      if (load !== chatLoadRef.current) return;
+      resetOpenChat();
+      const [nextMessages, nextState] = await Promise.all([client.getMessages(), client.getState()]);
+      if (load !== chatLoadRef.current) return;
+      applyLoadedChat(nextMessages, nextState);
+    } catch (error) {
+      if (load === chatLoadRef.current) setNotice((error as Error).message);
+    }
+  };
+
+  const openChatFromList = (chat: ChatSummary) => {
+    if (chat.current) {
+      closeChatList();
+      return;
+    }
+    void switchChat(() => client.openChat(chat.id));
+  };
+
+  const askAelphaAboutFile = (path: string) => {
+    setFilesSheetOpen(false);
+    setInitialFile(null);
+    setDraft(`@${path} `);
+    requestAnimationFrame(() => {
+      resizeTextarea();
+      textareaRef.current?.focus();
+    });
+  };
+
+  const readerIndex = messaging && readerMessageId !== null ? messages.findIndex((message) => message.id === readerMessageId) : -1;
+  const readerMessage = messages[readerIndex];
+  const previousMessage = messages[readerIndex - 1];
+  const previousExcerpt = previousMessage ? previousMessageExcerpt(displayedMessageText(previousMessage)) : "";
+  const openFileFromReader = (path: string) => {
+    readerDialogRef.current?.close();
+    void openFiles(path);
+  };
+
+  return (
+    <>
+    <main ref={shellRef} data-size={size} className={`${styles.shell} kit-material-graph`} data-view={chatView} inert={splash ? true : undefined} {...edgeSwipeHandlers}>
+      <header
+        ref={headerRef}
+        className={styles.header}
+        data-view={chatView}
+        inert={filesSheetOpen || chatListOpen ? true : undefined}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape") return;
+          setTitleMenuOpen(false);
+          setContextExpanded(false);
+        }}
+      >
+        <div className={styles.leadingCluster}>
+        <button
+          ref={chatsButtonRef}
+          className={`${styles.newChatButton} kit-button kit-button--tonal kit-button--md kit-button--touch`}
+          type="button"
+          aria-label="Chats"
+          aria-haspopup="dialog"
+          aria-expanded={chatListOpen}
+          onClick={() => void openChatList()}
+        >
+          <MessagesSquare aria-hidden="true" />
+        </button>
+        <span
+          className={`${styles.connectionDot} ${styles[connection]}`}
+          role="img"
+          aria-label={`Relay ${connection}`}
+        >
+          {connection === "connected" ? (
+            <BotCheckIcon aria-hidden="true" />
+          ) : connection === "reconnecting" ? (
+            <Bot aria-hidden="true" />
+          ) : (
+            <BotXIcon aria-hidden="true" />
+          )}
+        </span>
+        </div>
+
+        <div className={styles.titleWrap}>
+          <button
+            ref={titleButtonRef}
+            className={`${styles.titleButton} kit-button kit-button--text`}
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={titleMenuOpen}
+            aria-controls="chat-actions"
+            aria-label={messaging ? `Aelpha, ${statusLabel}, chat ${chatTitle}, chat actions` : undefined}
+            onClick={() => setTitleMenuOpen((open) => !open)}
+          >
+            {messaging ? (
+              <span className={styles.contactText}>
+                <span className={`${styles.contactAvatar} kit-material-portal`}>
+                  <AelphaAvatar state={avatarState} variant={avatarVariant} size={44} />
+                </span>
+                <span className={`${styles.contactLabel} kit-material-glass`}>
+                  <span className={styles.contactName}>Aelpha</span>
+                  {statusLine}
+                </span>
+              </span>
+            ) : (
+              <span className={styles.titleText}>
+                <span className={styles.titleLine}>
+                  <span className={styles.titleLabel}>{chatTitle}</span>
+                  <ChevronDown aria-hidden="true" />
+                </span>
+                {statusLine}
+              </span>
+            )}
+          </button>
+          {titleMenuOpen && (
+            <div id="chat-actions" className={`${styles.titleMenu} kit-material-portal`} role="menu" aria-label="Chat actions">
+              {messaging && <p className={styles.titleMenuHeading}>{chatTitle}</p>}
+              <button className={`${styles.titleMenuItem} kit-button kit-button--text kit-button--md`} role="menuitem" type="button" aria-haspopup="dialog" aria-disabled={viewOnly || undefined} onClick={() => { if (!viewOnly) startRename(); }}>Rename</button>
+              <button className={`${styles.titleMenuItem} kit-button kit-button--text`} role="menuitem" type="button" aria-disabled={viewOnly || undefined} onClick={() => { if (viewOnly) return; setTitleMenuOpen(false); void sendText("/compact"); }}>Compact</button>
+              <button className={`${styles.titleMenuItem} kit-button kit-button--text`} role="menuitem" type="button" onClick={() => { setTitleMenuOpen(false); client.reconnect(); }}>Reconnect</button>
+              <div className={styles.titleMenuSeparator} role="separator" />
+              <button
+                className={`${styles.titleMenuItem} ${styles.titleMenuCheck} kit-button kit-button--text`}
+                role="menuitemcheckbox"
+                type="button"
+                aria-checked={messaging}
+                onClick={() => setChatView(messaging ? "transcript" : "messaging")}
+              >
+                <span>Messaging view</span>
+                <SwitchTrack checked={messaging} />
+              </button>
+              {messaging && (
+                <button
+                  className={`${styles.titleMenuItem} ${styles.titleMenuCheck} kit-button kit-button--text`}
+                  role="menuitemcheckbox"
+                  type="button"
+                  aria-checked={avatarVariant === "pixel"}
+                  onClick={() => setAvatarVariant(avatarVariant === "pixel" ? "smooth" : "pixel")}
+                >
+                  <span>Pixel logo</span>
+                  <SwitchTrack checked={avatarVariant === "pixel"} />
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className={styles.actionsWrap}>
+          <div className={`${styles.headerActions} kit-material-glass`}>
+            <button
+              ref={contextButtonRef}
+              className={`${styles.contextButton} kit-button kit-button--tonal kit-button--md kit-button--touch`}
+              type="button"
+              aria-label={`Context, ${contextPercent}% used${balanceIsLow ? ", OpenRouter balance low" : ""}${balanceError ? ", OpenRouter balance unavailable" : ""}`}
+              aria-expanded={contextExpanded}
+              aria-controls="context-details"
+              onClick={toggleUsage}
+            >
+              <ContextMeter percent={contextPercent} showPercent={contextExpanded} />
+              {balanceIsLow && <span className={`${styles.balanceBadge} ${styles[`balance_${balanceStatus}`]}`} aria-hidden="true" />}
+              {balanceError && <span className={`${styles.balanceBadge} ${styles.balance_critical}`} aria-hidden="true" />}
+            </button>
+            <button
+              className={`${styles.filesButton} kit-button kit-button--tonal kit-button--md kit-button--touch`}
+              type="button"
+              aria-label="Files"
+              onClick={() => void openFiles()}
+            >
+              <FolderOpen aria-hidden="true" />
+            </button>
+          </div>
+          {contextExpanded && (
+            <div ref={usagePanelRef} id="context-details" className={`${styles.usagePanel} kit-material-portal`} role="region" aria-label="Usage">
+              <section className={styles.usageSection} aria-labelledby="usage-context">
+                <h2 id="usage-context" className={styles.usageHeading}>Context</h2>
+                <p className={styles.usageValue}>
+                  {appState.context?.tokens?.toLocaleString() ?? "—"} / {appState.context?.contextWindow?.toLocaleString() ?? "—"} tokens
+                </p>
+                <p className={styles.usageDetail}><span className={styles.usageFigure}>{contextPercent}%</span> used</p>
+              </section>
+              {chatGptSignedOut ? (
+                <section className={styles.usageSection} aria-labelledby="usage-openrouter">
+                  <h2 id="usage-openrouter" className={styles.usageHeading}>OpenRouter</h2>
+                  {openRouterUsage}
+                </section>
+              ) : (
+                <UsageTabs
+                  className={styles.usageSection}
+                  label="Usage by provider"
+                  active={usageTab}
+                  onChange={setUsageTab}
+                  tabs={[
+                    { id: "openrouter", label: "OpenRouter", content: openRouterUsage },
+                    {
+                      id: "chatgpt",
+                      label: "ChatGPT",
+                      content: (
+                        <ChatGptUsageSection
+                          usage={chatGptUsage}
+                          error={chatGptError}
+                          loading={!chatGptUsage && !chatGptError}
+                          showHeading={false}
+                        />
+                      ),
+                    },
+                  ]}
+                />
+              )}
+            </div>
+          )}
+        </div>
+      </header>
+
+      <div className={styles.transcriptFade}>
+        <div className={styles.transcript} ref={transcriptRef} inert={filesSheetOpen || chatListOpen ? true : undefined}>
+          <div className={styles.thread} data-view={chatView}>
+          {messages.map((message, index) => {
+            const reply = splitReplyParts(message);
+            const preview = messaging && editingId !== message.id
+              ? messagePreview(message.role === "assistant" ? reply.answer : message.text)
+              : null;
+            // In messaging view the typing bubble speaks for a reply until its answer starts arriving.
+            if (messaging && appState.working && message === lastMessage && message.role === "assistant" && !answerStreaming) return null;
+            const actions = editingId === message.id
+              ? null
+              : message.role === "user"
+                ? (
+                  <MessageActions
+                    text={message.text}
+                    subject="message"
+                    onEdit={viewOnly ? undefined : () => setEditingId(message.id)}
+                    onResend={viewOnly ? undefined : () => void sendText(message.text, message.source === "voice" ? "voice" : null)}
+                    onError={setNotice}
+                  />
+                )
+                : message.role === "assistant" && message.text
+                  ? <MessageActions text={message.text} subject="reply" onError={setNotice} />
+                  : null;
+            return (
+            <article
+                  className={message.role === "user"
+                    ? styles.userMessage
+                    : message.role === "system"
+                      ? styles.systemMessage
+                      : styles.assistantMessage}
+              key={message.id}
+              id={`message-${message.id}`}
+            >
+              <div className={styles.bubble}>
+              {message.role === "assistant" && messaging && <p className="sr-only">Aelpha</p>}
+              {message.role === "assistant" && !messaging && (
+                <div className={styles.assistantMeta}>
+                  <span className={styles.alphaMark} aria-hidden="true">α</span>
+                  <span>Aelpha</span>
+                </div>
+              )}
+              {message.role === "assistant" && message.thinking && (message.thinking.text || message.thinking.ms !== undefined) && (
+                <ThoughtRow thinking={message.thinking} />
+              )}
+              {message.role === "assistant" && message.steps && message.steps.length > 0 && (
+                <WorkSummary
+                  steps={message.steps}
+                  parts={message.parts}
+                  renderNote={(text) => <MarkdownMessage text={text} onOpenFile={(path) => void openFiles(path)} />}
+                  onOpenFile={(path) => void openFiles(path)}
+                />
+              )}
+              {message.role === "assistant" ? (
+                (!reply.hasParts || reply.answer) && (
+                  <PacedAnswer
+                    id={message.id}
+                    text={reply.answer}
+                    maxVisibleLength={preview?.length}
+                    history={historyAnswers}
+                    reducedMotion={reducedMotion}
+                    onGrow={followRevealedText}
+                    render={(visibleText, onClick) => (
+                      <MarkdownMessage text={visibleText} onOpenFile={(path) => void openFiles(path)} onClick={onClick} />
+                    )}
+                  />
+                )
+              ) : editingId === message.id ? (
+                <MessageEditor
+                  initialText={message.text}
+                  onCancel={() => endEditing(message.id)}
+                  onSend={(text) => {
+                    setEditingId(null);
+                    void sendText(text, message.source === "voice" ? "voice" : null);
+                    requestAnimationFrame(() => textareaRef.current?.focus());
+                  }}
+                />
+              ) : (
+                <p
+                  className={
+                    message.role === "user" && message.text.startsWith("/")
+                      ? styles.commandText
+                      : message.id.startsWith(COMMAND_OUTPUT_PREFIX)
+                        ? styles.commandOutput
+                        : undefined
+                  }
+                >
+                  {message.role === "user" && message.source === "voice" && !message.text.startsWith("/") && (
+                    <>
+                      <span className={styles.dictatedMark} aria-hidden="true"><Mic />:</span>
+                      <span className="sr-only">Dictated:</span>{" "}
+                    </>
+                  )}
+                  {message.role === "user"
+                    ? <FileAwareText text={preview ?? message.text} onOpenFile={(path) => void openFiles(path)} />
+                    : (preview ?? message.text)}
+                </p>
+              )}
+              {message.role === "assistant" && message.voiceNote && (
+                <VoiceNoteRow
+                  note={message.voiceNote}
+                  messageId={message.id}
+                  player={voiceNotePlayer}
+                  buttonRef={voiceNotePlayer.playback.messageId === message.id ? dockedNoteButtonRef : undefined}
+                />
+              )}
+              {editingId !== message.id && (
+                <div className={styles.messageFooter}>
+                  {preview !== null && (
+                    <button
+                      type="button"
+                      className={`${styles.readMessageButton} kit-button kit-button--text kit-button--md`}
+                      aria-haspopup="dialog"
+                      onClick={(event) => {
+                        event.currentTarget.focus({ preventScroll: true });
+                        setReaderMessageId(message.id);
+                      }}
+                    >
+                      Read full message
+                    </button>
+                  )}
+                  <time className={styles.timestamp} dateTime={message.createdAt}>
+                    {formatTime(message.createdAt)}
+                  </time>
+                  {messaging && index === lastUserIndex && lastUserReceipt && (
+                    <span className={styles.receipt} data-state={lastUserReceipt === "Seen" ? "seen" : undefined}>
+                      {lastUserReceipt}
+                    </span>
+                  )}
+                  {!messaging && actions}
+                </div>
+              )}
+              </div>
+              {messaging && actions && <div className={styles.bubbleActions}>{actions}</div>}
+            </article>
+            );
+          })}
+
+          {messaging ? (
+            isWorking && !answerStreaming && (
+              <TypingBubble steps={liveSteps} acknowledged={appState.working} onOpenFile={(path) => void openFiles(path)} />
+            )
+          ) : isWorking ? (
+            <WorkingIndicator steps={liveSteps} onOpenFile={(path) => void openFiles(path)} />
+          ) : (
+            <div className={styles.replyLine}>
+              <span className={styles.alphaMark} aria-hidden="true">α</span>
+              <span>Aelpha is ready for the next instruction.</span>
+            </div>
+          )}
+          </div>
+        </div>
+      </div>
+
+      <section ref={composerRegionRef} className={styles.composerRegion} aria-label="Message composer" inert={filesSheetOpen || chatListOpen ? true : undefined}>
+        <div className={styles.composerBackdrop} aria-hidden="true">
+          <span />
+          <span />
+        </div>
+        <div role="status" aria-label="Composer notice">{notice && (
+          <button className={`${styles.notice} kit-button kit-button--tonal`} type="button" onClick={() => setNotice(null)}>
+            <span>{notice}</span>
+            <X aria-hidden="true" />
+          </button>
+        )}</div>
+
+        {(dockedNote || awayFromBottom || (isWorking && !messaging) || appState.followUp.length > 0 || showVoiceReplyPill) && <div className={styles.pillSlot}>
+          {dockedNote && (
+            <VoiceNotePill player={voiceNotePlayer} note={dockedNote} onShowMessage={showDockedNoteMessage} />
+          )}
+          {awayFromBottom && (
+            <button
+              className={`${styles.jumpButton} kit-button kit-button--tonal`}
+              type="button"
+              data-new={hasNewBelow || undefined}
+              aria-label={hasNewBelow ? "New messages, jump to latest" : "Jump to latest"}
+              onClick={() => scrollToBottom("smooth")}
+            >
+              <ArrowDown aria-hidden="true" />
+            </button>
+          )}
+          {isWorking && !messaging && <WorkingPill steps={liveSteps} />}
+          {appState.followUp.length > 0 && <div className={styles.queueRow}>
+            <button className={`${styles.queuePill} kit-button kit-button--tonal`} type="button" aria-expanded={queueExpanded} onClick={() => setQueueExpanded((expanded) => !expanded)}>
+              <Bot aria-hidden="true" />
+              <span>{appState.followUp.length} queued</span>
+            </button>
+            {queueExpanded && <div className={`${styles.queueDetails} kit-material-portal`}>
+              {appState.followUp.map((item, index) => <p key={`${index}-${item}`}>{item.slice(0, 30)}</p>)}
+            </div>}
+          </div>}
+          {showVoiceReplyPill && <VoiceReplyPill onTurnOff={turnOffVoiceReply} />}
+        </div>}
+
+        <div className={styles.composerWrap} ref={composerWrapRef}>
+          {menu === "commands" && !viewOnly && fileToken && !fileSearchTooShort && (
+            <div ref={setSlashMenuEl} className={`${styles.slashMenu} kit-material-portal`} role="menu" aria-label="Files">
+              <FilePickerRows client={client} token={fileToken} onPickFolder={pickFileFolder} onPickFile={pickFile} />
+            </div>
+          )}
+          {menu === "commands" && !viewOnly && !fileToken && (
+            <div ref={setSlashMenuEl} className={`${styles.slashMenu} kit-material-portal`} role="menu" aria-label="Commands">
+              {showFileCommand && (
+                <button
+                  className={`${styles.menuItem} kit-button kit-button--text`}
+                  type="button"
+                  role="menuitem"
+                  onClick={selectFileCommand}
+                >
+                  <span className={styles.commandName}>/{FILE_COMMAND.name}</span>
+                  <span className={styles.commandDescription}>{FILE_COMMAND.description}</span>
+                </button>
+              )}
+              {filteredAppCommands.map((command) => (
+                <button
+                  className={`${styles.menuItem} kit-button kit-button--text`}
+                  key={command.name}
+                  type="button"
+                  role="menuitem"
+                  onClick={selectVoiceReply}
+                >
+                  <span className={styles.commandName}>/{command.name}</span>
+                  <span className={styles.commandDescription}>{command.description}</span>
+                </button>
+              ))}
+              {filteredCommands.map((command) => (
+                <button
+                  className={`${styles.menuItem} kit-button kit-button--text`}
+                  key={command.name}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => selectCommand(command)}
+                >
+                  <span className={styles.commandName}>/{command.name}</span>
+                  {command.description && <span className={styles.commandDescription}>{command.description}</span>}
+                </button>
+              ))}
+              {!showFileCommand && filteredCommands.length === 0 && filteredAppCommands.length === 0 && <p className={styles.menuEmpty}>No matching commands</p>}
+            </div>
+          )}
+
+          <div className={styles.composerStage}>
+          <div ref={voiceGlowRef} className={styles.voiceGlow} data-active={voiceActive || undefined} aria-hidden="true">
+            <span className={styles.voiceGlowRest} />
+            <span className={styles.voiceGlowBloom} />
+            <span className={styles.voiceGlowHalo} />
+          </div>
+          <div
+            className={`${styles.composer} kit-material-glass kit-input kit-cloud`}
+            data-state={voiceActive ? "focus" : undefined}
+            data-disabled={viewOnly ? "true" : undefined}
+          >
+            <label className="sr-only" htmlFor="message">Message Aelpha</label>
+            <span className="sr-only" role="status">{voiceReplyAnnouncement}</span>
+            <div className={styles.field}>
+            {mirrorActive && (
+              <div
+                ref={skillMirrorRef}
+                className={`${styles.textarea} ${styles.skillMirror} kit-input__control`}
+                data-skill-active={skillCommandLength > 0 || undefined}
+                aria-hidden="true"
+              >
+                {skillCommandLength > 0 && (
+                  <>
+                    <Box className={styles.skillIcon} aria-hidden="true" />
+                    <span className={styles.skillChip}>{draft.slice(0, skillCommandLength)}</span>
+                  </>
+                )}
+                <ComposerMirrorText text={draft.slice(skillCommandLength)} />
+                {draft.endsWith("\n") ? "\u200b" : ""}
+              </div>
+            )}
+            {/* Read-only rather than disabled: it stays focusable, so a screen reader still finds the field and hears why. */}
+            <textarea
+              ref={textareaRef}
+              id="message"
+              className={`${styles.textarea} kit-input__control`}
+              data-skill-active={skillCommandLength > 0 || undefined}
+              data-mirror-active={mirrorActive || undefined}
+              rows={1}
+              value={draft}
+              readOnly={viewOnly}
+              aria-disabled={viewOnly || undefined}
+              placeholder={viewOnly ? VIEW_ONLY_PLACEHOLDER : voiceActive ? (voicePhase === "listening" ? "Listening…" : "") : "What’s on your mind?"}
+              enterKeyHint={isCoarsePointer ? "enter" : undefined}
+              onChange={(event) => {
+                if (viewOnly) return;
+                const value = event.target.value;
+                const voiceReplyToken = VOICE_REPLY_TOKEN.exec(value);
+                if (voiceReplyToken) {
+                  setDraft(value.slice(voiceReplyToken[0].length));
+                  setMenu(null);
+                  turnOnVoiceReply();
+                  return;
+                }
+                const target = event.target;
+                const nextCaret = target.selectionStart === target.selectionEnd ? target.selectionStart : null;
+                setDraft(value);
+                setCaret(nextCaret);
+                if (!value) {
+                  setDraftSource(null);
+                  voiceReplyDismissedRef.current = false;
+                }
+                if (findFileToken(value, nextCaret)) setMenu("commands");
+                // The edit ended the file token (a space after the query, say): the file menu closes.
+                else if (fileToken && menu === "commands") setMenu(null);
+                else if (value.startsWith("/")) setMenu("commands");
+                else if (menu === "commands") setMenu(null);
+                requestAnimationFrame(resizeTextarea);
+              }}
+              onSelect={(event) => {
+                const target = event.currentTarget;
+                const nextCaret = target.selectionStart === target.selectionEnd ? target.selectionStart : null;
+                setCaret(nextCaret);
+                // Moving the caret out of the token closes the file menu.
+                if (fileToken && menu === "commands" && !findFileToken(target.value, nextCaret)) setMenu(null);
+              }}
+              onScroll={syncSkillMirror}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" || event.shiftKey || isCoarsePointer) return;
+                if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+                event.preventDefault();
+                if (!viewOnly) void sendDraft();
+              }}
+            />
+            {voiceActive && voicePhase !== "listening" && (
+              <div
+                className={styles.transcribingIndicator}
+                data-over-placeholder={draft ? undefined : true}
+                data-leaving={voicePhase === "settling" || undefined}
+                aria-hidden="true"
+              >
+                <HorizonRing size="var(--app-icon-size)" decorative />
+                <span>Transcribing…</span>
+              </div>
+            )}
+            </div>
+
+            <div className={styles.toolbar}>
+              {voiceActive ? (
+                <>
+                  <VoiceInput
+                    onCancel={endVoiceInput}
+                    transcribe={client.transcribe}
+                    onTranscript={handleTranscript}
+                    onDone={handleVoiceDone}
+                    onPhaseChange={setVoicePhase}
+                    onError={handleVoiceError}
+                    onLevel={handleVoiceLevel}
+                  />
+                  <div className={`${styles.trailingActions} ${styles.voiceSend}`}>
+                    <button
+                      className={`${styles.primaryAction} kit-button kit-button--primary kit-button--md kit-button--touch`}
+                      type="button"
+                      aria-label="Send message"
+                      aria-disabled={draft.trim() ? undefined : true}
+                      onClick={() => void sendDraft()}
+                    >
+                      <ArrowUp aria-hidden="true" />
+                    </button>
+                  </div>
+                </>
+              ) : (
+              <>
+              <div className={styles.leadingActions}>
+                <button
+                  className={`${styles.composerIconButton} kit-button kit-button--tonal kit-button--md kit-button--touch`}
+                  type="button"
+                  aria-label="Open commands"
+                  aria-expanded={menu === "commands" && !viewOnly}
+                  aria-disabled={viewOnly || undefined}
+                  onClick={() => {
+                    if (!viewOnly) setMenu(menu === "commands" ? null : "commands");
+                  }}
+                >
+                  <Plus aria-hidden="true" />
+                </button>
+                <button
+                  className={`${styles.modelButton} kit-button kit-button--tonal kit-button--md`}
+                  type="button"
+                  aria-label="Select model"
+                  aria-haspopup="dialog"
+                  aria-expanded={modelSheetOpen}
+                  onClick={() => void openModelSelector()}
+                >
+                  <ProviderMark provider={selectedModel?.provider ?? "aelpha"} />
+                  <span>
+                    {selectedModel ? composerLabel(selectedModel.label) : "Model"}
+                    {selectedModel?.reasoning && appState.effort ? ` · ${appState.effort}` : ""}
+                  </span>
+                </button>
+              </div>
+
+              <div className={styles.trailingActions}>
+                <button
+                  ref={micButtonRef}
+                  className={`${styles.composerIconButton} kit-button kit-button--tonal kit-button--md kit-button--touch`}
+                  type="button"
+                  aria-label="Dictate a message"
+                  aria-disabled={viewOnly || undefined}
+                  onClick={() => {
+                    if (viewOnly) return;
+                    setMenu(null);
+                    setVoicePhase("listening");
+                    setVoiceActive(true);
+                  }}
+                >
+                  <Mic aria-hidden="true" />
+                </button>
+                <button
+                  className={`${styles.primaryAction} kit-button kit-button--primary kit-button--md kit-button--touch`}
+                  type="button"
+                  aria-label={appState.working ? "Stop response" : draft.trim() ? "Send message" : "Start live conversation"}
+                  aria-disabled={viewOnly || (!appState.working && !draft.trim()) || undefined}
+                  onClick={() => void handlePrimaryAction()}
+                >
+                  {appState.working ? (
+                    <Square aria-hidden="true" />
+                  ) : draft.trim() ? (
+                    <ArrowUp aria-hidden="true" />
+                  ) : (
+                    <AudioLines aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+              </>
+              )}
+            </div>
+          </div>
+          </div>
+        </div>
+      </section>
+
+      {renameTarget && (
+        <RenameChatDialog
+          currentTitle={renameTarget.title}
+          onSave={renameChatId ? async (title) => {
+            const result = await renameChatWithReconciliation(client, renameChatId, title);
+            applyChatRename(result);
+            return result.title;
+          } : undefined}
+          onClose={closeRename}
+        />
+      )}
+      <span className="sr-only" role="status">{renameAnnouncement}</span>
+
+      {modelSheetOpen && (
+        <ModelSelectorSheet
+          client={client}
+          models={models}
+          efforts={efforts}
+          favorites={favorites}
+          state={appState}
+          onClose={() => setModelSheetOpen(false)}
+          onFavoritesChange={setFavorites}
+          onModelChange={handleModelChange}
+          onStateChange={setAppState}
+          onNotice={setNotice}
+        />
+      )}
+
+      {chatListOpen && (
+        <ChatListSheet
+          client={client}
+          preview={!relayUrl}
+          status={chatListStatus}
+          onClose={closeChatList}
+          onNewChat={() => void switchChat(() => client.newChat())}
+          onOpenChat={openChatFromList}
+          onSplashDemo={() => {
+            splashReturnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+            setSplash("demo");
+          }}
+        />
+      )}
+
+      {filesSheetOpen && (
+        <FilesSheet
+          client={client}
+          cwd={appState.cwd ?? "workspace"}
+          initialEntries={fileEntries}
+          initialFile={initialFile}
+          onClose={() => {
+            setFilesSheetOpen(false);
+            setInitialFile(null);
+          }}
+          onAskFile={askAelphaAboutFile}
+          onNotice={setNotice}
+          onSaved={(path) =>
+            setMessages((current) => [
+              ...current,
+              { id: `system-saved-${Date.now()}`, role: "system", text: `Saved ${path}`, createdAt: new Date().toISOString() },
+            ])
+          }
+        />
+      )}
+    </main>
+    {readerMessage && (
+      <MessageReader
+        author={messageAuthor(readerMessage.role)}
+        previous={previousMessage && previousExcerpt ? { author: messageAuthor(previousMessage.role), text: previousExcerpt } : null}
+        onClose={() => setReaderMessageId(null)}
+        dialogRef={readerDialogRef}
+      >
+        {readerMessage.role === "assistant" ? (
+          <MarkdownMessage text={displayedMessageText(readerMessage)} onOpenFile={openFileFromReader} />
+        ) : (
+          <p>{readerMessage.role === "user"
+            ? <FileAwareText text={readerMessage.text} onOpenFile={openFileFromReader} />
+            : readerMessage.text}</p>
+        )}
+      </MessageReader>
+    )}
+    {splash && (
+      <SplashScreen
+        // A fresh instance per play, so the demo restarts the cycle.
+        key={splash}
+        ready={splash === "demo" || bootReady}
+        minMs={splash === "demo" ? SPLASH_CYCLE_MS : SPLASH_MIN_MS}
+        onFinished={() => setSplash(null)}
+      />
+    )}
+    </>
+  );
+}

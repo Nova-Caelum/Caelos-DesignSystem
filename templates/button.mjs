@@ -1,5 +1,14 @@
 export const requiredFields = ["kind", "layerOrder", "variants.variant", "defaultVariants.variant", "states", "statePaints"];
 export const interactiveElement = 'button';
+export const contract = {
+  role: 'button',
+  roleAt: 'root',
+  layers: 'record',
+  states: ['hover', 'focus-visible', 'active', 'aria-disabled'],
+  parts: [],
+  innerRoles: [],
+  contentSlot: true,
+};
 
 const quote = (value) => JSON.stringify(value);
 const compareCodeUnits = (left, right) => left < right ? -1 : left > right ? 1 : 0;
@@ -100,13 +109,14 @@ function renderControl(model) {
     'variant',
     "{layers?.[" + quote(record.layerOrder.at(-1)) + '] ?? children}',
   );
-  const source = `import type { ButtonHTMLAttributes, KeyboardEvent, ReactNode } from 'react';
+  const source = `import type { ButtonHTMLAttributes, KeyboardEvent, ReactNode, Ref } from 'react';
 import './${componentName}.css';
 
 export type ${componentName}Variant = ${union(variants)};
 export type ${componentName}State = ${union(states)};
 export type ${componentName}Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
   children?: ReactNode;
+  ref?: Ref<HTMLButtonElement>;
   layers?: Partial<Record<string, ReactNode>>;
   variant?: ${union(variants)};
   state?: ${union(states)};
@@ -121,7 +131,6 @@ export function ${componentName}({
   ...props
 }: ${componentName}Props) {
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key === 'Escape') event.currentTarget.blur();
     onKeyDown?.(event);
   };
 
@@ -153,12 +162,13 @@ function renderComposition({ componentName, name, parts, record }) {
     '{children}',
   ].join('\n');
   return {
-    tsx: `import type { ButtonHTMLAttributes, ReactNode } from 'react';
+    tsx: `import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 ${imports}
 import './${componentName}.css';
 
 export type ${componentName}Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
   children?: ReactNode;
+  ref?: Ref<HTMLButtonElement>;
   variant?: ${union(variants)};
 };
 

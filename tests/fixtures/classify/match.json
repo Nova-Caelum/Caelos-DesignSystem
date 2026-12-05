@@ -1,0 +1,49 @@
+{
+  "matches": [
+    {
+      "need": "composer",
+      "match": "units.chat.composer-root",
+      "region": true,
+      "tier": 5
+    },
+    {
+      "need": "send-message-button",
+      "match": "units.chat.composer-root",
+      "parent": "composer",
+      "slot": "toolbar.send",
+      "tier": 5,
+      "roles": {
+        "draft": {
+          "background-color": "toolbar.sendFill"
+        }
+      }
+    },
+    {
+      "need": "live-conversation-button",
+      "match": "units.chat.composer-root",
+      "parent": "composer",
+      "slot": "toolbar.send",
+      "tier": 5,
+      "roles": {
+        "disabled": {
+          "color": "toolbar.disabled"
+        }
+      }
+    },
+    {
+      "need": "plain-tonal-button",
+      "match": "controls.shared.button",
+      "tier": 2
+    },
+    {
+      "need": "unmatched-value",
+      "match": "controls.shared.button",
+      "tier": 2
+    },
+    {
+      "need": "novel-widget",
+      "match": "none, new kind",
+      "kind": "novel-widget"
+    }
+  ]
+}

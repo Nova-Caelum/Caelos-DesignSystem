@@ -1,0 +1,16 @@
+{
+  "matches": [
+    {
+      "need": "direct-button",
+      "match": "controls.shared.button"
+    },
+    {
+      "need": "composer-root",
+      "match": "units.chat.composer-root"
+    },
+    {
+      "need": "unmapped-input",
+      "match": "controls.shared.input"
+    }
+  ]
+}

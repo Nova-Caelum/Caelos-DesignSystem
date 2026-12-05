@@ -101,7 +101,11 @@ const PAL = parsePalette(JSON.stringify(palette()));
 // ---- helpers --------------------------------------------------------------------------------------
 const makeRepo = (files, { initialise = true } = {}) => {
   const dir = mkdtempSync(path.join(tmpdir(), 'palette-test-'));
-  if (initialise) execFileSync('git', ['init', '-q', dir]);
+  if (initialise) {
+    execFileSync('git', ['init', '-q', dir]);
+    execFileSync('git', ['-C', dir, 'config', 'gc.auto', '0']);
+    execFileSync('git', ['-C', dir, 'config', 'maintenance.auto', 'false']);
+  }
   for (const [name, content] of Object.entries(files)) {
     mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
     writeFileSync(path.join(dir, name), content);
@@ -674,5 +678,5 @@ test('unit.yml: the tests run on pull_request with no secret and no environment'
   assert.match(text, /^on:\n {2}pull_request:$/m);
   assert.doesNotMatch(text, /pull_request_target|secrets|environment|push:/);
   assert.match(text, /^ {2}unit:\n {4}name: unit$/m);
-  assert.deepEqual(text.match(/^ +- run: .*$/gm).map((r) => r.trim()), ['- run: npm ci --ignore-scripts', '- run: npm run check:generated', '- run: node --test']);
+  assert.deepEqual(text.match(/^ +- run: .*$/gm).map((r) => r.trim()), ['- run: npm ci --ignore-scripts', '- run: npx playwright install --with-deps chromium', '- run: npm run check:generated', '- run: node --test']);
 });

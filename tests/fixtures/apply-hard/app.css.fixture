@@ -1,0 +1,35 @@
+.kit-button {
+  box-sizing: border-box;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0 solid;
+  border-radius: 50%;
+  background-color: rgb(48, 43, 58);
+  color: rgb(226, 125, 113);
+  font-family: sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  opacity: 1;
+}
+
+.kit-button--touch {
+  min-width: 48px;
+  min-height: 48px;
+}
+
+.kit-button.model-pill {
+  width: 96px;
+}
+
+.kit-button.copy-message {
+  width: 112px;
+  border-radius: 18px;
+}
+
+.kit-button.menu-item {
+  width: 132px;
+  height: 32px;
+  border-radius: 8px;
+}
