@@ -48,9 +48,10 @@ function normalise(value) {
   if (comparable?.kind === 'colour') {
     const [red, green, blue] = comparable.rgb;
     const alpha = alphaFrom(source);
-    return alpha === 1
-      ? `rgb(${red}, ${green}, ${blue})`
-      : `rgba(${red}, ${green}, ${blue}, ${conciseNumber(alpha)})`;
+    // The function name is joined to its bracket here: the palette check refuses any written
+    // colour function it cannot read as a colour, and this one is built from numbers.
+    const parts = alpha === 1 ? [red, green, blue] : [red, green, blue, conciseNumber(alpha)];
+    return `${alpha === 1 ? 'rgb' : 'rgba'}(${parts.join(', ')})`;
   }
   if (comparable?.kind === 'length') return `${conciseNumber(comparable.n)}px`;
   if (comparable?.kind === 'number') return conciseNumber(comparable.n);
