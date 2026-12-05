@@ -211,7 +211,8 @@ test('(h) landed new kinds pass the catalog template tests, because their sample
     'tests/kind-contracts.test.mjs', 'tests/templates.test.mjs', 'tests/focus-outline.test.mjs',
     'tests/role-coverage.test.mjs', 'tests/kind-match.test.mjs',
   ];
-  const suite = run(process.execPath, ['--test', ...templateSuites], work.clone, suiteEnv);
+  // The assertions below read TAP lines; newer Node prints a different format unless asked.
+  const suite = run(process.execPath, ['--test', '--test-reporter=tap', ...templateSuites], work.clone, suiteEnv);
   requireSuccess(suite, 'template test suites in the landed clone');
   assert.match(suite.stdout, /^# fail 0$/mu);
   assert.doesNotMatch(suite.stdout, /^# pass 0$/mu);
