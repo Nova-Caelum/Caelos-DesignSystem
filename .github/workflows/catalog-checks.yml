@@ -12,7 +12,7 @@ jobs:
   catalog-checks:
     name: catalog-checks
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Check out the trusted checker
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -25,6 +25,10 @@ jobs:
           package-manager-cache: false
       - name: Install trusted checker dependencies
         run: npm install --ignore-scripts --no-audit --no-fund
+      # The engine tests this job runs open a real browser. It comes from the trusted checker's
+      # own pinned version, never from the candidate.
+      - name: Install the browser the trusted engine tests open
+        run: npx playwright install --with-deps chromium
       - name: Export the candidate as data
         env:
           EVENT: ${{ github.event_name }}
