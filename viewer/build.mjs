@@ -675,6 +675,7 @@ async function figmaTierOne(tierData, tokens, tokenIndex, usedBy) {
   categories.find(({ name }) => name === 'Surfaces').families.push(catalogOnlyFamily('canvas', 'primitives.shared.canvas'));
   categories.find(({ name }) => name === 'Materials').families.push(catalogOnlyFamily('menuFeather', 'primitives.shared.menuFeather'));
   categories.find(({ name }) => name === 'Icons').families.push(
+    glossaryFamily('primitives.shared.icon.optical-glyphs'),
     glossaryFamily('primitives.shared.icon.text-only'), glossaryFamily('primitives.shared.icon.status-references'));
   const unclaimed = tokens.filter((token) => !manifestPaths.has(token.path) && !claimedExtras.has(token.path));
   if (unclaimed.length) throw new Error(`Tier 1 tokens have no Figma family: ${unclaimed.map((token) => token.path).join(', ')}`);
@@ -700,11 +701,15 @@ async function glyphCards(recordPath, extension, tokenIndex, repository, revisio
   return Promise.all([...manifest, ...extras].map(async (entry) => {
     const inGallery = entry.galleryIndex !== undefined;
     const intrinsic = extension.artworkSizing.intrinsicGlyphs.includes(entry.glyph);
-    const profiles = await Promise.all(Object.entries(frameTokens).map(async ([profile, tokenPath]) => {
+    const profileTokens = entry.opticalVariants
+      ? Object.fromEntries(Object.keys(entry.opticalVariants).map((variant) => [variant, frameTokens.default]))
+      : frameTokens;
+    const profiles = await Promise.all(Object.entries(profileTokens).map(async ([profile, tokenPath]) => {
       const metrics = inGallery ? entry[profile] : undefined;
-      const source = inGallery ? `assets/icons/${profile}/${entry.glyph}.svg` : entry.source;
-      const frame = metrics?.frame ?? [frameValues[profile], frameValues[profile]];
-      const dimensions = frame.map((extent) => intrinsic || extent !== frameValues[profile]
+      const source = entry.opticalVariants?.[profile] ?? (inGallery ? `assets/icons/${profile}/${entry.glyph}.svg` : entry.source);
+      const frameValue = entry.opticalVariants ? frameValues.default : frameValues[profile];
+      const frame = metrics?.frame ?? [frameValue, frameValue];
+      const dimensions = frame.map((extent) => intrinsic || extent !== frameValue
         ? `${extent}px` : `var(--${tokenPath.replaceAll('.', '-')})`);
       return {
         profile, label: sentenceCase(profile), markup: (await readFile(path.join(root, source), 'utf8')).trim(),
@@ -717,7 +722,8 @@ async function glyphCards(recordPath, extension, tokenIndex, repository, revisio
     const meanings = groups.flatMap(([group, entries]) => entries.filter(({ glyph }) => glyph === entry.glyph)
       .map(({ action, meaning }) => `${sentenceCase(group)}: ${action}${meaning ? ` — ${meaning}` : ''}`));
     const harness = glossary.harnesses.some(({ glyph }) => glyph === entry.glyph);
-    return { name: entry.glyph, profiles, meanings, inGallery, harnessStatus: harness ? glossary.harnessStatus : undefined };
+    if (entry.construction) meanings.push(entry.construction);
+    return { name: entry.glyph, profiles, meanings, inGallery, optical: Boolean(entry.opticalVariants), harnessStatus: harness ? glossary.harnessStatus : undefined };
   }));
 }
 
@@ -821,10 +827,13 @@ async function catalogData(options, generation, files) {
             };
             if (recordPath === 'primitives.shared.icon' && extension?.glossary) {
               const family = familyFor(`${recordPath}.glyphs`, 'Glyphs · Default + Comfortable', recordNode);
+              const opticalFamily = familyFor(`${recordPath}.optical-glyphs`, 'Optical glyphs · Large + Small', recordNode);
               const glyphTokens = ['ink', 'size', 'stroke-weight.default', 'stroke-weight.comfortable', 'artwork-coverage']
                 .map((suffix) => tokenIndex.get(`${recordPath}.${suffix}`));
               for (const glyph of await glyphCards(recordPath, extension, tokenIndex, repository, revision)) {
-                addCard(family, glyph.name, { ...recordCard, tokens: glyphTokens, glyph,
+                const tokens = glyph.optical ? ['primitives.shared.icon.size', 'primitives.shared.icon.stroke-weight.default',
+                  'base.border.px-1', 'base.ratio.fraction-0-45'].map((tokenPath) => tokenIndex.get(tokenPath)) : glyphTokens;
+                addCard(glyph.optical ? opticalFamily : family, glyph.name, { ...recordCard, tokens, glyph,
                   source: glyph.profiles[0].source, sourceHref: glyph.profiles[0].sourceHref });
               }
               const textFamily = familyFor(`${recordPath}.text-only`, 'Text-only actions', recordNode);

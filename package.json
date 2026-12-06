@@ -8,6 +8,7 @@
   "exports": {
     ".": "./generated/components/index.ts",
     "./components": "./generated/components/index.ts",
+    "./icons": "./generated/icons/MainChatIcon.tsx",
     "./canvas": "./src/tier-2/canvas/canvas.tsx",
     "./canvas.css": "./src/tier-2/canvas/canvas.css",
     "./slots/*": "./generated/slots/*",
@@ -16,19 +17,21 @@
   },
   "files": [
     "generated/",
+    "assets/icons/main-chat/",
     "src/tier-2/canvas/"
   ],
   "scripts": {
     "hooks": "husky",
     "roles:map": "node scripts/roles-map.mjs",
     "test": "node --test",
-    "test:browser": "node --test tests/browser-checks/behaviour-browser.check.mjs tests/browser-checks/viewer-browser.check.mjs tests/browser-checks/templates-browser.check.mjs tests/browser-checks/viewer-canvas.check.mjs tests/browser-checks/viewer-stale-banner.check.mjs tests/browser-checks/viewer-specimens.check.mjs tests/browser-checks/viewer-layout.check.mjs tests/browser-checks/viewer-figma-parity.check.mjs",
+    "test:browser": "node --test tests/browser-checks/behaviour-browser.check.mjs tests/browser-checks/viewer-browser.check.mjs tests/browser-checks/templates-browser.check.mjs tests/browser-checks/viewer-canvas.check.mjs tests/browser-checks/viewer-stale-banner.check.mjs tests/browser-checks/viewer-specimens.check.mjs tests/browser-checks/viewer-layout.check.mjs tests/browser-checks/viewer-figma-parity.check.mjs tests/browser-checks/main-chat.check.mjs",
     "build:tokens": "node style-dictionary.config.mjs",
     "build:slots": "node scripts/generate-slot-paint.mjs",
     "build:components": "node scripts/generate-components.mjs",
+    "build:icons": "node scripts/generate-main-chat-icon.mjs",
     "build:viewer": "node viewer/build.mjs",
     "build:lock": "node scripts/build-lock.mjs",
-    "build:all": "npm run build:tokens && npm run build:slots && npm run build:components && npm run build:lock",
+    "build:all": "npm run build:tokens && npm run build:slots && npm run build:components && npm run build:icons && npm run build:lock",
     "check:app": "node scripts/check-app.mjs --check-contract --baseline gate-baseline.json",
     "check:behaviour": "node scripts/behaviour-check/run-behaviours.mjs",
     "check:catalog": "node scripts/check-recipes.mjs --catalog scripts/check-tier-drift.cjs check:recipes check:kinds check:ratchet check:generated check:duplicates check:engine build:viewer --",

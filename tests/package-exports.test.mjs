@@ -11,6 +11,7 @@ const packageJsonPath = resolve(root, "package.json");
 const expectedExports = {
   ".": "./generated/components/index.ts",
   "./components": "./generated/components/index.ts",
+  "./icons": "./generated/icons/MainChatIcon.tsx",
   "./canvas": "./src/tier-2/canvas/canvas.tsx",
   "./canvas.css": "./src/tier-2/canvas/canvas.css",
   "./slots/*": "./generated/slots/*",
@@ -37,6 +38,7 @@ function packageFiles() {
   try {
     writeFileSync(resolve(packRoot, "package.json"), JSON.stringify(packageJson));
     cpSync(resolve(root, "generated"), resolve(packRoot, "generated"), { recursive: true });
+    cpSync(resolve(root, "assets/icons/main-chat"), resolve(packRoot, "assets/icons/main-chat"), { recursive: true });
     cpSync(resolve(root, "src/tier-2/canvas"), resolve(packRoot, "src/tier-2/canvas"), { recursive: true });
 
     const output = execFileSync(
@@ -74,6 +76,7 @@ test("package files include all public export targets", () => {
 
   assert.equal(packageJson.private, true);
   assert.ok(packageJson.files.includes("generated/"));
+  assert.ok(packageJson.files.includes("assets/icons/main-chat/"));
   assert.ok(packageJson.files.includes("src/tier-2/canvas/"));
 });
 
@@ -89,6 +92,7 @@ test("a git install runs no lifecycle script of the package", () => {
 
 test("npm pack includes every public export target", () => {
   const packedFiles = packageFiles();
+  assert.ok(packedFiles.includes("assets/icons/main-chat/main-chat.css"));
 
   for (const target of new Set(Object.values(expectedExports))) {
     const packedPath = target.replace(/^\.\//, "");

@@ -849,7 +849,7 @@ test('FC-1a (d) empty records appear once only in their category inventory', () 
 test('FC-1a (e) parameter families cover each record token exactly once', () => {
   const generated = generatedEntries();
   for (const record of liveRecords().filter((record) => record.tokens.length > 0 && !generated.has(record.path))) {
-    const rows = rowsIn(tierMarkup(record.file)).filter((row) => !['Glyph / Default + Comfortable', 'Text-only actions', 'Status references']
+    const rows = rowsIn(tierMarkup(record.file)).filter((row) => !['Glyph / Default + Comfortable', 'Optical glyphs · Large + Small', 'Text-only actions', 'Status references']
       .some((name) => row.markup.includes(`data-figma-family="${name}"`)));
     const actual = rows.flatMap((row) => row.cards.flatMap((card) => tokenSourceLinks(card)
       .map(({ tokenPath }) => tokenPath).filter((tokenPath) => record.tokens.some(({ path: tokenPath_ }) => tokenPath_ === tokenPath))));
@@ -1268,6 +1268,22 @@ test('FC-3b (e) icon presentation families match the Figma manifest', () => {
     .map(({ markup }) => /data-figma-family="([^"]+)"/u.exec(markup)[1])
     .filter((name) => expected.includes(name));
   assert.deepEqual(rendered, expected);
+});
+test('Main Chat optical drawings appear together with their actual token dependencies', () => {
+  const row = tierOneRow('Optical glyphs · Large + Small');
+  assert.equal(row.cards.length, 1);
+  const card = row.cards[0];
+  const entry = iconGlossary.conversation.find(({ glyph }) => glyph === 'MainChat');
+  for (const [variant, source] of Object.entries(entry.opticalVariants)) {
+    assert.ok(profileFigure(card, variant)?.includes(readFileSync(path.join(root, source), 'utf8').trim()));
+    assert.ok(card.includes(`/blob/${catalogRevision}/${source}`));
+  }
+  assert.ok(readableCard(card).includes(entry.meaning));
+  assert.ok(readableCard(card).includes(entry.construction));
+  assert.deepEqual(tokenSourceLinks(card).map(({ tokenPath }) => tokenPath), [
+    'primitives.shared.icon.size', 'primitives.shared.icon.stroke-weight.default',
+    'base.border.px-1', 'base.ratio.fraction-0-45',
+  ]);
 });
 test('FC-3b (e2) text-only and status-reference families match the glossary', () => {
   const word = (family, card) => /data-figma-card="([^"]+)"/u.exec(card)[1].slice(`${family} / `.length);

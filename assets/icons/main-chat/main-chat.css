@@ -1,0 +1,17 @@
+.caelos-main-chat-icon {
+  display: inline-flex;
+  inline-size: var(--primitives-shared-icon-size);
+  block-size: var(--primitives-shared-icon-size);
+  color: inherit;
+}
+
+.caelos-main-chat-icon[data-density='comfortable'] {
+  inline-size: var(--base-space-px-24);
+  block-size: var(--base-space-px-24);
+}
+
+.caelos-main-chat-icon > svg {
+  display: block;
+  inline-size: inherit;
+  block-size: inherit;
+}
