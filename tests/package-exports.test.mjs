@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,6 +17,7 @@ const expectedExports = {
   "./slots/*": "./generated/slots/*",
   "./tailwind-theme.css": "./generated/tailwind-theme.css",
   "./tokens.css": "./generated/tokens.css",
+  "./glyphs/*": "./assets/icons/authored/*",
 };
 
 function readPackageJson() {
@@ -38,6 +39,13 @@ function packageFiles() {
   try {
     writeFileSync(resolve(packRoot, "package.json"), JSON.stringify(packageJson));
     cpSync(resolve(root, "generated"), resolve(packRoot, "generated"), { recursive: true });
+    cpSync(resolve(root, "assets/icons/authored"), resolve(packRoot, "assets/icons/authored"), { recursive: true });
+    for (const folder of ["assets/icons", "assets/brands"]) {
+      mkdirSync(resolve(packRoot, folder), { recursive: true });
+      for (const name of readdirSync(resolve(root, folder)).filter((name) => name === "NOTICE.md" || /^LICENSE-.*\.txt$/u.test(name))) {
+        cpSync(resolve(root, folder, name), resolve(packRoot, folder, name));
+      }
+    }
     cpSync(resolve(root, "assets/icons/main-chat"), resolve(packRoot, "assets/icons/main-chat"), { recursive: true });
     cpSync(resolve(root, "src/tier-2/canvas"), resolve(packRoot, "src/tier-2/canvas"), { recursive: true });
 
@@ -77,6 +85,7 @@ test("package files include all public export targets", () => {
   assert.equal(packageJson.private, true);
   assert.ok(packageJson.files.includes("generated/"));
   assert.ok(packageJson.files.includes("assets/icons/main-chat/"));
+  assert.ok(packageJson.files.includes("assets/icons/authored/"));
   assert.ok(packageJson.files.includes("src/tier-2/canvas/"));
 });
 
@@ -93,7 +102,15 @@ test("a git install runs no lifecycle script of the package", () => {
 test("npm pack includes every public export target", () => {
   const packedFiles = packageFiles();
   assert.ok(packedFiles.includes("assets/icons/main-chat/main-chat.css"));
+  for (const glyph of readdirSync(resolve(root, "assets/icons/authored"))) for (const profile of ["default", "comfortable"]) {
+    assert.ok(packedFiles.includes(`assets/icons/authored/${glyph}/${profile}.svg`));
+  }
 
+  for (const folder of ["assets/icons", "assets/brands"]) {
+    for (const name of readdirSync(resolve(root, folder)).filter((name) => name === "NOTICE.md" || /^LICENSE-.*\.txt$/u.test(name))) {
+      assert.ok(packedFiles.includes(`${folder}/${name}`), `${folder}/${name} attribution must ship with artwork`);
+    }
+  }
   for (const target of new Set(Object.values(expectedExports))) {
     const packedPath = target.replace(/^\.\//, "");
     const packedRoot = targetRoot(packedPath);

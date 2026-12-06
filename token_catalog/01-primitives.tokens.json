@@ -1284,6 +1284,26 @@
                   "construction": "Default uses the Small drawing at primitives.shared.icon.size; Comfortable uses the Large drawing at base.space.px-24. Large outlines use base.border.px-1; Small outlines use primitives.shared.icon.stroke-weight.default. The Small alpha contour uses base.border.px-1 multiplied by base.ratio.fraction-0-45. Both retain the filled compound alpha path and inherit currentColor."
                 },
                 {
+                  "glyph": "MessageCircle",
+                  "action": "Message",
+                  "meaning": "A single message represented by a rounded speech bubble.",
+                  "source": "assets/icons/authored/MessageCircle/default.svg",
+                  "profileSources": {
+                    "default": "assets/icons/authored/MessageCircle/default.svg",
+                    "comfortable": "assets/icons/authored/MessageCircle/comfortable.svg"
+                  }
+                },
+                {
+                  "glyph": "MessagesCircle",
+                  "action": "Conversation",
+                  "meaning": "An exchange of messages represented by overlapping speech bubbles.",
+                  "source": "assets/icons/authored/MessagesCircle/default.svg",
+                  "profileSources": {
+                    "default": "assets/icons/authored/MessagesCircle/default.svg",
+                    "comfortable": "assets/icons/authored/MessagesCircle/comfortable.svg"
+                  }
+                },
+                {
                   "glyph": "Brain",
                   "action": "Thinking · reasoning",
                   "meaning": "Approved thinking symbol."
@@ -1302,6 +1322,26 @@
                   "glyph": "Bot",
                   "action": "Athena · checking spacing / Agent session",
                   "meaning": "Delegated activity and its session preview."
+                },
+                {
+                  "glyph": "BotCheck",
+                  "action": "Agent confirmation",
+                  "meaning": "A check mark indicates confirmation or completion in an agent context.",
+                  "source": "assets/icons/authored/BotCheck/default.svg",
+                  "profileSources": {
+                    "default": "assets/icons/authored/BotCheck/default.svg",
+                    "comfortable": "assets/icons/authored/BotCheck/comfortable.svg"
+                  }
+                },
+                {
+                  "glyph": "BotPlus",
+                  "action": "Add agent",
+                  "meaning": "Create or add an agent.",
+                  "source": "assets/icons/authored/BotPlus/default.svg",
+                  "profileSources": {
+                    "default": "assets/icons/authored/BotPlus/default.svg",
+                    "comfortable": "assets/icons/authored/BotPlus/comfortable.svg"
+                  }
                 },
                 {
                   "glyph": "FileText",
@@ -1347,6 +1387,16 @@
                   "glyph": "PanelLeft",
                   "action": "Toggle left side panel",
                   "meaning": "One generic mark for the left-hand panel. Approved mapping 2026-09-20: the open and close states share this icon and this label; the panel’s own state says which way it will go, so the icon never changes."
+                },
+                {
+                  "glyph": "LeftEdgeTab",
+                  "action": "Left edge tab",
+                  "meaning": "A tab attached to the left edge of a panel; no open, close or toggle action is implied.",
+                  "source": "assets/icons/authored/LeftEdgeTab/default.svg",
+                  "profileSources": {
+                    "default": "assets/icons/authored/LeftEdgeTab/default.svg",
+                    "comfortable": "assets/icons/authored/LeftEdgeTab/comfortable.svg"
+                  }
                 },
                 {
                   "glyph": "PanelRight",
@@ -1397,6 +1447,16 @@
                   "glyph": "ThumbsDown",
                   "action": "Poor response",
                   "meaning": "Negative response feedback."
+                },
+                {
+                  "glyph": "PartyPopper",
+                  "action": "Celebrate",
+                  "meaning": "Mark a celebration or offer congratulations.",
+                  "source": "assets/icons/authored/PartyPopper/default.svg",
+                  "profileSources": {
+                    "default": "assets/icons/authored/PartyPopper/default.svg",
+                    "comfortable": "assets/icons/authored/PartyPopper/comfortable.svg"
+                  }
                 },
                 {
                   "glyph": "ArrowUpRight",
@@ -1533,6 +1593,36 @@
                   "meaning": "Open general settings."
                 },
                 {
+                  "glyph": "ColorPalette",
+                  "action": "Choose colors",
+                  "meaning": "Open color or appearance choices.",
+                  "source": "assets/icons/authored/ColorPalette/default.svg",
+                  "profileSources": {
+                    "default": "assets/icons/authored/ColorPalette/default.svg",
+                    "comfortable": "assets/icons/authored/ColorPalette/comfortable.svg"
+                  }
+                },
+                {
+                  "glyph": "GamepadDirectional",
+                  "action": "Directional controls",
+                  "meaning": "Four-way movement or navigation using a directional pad.",
+                  "source": "assets/icons/authored/GamepadDirectional/default.svg",
+                  "profileSources": {
+                    "default": "assets/icons/authored/GamepadDirectional/default.svg",
+                    "comfortable": "assets/icons/authored/GamepadDirectional/comfortable.svg"
+                  }
+                },
+                {
+                  "glyph": "PlayingCardsFan",
+                  "action": "Playing cards",
+                  "meaning": "Identify a fanned hand of playing cards.",
+                  "source": "assets/icons/authored/PlayingCardsFan/default.svg",
+                  "profileSources": {
+                    "default": "assets/icons/authored/PlayingCardsFan/default.svg",
+                    "comfortable": "assets/icons/authored/PlayingCardsFan/comfortable.svg"
+                  }
+                },
+                {
                   "glyph": "TrendingUp",
                   "action": "Promote to module",
                   "meaning": "Promote the selected item to a module."
@@ -1553,6 +1643,36 @@
                   "meaning": "Create a module.",
                   "version": "0.577.0",
                   "source": "https://github.com/lucide-icons/lucide/blob/0.577.0/icons/layers-plus.svg"
+                },
+                {
+                  "glyph": "Database",
+                  "action": "Database",
+                  "meaning": "Identify a database.",
+                  "source": "assets/icons/authored/Database/default.svg",
+                  "profileSources": {
+                    "default": "assets/icons/authored/Database/default.svg",
+                    "comfortable": "assets/icons/authored/Database/comfortable.svg"
+                  }
+                },
+                {
+                  "glyph": "DatabasePlus",
+                  "action": "Add database",
+                  "meaning": "Create or add a database.",
+                  "source": "assets/icons/authored/DatabasePlus/default.svg",
+                  "profileSources": {
+                    "default": "assets/icons/authored/DatabasePlus/default.svg",
+                    "comfortable": "assets/icons/authored/DatabasePlus/comfortable.svg"
+                  }
+                },
+                {
+                  "glyph": "DatabaseCog",
+                  "action": "Database settings",
+                  "meaning": "Configure the selected database.",
+                  "source": "assets/icons/authored/DatabaseCog/default.svg",
+                  "profileSources": {
+                    "default": "assets/icons/authored/DatabaseCog/default.svg",
+                    "comfortable": "assets/icons/authored/DatabaseCog/comfortable.svg"
+                  }
                 },
                 {
                   "glyph": "FolderPen",
@@ -1584,6 +1704,16 @@
                   "source": "https://github.com/lucide-icons/lucide/blob/1.71.0/icons/graph-star.svg"
                 },
                 {
+                  "glyph": "GraphPath",
+                  "action": "Graph path",
+                  "meaning": "A sequence of connected nodes through a graph.",
+                  "source": "assets/icons/authored/GraphPath/default.svg",
+                  "profileSources": {
+                    "default": "assets/icons/authored/GraphPath/default.svg",
+                    "comfortable": "assets/icons/authored/GraphPath/comfortable.svg"
+                  }
+                },
+                {
                   "glyph": "Dot",
                   "action": "Status bullet",
                   "meaning": "Mark a status, including project and task status."
@@ -1604,6 +1734,16 @@
                   "meaning": "Save or remove an item from Favorites; model favorites identify the model and provider pair.",
                   "version": "0.577.0",
                   "source": "https://github.com/lucide-icons/lucide/blob/0.577.0/icons/star.svg"
+                },
+                {
+                  "glyph": "PushPin",
+                  "action": "Pin item",
+                  "meaning": "Keep an item fixed in a list or view.",
+                  "source": "assets/icons/authored/PushPin/default.svg",
+                  "profileSources": {
+                    "default": "assets/icons/authored/PushPin/default.svg",
+                    "comfortable": "assets/icons/authored/PushPin/comfortable.svg"
+                  }
                 },
                 {
                   "glyph": "StickyNotePlus",
@@ -1699,6 +1839,16 @@
                   "action": "GitHub",
                   "meaning": "Repository hosting and collaboration",
                   "source": "assets/brands/github.svg"
+                },
+                {
+                  "glyph": "Obsidian",
+                  "action": "Obsidian",
+                  "meaning": "Identifies the Obsidian knowledge-base application.",
+                  "source": "assets/icons/authored/Obsidian/default.svg",
+                  "profileSources": {
+                    "default": "assets/icons/authored/Obsidian/default.svg",
+                    "comfortable": "assets/icons/authored/Obsidian/comfortable.svg"
+                  }
                 },
                 {
                   "glyph": "PydanticGraph",

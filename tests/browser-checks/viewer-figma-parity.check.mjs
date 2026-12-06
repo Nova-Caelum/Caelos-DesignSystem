@@ -223,9 +223,8 @@ const laterTiers = [
     // New glyphs join the existing glyph family; words and statuses have separate families.
     glossaryIds: (document) => {
       const { glossary } = document.primitives.shared.icon.$extensions['app.caelos'];
-      return [...glossary.conversation.filter(({ profileSources }) => profileSources)
-        .map(({ glyph }) => `Glyph / Default + Comfortable / Glyph=${glyph}`),
-        ...glossary.textOnly.map((word) => `Text-only actions / ${word}`),
+      return [...Object.values(glossary).filter(Array.isArray).flat().filter((entry) => entry.profileSources)
+        .map(({ glyph }) => `Glyph / Default + Comfortable / Glyph=${glyph}`), ...glossary.textOnly.map((word) => `Text-only actions / ${word}`),
         ...glossary.statusReferences.map(({ component }) => `Status references / ${component}`)];
     },
   },
@@ -386,6 +385,11 @@ for (const config of laterTiers) test(`${config.tier.replace('-', ' ').replace('
         source: card.querySelector('[data-block="source"]').textContent,
         details: relative(card.querySelector('details')),
         cardSize: [card.offsetWidth, card.offsetHeight], bedSize: [bed.offsetWidth, bed.offsetHeight],
+        rowSizes: [...card.parentElement.querySelectorAll(':scope > [data-figma-card]')].map((peer) => {
+          const peerBed = peer.querySelector('.live-component');
+          return { card: [peer.offsetWidth, peer.offsetHeight], bed: [peerBed.offsetWidth, peerBed.offsetHeight] };
+        }),
+        minimumBedHeight: getComputedStyle(bed).minHeight,
         profiles: [...bed.querySelectorAll('figure')].map((figure) => ({
           label: figure.querySelector('figcaption').textContent,
           caption: relative(figure.querySelector('figcaption')),
@@ -394,8 +398,16 @@ for (const config of laterTiers) test(`${config.tier.replace('-', ' ').replace('
       };
     }));
     assert.equal(glyphLayouts[0].family, 'Glyph / Default + Comfortable');
-    assert.deepEqual(glyphLayouts[0], glyphLayouts[1], 'Main Chat uses the same card, labels, frames and offsets as Plus');
-    assert.deepEqual(glyphLayouts[0], glyphLayouts[2], 'Main Chat uses the same card, labels, frames and offsets as ArrowDown');
+    // Repacking sibling insertions can place a taller Figma bed in MainChat's row.
+    // The shared subgrid stretches every bed in that row; icon positions stay unchanged.
+    const recipe = ({ cardSize, bedSize, rowSizes, ...layout }) => layout;
+    assert.deepEqual(recipe(glyphLayouts[0]), recipe(glyphLayouts[1]), 'Main Chat uses the same minimum bed, labels, frames and offsets as Plus');
+    assert.deepEqual(recipe(glyphLayouts[0]), recipe(glyphLayouts[2]), 'Main Chat uses the same minimum bed, labels, frames and offsets as ArrowDown');
+    assert.ok(glyphLayouts[0].rowSizes.length > 1, 'Main Chat has actual row peers');
+    for (const peer of glyphLayouts[0].rowSizes) {
+      assert.deepEqual(glyphLayouts[0].cardSize, peer.card, 'Main Chat shares its row card dimensions');
+      assert.deepEqual(glyphLayouts[0].bedSize, peer.bed, 'Main Chat shares its row specimen dimensions');
+    }
     assert.deepEqual(glyphLayouts[0].profiles.map(({ label, glyph }) => [label, glyph.slice(2)]),
       [['Default', [20, 20]], ['Comfortable', [24, 24]]]);
     assert.deepEqual(glyphLayouts[3], glyphLayouts[4], 'Qwen Cloud reuses the neighboring Pydantic Graph card geometry');
@@ -464,7 +476,11 @@ for (const config of laterTiers) test(`${config.tier.replace('-', ' ').replace('
           if (item.kind === 'label') return { kind: 'label', text: item.text };
           return { kind: 'block', texts: item.texts.map((text) => text.text) };
         });
-        assert.deepEqual(normalizedItems, expectedItems, `${family.name}: Figma item kinds, counts and order`);
+        if (family.name === 'Glyph / Default + Comfortable') {
+          // Approved catalog additions sit beside their semantic siblings; the imported
+          // sequence stays intact while the same five-card rows are repacked.
+          assert.deepEqual(normalizedItems.flatMap((item) => item.cards), expectedItems.flatMap((item) => item.cards), `${family.name}: imported card order`);
+        } else assert.deepEqual(normalizedItems, expectedItems, `${family.name}: Figma item kinds, counts and order`);
         let cursor = 0;
         for (const id of order) if (id === figma[cursor]) cursor++;
         assert.equal(cursor, figma.length, `${family.name}: Figma's card order is kept (${figma.slice(cursor, cursor + 3).join(', ')} out of order)`);
@@ -473,10 +489,24 @@ for (const config of laterTiers) test(`${config.tier.replace('-', ' ').replace('
         assert.equal(shown.items.filter((item) => item.kind === 'card').length,
           family.items.filter((item) => item.kind === 'card').length, `${family.name}: standalone card count`);
         // Tiers 1 and 2: a family is a record's member list, not a value scale, so catalog-only
-        // cards follow the Figma cards in catalog order and never move a Figma card to another line.
+        // cards keep catalog order. Glyph additions use semantic sibling placement; other families append.
         const extras = order.filter((id) => !figma.includes(id));
         assert.deepEqual(extras, [...extras].sort((left, right) => catalogOrder.get(left) - catalogOrder.get(right)), `${family.name}: catalog-only cards keep catalog order`);
-        if (extras.length) assert.ok(order.indexOf(extras[0]) > Math.max(...figma.map((id) => order.indexOf(id))), `${family.name}: catalog-only cards follow Figma cards`);
+        if (family.name === 'Glyph / Default + Comfortable') {
+          const glossary = document.primitives.shared.icon.$extensions['app.caelos'].glossary;
+          for (const entries of Object.values(glossary).filter(Array.isArray)) {
+            entries.forEach((entry, index) => {
+              if (!entry.profileSources) return;
+              const id = `${family.name} / Glyph=${entry.glyph}`;
+              if (!index) {
+                assert.ok(order.indexOf(id) > Math.max(...figma.map((item) => order.indexOf(item))), `${entry.glyph}: unanchored additions follow imported cards`);
+                return;
+              }
+              const previous = `${family.name} / Glyph=${entries[index - 1].glyph}`;
+              assert.equal(order.indexOf(id), order.indexOf(previous) + 1, `${entry.glyph}: directly follows its glossary sibling`);
+            });
+          }
+        } else if (extras.length) assert.ok(order.indexOf(extras[0]) > Math.max(...figma.map((id) => order.indexOf(id))), `${family.name}: catalog-only cards follow Figma cards`);
         const count = order.length;
         const [identityCount, ...identityRest] = family.identity.lines[0].split('\n');
         assert.equal(shown.identityName, family.identity.name, `${family.name}: identity name`);
@@ -534,3 +564,66 @@ async function readGuide() {
   const guide = snapshot.nodes.findIndex((node) => node.parent === -1 && /Review guide/u.test(node.n));
   return snapshot.nodes.filter((node) => node.parent === guide && node.t === 'TEXT').map((node) => node.s);
 }
+
+
+test('Authored glyphs inherit the complete shared card and both profile recipes', async () => {
+  const page = await openPage('#tier-01-primitives-tokens-json');
+  try {
+    const catalog = JSON.parse(await readFile(path.join(root, 'token_catalog/01-primitives.tokens.json'), 'utf8'));
+    const names = [...new Set(Object.values(catalog.primitives.shared.icon.$extensions['app.caelos'].glossary)
+      .filter(Array.isArray).flat().filter((entry) => entry.profileSources).map((entry) => entry.glyph))];
+    const cards = await page.evaluate((names) => {
+      const read = (name) => {
+        const card = [...document.querySelectorAll('[data-figma-card]')].find((el) => el.getAttribute('data-figma-card').endsWith(`Glyph=${name}`));
+        if (!card) throw new Error(`Missing glyph card: ${name}`);
+        const box = card.getBoundingClientRect();
+        const bed = card.querySelector('[data-block="specimen"]');
+        const bedBox = bed.getBoundingClientRect();
+        const profiles = [...card.querySelectorAll('[data-glyph-profile]')].map((figure) => {
+          const svg = figure.querySelector('svg');
+          const rect = svg.getBoundingClientRect();
+          const label = figure.querySelector('figcaption');
+          return { label: label.textContent, width: rect.width, height: rect.height,
+            x: rect.x - box.x, y: rect.y - box.y, stroke: getComputedStyle(svg).strokeWidth,
+            color: getComputedStyle(svg).color, labelFont: getComputedStyle(label).font,
+            paths: [...svg.querySelectorAll('path')].map((path) => path.getAttribute('d')),
+            fill: getComputedStyle(svg).fill, outline: getComputedStyle(svg).stroke };
+        });
+        return { width: box.width, height: box.height, bedWidth: bedBox.width, bedHeight: bedBox.height,
+          rowSizes: [...card.parentElement.querySelectorAll(':scope > [data-figma-card]')].map((peer) => {
+            const box = peer.getBoundingClientRect(), bed = peer.querySelector('[data-block="specimen"]').getBoundingClientRect();
+            return [box.width, box.height, bed.width, bed.height];
+          }), bedFill: getComputedStyle(bed).backgroundColor, profiles };
+      };
+      return Object.fromEntries([...new Set(['Plus', ...names])].map((name) => [name, read(name)]));
+    }, names);
+    for (const name of names) {
+      const { profiles, rowSizes, height, bedHeight, ...shape } = cards[name];
+      const { profiles: reference, rowSizes: peerRows, height: peerHeight, bedHeight: peerBedHeight, ...peerShape } = cards.Plus;
+      assert.deepEqual(shape, peerShape, `${name}: shared card width and background`);
+      assert.ok(rowSizes.length > 1, `${name}: actual row peers exist`);
+      for (const size of rowSizes) assert.deepEqual(size, [shape.width, height, shape.bedWidth, bedHeight], `${name}: complete geometry matches every card in its row`);
+      assert.equal(profiles.length, 2, `${name}: both profiles are present`);
+      for (const [i, profile] of profiles.entries()) {
+        const { paths, fill, outline, ...layout } = profile;
+        const { paths: peerPaths, fill: peerFill, outline: peerOutline, ...peerLayout } = reference[i];
+        assert.deepEqual(layout, peerLayout, `${name}: ${profile.label} spacing, label and token paints`);
+        assert.equal(profile.width, i ? 24 : 20);
+        assert.equal(profile.height, i ? 24 : 20);
+        assert.equal(profile.label, i ? 'Comfortable' : 'Default');
+      }
+    }
+    for (const profile of cards.LeftEdgeTab.profiles) {
+      assert.equal(profile.paths.length, 2);
+      assert.match(profile.paths[0], /^M[\d.]+ [\d.]+V[\d.]+$/);
+      assert.match(profile.paths[1], /^M[\d.]+ [\d.]+H/);
+      assert.match(profile.paths[1], /H[\d.]+$/);
+      assert.equal(profile.fill, 'none');
+    }
+    for (const profile of cards.Obsidian.profiles) {
+      assert.equal(profile.paths.length, 4);
+      assert.equal(profile.fill, profile.color);
+      assert.equal(profile.outline, 'none');
+    }
+  } finally { await page.close(); }
+});
