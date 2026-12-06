@@ -1272,6 +1272,18 @@
               "version": "0.487.0",
               "conversation": [
                 {
+                  "glyph": "MainChat",
+                  "action": "Open Main Chat",
+                  "meaning": "Persistent Aelpha home conversation.",
+                  "source": "assets/icons/main-chat/small.svg",
+                  "profileSources": {
+                    "default": "assets/icons/main-chat/small.svg",
+                    "comfortable": "assets/icons/main-chat/large.svg"
+                  },
+                  "runtimeSource": "generated/icons/MainChatIcon.tsx",
+                  "construction": "Default uses the Small drawing at primitives.shared.icon.size; Comfortable uses the Large drawing at base.space.px-24. Large outlines use base.border.px-1; Small outlines use primitives.shared.icon.stroke-weight.default. The Small alpha contour uses base.border.px-1 multiplied by base.ratio.fraction-0-45. Both retain the filled compound alpha path and inherit currentColor."
+                },
+                {
                   "glyph": "Brain",
                   "action": "Thinking · reasoning",
                   "meaning": "Approved thinking symbol."

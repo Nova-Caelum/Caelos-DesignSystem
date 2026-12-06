@@ -589,7 +589,9 @@ async function figmaTierOne(tierData, tokens, tokenIndex, usedBy) {
       return card;
     }
     const source = specialSource(manifestFamily, manifestCard);
-    return { ...baseCard(source), figma: { ...snapshotFigmaCard(manifestCard, manifestFamily.name), ...figmaCardLayout(snapshotById, manifestCard) }, ...(!source ? { figmaSpecimen: specimenFor(manifestFamily, manifestCard) } : {}) };
+    return { ...baseCard(source), figma: { ...snapshotFigmaCard(manifestCard, manifestFamily.name),
+      ...figmaCardLayout(snapshotById, manifestCard.catalogOnly ? familyAnatomy(manifestFamily) : manifestCard) },
+    ...(!source ? { figmaSpecimen: specimenFor(manifestFamily, manifestCard) } : {}) };
   }
   function appendCards(items, extras) {
     if (!extras.length) return items;
@@ -620,6 +622,14 @@ async function figmaTierOne(tierData, tokens, tokenIndex, usedBy) {
   }
   function standardFamily(manifestFamily) {
     const extras = extraTokensFor(manifestFamily);
+    if (manifestFamily.name === 'Glyph / Default + Comfortable') {
+      const existing = new Set(itemCards(manifestFamily.items).map(({ key }) => key.replace(/^Glyph=/u, '')));
+      for (const [name, { card }] of glyphs) if (card.glyph.profileSources && !existing.has(name)) {
+        const key = `Glyph=${name}`;
+        extras.push({ id: `${manifestFamily.name} / ${key}`, key, catalogOnly: true,
+          blocks: { title: { text: key }, status: { text: 'CATALOG GLOSSARY' } } });
+      }
+    }
     const items = appendCards(manifestFamily.items.map((item) => item.kind === 'line'
       ? { ...item, cards: item.cards.map((card) => ({ manifest: card, state: card.id })) }
       : item.kind === 'card' ? { ...item, card: { manifest: item.card, state: item.card.id } }
@@ -702,9 +712,10 @@ async function glyphCards(recordPath, extension, tokenIndex, repository, revisio
     const intrinsic = extension.artworkSizing.intrinsicGlyphs.includes(entry.glyph);
     const profiles = await Promise.all(Object.entries(frameTokens).map(async ([profile, tokenPath]) => {
       const metrics = inGallery ? entry[profile] : undefined;
-      const source = inGallery ? `assets/icons/${profile}/${entry.glyph}.svg` : entry.source;
-      const frame = metrics?.frame ?? [frameValues[profile], frameValues[profile]];
-      const dimensions = frame.map((extent) => intrinsic || extent !== frameValues[profile]
+      const source = entry.profileSources?.[profile] ?? (inGallery ? `assets/icons/${profile}/${entry.glyph}.svg` : entry.source);
+      const frameValue = frameValues[profile];
+      const frame = metrics?.frame ?? [frameValue, frameValue];
+      const dimensions = frame.map((extent) => intrinsic || extent !== frameValue
         ? `${extent}px` : `var(--${tokenPath.replaceAll('.', '-')})`);
       return {
         profile, label: sentenceCase(profile), markup: (await readFile(path.join(root, source), 'utf8')).trim(),
@@ -717,7 +728,8 @@ async function glyphCards(recordPath, extension, tokenIndex, repository, revisio
     const meanings = groups.flatMap(([group, entries]) => entries.filter(({ glyph }) => glyph === entry.glyph)
       .map(({ action, meaning }) => `${sentenceCase(group)}: ${action}${meaning ? ` — ${meaning}` : ''}`));
     const harness = glossary.harnesses.some(({ glyph }) => glyph === entry.glyph);
-    return { name: entry.glyph, profiles, meanings, inGallery, harnessStatus: harness ? glossary.harnessStatus : undefined };
+    if (entry.construction) meanings.push(entry.construction);
+    return { name: entry.glyph, profiles, meanings, inGallery, profileSources: entry.profileSources, harnessStatus: harness ? glossary.harnessStatus : undefined };
   }));
 }
 
@@ -824,7 +836,9 @@ async function catalogData(options, generation, files) {
               const glyphTokens = ['ink', 'size', 'stroke-weight.default', 'stroke-weight.comfortable', 'artwork-coverage']
                 .map((suffix) => tokenIndex.get(`${recordPath}.${suffix}`));
               for (const glyph of await glyphCards(recordPath, extension, tokenIndex, repository, revision)) {
-                addCard(family, glyph.name, { ...recordCard, tokens: glyphTokens, glyph,
+                const tokens = glyph.profileSources ? [...glyphTokens,
+                  ...['base.border.px-1', 'base.ratio.fraction-0-45'].map((tokenPath) => tokenIndex.get(tokenPath))] : glyphTokens;
+                addCard(family, glyph.name, { ...recordCard, tokens, glyph,
                   source: glyph.profiles[0].source, sourceHref: glyph.profiles[0].sourceHref });
               }
               const textFamily = familyFor(`${recordPath}.text-only`, 'Text-only actions', recordNode);
