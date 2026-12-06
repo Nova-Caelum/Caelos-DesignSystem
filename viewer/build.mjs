@@ -541,6 +541,21 @@ async function figmaTierOne(tierData, tokens, tokenIndex, usedBy) {
   const genericCards = genericFamilies.flatMap((family) => family.states.map((state) => ({ family, state, card: family.cards[state] })));
   const byPath = new Map(genericCards.filter(({ card }) => card.sourcePath).map((entry) => [entry.card.sourcePath, entry]));
   const glyphs = new Map(genericCards.filter(({ card }) => card.glyph).map((entry) => [entry.card.glyph.name, entry]));
+  // Catalog replacements keep the existing shared card and its gallery position.
+  const replacements = new Map([...glyphs.values()].filter(({ card }) => card.glyph.replacesGlyph)
+    .map(({ card }) => [card.glyph.replacesGlyph, card.glyph.name]));
+  for (const category of manifest.categories) for (const family of category.families) {
+    if (family.name !== 'Glyph / Default + Comfortable') continue;
+    for (const card of itemCards(family.items)) {
+      const replacement = replacements.get(card.key.replace(/^Glyph=/u, ''));
+      if (!replacement) continue;
+      card.key = `Glyph=${replacement}`;
+      card.blocks = { ...card.blocks, title: { ...card.blocks.title, text: card.key },
+        'used-by': { text: `Used by\n${replacement}\nComfortable control recipes` },
+        construction: { text: 'Construction\nprimitives/shared/icon/ink\nprimitives/shared/icon/size\nComfortable · space/px-24\nColor · supplied by control recipe' },
+        source: { text: `Catalog · ${replacement}` } };
+    }
+  }
   const assembled = genericCards.filter(({ card }) => card.assembled);
   const manifestPaths = new Set(manifest.categories.flatMap((category) => category.families.flatMap((family) =>
     itemCards(family.items).map((card) => card.path).filter(Boolean))));
@@ -696,6 +711,7 @@ async function glyphCards(recordPath, extension, tokenIndex, repository, revisio
     .sort((left, right) => left.galleryIndex - right.galleryIndex);
   const glossary = extension.glossary;
   const groups = Object.entries(glossary).filter(([, entries]) => Array.isArray(entries) && entries.some((entry) => entry.glyph));
+  const retired = new Set(groups.flatMap(([, entries]) => entries).map((entry) => entry.replacesGlyph).filter(Boolean));
   const extras = [...new Map(groups.flatMap(([, entries]) => entries)
     .filter((entry) => entry.source && !manifest.some(({ glyph }) => glyph === entry.glyph))
     .map((entry) => [entry.glyph, entry])).values()];
@@ -707,7 +723,7 @@ async function glyphCards(recordPath, extension, tokenIndex, repository, revisio
     throw new Error(`Catalog-against-Figma mismatch: ${recordPath}.size resolves to ${frameValues.default} px; manifest Default frame is ${ordinary.default.frame[0]} px`);
   }
   const sentenceCase = (key) => key.replace(/([a-z])([A-Z])/gu, '$1 $2').toLowerCase().replace(/^./u, (letter) => letter.toUpperCase());
-  return Promise.all([...manifest, ...extras].map(async (entry) => {
+  return Promise.all([...manifest.filter(({ glyph }) => !retired.has(glyph)), ...extras].map(async (entry) => {
     const inGallery = entry.galleryIndex !== undefined;
     const intrinsic = extension.artworkSizing.intrinsicGlyphs.includes(entry.glyph);
     const profiles = await Promise.all(Object.entries(frameTokens).map(async ([profile, tokenPath]) => {
@@ -729,7 +745,7 @@ async function glyphCards(recordPath, extension, tokenIndex, repository, revisio
       .map(({ action, meaning }) => `${sentenceCase(group)}: ${action}${meaning ? ` — ${meaning}` : ''}`));
     const harness = glossary.harnesses.some(({ glyph }) => glyph === entry.glyph);
     if (entry.construction) meanings.push(entry.construction);
-    return { name: entry.glyph, profiles, meanings, inGallery, profileSources: entry.profileSources, harnessStatus: harness ? glossary.harnessStatus : undefined };
+    return { name: entry.glyph, replacesGlyph: entry.replacesGlyph, profiles, meanings, inGallery, profileSources: entry.profileSources, harnessStatus: harness ? glossary.harnessStatus : undefined };
   }));
 }
 

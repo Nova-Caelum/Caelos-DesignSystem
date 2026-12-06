@@ -93,7 +93,13 @@ test('(e) the labelled glossary is covered by imported glyphs or existing repo s
   }
   const missing = [...named].filter(glyph => !imported.has(glyph) && !sourceBacked.has(glyph));
   assert.deepEqual(missing, []);
-  assert.deepEqual([...imported].filter(glyph => !named.has(glyph)), []);
+  const retired = new Set(entries.map(entry => entry.replacesGlyph).filter(Boolean));
+  for (const entry of entries.filter(entry => entry.replacesGlyph)) {
+    assert.ok(imported.has(entry.replacesGlyph), `${entry.glyph} replaces an archived glyph`);
+    assert.ok(!named.has(entry.replacesGlyph), `${entry.replacesGlyph} is no longer active`);
+    assert.ok(sourceBacked.has(entry.glyph), `${entry.glyph} has replacement artwork`);
+  }
+  assert.deepEqual([...imported].filter(glyph => !named.has(glyph) && !retired.has(glyph)), []);
   t.diagnostic(`Source-only glossary glyphs: ${[...named].filter(glyph => !imported.has(glyph) && sourceBacked.has(glyph)).sort().join(', ')}`);
 });
 

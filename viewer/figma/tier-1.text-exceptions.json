@@ -98,6 +98,27 @@
       "figma": "Evidence · No decision reference recorded",
       "viewer": "Evidence · Daniel · 2026-11-13 · unified glass",
       "reason": "Figma is stale: the current catalog decision records Daniel's 2026-11-13 unified-glass ruling."
+    },
+    {
+      "card": "Glyph / Default + Comfortable / Glyph=PydanticAgent",
+      "block": "title",
+      "figma": "Glyph=PydanticAgent",
+      "viewer": "Glyph=QwenCloud",
+      "reason": "Daniel requested replacing the duplicate Pydantic Agent gallery entry with the existing Qwen Cloud model-selector artwork; the archived Figma snapshot remains unchanged."
+    },
+    {
+      "card": "Glyph / Default + Comfortable / Glyph=PydanticAgent",
+      "block": "used-by",
+      "figma": "Used by\nPydantic Agent\nComfortable control recipes",
+      "viewer": "Used by\nQwenCloud\nComfortable control recipes",
+      "reason": "Daniel requested replacing the duplicate Pydantic Agent gallery entry with the existing Qwen Cloud model-selector artwork; the archived Figma snapshot remains unchanged."
+    },
+    {
+      "card": "Glyph / Default + Comfortable / Glyph=PydanticAgent",
+      "block": "construction",
+      "figma": "Construction\nprimitives/shared/icon/ink\nprimitives/shared/icon/size\nComputed · primitives/shared/icon/artwork-coverage\nComfortable · space/px-24\nColor · supplied by control recipe",
+      "viewer": "Construction\nprimitives/shared/icon/ink\nprimitives/shared/icon/size\nComfortable · space/px-24\nColor · supplied by control recipe",
+      "reason": "Daniel requested replacing the duplicate Pydantic Agent gallery entry with the existing Qwen Cloud model-selector artwork; the archived Figma snapshot remains unchanged."
     }
   ]
 }

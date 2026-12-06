@@ -1190,7 +1190,7 @@ function iconRow() {
   return tierOneRow('Glyph / Default + Comfortable');
 }
 function glyphName(card) {
-  return /data-figma-card="[^"]*Glyph=([^"]+)"/u.exec(card)?.[1];
+  return /aria-label="([^"]+) · Default"/u.exec(card)?.[1];
 }
 // On a Figma board the glyph's catalog facts sit in the card's collapsed details.
 function glyphNotes(card) {
@@ -1207,8 +1207,12 @@ function readableCard(card) {
 }
 test('FC-3b (a) glyph cards follow the Figma manifest order, followed by catalog additions', () => {
   const expected = manifestCards(tierOneFamilies.find(({ name }) => name === 'Glyph / Default + Comfortable'))
-    .map(({ key }) => key.replace(/^Glyph=/u, ''));
-  const catalogOrder = [...iconManifest, ...glossaryExtras].map(({ glyph }) => glyph);
+    .map(({ key }) => {
+      const original = key.replace(/^Glyph=/u, '');
+      return glossaryExtras.find(({ replacesGlyph }) => replacesGlyph === original)?.glyph ?? original;
+    });
+  const catalogOrder = [...iconManifest, ...glossaryExtras.filter(({ replacesGlyph }) => !replacesGlyph)]
+    .map(({ glyph }) => glossaryExtras.find(({ replacesGlyph }) => replacesGlyph === glyph)?.glyph ?? glyph);
   const additions = glossaryExtras.filter(({ glyph, profileSources }) => profileSources && !expected.includes(glyph)).map(({ glyph }) => glyph);
   assert.deepEqual(iconRow().cards.map(glyphName), [...expected, ...additions]);
   assert.deepEqual(expected, catalogOrder.filter((glyph) => expected.includes(glyph)));
