@@ -62,6 +62,17 @@ async function open(t) {
   await page.waitForFunction(() => [...document.querySelectorAll('.react-flow__node')].every((n) => n.style.visibility === 'visible'));
   return page;
 }
+test('viewer hydrates its server-rendered spring curves without errors', async (t) => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  const errors = [];
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(server.url, { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => [...document.querySelectorAll('.react-flow__node')].every(node => node.style.visibility === 'visible'));
+  assert.ok(await page.locator('[data-specimen="spring"] path').count() > 0);
+  assert.deepEqual(errors, []);
+});
 const properties = { gap: 'gap', radius: 'borderTopLeftRadius', size: 'inlineSize', border: 'strokeWidth', opacity: 'opacity', 'font-size': 'fontSize', blur: 'backdropFilter', duration: 'animationDuration' };
 for (const [kind, property] of Object.entries(properties)) {
   test(`FC-1b ${kind}: catalog value equals specimen and var probe, differs from control`, async (t) => {

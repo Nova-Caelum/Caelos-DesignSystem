@@ -90,7 +90,8 @@ function springCurve(parameters: Record<string, number>) {
       const root = Math.sqrt(discriminant);
       remaining = ((decay + root) * Math.exp((-decay + root) * time) - (decay - root) * Math.exp((-decay - root) * time)) / (2 * root);
     }
-    return `${index === 0 ? 'M' : 'L'} ${index / 120} ${remaining}`;
+    // Stable SVG serialization across server and browser Math implementations.
+    return `${index === 0 ? 'M' : 'L'} ${(index / 120).toFixed(6)} ${remaining.toFixed(6)}`;
   });
   return points.join(' ');
 }
