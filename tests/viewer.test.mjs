@@ -1232,7 +1232,10 @@ test('FC-3b (b) every glyph has both inline profile drawings, source links and i
       if (entry) assert.ok(readableCard(profileNotes(card, profile) ?? '').includes(`Frame ${entry.frame.join(' × ')} px · Art ${entry.art.join(' × ')} px`), `${glyph} ${profile}`);
       const extra = glossaryExtras.find((entry) => entry.glyph === glyph);
       const source = entry ? `assets/icons/${profile}/${glyph}.svg` : extra.profileSources?.[profile] ?? extra.source;
-      assert.ok(card.includes(readFileSync(path.join(root, source), 'utf8').trim()), `${glyph} original artwork`);
+      const artwork = readFileSync(path.join(root, source), 'utf8').trim();
+      if (extra?.artworkBounds) {
+        for (const drawing of artwork.matchAll(/<path\b[^>]*>/gu)) assert.ok(card.includes(drawing[0]), `${glyph} preserves its paths while fitting`);
+      } else assert.ok(card.includes(artwork), `${glyph} original artwork`);
       assert.ok(card.includes(`/blob/${catalogRevision}/${source}`), source);
     }
     const expectedTokens = ['ink', 'size', 'stroke-weight.default', 'stroke-weight.comfortable', 'artwork-coverage'].map((suffix) => `primitives.shared.icon.${suffix}`);

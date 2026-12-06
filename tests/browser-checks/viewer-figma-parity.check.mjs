@@ -371,7 +371,7 @@ for (const config of laterTiers) test(`${config.tier.replace('-', ' ').replace('
     assert.equal(await page.locator(board).count(), 1, `Board: ${config.tier} Figma board exists on ${config.hash}`);
 
     const seen = await inspectLaterTier(page, board, variantsGaps);
-    const glyphLayouts = await page.evaluate(() => ['MainChat', 'Plus', 'ArrowDown', 'QwenCloud', 'PydanticGraph'].map((name) => {
+    const glyphLayouts = await page.evaluate(() => ['MainChat', 'Plus', 'ArrowDown', 'QwenCloud', 'PydanticGraph', 'Claude'].map((name) => {
       const card = document.querySelector(`[aria-label="${name} · Default"]`).closest('.state-card');
       const bed = card.querySelector('.live-component');
       const origin = bed.getBoundingClientRect();
@@ -383,6 +383,8 @@ for (const config of laterTiers) test(`${config.tier.replace('-', ' ').replace('
       };
       return {
         family: card.closest('[data-figma-family]').getAttribute('data-figma-family'),
+        source: card.querySelector('[data-block="source"]').textContent,
+        details: relative(card.querySelector('details')),
         cardSize: [card.offsetWidth, card.offsetHeight], bedSize: [bed.offsetWidth, bed.offsetHeight],
         profiles: [...bed.querySelectorAll('figure')].map((figure) => ({
           label: figure.querySelector('figcaption').textContent,
@@ -397,6 +399,7 @@ for (const config of laterTiers) test(`${config.tier.replace('-', ' ').replace('
     assert.deepEqual(glyphLayouts[0].profiles.map(({ label, glyph }) => [label, glyph.slice(2)]),
       [['Default', [20, 20]], ['Comfortable', [24, 24]]]);
     assert.deepEqual(glyphLayouts[3], glyphLayouts[4], 'Qwen Cloud reuses the neighboring Pydantic Graph card geometry');
+    assert.deepEqual(glyphLayouts[3], glyphLayouts[5], 'Qwen Cloud matches a peer in a different grid row');
     assert.equal(await page.locator('[aria-label="PydanticAgent · Default"]').count(), 0, 'retired duplicate is absent');
     assert.equal(await page.locator('[aria-label="QwenCloud · Default"]').count(), 1, 'replacement appears once');
     const providerOrder = await page.locator('[data-glyph-profile="default"] [role="img"]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label')));
@@ -404,7 +407,17 @@ for (const config of laterTiers) test(`${config.tier.replace('-', ' ').replace('
     assert.deepEqual(providerOrder.slice(qwenIndex - 1, qwenIndex + 2), ['PydanticGraph · Default', 'QwenCloud · Default', 'GitHub · Default']);
     const expectedArtwork = (await readFile(path.join(root, 'assets/brands/qwencloud.svg'), 'utf8')).trim();
     const normalizedArtwork = await page.evaluate((markup) => { const element = document.createElement('div'); element.innerHTML = markup; return element.innerHTML; }, expectedArtwork);
-    assert.equal(await page.locator('[aria-label="QwenCloud · Default"]').innerHTML(), normalizedArtwork, 'existing model-selector artwork is rendered unchanged');
+    const originalPaths = await page.evaluate((markup) => { const element = document.createElement('div'); element.innerHTML = markup; return [...element.querySelectorAll('path')].map(path => path.getAttribute('d')); }, normalizedArtwork);
+    for (const profile of ['Default', 'Comfortable']) {
+      const glyph = page.locator(`[aria-label="QwenCloud · ${profile}"]`);
+      assert.deepEqual(await glyph.locator('path').evaluateAll(paths => paths.map(path => path.getAttribute('d'))), originalPaths, 'uniform fitting preserves the supplied paths');
+      const [qwen, peer] = await Promise.all([glyph, page.locator(`[aria-label="Claude · ${profile}"]`)].map(locator => locator.evaluate(element => {
+        const frame = element.getBoundingClientRect();
+        const art = element.querySelector('path').getBoundingClientRect();
+        return Math.max(art.width, art.height) / frame.width;
+      })));
+      assert.ok(Math.abs(qwen - peer) < 0.001, `${profile}: Qwen artwork uses the shared coverage`);
+    }
     const boardIds = seen.cards.map((card) => card.id);
     const membership = new Set([...tokens.keys(), ...records, ...figmaIds, ...(config.glossaryIds?.(document) ?? [])]);
     for (const id of membership) assert.equal(boardIds.filter((candidate) => candidate === id).length, 1, `${id}: appears exactly once on the board`);

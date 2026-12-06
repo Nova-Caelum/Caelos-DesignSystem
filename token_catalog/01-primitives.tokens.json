@@ -1691,6 +1691,7 @@
                   "action": "Qwen Cloud",
                   "meaning": "Alibaba Cloud model platform",
                   "source": "assets/brands/qwencloud.svg",
+                  "artworkBounds": [0.357, 0.00025, 23.286, 23.9995],
                   "replacesGlyph": "PydanticAgent"
                 },
                 {

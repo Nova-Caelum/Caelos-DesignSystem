@@ -543,17 +543,15 @@ async function figmaTierOne(tierData, tokens, tokenIndex, usedBy) {
   const glyphs = new Map(genericCards.filter(({ card }) => card.glyph).map((entry) => [entry.card.glyph.name, entry]));
   // Catalog replacements keep the existing shared card and its gallery position.
   const replacements = new Map([...glyphs.values()].filter(({ card }) => card.glyph.replacesGlyph)
-    .map(({ card }) => [card.glyph.replacesGlyph, card.glyph.name]));
+    .map(({ card }) => [card.glyph.replacesGlyph, card.glyph]));
   for (const category of manifest.categories) for (const family of category.families) {
     if (family.name !== 'Glyph / Default + Comfortable') continue;
     for (const card of itemCards(family.items)) {
       const replacement = replacements.get(card.key.replace(/^Glyph=/u, ''));
       if (!replacement) continue;
-      card.key = `Glyph=${replacement}`;
+      card.key = `Glyph=${replacement.name}`;
       card.blocks = { ...card.blocks, title: { ...card.blocks.title, text: card.key },
-        'used-by': { text: `Used by\n${replacement}\nComfortable control recipes` },
-        construction: { text: 'Construction\nprimitives/shared/icon/ink\nprimitives/shared/icon/size\nComfortable · space/px-24\nColor · supplied by control recipe' },
-        source: { text: `Catalog · ${replacement}` } };
+        'used-by': { text: `Used by\n${replacement.action}\nComfortable control recipes` } };
     }
   }
   const assembled = genericCards.filter(({ card }) => card.assembled);
@@ -722,6 +720,7 @@ async function glyphCards(recordPath, extension, tokenIndex, repository, revisio
   if (frameValues.default !== ordinary.default.frame[0]) {
     throw new Error(`Catalog-against-Figma mismatch: ${recordPath}.size resolves to ${frameValues.default} px; manifest Default frame is ${ordinary.default.frame[0]} px`);
   }
+  const coverage = tokenCard(tokenIndex.get(extension.artworkSizing.coverage), tokenIndex).specimen.rawValue;
   const sentenceCase = (key) => key.replace(/([a-z])([A-Z])/gu, '$1 $2').toLowerCase().replace(/^./u, (letter) => letter.toUpperCase());
   return Promise.all([...manifest.filter(({ glyph }) => !retired.has(glyph)), ...extras].map(async (entry) => {
     const inGallery = entry.galleryIndex !== undefined;
@@ -731,11 +730,25 @@ async function glyphCards(recordPath, extension, tokenIndex, repository, revisio
       const source = entry.profileSources?.[profile] ?? (inGallery ? `assets/icons/${profile}/${entry.glyph}.svg` : entry.source);
       const frameValue = frameValues[profile];
       const frame = metrics?.frame ?? [frameValue, frameValue];
+      let markup = (await readFile(path.join(root, source), 'utf8')).trim();
+      let art = metrics?.art;
+      if (entry.artworkBounds) {
+        // Source-coordinate geometry; size and fit still come from the shared tokens.
+        const [x, y, width, height] = entry.artworkBounds;
+        const [left, top, boxWidth, boxHeight] = /viewBox="([^"]+)"/u.exec(markup)[1].split(/\s+/u).map(Number);
+        const scale = coverage * Math.min(boxWidth, boxHeight) / Math.max(width, height);
+        const dx = left + boxWidth / 2 - (x + width / 2) * scale;
+        const dy = top + boxHeight / 2 - (y + height / 2) * scale;
+        markup = markup.replace(/^(<svg\b[^>]*>)([\s\S]*)(<\/svg>)$/u,
+          (_, opening, drawing, closing) => `${opening}<g transform="translate(${dx} ${dy}) scale(${scale})">${drawing}</g>${closing}`);
+        art = [width * scale * frame[0] / boxWidth, height * scale * frame[1] / boxHeight]
+          .map(value => Number(value.toFixed(3)));
+      }
       const dimensions = frame.map((extent) => intrinsic || extent !== frameValue
         ? `${extent}px` : `var(--${tokenPath.replaceAll('.', '-')})`);
       return {
-        profile, label: sentenceCase(profile), markup: (await readFile(path.join(root, source), 'utf8')).trim(),
-        inlineSize: dimensions[0], blockSize: dimensions[1], frame, art: metrics?.art,
+        profile, label: sentenceCase(profile), markup,
+        inlineSize: dimensions[0], blockSize: dimensions[1], frame, art,
         source, sourceHref: `${repository}/blob/${revision}/${source}`,
         sourceNote: metrics?.sourceNote, strokeNote: metrics?.strokeNote,
         derivedFrom: metrics?.derivedFrom, degrees: extension.artworkSizing.derivedGlyphs[entry.glyph]?.degrees,
@@ -745,7 +758,7 @@ async function glyphCards(recordPath, extension, tokenIndex, repository, revisio
       .map(({ action, meaning }) => `${sentenceCase(group)}: ${action}${meaning ? ` — ${meaning}` : ''}`));
     const harness = glossary.harnesses.some(({ glyph }) => glyph === entry.glyph);
     if (entry.construction) meanings.push(entry.construction);
-    return { name: entry.glyph, replacesGlyph: entry.replacesGlyph, profiles, meanings, inGallery, profileSources: entry.profileSources, harnessStatus: harness ? glossary.harnessStatus : undefined };
+    return { name: entry.glyph, action: entry.action, replacesGlyph: entry.replacesGlyph, profiles, meanings, inGallery, profileSources: entry.profileSources, harnessStatus: harness ? glossary.harnessStatus : undefined };
   }));
 }
 
