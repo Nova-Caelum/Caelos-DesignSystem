@@ -639,9 +639,10 @@ async function figmaTierOne(tierData, tokens, tokenIndex, usedBy) {
     if (manifestFamily.name !== 'Glyph / Default + Comfortable') return manifestFamily.items;
     const cards = [...itemCards(manifestFamily.items)];
     for (const { card: { glyph } } of glyphs.values()) {
-      if (!glyph.afterGlyph || cards.some((card) => card.key === `Glyph=${glyph.name}`)) continue;
-      const anchor = cards.findIndex((card) => card.key === `Glyph=${glyph.afterGlyph}`);
-      if (anchor < 0) throw new Error(`Missing sibling ${glyph.afterGlyph} for ${glyph.name}`);
+      if (!glyph.profileSources || cards.some((card) => card.key === `Glyph=${glyph.name}`)) continue;
+      const anchor = glyph.afterGlyph
+        ? cards.findIndex((card) => card.key === `Glyph=${glyph.afterGlyph}`) : cards.length - 1;
+      if (glyph.afterGlyph && anchor < 0) throw new Error(`Missing sibling ${glyph.afterGlyph} for ${glyph.name}`);
       const key = `Glyph=${glyph.name}`;
       cards.splice(anchor + 1, 0, { id: `${manifestFamily.name} / ${key}`, key, catalogOnly: true,
         blocks: { title: { text: key }, status: { text: 'CATALOG GLOSSARY' } } });
@@ -650,14 +651,6 @@ async function figmaTierOne(tierData, tokens, tokenIndex, usedBy) {
   }
   function standardFamily(manifestFamily) {
     const extras = extraTokensFor(manifestFamily);
-    if (manifestFamily.name === 'Glyph / Default + Comfortable') {
-      const existing = new Set(itemCards(glyphFamilyItems(manifestFamily)).map(({ key }) => key.replace(/^Glyph=/u, '')));
-      for (const [name, { card }] of glyphs) if (card.glyph.profileSources && !existing.has(name)) {
-        const key = `Glyph=${name}`;
-        extras.push({ id: `${manifestFamily.name} / ${key}`, key, catalogOnly: true,
-          blocks: { title: { text: key }, status: { text: 'CATALOG GLOSSARY' } } });
-      }
-    }
     const items = appendCards(glyphFamilyItems(manifestFamily).map((item) => item.kind === 'line'
       ? { ...item, cards: item.cards.map((card) => ({ manifest: card, state: card.id })) }
       : item.kind === 'card' ? { ...item, card: { manifest: item.card, state: item.card.id } }
