@@ -500,6 +500,13 @@ h1 {
     calc(var(--base-size-px-240) + var(--base-space-px-20));
   grid-template-rows: auto auto auto auto auto;
 }
+/* Controls keeps Figma's item flow: no shared subgrid rows. Figma stacks each card's own
+   blocks (bed at the snapshot height, then the collapsed provenance); the per-item
+   min-heights reserved from the snapshot place every label at Figma's offset. */
+.tier-page--figma[data-figma-controls-layout] .state-cards > .state-card {
+  grid-row: auto;
+  grid-template-rows: none;
+}
 .tier-page--figma .state-card {
   background: transparent;
   border-radius: var(--base-space-px-0);
@@ -515,8 +522,12 @@ h1 {
   font-weight: var(--base-type-weight-medium);
   margin: var(--base-space-px-0);
   min-block-size: auto;
+  white-space: pre-wrap;
 }
 .tier-page--figma .state-card[data-has-readout] .card-heading [data-block="title"] { height: var(--base-size-px-48); }
+.tier-page--figma[data-figma-controls-layout] .state-card[data-has-readout] .card-heading [data-block="title"] {
+  height: calc(var(--base-size-px-60) + var(--base-space-px-12));
+}
 .tier-page--figma .card-heading [data-block="readout"] {
   color: var(--sys-color-text-primary);
   font-size: var(--base-size-px-22);
@@ -579,6 +590,18 @@ h1 {
 .tier-page--figma .figma-mark--type { color: var(--sys-color-text-primary); white-space: nowrap; }
 .tier-page--figma [data-figma-label],
 .tier-page--figma [data-figma-block] > p { margin: var(--base-space-px-0); white-space: pre-wrap; }
+.tier-page--figma[data-figma-controls-layout] [data-figma-label] {
+  color: var(--sys-color-text-primary);
+  font-size: var(--base-size-px-16);
+  font-weight: var(--base-type-weight-medium);
+  line-height: var(--base-space-px-21);
+}
+.tier-page--figma[data-figma-controls-layout] [data-figma-label]:last-child {
+  color: var(--sys-color-text-supporting);
+  font-size: var(--base-space-px-12);
+  font-weight: var(--base-type-weight-regular);
+  line-height: var(--base-space-px-16);
+}
 .tier-page--figma [data-figma-block] {
   display: grid;
   gap: var(--base-space-px-24);
@@ -610,6 +633,24 @@ h1 {
   font-size: var(--base-space-px-13);
   line-height: var(--base-size-px-17);
 }
+.tier-page--figma[data-figma-controls-layout] [data-figma-block]:not([data-block-inset]) {
+  gap: var(--base-space-px-12);
+  width: calc(
+    var(--base-size-px-240) + var(--base-space-px-20) + var(--base-size-px-240) + var(--base-space-px-20) +
+    var(--base-size-px-240) + var(--base-space-px-20) + var(--base-size-px-240) + var(--base-space-px-20) +
+    var(--base-size-px-240) + var(--base-space-px-20) + var(--base-space-px-20) + var(--base-space-px-20) +
+    var(--base-space-px-20) + var(--base-space-px-20)
+  );
+}
+.tier-page--figma[data-figma-controls-layout] [data-figma-block]:not([data-block-inset]) [data-block="block-text-1"] {
+  line-height: calc(var(--base-space-px-27) + var(--base-space-px-3));
+}
+.tier-page--figma[data-figma-controls-layout] [data-figma-block]:not([data-block-inset]) [data-block="block-text-2"] {
+  color: var(--sys-color-text-primary);
+  font-weight: var(--base-type-weight-medium);
+  line-height: var(--base-space-px-20);
+  padding-block-end: var(--base-space-px-20);
+}
 .tier-page--figma .figma-recipe-gap {
   align-items: center;
   background: var(--sys-color-ground);
@@ -625,8 +666,8 @@ h1 {
 .tier-page--figma .source-continuation { display: contents; }
 .tier-page--figma .family-row--artwork { display: block; }
 .tier-page--figma .family-row--artwork > .figma-recipe-gap { width: stretch; }
-.tier-page--figma .family-row--artwork[data-artwork-width="249"] { width: calc(var(--base-size-px-240) + var(--base-space-px-9)); }
-.tier-page--figma .family-row--artwork[data-artwork-width="489"] { width: calc(var(--base-size-px-240) + var(--base-size-px-240) + var(--base-space-px-9)); }
+/* Artwork widths come from the snapshot's family boxes; viewer/build.mjs emits the
+   per-width rules into app.css (figmaSnapshotCss), so no page-specific width lives here. */
 .tier-page--figma .figma-surface-layer {
   border-radius: var(--primitives-shared-surface-card-radius);
   height: calc(var(--base-size-px-60) + var(--base-space-px-6));

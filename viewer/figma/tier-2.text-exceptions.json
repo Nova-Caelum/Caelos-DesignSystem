@@ -1,0 +1,12 @@
+{
+  "note": "Tier 2 card blocks whose catalog-derived viewer text is newer than the Figma clean page. Every other block equals Figma exactly.",
+  "entries": [
+    {
+      "card": "controls.shared.input",
+      "block": "construction",
+      "figma": "Construction · Lower-tier recipe mapping is still open.\nPanda · fieldSurface() · cloud and focus surface only; complete input recipe remains open",
+      "viewer": "Construction · Lower-tier recipe mapping is still open.\nPanda · fieldSurface() · cloud, hover and focus surface only; complete input recipe remains open",
+      "reason": "Figma is stale: the current fieldSurface catalog recipe has both hover and focus selectors in addition to its cloud surface."
+    }
+  ]
+}
