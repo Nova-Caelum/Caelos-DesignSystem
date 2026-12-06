@@ -79,17 +79,23 @@ export async function tierChecks(tier, { targetUrl, referenceUrl, snapshot, pain
     });
   }
   const topOfColumn = new Set();
+  // A page without a review guide anchors its category pairs to the first category of the
+  // first column: positions must not depend on how the canvas happens to be panned.
+  const firstCategory = manifest.categories[0];
+  const anchored = () => (guideFigma ? [guide, ref(guideFigma.id)]
+    : [`${page} [data-figma-category=${q(firstCategory.name)}]`, ref(firstCategory.figmaId)]);
   for (const category of manifest.categories) {
     const frame = `${page} [data-figma-category=${q(category.name)}]`;
-    const scope = guideFigma ? [guide, ref(guideFigma.id)] : undefined;
+    const scope = anchored();
     groups.categories.push(pair(frame, ref(category.figmaId), scope));
-    if (!topOfColumn.has(category.column)) { topOfColumn.add(category.column); groups.columnTops.push(pair(frame, ref(category.figmaId), scope)); }
+    if (!topOfColumn.has(category.column)) { topOfColumn.add(category.column); groups.columnTops.push(pair(frame, ref(category.figmaId), anchored())); }
     const headerIds = childrenOf(category.figmaId).filter((node) => node.t === 'TEXT');
     ['heading', 'description', 'status'].forEach((block, index) => {
       if (headerIds[index]) groups.categoryText.push(pair(`${frame} [data-block=${q(block)}]`, ref(headerIds[index].id), [frame, ref(category.figmaId)]));
     });
     category.families.forEach((family, familyIndex) => {
-      const familyFrame = `${page} [data-figma-family=${q(family.name)}]`;
+      const duplicateName = manifest.categories.flatMap((entry) => entry.families).filter((entry) => entry.name === family.name).length > 1;
+      const familyFrame = `${page} [data-figma-family=${q(family.name)}]${duplicateName ? `[data-figma-family-id=${q(family.figmaId)}]` : ''}`;
       (familyIndex === 0 ? groups.firstFamilies : groups.families).push(pair(familyFrame, ref(family.figmaId), [frame, ref(category.figmaId)]));
       if (family.kind === 'artwork') return;
       const identity = `${familyFrame} [data-block="identity"]`;

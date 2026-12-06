@@ -96,6 +96,7 @@ export type CatalogFamily = {
   incomplete: boolean;
   figma?: {
     name: string;
+    id?: string;
     kind?: 'standard' | 'artwork';
     identityName?: string;
     identityLines?: string;
@@ -122,12 +123,13 @@ export type CatalogTier = {
   categories: CatalogCategory[];
   figma?: {
     page: string;
-    guide: [
+    guide?: [
       { text: string; size: number; tone: 'primary' | 'supporting' },
       { text: string; size: number; tone: 'primary' | 'supporting' },
       { text: string; size: number; tone: 'primary' | 'supporting' },
     ];
     columns: number;
+    controlsLayout?: boolean;
   };
 };
 export type ViewerCatalog = {
