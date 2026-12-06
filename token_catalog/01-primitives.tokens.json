@@ -1690,7 +1690,8 @@
                   "glyph": "QwenCloud",
                   "action": "Qwen Cloud",
                   "meaning": "Alibaba Cloud model platform",
-                  "source": "assets/brands/qwencloud.svg"
+                  "source": "assets/brands/qwencloud.svg",
+                  "replacesGlyph": "PydanticAgent"
                 },
                 {
                   "glyph": "GitHub",
@@ -1702,12 +1703,6 @@
                   "glyph": "PydanticGraph",
                   "action": "Pydantic Graph",
                   "meaning": "Typed workflow graph",
-                  "source": "assets/brands/pydantic.svg"
-                },
-                {
-                  "glyph": "PydanticAgent",
-                  "action": "Pydantic Agent",
-                  "meaning": "Agent built with Pydantic AI",
                   "source": "assets/brands/pydantic.svg"
                 }
               ],

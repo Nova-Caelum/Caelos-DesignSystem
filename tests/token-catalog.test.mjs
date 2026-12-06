@@ -197,7 +197,7 @@ test('provider and framework glyphs resolve to their own monochrome artwork', ()
   const marks = glossary.providersAndFrameworks;
   for (const [glyph, artwork] of Object.entries({
     Claude: 'claude', ChatGPT: 'chatgpt', OpenRouter: 'openrouter', QwenCloud: 'qwencloud', GitHub: 'github',
-    PydanticGraph: 'pydantic', PydanticAgent: 'pydantic',
+    PydanticGraph: 'pydantic',
   })) {
     const rows = marks.filter(row => row.glyph === glyph);
     assert.equal(rows.length, 1, glyph);
