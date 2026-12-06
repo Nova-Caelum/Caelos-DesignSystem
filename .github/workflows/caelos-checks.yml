@@ -233,8 +233,15 @@ jobs:
               # path points; the head's build is what they run against.
               base_tree="$RUNNER_TEMP/base-tree"; mkdir -p "$base_tree"
               git archive "$BASE_SHA" | tar -x -C "$base_tree"
-              echo "::group::base behaviour lists (so deleting a line cannot hide a break)"
-              check base "$base_tree/behaviours" || { echo "::error::the base's behaviour lists failed against this pull request (exit $?); a behaviour the base lists is broken or its line was removed"; status=1; }
+              # Trusted, exact-commit migrations preserve every base obligation when a historical
+              # manifest is no longer runnable. No caller config can approve a migration.
+              if ! base_behaviours=$(node "$GITHUB_WORKSPACE/checker/scripts/behaviour-check/select-base-behaviours.mjs" \
+                "$GITHUB_REPOSITORY" "$BASE_SHA" "$HEAD_SHA" "$GITHUB_WORKSPACE/app" "$base_tree"); then
+                echo "::error::the pinned behaviour migration could not be verified"
+                exit 1
+              fi
+              echo "::group::base behaviour obligations (so deleting a line cannot hide a break)"
+              check base "$base_behaviours" || { echo "::error::the base's behaviour lists failed against this pull request (exit $?); a behaviour the base lists is broken or its line was removed"; status=1; }
               echo "::endgroup::"
             fi
           fi
