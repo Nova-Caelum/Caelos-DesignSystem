@@ -219,12 +219,14 @@ test('Tier 0 matches the Figma clean page in membership, order and text', async 
 const laterTiers = [
   {
     tier: 'tier-1', file: '01-primitives.tokens.json', hash: '#tier-01-primitives-tokens-json',
-    catalogOnlyFamilies: new Map([['Surfaces', ['canvas']], ['Materials', ['menuFeather']], ['Icons', ['Text-only actions', 'Status references']]]),
-    // The icon record's glossary lists actions drawn as words and statuses drawn by components.
+    catalogOnlyFamilies: new Map([['Surfaces', ['canvas']], ['Materials', ['menuFeather']], ['Icons', ['Optical glyphs · Large + Small', 'Text-only actions', 'Status references']]]),
+    // The icon glossary includes optical drawings, word actions and component statuses.
     // Figma has no cards for them; they stay on the board as catalog-only families.
     glossaryIds: (document) => {
       const { glossary } = document.primitives.shared.icon.$extensions['app.caelos'];
-      return [...glossary.textOnly.map((word) => `Text-only actions / ${word}`),
+      return [...glossary.conversation.filter(({ opticalVariants }) => opticalVariants)
+        .map(({ glyph }) => `Optical glyphs · Large + Small / ${glyph}`),
+        ...glossary.textOnly.map((word) => `Text-only actions / ${word}`),
         ...glossary.statusReferences.map(({ component }) => `Status references / ${component}`)];
     },
   },

@@ -663,10 +663,14 @@ async function figmaTierOne(tierData, tokens, tokenIndex, usedBy) {
     const generic = genericFamilies.find((family) => family.path === genericPath);
     if (!generic) throw new Error(`Tier 1 glossary family is missing from the catalog build: ${genericPath}`);
     const recordPath = genericPath.split('.').slice(0, -1).join('.');
+    const glyphFamily = manifest.categories.flatMap(({ families }) => families)
+      .find(({ name }) => name === 'Glyph / Default + Comfortable');
+    const glyphLayout = figmaCardLayout(snapshotById, itemCards(glyphFamily.items)[0]);
     const ids = Object.fromEntries(generic.states.map((state) => [state, `${generic.title} / ${state}`]));
     const cards = Object.fromEntries(generic.states.map((state) => [ids[state], { ...generic.cards[state], figma: {
       path: ids[state], family: generic.title, title: state, readout: '', readoutSize: 22, hasReadout: false, hasSpecimen: true,
       status: 'CATALOG GLOSSARY', source: `Catalog · ${recordPath}`,
+      specimenHeight: generic.cards[state].glyph ? glyphLayout.specimenHeight : undefined,
     } }]));
     const entries = generic.states.map((state) => ({ state: ids[state], manifest: { id: ids[state], key: state, path: null, blocks: {}, catalogOnly: true } }));
     return { path: genericPath, title: generic.title, lifecycle: 'mixed', states: entries.map(({ state }) => state), cards, recipe: '{}', incomplete: false,
