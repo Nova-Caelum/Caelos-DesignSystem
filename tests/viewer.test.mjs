@@ -1205,7 +1205,7 @@ function profileFigure(card, profile) {
 function readableCard(card) {
   return card.replaceAll('<!-- -->', '').replace(/<[^>]+>/gu, '').replaceAll('&amp;', '&').replaceAll('&quot;', '"').replaceAll('&#x27;', "'");
 }
-test('FC-3b (a) glyph cards follow the Figma manifest order, followed by catalog additions', () => {
+test('FC-3b (a) glyph cards preserve imported order and place catalog additions beside siblings', () => {
   const expected = manifestCards(tierOneFamilies.find(({ name }) => name === 'Glyph / Default + Comfortable'))
     .map(({ key }) => {
       const original = key.replace(/^Glyph=/u, '');
@@ -1214,7 +1214,15 @@ test('FC-3b (a) glyph cards follow the Figma manifest order, followed by catalog
   const catalogOrder = [...iconManifest, ...glossaryExtras.filter(({ replacesGlyph }) => !replacesGlyph)]
     .map(({ glyph }) => glossaryExtras.find(({ replacesGlyph }) => replacesGlyph === glyph)?.glyph ?? glyph);
   const additions = glossaryExtras.filter(({ glyph, profileSources }) => profileSources && !expected.includes(glyph)).map(({ glyph }) => glyph);
-  assert.deepEqual(iconRow().cards.map(glyphName), [...expected, ...additions]);
+  const shown = iconRow().cards.map(glyphName);
+  assert.deepEqual(shown.filter((glyph) => expected.includes(glyph)), expected);
+  assert.deepEqual([...shown].sort(), [...expected, ...additions].sort());
+  for (const glyph of additions) {
+    const siblings = iconGroups.find(([, entries]) => entries.some((entry) => entry.glyph === glyph))[1];
+    const index = siblings.findIndex((entry) => entry.glyph === glyph);
+    if (index > 0) assert.equal(shown[shown.indexOf(glyph) - 1], siblings[index - 1].glyph, `${glyph}: directly follows its glossary sibling`);
+    else assert.ok(shown.indexOf(glyph) > Math.max(...expected.map((name) => shown.indexOf(name))), `${glyph}: unanchored addition follows imported glyphs`);
+  }
   assert.deepEqual(expected, catalogOrder.filter((glyph) => expected.includes(glyph)));
   const rendered = rowsIn(tierMarkup('01-primitives.tokens.json'))
     .filter(({ markup }) => markup.includes('data-figma-family='))

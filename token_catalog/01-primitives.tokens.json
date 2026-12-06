@@ -1349,6 +1349,16 @@
                   "meaning": "One generic mark for the left-hand panel. Approved mapping 2026-09-20: the open and close states share this icon and this label; the panel’s own state says which way it will go, so the icon never changes."
                 },
                 {
+                  "glyph": "LeftEdgeTab",
+                  "action": "Left edge tab",
+                  "meaning": "A tab attached to the left edge of a panel; no open, close or toggle action is implied.",
+                  "source": "assets/icons/authored/LeftEdgeTab/default.svg",
+                  "profileSources": {
+                    "default": "assets/icons/authored/LeftEdgeTab/default.svg",
+                    "comfortable": "assets/icons/authored/LeftEdgeTab/comfortable.svg"
+                  }
+                },
+                {
                   "glyph": "PanelRight",
                   "action": "Toggle right side panel",
                   "meaning": "One generic mark for the right-hand panel (the artifact workspace). Approved mapping 2026-09-20: the open and close states share this icon and this label."
@@ -1698,6 +1708,16 @@
                   "action": "GitHub",
                   "meaning": "Repository hosting and collaboration",
                   "source": "assets/brands/github.svg"
+                },
+                {
+                  "glyph": "Obsidian",
+                  "action": "Obsidian",
+                  "meaning": "Identifies the Obsidian knowledge-base application.",
+                  "source": "assets/icons/authored/Obsidian/default.svg",
+                  "profileSources": {
+                    "default": "assets/icons/authored/Obsidian/default.svg",
+                    "comfortable": "assets/icons/authored/Obsidian/comfortable.svg"
+                  }
                 },
                 {
                   "glyph": "PydanticGraph",

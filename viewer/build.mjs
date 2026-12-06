@@ -635,17 +635,30 @@ async function figmaTierOne(tierData, tokens, tokenIndex, usedBy) {
         return { id: token.path, key: token.path.split('.').at(-1), path: token.path, blocks: {}, catalogOnly: true };
       });
   }
+  function glyphFamilyItems(manifestFamily) {
+    if (manifestFamily.name !== 'Glyph / Default + Comfortable') return manifestFamily.items;
+    const cards = [...itemCards(manifestFamily.items)];
+    for (const { card: { glyph } } of glyphs.values()) {
+      if (!glyph.afterGlyph || cards.some((card) => card.key === `Glyph=${glyph.name}`)) continue;
+      const anchor = cards.findIndex((card) => card.key === `Glyph=${glyph.afterGlyph}`);
+      if (anchor < 0) throw new Error(`Missing sibling ${glyph.afterGlyph} for ${glyph.name}`);
+      const key = `Glyph=${glyph.name}`;
+      cards.splice(anchor + 1, 0, { id: `${manifestFamily.name} / ${key}`, key, catalogOnly: true,
+        blocks: { title: { text: key }, status: { text: 'CATALOG GLOSSARY' } } });
+    }
+    return appendCards([], cards);
+  }
   function standardFamily(manifestFamily) {
     const extras = extraTokensFor(manifestFamily);
     if (manifestFamily.name === 'Glyph / Default + Comfortable') {
-      const existing = new Set(itemCards(manifestFamily.items).map(({ key }) => key.replace(/^Glyph=/u, '')));
+      const existing = new Set(itemCards(glyphFamilyItems(manifestFamily)).map(({ key }) => key.replace(/^Glyph=/u, '')));
       for (const [name, { card }] of glyphs) if (card.glyph.profileSources && !existing.has(name)) {
         const key = `Glyph=${name}`;
         extras.push({ id: `${manifestFamily.name} / ${key}`, key, catalogOnly: true,
           blocks: { title: { text: key }, status: { text: 'CATALOG GLOSSARY' } } });
       }
     }
-    const items = appendCards(manifestFamily.items.map((item) => item.kind === 'line'
+    const items = appendCards(glyphFamilyItems(manifestFamily).map((item) => item.kind === 'line'
       ? { ...item, cards: item.cards.map((card) => ({ manifest: card, state: card.id })) }
       : item.kind === 'card' ? { ...item, card: { manifest: item.card, state: item.card.id } }
         : item.kind === 'block' ? {
@@ -745,7 +758,10 @@ async function glyphCards(recordPath, extension, tokenIndex, repository, revisio
       .map(({ action, meaning }) => `${sentenceCase(group)}: ${action}${meaning ? ` — ${meaning}` : ''}`));
     const harness = glossary.harnesses.some(({ glyph }) => glyph === entry.glyph);
     if (entry.construction) meanings.push(entry.construction);
-    return { name: entry.glyph, replacesGlyph: entry.replacesGlyph, profiles, meanings, inGallery, profileSources: entry.profileSources, harnessStatus: harness ? glossary.harnessStatus : undefined };
+    const siblings = groups.find(([, entries]) => entries.some(({ glyph }) => glyph === entry.glyph))?.[1];
+    const previous = siblings?.[siblings.findIndex(({ glyph }) => glyph === entry.glyph) - 1];
+    return { name: entry.glyph, replacesGlyph: entry.replacesGlyph, profiles, meanings, inGallery, profileSources: entry.profileSources,
+      ...(entry.profileSources ? { afterGlyph: previous?.glyph } : {}), harnessStatus: harness ? glossary.harnessStatus : undefined };
   }));
 }
 
@@ -852,7 +868,7 @@ async function catalogData(options, generation, files) {
               const glyphTokens = ['ink', 'size', 'stroke-weight.default', 'stroke-weight.comfortable', 'artwork-coverage']
                 .map((suffix) => tokenIndex.get(`${recordPath}.${suffix}`));
               for (const glyph of await glyphCards(recordPath, extension, tokenIndex, repository, revision)) {
-                const tokens = glyph.profileSources ? [...glyphTokens,
+                const tokens = glyph.name === 'MainChat' ? [...glyphTokens,
                   ...['base.border.px-1', 'base.ratio.fraction-0-45'].map((tokenPath) => tokenIndex.get(tokenPath))] : glyphTokens;
                 addCard(family, glyph.name, { ...recordCard, tokens, glyph,
                   source: glyph.profiles[0].source, sourceHref: glyph.profiles[0].sourceHref });
