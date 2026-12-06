@@ -20,7 +20,14 @@
     "generated/",
     "assets/icons/main-chat/",
     "src/tier-2/canvas/",
-    "assets/icons/authored/"
+    "assets/icons/authored/",
+    "assets/icons/NOTICE.md",
+    "assets/icons/LICENSE-Lucide-0.487.0.txt",
+    "assets/icons/LICENSE-Lucide-1.87.0.txt",
+    "assets/brands/NOTICE.md",
+    "assets/brands/LICENSE-LobeHub.txt",
+    "assets/brands/LICENSE-Octicons.txt",
+    "assets/brands/LICENSE-Pydantic.txt"
   ],
   "scripts": {
     "hooks": "husky",

@@ -383,6 +383,10 @@ for (const config of laterTiers) test(`${config.tier.replace('-', ' ').replace('
       return {
         family: card.closest('[data-figma-family]').getAttribute('data-figma-family'),
         cardSize: [card.offsetWidth, card.offsetHeight], bedSize: [bed.offsetWidth, bed.offsetHeight],
+        rowSizes: [...card.parentElement.querySelectorAll(':scope > [data-figma-card]')].map((peer) => {
+          const peerBed = peer.querySelector('.live-component');
+          return { card: [peer.offsetWidth, peer.offsetHeight], bed: [peerBed.offsetWidth, peerBed.offsetHeight] };
+        }),
         minimumBedHeight: getComputedStyle(bed).minHeight,
         profiles: [...bed.querySelectorAll('figure')].map((figure) => ({
           label: figure.querySelector('figcaption').textContent,
@@ -394,11 +398,14 @@ for (const config of laterTiers) test(`${config.tier.replace('-', ' ').replace('
     assert.equal(glyphLayouts[0].family, 'Glyph / Default + Comfortable');
     // Repacking sibling insertions can place a taller Figma bed in MainChat's row.
     // The shared subgrid stretches every bed in that row; icon positions stay unchanged.
-    const recipe = ({ cardSize, bedSize, ...layout }) => layout;
+    const recipe = ({ cardSize, bedSize, rowSizes, ...layout }) => layout;
     assert.deepEqual(recipe(glyphLayouts[0]), recipe(glyphLayouts[1]), 'Main Chat uses the same minimum bed, labels, frames and offsets as Plus');
     assert.deepEqual(recipe(glyphLayouts[0]), recipe(glyphLayouts[2]), 'Main Chat uses the same minimum bed, labels, frames and offsets as ArrowDown');
-    assert.deepEqual(glyphLayouts[0].cardSize, glyphLayouts[3].cardSize, 'Main Chat shares its row card dimensions with Archive');
-    assert.deepEqual(glyphLayouts[0].bedSize, glyphLayouts[3].bedSize, 'Main Chat shares its row specimen dimensions with Archive');
+    assert.ok(glyphLayouts[0].rowSizes.length > 1, 'Main Chat has actual row peers');
+    for (const peer of glyphLayouts[0].rowSizes) {
+      assert.deepEqual(glyphLayouts[0].cardSize, peer.card, 'Main Chat shares its row card dimensions');
+      assert.deepEqual(glyphLayouts[0].bedSize, peer.bed, 'Main Chat shares its row specimen dimensions');
+    }
     assert.deepEqual(glyphLayouts[0].profiles.map(({ label, glyph }) => [label, glyph.slice(2)]),
       [['Default', [20, 20]], ['Comfortable', [24, 24]]]);
     assert.deepEqual(glyphLayouts[3], glyphLayouts[4], 'Qwen Cloud reuses the neighboring Pydantic Graph card geometry');
@@ -549,7 +556,10 @@ async function readGuide() {
 test('Authored glyphs inherit the complete shared card and both profile recipes', async () => {
   const page = await openPage('#tier-01-primitives-tokens-json');
   try {
-    const cards = await page.evaluate(() => {
+    const catalog = JSON.parse(await readFile(path.join(root, 'token_catalog/01-primitives.tokens.json'), 'utf8'));
+    const names = [...new Set(Object.values(catalog.primitives.shared.icon.$extensions['app.caelos'].glossary)
+      .filter(Array.isArray).flat().filter((entry) => entry.profileSources).map((entry) => entry.glyph))];
+    const cards = await page.evaluate((names) => {
       const read = (name) => {
         const card = [...document.querySelectorAll('[data-figma-card]')].find((el) => el.getAttribute('data-figma-card').endsWith(`Glyph=${name}`));
         if (!card) throw new Error(`Missing glyph card: ${name}`);
@@ -567,14 +577,20 @@ test('Authored glyphs inherit the complete shared card and both profile recipes'
             fill: getComputedStyle(svg).fill, outline: getComputedStyle(svg).stroke };
         });
         return { width: box.width, height: box.height, bedWidth: bedBox.width, bedHeight: bedBox.height,
-          bedFill: getComputedStyle(bed).backgroundColor, profiles };
+          rowSizes: [...card.parentElement.querySelectorAll(':scope > [data-figma-card]')].map((peer) => {
+            const box = peer.getBoundingClientRect(), bed = peer.querySelector('[data-block="specimen"]').getBoundingClientRect();
+            return [box.width, box.height, bed.width, bed.height];
+          }), bedFill: getComputedStyle(bed).backgroundColor, profiles };
       };
-      return Object.fromEntries(['PanelLeft', 'LeftEdgeTab', 'GitHub', 'Obsidian'].map((name) => [name, read(name)]));
-    });
-    for (const [name, peer] of [['LeftEdgeTab', 'PanelLeft'], ['Obsidian', 'GitHub']]) {
-      const { profiles, ...shape } = cards[name];
-      const { profiles: reference, ...peerShape } = cards[peer];
-      assert.deepEqual(shape, peerShape, `${name}: complete shared card geometry and background`);
+      return Object.fromEntries([...new Set(['Plus', ...names])].map((name) => [name, read(name)]));
+    }, names);
+    for (const name of names) {
+      const { profiles, rowSizes, height, bedHeight, ...shape } = cards[name];
+      const { profiles: reference, rowSizes: peerRows, height: peerHeight, bedHeight: peerBedHeight, ...peerShape } = cards.Plus;
+      assert.deepEqual(shape, peerShape, `${name}: shared card width and background`);
+      assert.ok(rowSizes.length > 1, `${name}: actual row peers exist`);
+      for (const size of rowSizes) assert.deepEqual(size, [shape.width, height, shape.bedWidth, bedHeight], `${name}: complete geometry matches every card in its row`);
+      assert.equal(profiles.length, 2, `${name}: both profiles are present`);
       for (const [i, profile] of profiles.entries()) {
         const { paths, fill, outline, ...layout } = profile;
         const { paths: peerPaths, fill: peerFill, outline: peerOutline, ...peerLayout } = reference[i];
