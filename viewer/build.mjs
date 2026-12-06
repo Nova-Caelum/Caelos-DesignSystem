@@ -589,7 +589,9 @@ async function figmaTierOne(tierData, tokens, tokenIndex, usedBy) {
       return card;
     }
     const source = specialSource(manifestFamily, manifestCard);
-    return { ...baseCard(source), figma: { ...snapshotFigmaCard(manifestCard, manifestFamily.name), ...figmaCardLayout(snapshotById, manifestCard) }, ...(!source ? { figmaSpecimen: specimenFor(manifestFamily, manifestCard) } : {}) };
+    return { ...baseCard(source), figma: { ...snapshotFigmaCard(manifestCard, manifestFamily.name),
+      ...figmaCardLayout(snapshotById, manifestCard.catalogOnly ? familyAnatomy(manifestFamily) : manifestCard) },
+    ...(!source ? { figmaSpecimen: specimenFor(manifestFamily, manifestCard) } : {}) };
   }
   function appendCards(items, extras) {
     if (!extras.length) return items;
@@ -620,6 +622,14 @@ async function figmaTierOne(tierData, tokens, tokenIndex, usedBy) {
   }
   function standardFamily(manifestFamily) {
     const extras = extraTokensFor(manifestFamily);
+    if (manifestFamily.name === 'Glyph / Default + Comfortable') {
+      const existing = new Set(itemCards(manifestFamily.items).map(({ key }) => key.replace(/^Glyph=/u, '')));
+      for (const [name, { card }] of glyphs) if (card.glyph.profileSources && !existing.has(name)) {
+        const key = `Glyph=${name}`;
+        extras.push({ id: `${manifestFamily.name} / ${key}`, key, catalogOnly: true,
+          blocks: { title: { text: key }, status: { text: 'CATALOG GLOSSARY' } } });
+      }
+    }
     const items = appendCards(manifestFamily.items.map((item) => item.kind === 'line'
       ? { ...item, cards: item.cards.map((card) => ({ manifest: card, state: card.id })) }
       : item.kind === 'card' ? { ...item, card: { manifest: item.card, state: item.card.id } }
@@ -663,14 +673,10 @@ async function figmaTierOne(tierData, tokens, tokenIndex, usedBy) {
     const generic = genericFamilies.find((family) => family.path === genericPath);
     if (!generic) throw new Error(`Tier 1 glossary family is missing from the catalog build: ${genericPath}`);
     const recordPath = genericPath.split('.').slice(0, -1).join('.');
-    const glyphFamily = manifest.categories.flatMap(({ families }) => families)
-      .find(({ name }) => name === 'Glyph / Default + Comfortable');
-    const glyphLayout = figmaCardLayout(snapshotById, itemCards(glyphFamily.items)[0]);
     const ids = Object.fromEntries(generic.states.map((state) => [state, `${generic.title} / ${state}`]));
     const cards = Object.fromEntries(generic.states.map((state) => [ids[state], { ...generic.cards[state], figma: {
       path: ids[state], family: generic.title, title: state, readout: '', readoutSize: 22, hasReadout: false, hasSpecimen: true,
       status: 'CATALOG GLOSSARY', source: `Catalog · ${recordPath}`,
-      specimenHeight: generic.cards[state].glyph ? glyphLayout.specimenHeight : undefined,
     } }]));
     const entries = generic.states.map((state) => ({ state: ids[state], manifest: { id: ids[state], key: state, path: null, blocks: {}, catalogOnly: true } }));
     return { path: genericPath, title: generic.title, lifecycle: 'mixed', states: entries.map(({ state }) => state), cards, recipe: '{}', incomplete: false,
@@ -679,7 +685,6 @@ async function figmaTierOne(tierData, tokens, tokenIndex, usedBy) {
   categories.find(({ name }) => name === 'Surfaces').families.push(catalogOnlyFamily('canvas', 'primitives.shared.canvas'));
   categories.find(({ name }) => name === 'Materials').families.push(catalogOnlyFamily('menuFeather', 'primitives.shared.menuFeather'));
   categories.find(({ name }) => name === 'Icons').families.push(
-    glossaryFamily('primitives.shared.icon.optical-glyphs'),
     glossaryFamily('primitives.shared.icon.text-only'), glossaryFamily('primitives.shared.icon.status-references'));
   const unclaimed = tokens.filter((token) => !manifestPaths.has(token.path) && !claimedExtras.has(token.path));
   if (unclaimed.length) throw new Error(`Tier 1 tokens have no Figma family: ${unclaimed.map((token) => token.path).join(', ')}`);
@@ -705,13 +710,10 @@ async function glyphCards(recordPath, extension, tokenIndex, repository, revisio
   return Promise.all([...manifest, ...extras].map(async (entry) => {
     const inGallery = entry.galleryIndex !== undefined;
     const intrinsic = extension.artworkSizing.intrinsicGlyphs.includes(entry.glyph);
-    const profileTokens = entry.opticalVariants
-      ? Object.fromEntries(Object.keys(entry.opticalVariants).map((variant) => [variant, frameTokens.default]))
-      : frameTokens;
-    const profiles = await Promise.all(Object.entries(profileTokens).map(async ([profile, tokenPath]) => {
+    const profiles = await Promise.all(Object.entries(frameTokens).map(async ([profile, tokenPath]) => {
       const metrics = inGallery ? entry[profile] : undefined;
-      const source = entry.opticalVariants?.[profile] ?? (inGallery ? `assets/icons/${profile}/${entry.glyph}.svg` : entry.source);
-      const frameValue = entry.opticalVariants ? frameValues.default : frameValues[profile];
+      const source = entry.profileSources?.[profile] ?? (inGallery ? `assets/icons/${profile}/${entry.glyph}.svg` : entry.source);
+      const frameValue = frameValues[profile];
       const frame = metrics?.frame ?? [frameValue, frameValue];
       const dimensions = frame.map((extent) => intrinsic || extent !== frameValue
         ? `${extent}px` : `var(--${tokenPath.replaceAll('.', '-')})`);
@@ -727,7 +729,7 @@ async function glyphCards(recordPath, extension, tokenIndex, repository, revisio
       .map(({ action, meaning }) => `${sentenceCase(group)}: ${action}${meaning ? ` — ${meaning}` : ''}`));
     const harness = glossary.harnesses.some(({ glyph }) => glyph === entry.glyph);
     if (entry.construction) meanings.push(entry.construction);
-    return { name: entry.glyph, profiles, meanings, inGallery, optical: Boolean(entry.opticalVariants), harnessStatus: harness ? glossary.harnessStatus : undefined };
+    return { name: entry.glyph, profiles, meanings, inGallery, profileSources: entry.profileSources, harnessStatus: harness ? glossary.harnessStatus : undefined };
   }));
 }
 
@@ -831,13 +833,12 @@ async function catalogData(options, generation, files) {
             };
             if (recordPath === 'primitives.shared.icon' && extension?.glossary) {
               const family = familyFor(`${recordPath}.glyphs`, 'Glyphs · Default + Comfortable', recordNode);
-              const opticalFamily = familyFor(`${recordPath}.optical-glyphs`, 'Optical glyphs · Large + Small', recordNode);
               const glyphTokens = ['ink', 'size', 'stroke-weight.default', 'stroke-weight.comfortable', 'artwork-coverage']
                 .map((suffix) => tokenIndex.get(`${recordPath}.${suffix}`));
               for (const glyph of await glyphCards(recordPath, extension, tokenIndex, repository, revision)) {
-                const tokens = glyph.optical ? ['primitives.shared.icon.size', 'primitives.shared.icon.stroke-weight.default',
-                  'base.border.px-1', 'base.ratio.fraction-0-45'].map((tokenPath) => tokenIndex.get(tokenPath)) : glyphTokens;
-                addCard(glyph.optical ? opticalFamily : family, glyph.name, { ...recordCard, tokens, glyph,
+                const tokens = glyph.profileSources ? [...glyphTokens,
+                  ...['base.border.px-1', 'base.ratio.fraction-0-45'].map((tokenPath) => tokenIndex.get(tokenPath))] : glyphTokens;
+                addCard(family, glyph.name, { ...recordCard, tokens, glyph,
                   source: glyph.profiles[0].source, sourceHref: glyph.profiles[0].sourceHref });
               }
               const textFamily = familyFor(`${recordPath}.text-only`, 'Text-only actions', recordNode);

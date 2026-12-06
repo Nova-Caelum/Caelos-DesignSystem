@@ -849,7 +849,7 @@ test('FC-1a (d) empty records appear once only in their category inventory', () 
 test('FC-1a (e) parameter families cover each record token exactly once', () => {
   const generated = generatedEntries();
   for (const record of liveRecords().filter((record) => record.tokens.length > 0 && !generated.has(record.path))) {
-    const rows = rowsIn(tierMarkup(record.file)).filter((row) => !['Glyph / Default + Comfortable', 'Optical glyphs · Large + Small', 'Text-only actions', 'Status references']
+    const rows = rowsIn(tierMarkup(record.file)).filter((row) => !['Glyph / Default + Comfortable', 'Text-only actions', 'Status references']
       .some((name) => row.markup.includes(`data-figma-family="${name}"`)));
     const actual = rows.flatMap((row) => row.cards.flatMap((card) => tokenSourceLinks(card)
       .map(({ tokenPath }) => tokenPath).filter((tokenPath) => record.tokens.some(({ path: tokenPath_ }) => tokenPath_ === tokenPath))));
@@ -1205,11 +1205,12 @@ function profileFigure(card, profile) {
 function readableCard(card) {
   return card.replaceAll('<!-- -->', '').replace(/<[^>]+>/gu, '').replaceAll('&amp;', '&').replaceAll('&quot;', '"').replaceAll('&#x27;', "'");
 }
-test('FC-3b (a) glyph cards follow the Figma manifest order', () => {
+test('FC-3b (a) glyph cards follow the Figma manifest order, followed by catalog additions', () => {
   const expected = manifestCards(tierOneFamilies.find(({ name }) => name === 'Glyph / Default + Comfortable'))
     .map(({ key }) => key.replace(/^Glyph=/u, ''));
-  assert.deepEqual(iconRow().cards.map(glyphName), expected);
   const catalogOrder = [...iconManifest, ...glossaryExtras].map(({ glyph }) => glyph);
+  const additions = glossaryExtras.filter(({ glyph, profileSources }) => profileSources && !expected.includes(glyph)).map(({ glyph }) => glyph);
+  assert.deepEqual(iconRow().cards.map(glyphName), [...expected, ...additions]);
   assert.deepEqual(expected, catalogOrder.filter((glyph) => expected.includes(glyph)));
   const rendered = rowsIn(tierMarkup('01-primitives.tokens.json'))
     .filter(({ markup }) => markup.includes('data-figma-family='))
@@ -1225,11 +1226,14 @@ test('FC-3b (b) every glyph has both inline profile drawings, source links and i
       assert.match(card, new RegExp(`data-specimen="glyph" data-profile="${profile}"[^>]*><svg`, 'u'));
       const entry = iconManifest.find((entry) => entry.glyph === glyph)?.[profile];
       if (entry) assert.ok(readableCard(profileNotes(card, profile) ?? '').includes(`Frame ${entry.frame.join(' × ')} px · Art ${entry.art.join(' × ')} px`), `${glyph} ${profile}`);
-      const source = entry ? `assets/icons/${profile}/${glyph}.svg` : glossaryExtras.find((entry) => entry.glyph === glyph).source;
+      const extra = glossaryExtras.find((entry) => entry.glyph === glyph);
+      const source = entry ? `assets/icons/${profile}/${glyph}.svg` : extra.profileSources?.[profile] ?? extra.source;
       assert.ok(card.includes(readFileSync(path.join(root, source), 'utf8').trim()), `${glyph} original artwork`);
       assert.ok(card.includes(`/blob/${catalogRevision}/${source}`), source);
     }
-    assert.deepEqual(tokenSourceLinks(card).map(({ tokenPath }) => tokenPath), ['ink', 'size', 'stroke-weight.default', 'stroke-weight.comfortable', 'artwork-coverage'].map((suffix) => `primitives.shared.icon.${suffix}`));
+    const expectedTokens = ['ink', 'size', 'stroke-weight.default', 'stroke-weight.comfortable', 'artwork-coverage'].map((suffix) => `primitives.shared.icon.${suffix}`);
+    if (glyph === 'MainChat') expectedTokens.push('base.border.px-1', 'base.ratio.fraction-0-45');
+    assert.deepEqual(tokenSourceLinks(card).map(({ tokenPath }) => tokenPath), expectedTokens);
   }
 });
 test('FC-3b (c) every glossary meaning and the harness status show in the glyph card details', () => {
@@ -1269,21 +1273,22 @@ test('FC-3b (e) icon presentation families match the Figma manifest', () => {
     .filter((name) => expected.includes(name));
   assert.deepEqual(rendered, expected);
 });
-test('Main Chat optical drawings appear together with their actual token dependencies', () => {
-  const row = tierOneRow('Optical glyphs · Large + Small');
-  assert.equal(row.cards.length, 1);
-  const card = row.cards[0];
+test('Main Chat uses the shared glyph list and Default / Comfortable card recipe', () => {
+  const cards = iconRow().cards.filter((card) => glyphName(card) === 'MainChat');
+  assert.equal(cards.length, 1);
+  const card = cards[0];
   const entry = iconGlossary.conversation.find(({ glyph }) => glyph === 'MainChat');
-  for (const [variant, source] of Object.entries(entry.opticalVariants)) {
-    assert.ok(profileFigure(card, variant)?.includes(readFileSync(path.join(root, source), 'utf8').trim()));
+  for (const [profile, source] of Object.entries(entry.profileSources)) {
+    const figure = profileFigure(card, profile);
+    assert.ok(figure?.includes(readFileSync(path.join(root, source), 'utf8').trim()));
+    assert.ok(figure.includes(`<figcaption>${profile === 'default' ? 'Default' : 'Comfortable'}</figcaption>`));
+    const size = profile === 'default' ? 'primitives-shared-icon-size' : 'base-space-px-24';
+    assert.ok(figure.includes(`inline-size:var(--${size});block-size:var(--${size})`));
     assert.ok(card.includes(`/blob/${catalogRevision}/${source}`));
   }
   assert.ok(readableCard(card).includes(entry.meaning));
   assert.ok(readableCard(card).includes(entry.construction));
-  assert.deepEqual(tokenSourceLinks(card).map(({ tokenPath }) => tokenPath), [
-    'primitives.shared.icon.size', 'primitives.shared.icon.stroke-weight.default',
-    'base.border.px-1', 'base.ratio.fraction-0-45',
-  ]);
+  assert.doesNotMatch(tierMarkup('01-primitives.tokens.json'), /Optical glyphs|data-glyph-profile="(?:large|small)"/u);
 });
 test('FC-3b (e2) text-only and status-reference families match the glossary', () => {
   const word = (family, card) => /data-figma-card="([^"]+)"/u.exec(card)[1].slice(`${family} / `.length);

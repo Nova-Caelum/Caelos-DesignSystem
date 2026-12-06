@@ -1274,14 +1274,14 @@
                 {
                   "glyph": "MainChat",
                   "action": "Open Main Chat",
-                  "meaning": "Persistent Aelpha home conversation. Large and Small are explicitly selected optical drawings, independent of control density.",
+                  "meaning": "Persistent Aelpha home conversation.",
                   "source": "assets/icons/main-chat/small.svg",
-                  "opticalVariants": {
-                    "large": "assets/icons/main-chat/large.svg",
-                    "small": "assets/icons/main-chat/small.svg"
+                  "profileSources": {
+                    "default": "assets/icons/main-chat/small.svg",
+                    "comfortable": "assets/icons/main-chat/large.svg"
                   },
                   "runtimeSource": "generated/icons/MainChatIcon.tsx",
-                  "construction": "Large outlines use base.border.px-1; Small outlines use primitives.shared.icon.stroke-weight.default. The Small alpha contour uses base.border.px-1 multiplied by base.ratio.fraction-0-45. Both retain the filled compound alpha path and inherit currentColor."
+                  "construction": "Default uses the Small drawing at primitives.shared.icon.size; Comfortable uses the Large drawing at base.space.px-24. Large outlines use base.border.px-1; Small outlines use primitives.shared.icon.stroke-weight.default. The Small alpha contour uses base.border.px-1 multiplied by base.ratio.fraction-0-45. Both retain the filled compound alpha path and inherit currentColor."
                 },
                 {
                   "glyph": "Brain",

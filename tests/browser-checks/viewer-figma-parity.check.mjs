@@ -219,13 +219,12 @@ test('Tier 0 matches the Figma clean page in membership, order and text', async 
 const laterTiers = [
   {
     tier: 'tier-1', file: '01-primitives.tokens.json', hash: '#tier-01-primitives-tokens-json',
-    catalogOnlyFamilies: new Map([['Surfaces', ['canvas']], ['Materials', ['menuFeather']], ['Icons', ['Optical glyphs · Large + Small', 'Text-only actions', 'Status references']]]),
-    // The icon glossary includes optical drawings, word actions and component statuses.
-    // Figma has no cards for them; they stay on the board as catalog-only families.
+    catalogOnlyFamilies: new Map([['Surfaces', ['canvas']], ['Materials', ['menuFeather']], ['Icons', ['Text-only actions', 'Status references']]]),
+    // New glyphs join the existing glyph family; words and statuses have separate families.
     glossaryIds: (document) => {
       const { glossary } = document.primitives.shared.icon.$extensions['app.caelos'];
-      return [...glossary.conversation.filter(({ opticalVariants }) => opticalVariants)
-        .map(({ glyph }) => `Optical glyphs · Large + Small / ${glyph}`),
+      return [...glossary.conversation.filter(({ profileSources }) => profileSources)
+        .map(({ glyph }) => `Glyph / Default + Comfortable / Glyph=${glyph}`),
         ...glossary.textOnly.map((word) => `Text-only actions / ${word}`),
         ...glossary.statusReferences.map(({ component }) => `Status references / ${component}`)];
     },
@@ -372,6 +371,31 @@ for (const config of laterTiers) test(`${config.tier.replace('-', ' ').replace('
     assert.equal(await page.locator(board).count(), 1, `Board: ${config.tier} Figma board exists on ${config.hash}`);
 
     const seen = await inspectLaterTier(page, board, variantsGaps);
+    const glyphLayouts = await page.evaluate(() => ['MainChat', 'Plus', 'ArrowDown'].map((name) => {
+      const card = document.querySelector(`[aria-label="${name} · Default"]`).closest('.state-card');
+      const bed = card.querySelector('.live-component');
+      const origin = bed.getBoundingClientRect();
+      const scale = origin.width / bed.offsetWidth;
+      const relative = (element) => {
+        const rect = element.getBoundingClientRect();
+        return [rect.x - origin.x, rect.y - origin.y, rect.width, rect.height]
+          .map((value) => Math.round(value / scale * 100) / 100);
+      };
+      return {
+        family: card.closest('[data-figma-family]').getAttribute('data-figma-family'),
+        cardSize: [card.offsetWidth, card.offsetHeight], bedSize: [bed.offsetWidth, bed.offsetHeight],
+        profiles: [...bed.querySelectorAll('figure')].map((figure) => ({
+          label: figure.querySelector('figcaption').textContent,
+          caption: relative(figure.querySelector('figcaption')),
+          glyph: relative(figure.querySelector('[data-specimen="glyph"]')),
+        })),
+      };
+    }));
+    assert.equal(glyphLayouts[0].family, 'Glyph / Default + Comfortable');
+    assert.deepEqual(glyphLayouts[0], glyphLayouts[1], 'Main Chat uses the same card, labels, frames and offsets as Plus');
+    assert.deepEqual(glyphLayouts[0], glyphLayouts[2], 'Main Chat uses the same card, labels, frames and offsets as ArrowDown');
+    assert.deepEqual(glyphLayouts[0].profiles.map(({ label, glyph }) => [label, glyph.slice(2)]),
+      [['Default', [20, 20]], ['Comfortable', [24, 24]]]);
     const boardIds = seen.cards.map((card) => card.id);
     const membership = new Set([...tokens.keys(), ...records, ...figmaIds, ...(config.glossaryIds?.(document) ?? [])]);
     for (const id of membership) assert.equal(boardIds.filter((candidate) => candidate === id).length, 1, `${id}: appears exactly once on the board`);
