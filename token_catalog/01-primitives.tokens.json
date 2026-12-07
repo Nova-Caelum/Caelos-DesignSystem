@@ -1628,6 +1628,16 @@
                   "meaning": "Promote the selected item to a module."
                 },
                 {
+                  "glyph": "Gauge",
+                  "action": "Measurement gauge",
+                  "meaning": "A dial indicating a measured value against a range.",
+                  "source": "assets/icons/authored/Gauge/default.svg",
+                  "profileSources": {
+                    "default": "assets/icons/authored/Gauge/default.svg",
+                    "comfortable": "assets/icons/authored/Gauge/comfortable.svg"
+                  }
+                },
+                {
                   "glyph": "FolderOpen",
                   "action": "Projects",
                   "meaning": "Identify projects in the workspace."
