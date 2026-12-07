@@ -71,3 +71,5 @@ use the shared frame, coverage and stroke tokens.
 The package exposes these SVG assets through `./glyphs/*`. Inline the SVG in
 the shared icon recipe so `currentColor` and the profile stroke token inherit;
 use the established decorative or labelled wrapper for accessibility.
+
+Gauge is adapted from the user-supplied Lucide Gauge SVG, under the Lucide ISC license (see `LICENSE-Lucide-1.87.0.txt`). Its geometry is uniformly fitted and centered to the shared artwork-coverage rule; stroke and ink inherit the existing icon profile tokens.
