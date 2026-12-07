@@ -59,6 +59,27 @@ The same prototype contains a **ChatInterface** candidate for the regions invent
 
 The historical implementation is identifiable at revision `e6cef8dff0`, in `packages/ui/src/FusionCard.tsx`, `components/action-bar/` and `packages/ui/src/ChatInterface.tsx`. The action-bar preview uses sample data. Authenticated history, keyboard behavior and rendered material transitions still need verification in the host.
 
+## Side-panel list candidates awaiting a kind
+
+The mobile prototype's side panel (Nova-Caelum/caelos-mobile-prototype, `components/side-panel/`) lists files, projects and chats on one shared row. Each should become a record once the catalog has a template kind that fits. The kind gate admits new records only with a kind that has a template. Today's templates are button, disclosure, input, menu, sheet and tabs, and none of them renders a tree or a list of rows. Until a tree or list kind exists, the candidates are recorded here and not in the tier files.
+
+| Proposed record | Tier | Slots | Variants | States | Source |
+|---|---|---|---|---|---|
+| `patterns.shared.treeRow` | 4 | root, chevron, icon, label, trailing, status, statusMenu | `disclosure`: tree, flat | rest, hover, focus-visible, selected, current, expanded, status-revealed | `components/side-panel/tree-row.tsx` |
+| `patterns.shared.fileTree` | 4 | root, row (treeRow), chevron, typeIcon, name | none | rest, hover, focus-visible, selected, expanded | `components/side-panel/file-tree.tsx` |
+| `units.task-graph.projectTree` | 5 | root, projectRow, moduleRow, taskRow, statusChip, note, announcement | `kind`: project, module, task | rest, selected, current, expanded, saving, hidden | `components/side-panel/project-tree.tsx` |
+| `units.chat.chatList` | 5 | root, chatRow, signal, statusChip, note, announcement | `signal`: question, working, unread, none; `status`: open, done | rest, selected, current, saving, hidden, loading, error, empty | `components/side-panel/chat-list.tsx` |
+
+All four use the modes dark, reduced-motion and forced-colors. Every value is already a token, and none of them introduces a foundation value. Review notes:
+
+- The tree row is a full-width text kit button. Hover fills the item with elevated. Selected or current fills it with top. The status chip is an elevated-2 pill inside a 44px tonal small button. On pointer hover it shows compact at the end of the row. On selection or focus it shows in full on its own line. While hidden it stays in the tab order and in the accessibility tree.
+- File rows hold no controls, so the file tree can stay a WAI-ARIA tree. Project and chat rows hold a status chip, so they are disclosure lists of buttons.
+- Done or archived rows leave the project tree and chat list. A hidden task stays while an open sub-task is under it, and the current row always stays. After a save, a status line announces the result, and focus moves to the next row, then the previous row, then the parent.
+- The chat signal is one cue, most urgent first: a question is waiting (ready), a turn is running (progress, and it breathes), or there are unread replies (atmospheric).
+- Glyph gap: chat rows use `MessageCircle`, which the app's chat list sheet also uses, but the icon manifest has no entry for it yet.
+
+A generic copy of the tree row, project tree and chat list ships in the v0 Caelos skill starter (`components/caelos/tree-row.tsx`, `project-tree.tsx`, `chat-list.tsx`, `choice-menu.tsx`). It passes `scripts/check-app.mjs` with no errors.
+
 ## Sync the merged catalog to Figma
 
 A signed-in Codex client with the Figma connector and edit access runs the sync. Set `CAELOS_FIGMA_FILE` locally to the destination file key. Set `CODEX_BIN` if the executable is outside PATH. Keep these settings outside the repository.
