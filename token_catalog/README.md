@@ -80,6 +80,26 @@ All four use the modes dark, reduced-motion and forced-colors. Every value is al
 
 A generic copy of the tree row, project tree and chat list ships in the v0 Caelos skill starter (`components/caelos/tree-row.tsx`, `project-tree.tsx`, `chat-list.tsx`, `choice-menu.tsx`). It passes `scripts/check-app.mjs` with no errors.
 
+## Flow item crest candidate awaiting a kind
+
+The mobile prototype's header for being inside one chat, project, module, task or file (Nova-Caelum/caelos-mobile-prototype, `components/crest/`) is a Tier 4 pattern: it coordinates several controls as one. It is recorded here, and not in `04-patterns.tokens.json`, for the same reason as the side-panel lists: the kind gate admits new records only with a kind that has a template, and no template renders a floating header with two drop-down surfaces.
+
+| Proposed record | Tier | Slots | Variants | States | Source |
+|---|---|---|---|---|---|
+| `patterns.shared.flowItemCrest` | 4 | root, scrim, back, mark, title, subtitle, info, menuButton, detailCard, menu | `kind`: chat, project, module, task, file | rest, hover, focus-visible, pressed, title-overflow, detail-open, menu-open, confirming | `components/crest/flow-item-crest.tsx` |
+
+It uses the modes dark and reduced-transparency. It has no motion of its own, and forced-colors styling has not been reviewed. Every value is already a token, and it introduces no foundation value. Review notes:
+
+- The back and three-dot buttons are small tonal circles, 40px (`base.size.px-40`), each with a 44px tap area from an invisible layer around the circle. The title block is a borderless text button with no chevron, so the back button's chevron is the only one in the header.
+- The title is one type step below body (`base.type.size.px-18`, semibold) so there is room between the mark and the back button. The subtitle is `base.type.size.px-14` in supporting ink and ends in an ellipsis. A title that overflows fades out over its last 24px; one that fits is left whole.
+- The crest floats over scrolling content. Its scrim is a soft blur and a ground tint under a mask, reaching up past the status bar. Pointer events pass through the gaps. Under reduced transparency the blur goes and the tint turns solid.
+- The info slot holds a chip that is absent until it has something to report. A chip with an action is a text button; without one it only informs.
+- The title block opens a `kit-material-portal` info card with the full title, then label and value rows. The three-dot button opens a `kit-material-portal` menu of groups split by hairlines. Opening one closes the other, a press outside or Escape closes it, and Escape returns focus to the trigger.
+- The menu keeps WAI-ARIA menu keyboard behaviour. A row marked as confirming turns into "Are you sure?" in `sys.color.danger` and runs on the second activation. Danger text on an elevated surface is a known departure from the colour rules and needs a decision when the confirm step is designed.
+- Glyph gap: chat uses `MessagesCircle` and task uses `GraphPath`, both authored icons under `assets/icons/authored/`, which the generic starter does not carry. The starter uses `MessageCircle` and `Dot` and takes a `mark` override.
+
+A generic copy ships in the v0 Caelos skill starter (`components/caelos/flow-item-crest.tsx`, `flow-item-info-card.tsx`, `flow-item-menu.tsx`). It passes `scripts/check-ui.mjs` and was checked in the browser at 402px.
+
 ## Sync the merged catalog to Figma
 
 A signed-in Codex client with the Figma connector and edit access runs the sync. Set `CAELOS_FIGMA_FILE` locally to the destination file key. Set `CODEX_BIN` if the executable is outside PATH. Keep these settings outside the repository.
