@@ -1,0 +1,11 @@
+{
+  "kinds": [
+    "button",
+    "disclosure",
+    "input",
+    "menu",
+    "sheet",
+    "tabs"
+  ],
+  "why": "Run 6's replay must use the template kinds that existed when its proposal-number decisions were recorded."
+}
