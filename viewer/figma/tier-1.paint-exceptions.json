@@ -9,11 +9,347 @@
       "reason": "Figma defect: the catalog status is canon and the other 47 CANON cards on this page are painted color/success; this one is painted color/peach-gold."
     },
     {
-      "card": "primitives.shared.graph.dot-size",
+      "card": "primitives.shared.typography.size.label",
       "block": "status",
-      "figma": "color/success",
-      "viewer": "color/peach-gold",
-      "reason": "Figma defect: the catalog status is provisional and the other 49 PROVISIONAL cards on this page are painted color/peach-gold; this one is painted color/success."
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.typography.size.body",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.typography.size.title",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.typography.size.micro",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.typography.size.caption",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.typography.size.subheading",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.typography.line.label",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.typography.line.body",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.typography.line.title",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.recipes-focus.glow-blur",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.recipes-focus.glow-opacity",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.foundation.separator.ink",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.icon.size",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.icon.harness-monogram-size",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.graph.ink",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.graph.pitch",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.graph.opacity",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.glass.body",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.glass.foreground",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.glass.tint-ink",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.glass.sage",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.cloud.body-alpha",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.cloud.rest-start-alpha",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.cloud.rest-end-alpha",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.cloud.wash-start-alpha",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.cloud.wash-end-alpha",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.cloud.wash-rest",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.cloud.wash-hover",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.cloud.wash-focus",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.cloud.disabled-alpha",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.cloud.body",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.cloud.rest-start",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.cloud.rest-end",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.cloud.wash-start",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.cloud.wash-end",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.cloud.angle",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.cloud.duration",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.cloud.ease",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.cloud.reduced-duration",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.cloud.inset",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.cloud.underlay",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.surface.button.tint",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.surface.button.bed",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.surface.button.default",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.surface.button.hover",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.surface.button.pressed",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.surface.button.success",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.surface.button.glow-offset",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
+    },
+    {
+      "card": "primitives.shared.surface.button.disabled-bed",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn, so the viewer paints it color/success and Figma still paints PROVISIONAL in color/peach-gold. The catalog is the source of truth (SR#20). Remove with the matching text exception when the Figma clean page shows CANON."
     }
   ]
 }
