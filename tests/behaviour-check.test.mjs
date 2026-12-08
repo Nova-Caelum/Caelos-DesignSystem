@@ -14,6 +14,7 @@ import {
   runBehaviourCheck,
   runCli,
   runLines,
+  serveStatic,
 } from "../scripts/behaviour-check/run-behaviours.mjs";
 import { parseJsonSchema, validateJsonOutput } from "../atelier-engine/lib/clean-run.mjs";
 
@@ -534,5 +535,59 @@ test("N5: each action rejects an expected result that it did not cause", async (
 
     assert.equal(run.exitCode, 1);
     assert.match(run.message, new RegExp(`already held before step ${actionStep}`));
+  }
+});
+
+test("g1: an extensionless route falls back to its exported HTML file", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "behaviour-static-export-"));
+  await mkdir(path.join(root, "preview", "sheet"), { recursive: true });
+  await writeFile(path.join(root, "preview", "sheet", "x.txt"), "RSC payload\n");
+  await writeFile(path.join(root, "preview", "sheet.html"), "exported sheet\n");
+  const server = await serveStatic(root);
+
+  try {
+    const response = await fetch(new URL("preview/sheet", server.url));
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), "exported sheet\n");
+  } finally {
+    await server.close();
+  }
+});
+
+test("g2: a folder index wins over an exported HTML file", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "behaviour-static-index-"));
+  await mkdir(path.join(root, "docs"));
+  await writeFile(path.join(root, "docs", "index.html"), "folder index\n");
+  await writeFile(path.join(root, "docs.html"), "exported docs\n");
+  const server = await serveStatic(root);
+
+  try {
+    const response = await fetch(new URL("docs", server.url));
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), "folder index\n");
+  } finally {
+    await server.close();
+  }
+});
+
+test("g3: root and missing-route behavior remain unchanged", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "behaviour-static-missing-"));
+  await mkdir(path.join(root, "preview"));
+  await writeFile(path.join(root, "index.html"), "root index\n");
+  await writeFile(path.join(root, "preview", "sheet.html"), "exported sheet\n");
+  const server = await serveStatic(root);
+
+  try {
+    const rootResponse = await fetch(server.url);
+    assert.equal(rootResponse.status, 200);
+    assert.equal(await rootResponse.text(), "root index\n");
+
+    const missingResponse = await fetch(new URL("missing", server.url));
+    assert.equal(missingResponse.status, 404);
+
+    const extensionResponse = await fetch(new URL("preview/sheet.txt", server.url));
+    assert.equal(extensionResponse.status, 404);
+  } finally {
+    await server.close();
   }
 });

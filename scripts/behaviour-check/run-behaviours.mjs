@@ -492,8 +492,19 @@ export async function serveStatic(root) {
       const pathname = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
       let file = path.resolve(base, `.${pathname}`);
       if (file !== base && !file.startsWith(`${base}${path.sep}`)) throw new Error("path escapes app root");
-      const details = await stat(file);
-      if (details.isDirectory()) file = path.join(file, "index.html");
+      const details = await stat(file).catch(() => null);
+      let resolvedFile = details?.isFile() ? file : null;
+      if (details?.isDirectory()) {
+        const indexFile = path.join(file, "index.html");
+        if ((await stat(indexFile).catch(() => null))?.isFile()) resolvedFile = indexFile;
+      }
+      if (!resolvedFile && path.extname(file) === "") {
+        const htmlFile = `${file}.html`;
+        if (htmlFile !== base && !htmlFile.startsWith(`${base}${path.sep}`)) throw new Error("path escapes app root");
+        if ((await stat(htmlFile).catch(() => null))?.isFile()) resolvedFile = htmlFile;
+      }
+      if (!resolvedFile) throw new Error("path is not a file");
+      file = resolvedFile;
       response.writeHead(200, { "content-type": contentType(file) });
       createReadStream(file).pipe(response);
     } catch (error) {
