@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -8,16 +9,19 @@ import { fileURLToPath } from "node:url";
 
 import {
   createPlaywrightDriver,
+  loadBehaviourLists,
   OperationalError,
   runBehaviourCheck,
   runCli,
   runLines,
 } from "../scripts/behaviour-check/run-behaviours.mjs";
+import { parseJsonSchema, validateJsonOutput } from "../atelier-engine/lib/clean-run.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const fixture = path.join(here, "fixtures", "behaviour-app");
 const behaviours = path.join(fixture, "behaviours");
 const counter = path.join(here, "..", "scripts", "behaviour-check", "count-handlers.mjs");
+const behaviourSchemaFile = path.join(here, "..", "scripts", "behaviour-check", "behaviours.schema.json");
 
 class FakeDriver {
   constructor(failures = {}, { holds = false } = {}) {
@@ -435,6 +439,46 @@ test("L9: schema and fixture lists require routes", async () => {
     const list = JSON.parse(await readFile(path.join(behaviours, file), "utf8"));
     assert.equal(list.route, "/");
   }
+});
+
+test("f. parts validate in the schema and runner while invalid parts and unknown keys are refused", async () => {
+  const validator = parseJsonSchema(readFileSync(behaviourSchemaFile, "utf8"), "behaviours.schema.json");
+  const valid = await writeBehaviourCase(
+    "valid-parts",
+    actionList([clickLine()], { parts: ["grabber", "crest-mark"] }),
+    saveScreen,
+  );
+  const validFile = path.join(valid.behaviours, "valid-parts.behaviours.json");
+
+  assert.doesNotThrow(() => validateJsonOutput(validFile, validator));
+  await assert.doesNotReject(loadBehaviourLists(valid.behaviours));
+
+  for (const [name, parts, schemaPattern, runnerPattern] of [
+    ["uppercase-part", ["Grabber"], /parts\.0.*pattern/u, /invalid part 'Grabber'/u],
+    ["repeated-part", ["grabber", "grabber"], /parts.*duplicate/u, /repeats part 'grabber'/u],
+  ]) {
+    const invalid = await writeBehaviourCase(
+      name,
+      actionList([clickLine()], { parts }),
+      saveScreen,
+    );
+    const invalidFile = path.join(invalid.behaviours, `${name}.behaviours.json`);
+    assert.throws(
+      () => validateJsonOutput(invalidFile, validator),
+      (error) => schemaPattern.test(error.message),
+    );
+    await assert.rejects(loadBehaviourLists(invalid.behaviours), runnerPattern);
+  }
+
+  const unknown = await writeBehaviourCase(
+    "unknown-key",
+    actionList([clickLine()], { mystery: true }),
+    saveScreen,
+  );
+  await assert.rejects(
+    loadBehaviourLists(unknown.behaviours),
+    /has unknown top-level key 'mystery'/u,
+  );
 });
 
 test("N4: every action must have its own expect before the next action", async () => {

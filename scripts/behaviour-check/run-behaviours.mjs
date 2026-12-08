@@ -154,13 +154,37 @@ function validateList(value, file) {
     throw refusal(`behaviour list '${file}' has no screen`, "set screen to the source file path");
   }
   const unknownKeys = Object.keys(value).filter(
-    (key) => !["screen", "route", "componentRoles", "lines"].includes(key),
+    (key) => !["screen", "route", "componentRoles", "parts", "lines"].includes(key),
   );
   if (unknownKeys.length > 0) {
     throw refusal(
       `behaviour list '${file}' has unknown top-level key '${unknownKeys[0]}'`,
       "remove keys that are not defined by behaviours.schema.json",
     );
+  }
+  if (value.parts !== undefined) {
+    if (!Array.isArray(value.parts)) {
+      throw refusal(
+        `behaviour list '${file}' has invalid parts`,
+        "set parts to an array of unique lowercase names",
+      );
+    }
+    const parts = new Set();
+    for (const part of value.parts) {
+      if (typeof part !== "string" || !/^[a-z][a-z0-9-]*$/.test(part)) {
+        throw refusal(
+          `behaviour list '${file}' has invalid part '${part}'`,
+          "use a lowercase part name containing only letters, digits, and hyphens",
+        );
+      }
+      if (parts.has(part)) {
+        throw refusal(
+          `behaviour list '${file}' repeats part '${part}'`,
+          "give every part in the file a unique name",
+        );
+      }
+      parts.add(part);
+    }
   }
   const routePath = typeof value.route === "string" ? value.route.split("?", 1)[0] : "";
   if (

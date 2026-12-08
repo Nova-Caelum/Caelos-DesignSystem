@@ -47,6 +47,7 @@ function object(value) {
 }
 
 function locatorLabel(observedAs) {
+  if (typeof observedAs.part === 'string') return `(part ${JSON.stringify(observedAs.part)})`;
   return `(${observedAs.role}, ${JSON.stringify(observedAs.name)})`;
 }
 
@@ -70,15 +71,19 @@ function validateInputs({ url, wireframe, pageStates }) {
       throw new ObserveError(`wireframe repeats need ${JSON.stringify(need.id)}. Next: give every need a unique id.`);
     }
     needIds.add(need.id);
-    if (need.observedAs !== undefined && (
-      !object(need.observedAs)
-      || typeof need.observedAs.role !== 'string'
-      || need.observedAs.role.length === 0
-      || typeof need.observedAs.name !== 'string'
-      || need.observedAs.name.length === 0
-    )) {
+    const roleAndNameLocator = object(need.observedAs)
+      && Object.keys(need.observedAs).length === 2
+      && typeof need.observedAs.role === 'string'
+      && need.observedAs.role.length > 0
+      && typeof need.observedAs.name === 'string'
+      && need.observedAs.name.length > 0;
+    const partLocator = object(need.observedAs)
+      && Object.keys(need.observedAs).length === 1
+      && typeof need.observedAs.part === 'string'
+      && /^[a-z][a-z0-9-]*$/.test(need.observedAs.part);
+    if (need.observedAs !== undefined && !roleAndNameLocator && !partLocator) {
       throw new ObserveError(
-        `need ${JSON.stringify(need.id)} has an invalid observedAs. Next: give it non-empty role and name strings or remove observedAs.`,
+        `need ${JSON.stringify(need.id)} has an invalid observedAs. Next: give it non-empty role and name strings, a part matching ^[a-z][a-z0-9-]*$, or remove observedAs.`,
       );
     }
   }
@@ -323,10 +328,12 @@ export async function observe({ url, wireframe, pageStates }) {
 
         for (const need of wireframe.needs) {
           if (need.observedAs === undefined) continue;
-          const locator = page.getByRole(need.observedAs.role, {
-            name: need.observedAs.name,
-            exact: true,
-          });
+          const locator = typeof need.observedAs.part === 'string'
+            ? page.locator(`[data-part="${need.observedAs.part}"]`)
+            : page.getByRole(need.observedAs.role, {
+              name: need.observedAs.name,
+              exact: true,
+            });
           const count = await locator.count();
           let observation;
           if (count === 0) observation = { present: false };
