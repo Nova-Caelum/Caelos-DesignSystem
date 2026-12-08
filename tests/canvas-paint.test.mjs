@@ -39,7 +39,7 @@ for (const [path, alias, variable] of paints) {
     assert.ok(metadata, `${path} must have app.caelos metadata`);
     assert.equal(Object.hasOwn(metadata, 'recipe'), false);
     assert.equal(Object.hasOwn(metadata, 'kind'), false);
-    assert.deepEqual(metadata, { lifecycle: 'promoted', status: 'provisional' });
+    assert.deepEqual(metadata, { lifecycle: 'promoted', status: 'canon', statusBefore: 'provisional', statusRuling: 'Daniel 2026-12-04' });
   });
 }
 

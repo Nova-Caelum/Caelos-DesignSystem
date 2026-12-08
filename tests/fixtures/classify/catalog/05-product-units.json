@@ -18,7 +18,8 @@
           "$value": "{sys.color.action-blue}",
           "$extensions": {
             "app.caelos": {
-              "figmaName": "composer/send-fill"
+              "figmaName": "composer/send-fill",
+              "status": "draft"
             }
           }
         },
@@ -27,7 +28,8 @@
           "$value": "{sys.color.text-faint}",
           "$extensions": {
             "app.caelos": {
-              "figmaName": "composer/disabled"
+              "figmaName": "composer/disabled",
+              "status": "canon"
             }
           }
         }

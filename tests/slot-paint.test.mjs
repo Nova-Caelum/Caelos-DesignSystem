@@ -42,7 +42,7 @@ function ruleDeclarations(css, selector) {
   return css.slice(start + selector.length + 2, end);
 }
 
-test('slot-wide roles paint bare and part selectors before named parts', (t) => {
+test('slot paint paints a draft entry role on bare and part selectors before named parts', (t) => {
   const out = generate(t);
   const css = readFileSync(path.join(out, 'units.chat.fixture-composer.css'), 'utf8');
   const readme = readFileSync(path.join(out, 'README.md'), 'utf8');

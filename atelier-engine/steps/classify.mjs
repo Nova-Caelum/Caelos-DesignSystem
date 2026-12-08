@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
-  buildTokenIndex, parseComparable, traceTokenToTierZero,
+  buildTokenIndex, catalogStatus, isApplicableCatalogStatus, parseComparable, traceTokenToTierZero,
 } from '../../scripts/design-system-enforcer-gate/lib/tokens.mjs';
 
 const repositoryRoot = realpathSync(fileURLToPath(new URL('../..', import.meta.url)));
@@ -193,7 +193,8 @@ function resolveRole(catalog, match, rolePath) {
     fail(`need ${match.need} cannot resolve role path ${rolePath} through ${match.match} slotRoles`);
   }
   const ownTokens = tokensUnderEntry(entry, match.match)
-    .filter(({ node }) => node?.$extensions?.[appExtension]?.figmaName === figmaName);
+    .filter(({ node }) => node?.$extensions?.[appExtension]?.figmaName === figmaName)
+    .filter(({ node }) => isApplicableCatalogStatus(catalogStatus(node)));
   if (ownTokens.length === 0) return { gap: { need: match.need, role: rolePath, figmaName } };
   if (ownTokens.length !== 1) {
     fail(`need ${match.need} role path ${rolePath} maps to ${figmaName}, which matched ${ownTokens.length} tokens in ${match.match}`);
@@ -215,6 +216,7 @@ function resolveRole(catalog, match, rolePath) {
     token: canonToken.path,
     value: normalise(indexed.value),
     entry: match.match,
+    status: catalogStatus(ownToken.node),
   };
 }
 

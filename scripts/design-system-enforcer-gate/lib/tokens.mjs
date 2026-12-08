@@ -3,6 +3,17 @@ import { readFileSync } from "node:fs";
 import { stripComments, lineIndex } from "./util.mjs";
 import { parseCss } from "./css.mjs";
 
+export const CATALOG_STATUSES = Object.freeze(["canon", "draft", "composer-derived", "provisional"]);
+export const APPLICABLE_CATALOG_STATUSES = Object.freeze(["canon", "draft"]);
+
+export function catalogStatus(node) {
+  return node?.$extensions?.["app.caelos"]?.status;
+}
+
+export function isApplicableCatalogStatus(status) {
+  return APPLICABLE_CATALOG_STATUSES.includes(status);
+}
+
 /** Parse a single CSS length/time/number/colour string into a comparable form, or null. */
 export function parseComparable(v) {
   const s = String(v).trim().toLowerCase();
@@ -117,7 +128,14 @@ export function parseDtcgTokens(file) {
     }
     return dtcgToString(v, t.type);
   };
-  return flat.map((t) => ({ name: "--" + t.path.join("-"), raw: resolve(t), source: file, dtcgPath: t.path.join("."), type: t.type }));
+  return flat.map((t) => ({
+    name: "--" + t.path.join("-"),
+    raw: resolve(t),
+    source: file,
+    dtcgPath: t.path.join("."),
+    type: t.type,
+    status: catalogStatus(t.token),
+  }));
 }
 
 /**

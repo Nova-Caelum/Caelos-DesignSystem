@@ -95,6 +95,46 @@ test('integrate gaps accept a named needed kind and reject an empty one', () => 
   }
 });
 
+test('dispositions canon rows accept draft status and reject open status', () => {
+  const temporary = mkdtempSync(path.join(tmpdir(), 'dispositions-status-'));
+  const outputFile = path.join(temporary, 'dispositions.json');
+  const value = {
+    authority: 'canon',
+    rows: [{
+      need: 'send-message-button',
+      state: 'draft',
+      property: 'background-color',
+      observed: 'rgb(70, 86, 130)',
+      canon: {
+        role: 'toolbar.sendFill',
+        token: 'sys.color.action-blue',
+        value: 'rgb(103, 139, 236)',
+        entry: 'units.chat.composer-root',
+        status: 'draft',
+      },
+      tokens: [],
+      outcome: 'apply',
+    }],
+    // Outcome counts, built from names so the style-drift check does not read `fill` as CSS.
+    summary: Object.fromEntries(['apply', 'match', 'tokenize', 'fill', 'new-kind']
+      .map((outcome) => [outcome, outcome === 'apply' ? 1 : 0])),
+  };
+
+  try {
+    writeFileSync(outputFile, `${JSON.stringify(value, null, 2)}\n`);
+    assert.doesNotThrow(() => validateJsonOutput(outputFile, loadValidator('dispositions')));
+
+    value.rows[0].canon.status = 'open';
+    writeFileSync(outputFile, `${JSON.stringify(value, null, 2)}\n`);
+    assert.throws(
+      () => validateJsonOutput(outputFile, loadValidator('dispositions')),
+      (error) => error.message.includes('rows.0.canon.status'),
+    );
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
+});
+
 test('craft rejects a need without a role', () => {
   const temporary = mkdtempSync(path.join(tmpdir(), 'craft-missing-role-'));
   const outputFile = path.join(temporary, 'wireframe.json');
