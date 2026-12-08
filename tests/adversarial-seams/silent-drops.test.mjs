@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
-  existsSync,
+  existsSync, readdirSync,
   cpSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -17,12 +17,14 @@ import { diagnose } from '../../atelier-engine/steps/diagnose.mjs';
 import { kindGate } from '../../atelier-engine/steps/kind-gate.mjs';
 import { land } from '../../atelier-engine/steps/land.mjs';
 import { templateLand } from '../../atelier-engine/steps/template-land.mjs';
+import { loadTemplates } from '../../scripts/generate-components.mjs';
 
 const repositoryRoot = realpathSync(fileURLToPath(new URL('../..', import.meta.url)));
 const fixtureRoot = path.join(repositoryRoot, 'tests/fixtures/adversarial-seams');
 const run6 = path.join(fixtureRoot, 'run6');
 const contracts = path.join(repositoryRoot, 'atelier-engine/contracts');
 const variantManifest = json(path.join(fixtureRoot, 'variants.json'));
+const run6Kinds = json(path.join(run6, 'kinds-at-recording.json')).kinds;
 const contractFiles = {
   craft: ['craft.schema.json', 'wireframe.json'],
   match: ['match.schema.json', 'match.json'],
@@ -38,6 +40,16 @@ function json(file) {
 
 function writeJson(file, value) {
   writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
+}
+
+async function run6Templates(templatesDirectory = path.join(repositoryRoot, 'templates')) {
+  const templates = await loadTemplates(templatesDirectory);
+  const recorded = new Map();
+  for (const kind of run6Kinds) {
+    if (!templates.has(kind)) throw new Error(`Run 6 recorded template kind ${JSON.stringify(kind)} is missing`);
+    recorded.set(kind, templates.get(kind));
+  }
+  return recorded;
 }
 
 function copyRun6To(folder) {
@@ -168,6 +180,13 @@ function initialiseDisposableRepository() {
   const modules = [path.join(repositoryRoot, 'node_modules'), process.env.NODE_PATH].find((candidate) => candidate && existsSync(candidate));
   assert.ok(modules, 'no node_modules found next to the repository or in NODE_PATH');
   symlinkSync(realpathSync(modules), path.join(clone, 'node_modules'), 'dir');
+  const recordedKinds = new Set(run6Kinds);
+  const clonedTemplates = path.join(clone, 'templates');
+  for (const file of readdirSync(clonedTemplates)) {
+    if (file.endsWith('.mjs') && !recordedKinds.has(path.basename(file, '.mjs'))) {
+      rmSync(path.join(clonedTemplates, file));
+    }
+  }
   const env = {
     ...process.env,
     GIT_AUTHOR_NAME: 'U25 fixture',
@@ -207,11 +226,43 @@ test('schema gate: Run 6 model outputs and all twelve variants are legal', () =>
 test('baseline: real Run 6 drives diagnose, classify, kind-gate, and count-handlers', async (t) => {
   const job = copyRun6();
   t.after(() => rmSync(job, { recursive: true, force: true }));
-  await diagnose({ jobFolder: job });
+  await diagnose({ jobFolder: job, templates: await run6Templates() });
   const dispositions = classify({ jobFolder: job });
   assert.ok(dispositions.rows.length > 0);
   assert.equal(kindGate(job).paused, false);
   const coverage = await countHandlers({ jobFolder: job });
+  assert.equal(coverage.missing.length, 0);
+  assert.equal(coverage.problems.length, 0);
+});
+
+test('a branch that adds a template kind', async (t) => {
+  const templatesDirectory = mkdtempSync(path.join(tmpdir(), 'caelos-u25-templates-'));
+  cpSync(path.join(repositoryRoot, 'templates'), templatesDirectory, { recursive: true });
+  cpSync(path.join(templatesDirectory, 'button.mjs'), path.join(templatesDirectory, 'status.mjs'));
+  t.after(() => rmSync(templatesDirectory, { recursive: true, force: true }));
+
+  const unpinnedJob = copyRun6();
+  t.after(() => rmSync(unpinnedJob, { recursive: true, force: true }));
+  await diagnose({ jobFolder: unpinnedJob, templates: await loadTemplates(templatesDirectory) });
+  classify({ jobFolder: unpinnedJob });
+  let unpinnedGate;
+  let unpinnedError;
+  try {
+    unpinnedGate = kindGate(unpinnedJob);
+  } catch (error) {
+    unpinnedError = error;
+  }
+  assert.ok(unpinnedError || unpinnedGate.paused, 'an unpinned replay unexpectedly passed the kind gate');
+
+  const templates = await run6Templates(templatesDirectory);
+  assert.deepEqual([...templates.keys()], ['button', 'disclosure', 'input', 'menu', 'sheet', 'tabs']);
+  const pinnedJob = copyRun6();
+  t.after(() => rmSync(pinnedJob, { recursive: true, force: true }));
+  await diagnose({ jobFolder: pinnedJob, templates });
+  const dispositions = classify({ jobFolder: pinnedJob });
+  assert.ok(dispositions.rows.length > 0);
+  assert.equal(kindGate(pinnedJob).paused, false);
+  const coverage = await countHandlers({ jobFolder: pinnedJob });
   assert.equal(coverage.missing.length, 0);
   assert.equal(coverage.problems.length, 0);
 });
@@ -232,28 +283,40 @@ test('diagnose — duplicate legal Craft need is refused at diagnose [silent dro
   const job = copyRun6();
   t.after(() => rmSync(job, { recursive: true, force: true }));
   putVariant(job, 'craft-duplicate-need');
-  await assert.rejects(diagnose({ jobFolder: job }), /duplicate need|need id.+more than once/iu);
+  await assert.rejects(
+    diagnose({ jobFolder: job, templates: await run6Templates() }),
+    /duplicate need|need id.+more than once/iu,
+  );
 });
 
 test('kind-gate seam — duplicate legal Craft need is refused first by diagnose [silent drop]', async (t) => {
   const job = copyRun6();
   t.after(() => rmSync(job, { recursive: true, force: true }));
   putVariant(job, 'craft-duplicate-need');
-  await assert.rejects(diagnose({ jobFolder: job }), /duplicate need|need id.+more than once/iu);
+  await assert.rejects(
+    diagnose({ jobFolder: job, templates: await run6Templates() }),
+    /duplicate need|need id.+more than once/iu,
+  );
 });
 
 test('diagnose — observedAs whitespace is refused with its cause', async (t) => {
   const job = copyRun6();
   t.after(() => rmSync(job, { recursive: true, force: true }));
   putVariant(job, 'craft-observed-name-whitespace');
-  await assert.rejects(diagnose({ jobFolder: job }), /observedAs.+absent from behaviours\.json/iu);
+  await assert.rejects(
+    diagnose({ jobFolder: job, templates: await run6Templates() }),
+    /observedAs.+absent from behaviours\.json/iu,
+  );
 });
 
 test('diagnose — missing legal Match row is refused at diagnose [silent drop]', async (t) => {
   const job = copyRun6();
   t.after(() => rmSync(job, { recursive: true, force: true }));
   putVariant(job, 'match-missing-need-row');
-  await assert.rejects(diagnose({ jobFolder: job }), /match row.+every need|missing match/iu);
+  await assert.rejects(
+    diagnose({ jobFolder: job, templates: await run6Templates() }),
+    /match row.+every need|missing match/iu,
+  );
 });
 
 test('template-land — empty legal drafts are refused when decisions require templates [silent drop]', (t) => {
