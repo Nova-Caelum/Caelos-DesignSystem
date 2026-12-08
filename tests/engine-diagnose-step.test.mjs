@@ -237,6 +237,41 @@ test('diagnose refuses observedAs absent from the behaviour list', (t) => {
   assert.match(error, /use a pair present in behaviours\.json/u);
 });
 
+test('d. diagnose accepts a part locator listed in behaviours regardless of the need role', (t) => {
+  const job = jobWithMatches(t, [], {
+    need: {
+      id: 'sheet-grabber', what: 'A sheet grabber', purpose: 'Indicate the sheet can move',
+      role: 'visual', states: [], parts: [],
+      observedAs: { part: 'grabber' }, triggers: ['none'],
+    },
+    behaviours: {
+      screen: 'source-screen',
+      parts: ['grabber'],
+      lines: [{
+        id: 'open-sheet', kind: 'state', handler: null,
+        steps: [{ do: 'expect', role: 'dialog', name: 'Chats', expect: 'visible' }],
+      }],
+    },
+  });
+
+  assert.doesNotThrow(() => runDiagnose(job));
+});
+
+test('e. diagnose refuses a part locator absent from behaviours parts', (t) => {
+  const job = jobWithMatches(t, [], {
+    need: {
+      id: 'sheet-grabber', what: 'A sheet grabber', purpose: 'Indicate the sheet can move',
+      role: 'visual', states: [], parts: [],
+      observedAs: { part: 'grabber' }, triggers: ['none'],
+    },
+  });
+
+  const error = diagnoseFailure(job);
+  assert.match(error, /need "sheet-grabber"/u);
+  assert.match(error, /part "grabber"/u);
+  assert.match(error, /absent from behaviours\.json parts/u);
+});
+
 test('diagnose reports required fields for an entry with a known kind', async (t) => {
   const job = jobWithMatches(t, [
     { need: 'primary-action', match: 'controls.shared.button' },

@@ -65,9 +65,9 @@ function validateNeedSignatures(jobFolder, templates) {
     throw new DiagnoseInputError('wireframe.json field "needs" must be an array; fix wireframe.json');
   }
   const behavioursFile = path.join(jobFolder, 'behaviours.json');
-  const pairs = existsSync(behavioursFile)
-    ? observedPairs(readJson(jobFolder, 'behaviours.json'))
-    : null;
+  const behaviours = existsSync(behavioursFile) ? readJson(jobFolder, 'behaviours.json') : null;
+  const pairs = behaviours === null ? null : observedPairs(behaviours);
+  const behaviourParts = new Set(Array.isArray(behaviours?.parts) ? behaviours.parts : []);
   const needIds = new Set();
   for (const [index, need] of wireframe.needs.entries()) {
     const id = need?.id;
@@ -126,6 +126,13 @@ function validateNeedSignatures(jobFolder, templates) {
       );
     }
     if (need.observedAs !== undefined) {
+      if (object(need.observedAs) && typeof need.observedAs.part === 'string') {
+        if (!behaviourParts.has(need.observedAs.part)) {
+          throw new DiagnoseInputError(
+            `${label} field "observedAs" names part ${JSON.stringify(need.observedAs.part)}, which is absent from behaviours.json parts; list the part there or fix observedAs`,
+          );
+        }
+      } else {
       if (!object(need.observedAs) || need.observedAs.role !== need.role) {
         throw new DiagnoseInputError(
           `${label} field "observedAs.role" is ${JSON.stringify(need.observedAs?.role)}; set observedAs.role to ${JSON.stringify(need.role)}`,
@@ -136,6 +143,7 @@ function validateNeedSignatures(jobFolder, templates) {
         throw new DiagnoseInputError(
           `${label} field "observedAs" names (${need.observedAs.role}, ${JSON.stringify(need.observedAs.name)}), which is absent from behaviours.json; use a pair present in behaviours.json or fix observedAs`,
         );
+      }
       }
     }
   }
@@ -325,7 +333,9 @@ function kindMatches(rawNeeds, templates, catalog, behaviourPairs) {
     counts[count] += 1;
   }
   const claimed = new Set(needs
-    .filter((need) => object(need.observedAs))
+    .filter((need) => object(need.observedAs)
+      && typeof need.observedAs.role === 'string'
+      && typeof need.observedAs.name === 'string')
     .map((need) => JSON.stringify([need.observedAs.role, need.observedAs.name])));
   const unclaimedBehaviour = [...behaviourPairs]
     .filter((pair) => !claimed.has(pair))

@@ -14,8 +14,8 @@ import {
 } from "./count-handlers.mjs";
 
 const LIST_SUFFIX = ".behaviours.json";
-const STEP_ACTIONS = new Set(["click", "type", "press", "focus", "expect"]);
-const ACTION_STEPS = new Set(["click", "type", "press", "focus"]);
+const STEP_ACTIONS = new Set(["click", "type", "select", "press", "focus", "expect"]);
+const ACTION_STEPS = new Set(["click", "type", "select", "press", "focus"]);
 const LINE_KINDS = new Set(["action", "state", "keyboard"]);
 const EXPECT_STATES = new Set(["visible", "hidden", "enabled", "disabled", "focused"]);
 
@@ -107,14 +107,14 @@ function validateStep(step, context) {
     throw refusal(`${context} is not an object`, "replace it with a step object that follows behaviours.schema.json");
   }
   if (!STEP_ACTIONS.has(step.do)) {
-    throw refusal(`${context} has unsupported do '${step.do}'`, "use click, type, press, focus, or expect");
+    throw refusal(`${context} has unsupported do '${step.do}'`, "use click, type, select, press, focus, or expect");
   }
   for (const field of ["role", "name"]) {
     if (typeof step[field] !== "string" || step[field].length === 0) {
       throw refusal(`${context} has no ${field}`, `give the step an ARIA ${field} string`);
     }
   }
-  if ((step.do === "type" || step.do === "press") && typeof step.value !== "string") {
+  if ((step.do === "type" || step.do === "select" || step.do === "press") && typeof step.value !== "string") {
     throw refusal(`${context} needs a string value`, `add value for the ${step.do} step`);
   }
   if (step.do === "expect") {
@@ -154,13 +154,37 @@ function validateList(value, file) {
     throw refusal(`behaviour list '${file}' has no screen`, "set screen to the source file path");
   }
   const unknownKeys = Object.keys(value).filter(
-    (key) => !["screen", "route", "componentRoles", "lines"].includes(key),
+    (key) => !["screen", "route", "componentRoles", "parts", "lines"].includes(key),
   );
   if (unknownKeys.length > 0) {
     throw refusal(
       `behaviour list '${file}' has unknown top-level key '${unknownKeys[0]}'`,
       "remove keys that are not defined by behaviours.schema.json",
     );
+  }
+  if (value.parts !== undefined) {
+    if (!Array.isArray(value.parts)) {
+      throw refusal(
+        `behaviour list '${file}' has invalid parts`,
+        "set parts to an array of unique lowercase names",
+      );
+    }
+    const parts = new Set();
+    for (const part of value.parts) {
+      if (typeof part !== "string" || !/^[a-z][a-z0-9-]*$/.test(part)) {
+        throw refusal(
+          `behaviour list '${file}' has invalid part '${part}'`,
+          "use a lowercase part name containing only letters, digits, and hyphens",
+        );
+      }
+      if (parts.has(part)) {
+        throw refusal(
+          `behaviour list '${file}' repeats part '${part}'`,
+          "give every part in the file a unique name",
+        );
+      }
+      parts.add(part);
+    }
   }
   const routePath = typeof value.route === "string" ? value.route.split("?", 1)[0] : "";
   if (
@@ -208,7 +232,7 @@ function validateList(value, file) {
     if (["action", "keyboard"].includes(line.kind) && !hasAction) {
       throw refusal(
         `${context} ('${line.id}') has kind '${line.kind}' but contains no action step`,
-        "add a click, type, press, or focus step",
+        "add a click, type, select, press, or focus step",
       );
     }
     if (hasAction && line.steps.at(-1).do !== "expect") {
@@ -468,8 +492,19 @@ export async function serveStatic(root) {
       const pathname = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
       let file = path.resolve(base, `.${pathname}`);
       if (file !== base && !file.startsWith(`${base}${path.sep}`)) throw new Error("path escapes app root");
-      const details = await stat(file);
-      if (details.isDirectory()) file = path.join(file, "index.html");
+      const details = await stat(file).catch(() => null);
+      let resolvedFile = details?.isFile() ? file : null;
+      if (details?.isDirectory()) {
+        const indexFile = path.join(file, "index.html");
+        if ((await stat(indexFile).catch(() => null))?.isFile()) resolvedFile = indexFile;
+      }
+      if (!resolvedFile && path.extname(file) === "") {
+        const htmlFile = `${file}.html`;
+        if (htmlFile !== base && !htmlFile.startsWith(`${base}${path.sep}`)) throw new Error("path escapes app root");
+        if ((await stat(htmlFile).catch(() => null))?.isFile()) resolvedFile = htmlFile;
+      }
+      if (!resolvedFile) throw new Error("path is not a file");
+      file = resolvedFile;
       response.writeHead(200, { "content-type": contentType(file) });
       createReadStream(file).pipe(response);
     } catch (error) {
@@ -578,6 +613,7 @@ export async function createPlaywrightDriver(baseUrl, { chromium: injectedChromi
       const locator = page.getByRole(step.role, { name: step.name, exact: true });
       if (step.do === "click") await locator.click();
       else if (step.do === "type") await locator.fill(step.value);
+      else if (step.do === "select") await locator.selectOption(step.value);
       else if (step.do === "press") await locator.press(step.value);
       else if (step.do === "focus") await locator.focus();
       else {

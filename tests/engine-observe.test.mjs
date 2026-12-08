@@ -137,6 +137,53 @@ test('observe records a need missing from every state as unobserved instead of f
   });
 });
 
+test('a. observe finds a visual need by its data-part and records its box', async (t) => {
+  await withHtmlFixture(t, `<!doctype html>
+    <html lang="en">
+      <body>
+        <div data-part="grabber" style="width:34px;height:6px;background:#888"></div>
+      </body>
+    </html>`, async (url) => {
+    const result = await observe({
+      url,
+      wireframe: wireframe([need('sheet-grabber', { part: 'grabber' })]),
+      pageStates: [{ name: 'rest', before: [] }],
+    });
+
+    assert.equal(result.needs['sheet-grabber'].found, true);
+    assert.equal(result.needs['sheet-grabber'].states.rest.present, undefined);
+    assert.equal(result.needs['sheet-grabber'].states.rest.box[0], 34);
+  });
+});
+
+test('b. observe records a missing data-part as absent in every page state', async (t) => {
+  await withHtmlFixture(t, '<!doctype html><html lang="en"><body></body></html>', async (url) => {
+    const result = await observe({
+      url,
+      wireframe: wireframe([need('missing-part', { part: 'missing' })]),
+      pageStates: [{ name: 'rest', before: [] }],
+    });
+
+    assert.deepEqual(result.needs['missing-part'], {
+      found: false,
+      reason: 'absent in every page state',
+    });
+  });
+});
+
+test('c. observe refuses an invalid part locator with a Next line', async () => {
+  await assert.rejects(
+    observe({
+      url: 'http://example.test/',
+      wireframe: wireframe([need('bad-part', { part: 'Bad Name' })]),
+      pageStates: [{ name: 'rest', before: [] }],
+    }),
+    (error) => /need "bad-part" has an invalid observedAs/u.test(error.message)
+      && /part matching/u.test(error.message)
+      && /Next: /u.test(error.message),
+  );
+});
+
 test('observe opens a surface with a click action and observes what it reveals', async () => {
   await withFixture(async (url) => {
     const result = await observe({

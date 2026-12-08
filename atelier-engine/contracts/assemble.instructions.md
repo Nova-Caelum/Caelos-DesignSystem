@@ -7,6 +7,7 @@ Write the requested page `.tsx`. Import usable components from `caelos-design-sy
 For every need with an `apply` row in `dispositions.json`, add `data-caelos-slot="<entry>/<slot>"` to the original element and change nothing else. An apply-row element with no visible text (its name comes only from `aria-label` or a glyph) also gets `data-caelos-shape="icon"`. Mark the need's own element, never a container of other marked elements. An apply row keeps the element's structure and the app gate's required `kit-button` plus variant classes. An apply row keeps the app gate's required `kit-input` class. List its entry's generated slot stylesheet in `slotStylesheets`, one per entry with apply rows. A need with only match, tokenize, or fill rows keeps its original element unchanged.
 
 A `needComponents` row whose `via` is `kept`, or a need otherwise lacking a usable component, keeps the original screen's markup and classes for that element exactly as the original has them, including app-kit classes such as `kit-button` plus its variant and `kit-input`. Keep the original page's app ground classes, such as `kit-material-graph`. “Without local paint” means do not add new hand-written values; existing kit classes are not local paint. Do not copy recipes or add inline overrides.
+Keep every `data-part` attribute on the element that carries it in the original screen, including when a component renders that element.
 
 Preserve every behavior named by the job's behavior list and keep unavailable controls present with disabled interaction.
 

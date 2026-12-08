@@ -16,6 +16,11 @@
       "type": "object",
       "additionalProperties": { "type": "string", "minLength": 1 }
     },
+    "parts": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }
+    },
     "lines": {
       "type": "array",
       "minItems": 1,
@@ -79,7 +84,7 @@
       "additionalProperties": false,
       "required": ["do", "role", "name"],
       "properties": {
-        "do": { "enum": ["click", "type", "press", "focus", "expect"] },
+        "do": { "enum": ["click", "type", "select", "press", "focus", "expect"] },
         "role": { "type": "string", "minLength": 1 },
         "name": { "type": "string", "minLength": 1 },
         "value": { "type": "string" },
@@ -101,7 +106,7 @@
       },
       "allOf": [
         {
-          "if": { "properties": { "do": { "enum": ["type", "press"] } }, "required": ["do"] },
+          "if": { "properties": { "do": { "enum": ["type", "select", "press"] } }, "required": ["do"] },
           "then": { "required": ["value"] }
         },
         {
