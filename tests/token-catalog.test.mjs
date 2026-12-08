@@ -5,9 +5,10 @@
 // - Raw values live only in 00-foundations. Every other token is a single alias.
 // - Every alias resolves, to a token in a lower tier (the semantic files count as tier 0, above foundations).
 // - The light semantic file holds no path the dark one lacks.
-// - Every token has a $type and a status of canon, composer-derived or provisional.
+// - Every token has a $type and a recognised catalog status.
 
 import { resolveControlCatalog } from '../src/tier-2/control-catalog.mjs';
+import { CATALOG_STATUSES } from '../scripts/design-system-enforcer-gate/lib/tokens.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -16,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'token_catalog');
 const EXT = 'app.caelos';
-const STATUSES = new Set(['canon', 'composer-derived', 'provisional']);
+const STATUSES = new Set(CATALOG_STATUSES);
 const ALIAS = /^\{([^{}]+)\}$/;
 
 const files = readdirSync(DIR).filter((f) => f.endsWith('.tokens.json')).sort();

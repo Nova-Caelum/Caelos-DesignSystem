@@ -38,6 +38,7 @@ test('classify assigns exact identity outcomes and records the send evidence', (
     token: 'sys.color.action-blue',
     value: 'rgb(103, 139, 236)',
     entry: 'units.chat.composer-root',
+    status: 'draft',
   });
   assert.equal(send.observed, 'rgb(70, 86, 130)');
   assert.notEqual(send.observed, send.canon.value);
@@ -47,6 +48,7 @@ test('classify assigns exact identity outcomes and records the send evidence', (
   assert.equal(live.outcome, 'match');
   assert.equal(live.canon.role, 'toolbar.disabled');
   assert.equal(live.canon.token, 'sys.color.text-faint');
+  assert.equal(live.canon.status, 'canon');
   assert.equal(dispositions.rows.some(({ need, state }) => (
     (need === 'send-message-button' && state === 'rest')
       || (need === 'live-conversation-button' && state === 'draft')

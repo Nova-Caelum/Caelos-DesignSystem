@@ -2769,7 +2769,7 @@
               "sys.color.text-tertiary",
               "sys.color.top"
             ],
-            "status": "partial",
+            "status": "draft",
             "inventoryName": "composer.root",
             "recipeInStaging": true,
             "slots": [
@@ -2929,7 +2929,9 @@
             "controlInks": {
               "unavailable": "{sys.color.text-faint}",
               "send": "{controls.shared.button.foreground}"
-            }
+            },
+            "statusBefore": "partial",
+            "statusRuling": "Daniel 2026-12-04"
           }
         },
         "shell-top": {
@@ -2949,9 +2951,11 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "composer-derived",
+              "status": "draft",
               "note": "Measured from the approved Composer (D53), not written down as its own decision.",
-              "figmaName": "composer/shell-inline"
+              "figmaName": "composer/shell-inline",
+              "statusBefore": "composer-derived",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2961,9 +2965,11 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "composer-derived",
+              "status": "draft",
               "note": "Measured from the approved Composer (D53), not written down as its own decision.",
-              "figmaName": "composer/shell-bottom"
+              "figmaName": "composer/shell-bottom",
+              "statusBefore": "composer-derived",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2973,9 +2979,11 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "composer-derived",
+              "status": "draft",
               "note": "Measured from the approved Composer (D53), not written down as its own decision.",
-              "figmaName": "composer/shell-radius"
+              "figmaName": "composer/shell-radius",
+              "statusBefore": "composer-derived",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2985,9 +2993,11 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "composer-derived",
+              "status": "draft",
               "note": "Measured from the approved Composer (D53), not written down as its own decision.",
-              "figmaName": "composer/expanded-radius"
+              "figmaName": "composer/expanded-radius",
+              "statusBefore": "composer-derived",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2997,9 +3007,11 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "composer-derived",
+              "status": "draft",
               "note": "Measured from the approved Composer (D53), not written down as its own decision.",
-              "figmaName": "composer/editor-inset"
+              "figmaName": "composer/editor-inset",
+              "statusBefore": "composer-derived",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -3009,9 +3021,11 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "composer-derived",
+              "status": "draft",
               "note": "Measured from the approved Composer (D53), not written down as its own decision.",
-              "figmaName": "composer/editor-size"
+              "figmaName": "composer/editor-size",
+              "statusBefore": "composer-derived",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -3021,9 +3035,11 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "composer-derived",
+              "status": "draft",
               "note": "Measured from the approved Composer (D53), not written down as its own decision.",
-              "figmaName": "composer/editor-line"
+              "figmaName": "composer/editor-line",
+              "statusBefore": "composer-derived",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -3033,9 +3049,11 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "composer-derived",
+              "status": "draft",
               "note": "Measured from the approved Composer (D53), not written down as its own decision.",
-              "figmaName": "composer/controls-offset"
+              "figmaName": "composer/controls-offset",
+              "statusBefore": "composer-derived",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -3045,9 +3063,11 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "composer-derived",
+              "status": "draft",
               "note": "Measured from the approved Composer (D53), not written down as its own decision.",
-              "figmaName": "composer/control-gap"
+              "figmaName": "composer/control-gap",
+              "statusBefore": "composer-derived",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -3057,9 +3077,11 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "composer-derived",
+              "status": "draft",
               "note": "Measured from the approved Composer (D53), not written down as its own decision.",
-              "figmaName": "composer/control-size"
+              "figmaName": "composer/control-size",
+              "statusBefore": "composer-derived",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -3069,9 +3091,11 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "composer-derived",
+              "status": "draft",
               "note": "Measured from the approved Composer (D53), not written down as its own decision.",
-              "figmaName": "composer/control-radius"
+              "figmaName": "composer/control-radius",
+              "statusBefore": "composer-derived",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -3312,8 +3336,10 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional",
-              "figmaName": "composer/weight"
+              "status": "draft",
+              "figmaName": "composer/weight",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -3345,9 +3371,11 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "composer-derived",
+              "status": "draft",
               "note": "Measured from the approved Composer (D53), not written down as its own decision.",
-              "figmaName": "composer/open-curve"
+              "figmaName": "composer/open-curve",
+              "statusBefore": "composer-derived",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -3357,9 +3385,11 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "composer-derived",
+              "status": "draft",
               "note": "Measured from the approved Composer (D53), not written down as its own decision.",
-              "figmaName": "composer/close-curve"
+              "figmaName": "composer/close-curve",
+              "statusBefore": "composer-derived",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -3369,8 +3399,10 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional",
-              "figmaName": "composer/reduced-ms"
+              "status": "draft",
+              "figmaName": "composer/reduced-ms",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },

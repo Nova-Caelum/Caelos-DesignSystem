@@ -408,7 +408,7 @@
         "$extensions": {
           "app.caelos": {
             "lifecycle": "promoted",
-            "status": "partial",
+            "status": "canon",
             "inventoryName": "button",
             "recipeInStaging": true,
             "kind": "button",
@@ -650,7 +650,9 @@
                 "disabled": "Shared disabled ink; remains visible and noninteractive."
               },
               "actionMenu": "Every row has a leading icon and text. A selection check represents selection, not command execution."
-            }
+            },
+            "statusBefore": "partial",
+            "statusRuling": "Daniel 2026-12-04"
           }
         },
         "foreground": {
@@ -659,7 +661,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -669,7 +673,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -679,7 +685,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -689,7 +697,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -699,7 +709,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -709,7 +721,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -719,7 +733,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -729,7 +745,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -739,7 +757,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -749,7 +769,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -770,7 +792,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -780,7 +804,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -790,7 +816,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -1020,7 +1048,7 @@
         "$extensions": {
           "app.caelos": {
             "lifecycle": "promoted",
-            "status": "partial",
+            "status": "canon",
             "inventoryName": "input",
             "recipeInStaging": true,
             "slots": [
@@ -1071,7 +1099,9 @@
               "multilineResize": "vertical",
               "note": "Current role selections for geometry, surfaces and typography are pending visual review.",
               "textHierarchy": "Rest: muted label and entered field text; dim supporting and placeholder text. Hover: editable field text uses hover-foreground blue. Focus: entered text uses the primary text role across text, search and multiline inputs; labels and supporting copy keep their own roles. Focus retains its Cloud wash and soft glow. Disabled and error treatments remain distinct."
-            }
+            },
+            "statusBefore": "partial",
+            "statusRuling": "Daniel 2026-12-04"
           }
         },
         "label-gap": {
@@ -1104,7 +1134,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -1114,7 +1146,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -1124,7 +1158,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -1134,7 +1170,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -1144,7 +1182,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -1177,7 +1217,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -1187,7 +1229,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -1197,7 +1241,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -1207,7 +1253,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -1217,7 +1265,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -1227,7 +1277,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -1237,7 +1289,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -1247,7 +1301,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -1257,7 +1313,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -1267,7 +1325,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -1277,7 +1337,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -1287,7 +1349,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -1297,7 +1361,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -1308,7 +1374,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1318,7 +1386,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1328,7 +1398,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1338,7 +1410,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1348,7 +1422,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1358,7 +1434,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1368,7 +1446,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1378,7 +1458,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1388,7 +1470,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1398,7 +1482,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1408,7 +1494,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1418,7 +1506,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1428,7 +1518,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1438,7 +1530,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1448,7 +1542,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1458,7 +1554,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1468,7 +1566,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1478,7 +1578,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1488,7 +1590,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1498,7 +1602,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           }
@@ -1672,7 +1778,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1682,7 +1790,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1692,7 +1802,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1712,7 +1824,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           }
@@ -1724,9 +1838,11 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional",
+                "status": "canon",
                 "figmaName": "controls/shared/avatar/size/sm",
-                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending."
+                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending.",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1736,9 +1852,11 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional",
+                "status": "canon",
                 "figmaName": "controls/shared/avatar/size/md",
-                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending."
+                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending.",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1748,9 +1866,11 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional",
+                "status": "canon",
                 "figmaName": "controls/shared/avatar/size/lg",
-                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending."
+                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending.",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1760,9 +1880,11 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional",
+                "status": "canon",
                 "figmaName": "controls/shared/avatar/size/xl",
-                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending."
+                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending.",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1772,9 +1894,11 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional",
+                "status": "canon",
                 "figmaName": "controls/shared/avatar/size/xxl",
-                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending."
+                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending.",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           }
@@ -1786,9 +1910,11 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional",
+                "status": "canon",
                 "figmaName": "controls/shared/avatar/square-radius/sm",
-                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending."
+                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending.",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1798,9 +1924,11 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional",
+                "status": "canon",
                 "figmaName": "controls/shared/avatar/square-radius/md",
-                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending."
+                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending.",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1810,9 +1938,11 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional",
+                "status": "canon",
                 "figmaName": "controls/shared/avatar/square-radius/lg",
-                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending."
+                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending.",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1822,9 +1952,11 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional",
+                "status": "canon",
                 "figmaName": "controls/shared/avatar/square-radius/xl",
-                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending."
+                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending.",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1834,9 +1966,11 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional",
+                "status": "canon",
                 "figmaName": "controls/shared/avatar/square-radius/xxl",
-                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending."
+                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending.",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           }
@@ -1848,9 +1982,11 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional",
+                "status": "canon",
                 "figmaName": "controls/shared/avatar/status-size/sm",
-                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending."
+                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending.",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1860,9 +1996,11 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional",
+                "status": "canon",
                 "figmaName": "controls/shared/avatar/status-size/md",
-                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending."
+                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending.",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1872,9 +2010,11 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional",
+                "status": "canon",
                 "figmaName": "controls/shared/avatar/status-size/lg",
-                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending."
+                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending.",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1884,9 +2024,11 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional",
+                "status": "canon",
                 "figmaName": "controls/shared/avatar/status-size/xl",
-                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending."
+                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending.",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1896,9 +2038,11 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional",
+                "status": "canon",
                 "figmaName": "controls/shared/avatar/status-size/xxl",
-                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending."
+                "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending.",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           }
@@ -2111,7 +2255,7 @@
         "$extensions": {
           "app.caelos": {
             "lifecycle": "promoted",
-            "status": "partial",
+            "status": "canon",
             "inventoryName": "tabTrigger",
             "variants": {
               "appearance": [
@@ -2133,7 +2277,9 @@
               "dark"
             ],
             "figmaSpecimen": "377:6625",
-            "note": "Two appearances: Filled (formerly Standard) and Underline. Tonal consolidates into Filled, preserving selection and interaction state. Shared geometry and typography use lower-tier tokens; horizontal padding uses space/px-15. Radius applies to Filled; underline thickness applies to Underline. State specimens remain review evidence; complete recipe and keyboard navigation remain open."
+            "note": "Two appearances: Filled (formerly Standard) and Underline. Tonal consolidates into Filled, preserving selection and interaction state. Shared geometry and typography use lower-tier tokens; horizontal padding uses space/px-15. Radius applies to Filled; underline thickness applies to Underline. State specimens remain review evidence; complete recipe and keyboard navigation remain open.",
+            "statusBefore": "partial",
+            "statusRuling": "Daniel 2026-12-04"
           }
         },
         "type-size": {
@@ -2142,9 +2288,11 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional",
+              "status": "canon",
               "figmaName": "controls/shared/tabTrigger/type-size",
-              "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending."
+              "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending.",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2154,9 +2302,11 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional",
+              "status": "canon",
               "figmaName": "controls/shared/tabTrigger/type-line",
-              "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending."
+              "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending.",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2166,9 +2316,11 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional",
+              "status": "canon",
               "figmaName": "controls/shared/tabTrigger/type-family",
-              "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending."
+              "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending.",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2178,9 +2330,11 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional",
+              "status": "canon",
               "figmaName": "controls/shared/tabTrigger/type-weight",
-              "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending."
+              "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending.",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2190,9 +2344,11 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional",
+              "status": "canon",
               "figmaName": "controls/shared/tabTrigger/pad-x",
-              "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending."
+              "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending.",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2202,9 +2358,11 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional",
+              "status": "canon",
               "figmaName": "controls/shared/tabTrigger/pad-y",
-              "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending."
+              "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending.",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2214,9 +2372,11 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional",
+              "status": "canon",
               "figmaName": "controls/shared/tabTrigger/height",
-              "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending."
+              "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending.",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2226,9 +2386,11 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional",
+              "status": "canon",
               "figmaName": "controls/shared/tabTrigger/radius",
-              "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending."
+              "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending.",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2238,9 +2400,11 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional",
+              "status": "canon",
               "figmaName": "controls/shared/tabTrigger/underline",
-              "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending."
+              "evidence": "Tier 2 Clean specimen audit; existing lower-tier token reuse. Geometry recorded, visual signoff pending.",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         }
@@ -2371,7 +2535,7 @@
           "app.caelos": {
             "lifecycle": "promoted",
             "tier": 2,
-            "status": "selected-pending-production",
+            "status": "canon",
             "decision": "Daniel, 2026-11-14: use small-size Quiet Horizon as the go-to loader wheel; keep triad aside.",
             "variants": {
               "size": [
@@ -2415,7 +2579,9 @@
                 "40px/default": "615:1025",
                 "40px/reduced": "615:1026"
               }
-            }
+            },
+            "statusBefore": "selected-pending-production",
+            "statusRuling": "Daniel 2026-12-04"
           }
         },
         "size": {
@@ -2425,8 +2591,10 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional",
-                "figmaName": "nova-horizonloader/size/16px"
+                "status": "canon",
+                "figmaName": "nova-horizonloader/size/16px",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -2436,8 +2604,10 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional",
-                "figmaName": "nova-horizonloader/size/24px"
+                "status": "canon",
+                "figmaName": "nova-horizonloader/size/24px",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -2447,8 +2617,10 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional",
-                "figmaName": "nova-horizonloader/size/40px"
+                "status": "canon",
+                "figmaName": "nova-horizonloader/size/40px",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           }
@@ -2459,8 +2631,10 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional",
-              "figmaName": "nova-horizonloader/ink"
+              "status": "canon",
+              "figmaName": "nova-horizonloader/ink",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2470,8 +2644,10 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional",
-              "figmaName": "nova-horizonloader/duration"
+              "status": "canon",
+              "figmaName": "nova-horizonloader/duration",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         }

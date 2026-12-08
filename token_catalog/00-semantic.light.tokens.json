@@ -62,7 +62,9 @@
         "$extensions": {
           "app.caelos": {
             "lifecycle": "promoted",
-            "status": "provisional"
+            "status": "canon",
+            "statusBefore": "provisional",
+            "statusRuling": "Daniel 2026-12-04"
           }
         }
       },
@@ -72,7 +74,9 @@
         "$extensions": {
           "app.caelos": {
             "lifecycle": "promoted",
-            "status": "provisional"
+            "status": "canon",
+            "statusBefore": "provisional",
+            "statusRuling": "Daniel 2026-12-04"
           }
         }
       },
@@ -82,7 +86,9 @@
         "$extensions": {
           "app.caelos": {
             "lifecycle": "promoted",
-            "status": "provisional"
+            "status": "canon",
+            "statusBefore": "provisional",
+            "statusRuling": "Daniel 2026-12-04"
           }
         }
       },
@@ -92,7 +98,9 @@
         "$extensions": {
           "app.caelos": {
             "lifecycle": "promoted",
-            "status": "provisional"
+            "status": "canon",
+            "statusBefore": "provisional",
+            "statusRuling": "Daniel 2026-12-04"
           }
         }
       },
@@ -102,7 +110,9 @@
         "$extensions": {
           "app.caelos": {
             "lifecycle": "promoted",
-            "status": "provisional"
+            "status": "canon",
+            "statusBefore": "provisional",
+            "statusRuling": "Daniel 2026-12-04"
           }
         }
       },

@@ -3,9 +3,10 @@
 import { mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { tokenName } from '../style-dictionary.config.mjs';
+import { APPLICABLE_CATALOG_STATUSES } from './design-system-enforcer-gate/lib/tokens.mjs';
 
 const appExtension = 'app.caelos';
-const eligibleStatuses = new Set(['canon', 'partial']);
+const eligibleStatuses = new Set(APPLICABLE_CATALOG_STATUSES);
 const compareCodeUnits = (left, right) => left < right ? -1 : left > right ? 1 : 0;
 const rolePaints = [
   { suffix: 'controlSize', properties: ['height', 'min-height'], iconProperties: ['width', 'min-width'] },

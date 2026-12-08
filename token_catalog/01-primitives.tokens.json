@@ -106,7 +106,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -116,7 +118,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -126,7 +130,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -136,7 +142,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -146,7 +154,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -166,7 +176,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           }
@@ -178,7 +190,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -188,7 +202,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -198,7 +214,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           }
@@ -342,7 +360,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           }
@@ -353,7 +373,7 @@
         "$extensions": {
           "app.caelos": {
             "lifecycle": "promoted",
-            "status": "partial",
+            "status": "canon",
             "inventoryName": "scrollArea",
             "recipeInStaging": true,
             "slots": [
@@ -376,7 +396,9 @@
             "decisions": [
               "D42",
               "D44"
-            ]
+            ],
+            "statusBefore": "partial",
+            "statusRuling": "Daniel 2026-12-04"
           }
         },
         "thumb": {
@@ -472,7 +494,7 @@
         "$extensions": {
           "app.caelos": {
             "lifecycle": "promoted",
-            "status": "partial",
+            "status": "canon",
             "inventoryName": "spacing",
             "recipeInStaging": true,
             "variants": {
@@ -507,7 +529,9 @@
               "D01",
               "D03",
               "D13"
-            ]
+            ],
+            "statusBefore": "partial",
+            "statusRuling": "Daniel 2026-12-04"
           }
         },
         "stack": {
@@ -600,7 +624,7 @@
         "$extensions": {
           "app.caelos": {
             "lifecycle": "promoted",
-            "status": "partial",
+            "status": "canon",
             "inventoryName": "surface",
             "kind": "surface",
             "recipeInStaging": true,
@@ -655,7 +679,9 @@
               "theme": "dark",
               "recipe": "primitives.shared.cloud",
               "recovery": "Foundry body, resting ramp and active wash. Ready Lavender replaces the retired resting lavender stop."
-            }
+            },
+            "statusBefore": "partial",
+            "statusRuling": "Daniel 2026-12-04"
           }
         },
         "layer": {
@@ -727,7 +753,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -737,7 +765,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -747,7 +777,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -757,7 +789,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -767,7 +801,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -777,7 +813,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -787,7 +825,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -797,7 +837,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -1257,7 +1299,7 @@
         "$extensions": {
           "app.caelos": {
             "lifecycle": "promoted",
-            "status": "partial",
+            "status": "canon",
             "inventoryName": "icon",
             "kind": "icon",
             "recipeInStaging": true,
@@ -1851,7 +1893,12 @@
                   "action": "Qwen Cloud",
                   "meaning": "Alibaba Cloud model platform",
                   "source": "assets/brands/qwencloud.svg",
-                  "artworkBounds": [0.357, 0.00025, 23.286, 23.9995],
+                  "artworkBounds": [
+                    0.357,
+                    0.00025,
+                    23.286,
+                    23.9995
+                  ],
                   "replacesGlyph": "PydanticAgent"
                 },
                 {
@@ -1905,7 +1952,9 @@
                 "galleryId": "368:1160"
               },
               "runtimeStatus": "Figma normalization only; production icon wrapper adoption remains separate."
-            }
+            },
+            "statusBefore": "partial",
+            "statusRuling": "Daniel 2026-12-04"
           }
         },
         "ink": {
@@ -1924,7 +1973,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -1969,7 +2020,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2059,7 +2112,7 @@
         "$extensions": {
           "app.caelos": {
             "lifecycle": "promoted",
-            "status": "partial",
+            "status": "canon",
             "inventoryName": "recipes.focus",
             "recipeInStaging": true,
             "states": [
@@ -2070,7 +2123,9 @@
               "light",
               "reduced-motion",
               "reduced-transparency"
-            ]
+            ],
+            "statusBefore": "partial",
+            "statusRuling": "Daniel 2026-12-04"
           }
         },
         "foreground": {
@@ -2101,7 +2156,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2111,7 +2168,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         }
@@ -2192,7 +2251,7 @@
         "$extensions": {
           "app.caelos": {
             "lifecycle": "promoted",
-            "status": "partial",
+            "status": "canon",
             "inventoryName": "graph",
             "recipeInStaging": true,
             "modes": [
@@ -2200,7 +2259,9 @@
               "light",
               "reduced-motion",
               "reduced-transparency"
-            ]
+            ],
+            "statusBefore": "partial",
+            "statusRuling": "Daniel 2026-12-04"
           }
         },
         "ink": {
@@ -2209,7 +2270,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2219,8 +2282,10 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional",
-              "note": "Proposed 27px on the spacing scale; Foundry used a 28px grid."
+              "status": "canon",
+              "note": "Proposed 27px on the spacing scale; Foundry used a 28px grid.",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2230,8 +2295,10 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional",
-              "note": "Dot-grid direction requested by Daniel, 2026-11-13. Diameter is 2px from the foundation scale; visual tuning awaits review."
+              "status": "canon",
+              "note": "Dot-grid direction requested by Daniel, 2026-11-13. Diameter is 2px from the foundation scale; visual tuning awaits review.",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2241,7 +2308,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         }
@@ -2269,7 +2338,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           }
@@ -2281,7 +2352,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -2291,7 +2364,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -2301,7 +2376,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           }
@@ -2313,7 +2390,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           }
@@ -2325,7 +2404,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           },
@@ -2335,7 +2416,9 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional"
+                "status": "canon",
+                "statusBefore": "provisional",
+                "statusRuling": "Daniel 2026-12-04"
               }
             }
           }
@@ -2346,7 +2429,7 @@
         "$extensions": {
           "app.caelos": {
             "lifecycle": "promoted",
-            "status": "partial",
+            "status": "canon",
             "inventoryName": "glass",
             "recipeInStaging": true,
             "modes": [
@@ -2359,7 +2442,9 @@
               "D29",
               "D31",
               "Daniel · 2026-11-13 · unified glass"
-            ]
+            ],
+            "statusBefore": "partial",
+            "statusRuling": "Daniel 2026-12-04"
           }
         },
         "body": {
@@ -2368,7 +2453,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2378,7 +2465,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2388,7 +2477,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2398,7 +2489,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2815,7 +2908,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2825,7 +2920,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2835,7 +2932,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2845,7 +2944,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2855,7 +2956,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2865,7 +2968,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2875,7 +2980,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2885,7 +2992,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2895,7 +3004,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2905,7 +3016,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2915,7 +3028,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2925,7 +3040,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2935,7 +3052,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2945,7 +3064,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2955,7 +3076,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2965,7 +3088,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2975,7 +3100,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2985,7 +3112,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -2993,10 +3122,12 @@
           "app.caelos": {
             "lifecycle": "promoted",
             "inventoryName": "cloud",
-            "status": "provisional",
+            "status": "canon",
             "modes": [
               "dark"
-            ]
+            ],
+            "statusBefore": "provisional",
+            "statusRuling": "Daniel 2026-12-04"
           }
         },
         "inset": {
@@ -3005,7 +3136,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         },
@@ -3015,7 +3148,9 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "provisional"
+              "status": "canon",
+              "statusBefore": "provisional",
+              "statusRuling": "Daniel 2026-12-04"
             }
           }
         }
