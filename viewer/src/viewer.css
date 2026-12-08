@@ -817,6 +817,8 @@ h1 {
   inset-inline-start: var(--base-space-px-0);
   inset-block-end: var(--base-space-px-0);
   width: auto;
+  /* Card children align to start; an absolute grid child must stretch to fill its insets. */
+  align-self: stretch;
 }
 .tier-page--figma[data-figma-controls-layout] .figma-provenance-panel {
   position: absolute;
