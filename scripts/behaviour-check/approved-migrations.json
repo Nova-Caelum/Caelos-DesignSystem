@@ -351,6 +351,6 @@
       "declared-only-handlers-not-exercised-on-the-stand-in": "declared-only-handlers-not-exercised-on-the-stand-in",
       "apps-flow-card-opens-task-graph-preview": "apps-flow-card-opens-task-graph-preview"
     },
-    "reason": "Exact-commit migration for caelos-mobile-prototype pull request 115 (repair main after the side panel merge). Main took the side panel merge (#113) without re-pointing the behaviour list, so the base list no longer matches its own source. All 106 base obligations keep their ids and kinds in the replacement list (112 lines; 112 covers re-pointed one to one, 6 lines added for the new SidePanel handlers, no existing line re-authored). chat-screen.tsx is byte-identical to the base. Runtime behaviour and coverage gates remain mandatory; subsequent bases use the ordinary inherited list."
+    "reason": "Exact-commit migration for caelos-mobile-prototype pull request 115 (repair main after the side panel merge). Main took the side panel merge (pull request 113) without re-pointing the behaviour list, so the base list no longer matches its own source. All 106 base obligations keep their ids and kinds in the replacement list (112 lines; 112 covers re-pointed one to one, 6 lines added for the new SidePanel handlers, no existing line re-authored). chat-screen.tsx is byte-identical to the base. Runtime behaviour and coverage gates remain mandatory; subsequent bases use the ordinary inherited list."
   }
 ]
