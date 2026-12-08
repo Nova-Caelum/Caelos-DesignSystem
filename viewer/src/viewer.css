@@ -522,8 +522,8 @@ h1 {
   font-weight: var(--base-type-weight-medium);
   margin: var(--base-space-px-0);
   min-block-size: auto;
-  white-space: pre-wrap;
 }
+.tier-page--figma[data-figma-controls-layout] .card-heading [data-block="title"] { white-space: pre-wrap; }
 .tier-page--figma .state-card[data-has-readout] .card-heading [data-block="title"] { height: var(--base-size-px-48); }
 .tier-page--figma[data-figma-controls-layout] .state-card[data-has-readout] .card-heading [data-block="title"] {
   height: calc(var(--base-size-px-60) + var(--base-space-px-12));

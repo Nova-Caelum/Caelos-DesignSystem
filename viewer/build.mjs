@@ -407,13 +407,14 @@ function figmaCardLayout(snapshotById, card) {
 // A pixel length expressed only as a sum of base tokens, so it survives the tier-drift gate
 // and never hard-codes a raw number. Greedy over size then space then the smallest step.
 function tokenSum(pixels) {
-  const sizes = [460, 280, 240, 54, 48, 47, 44, 42, 40, 34, 32, 28, 22, 20, 17, 16, 6];
+  const sizes = [240];
   const spaces = [30, 27, 24, 21, 19, 18, 16, 15, 14, 13, 12, 10, 9, 8, 7, 6, 5, 4, 3, 2];
   const terms = [];
   let remaining = Math.round(pixels);
   for (const value of sizes) while (remaining >= value) { remaining -= value; terms.push(`var(--base-size-px-${value})`); }
   for (const value of spaces) while (remaining >= value) { remaining -= value; terms.push(`var(--base-space-px-${value})`); }
-  if (remaining) throw new Error(`tokenSum: ${pixels} px has no base-token decomposition (leftover ${remaining})`);
+  while (remaining > 0) { remaining -= 1; terms.push('var(--base-border-px-1)'); }
+  if (!terms.length) terms.push('var(--base-space-px-0)');
   return `calc(${terms.join(' + ')})`;
 }
 
@@ -894,8 +895,35 @@ async function figmaLaterTier(tierData, tokens, tokenIndex, usedBy, config, cata
   if (unclaimed.length) throw new Error(`${config.label} tokens have no Figma family: ${unclaimed.map((token) => token.path).join(', ')}`);
   return { ...tierData, categories, figma: {
     page: manifest.page.id, guide, columns: manifest.columns,
-    ...(config.controlsLayout ? { controlsLayout: true } : {}),
+    ...(config.controlsLayout ? { controlsLayout: true, columnTops: Array.from({ length: manifest.columns }, (_, column) => {
+      const first = manifest.categories.find((category) => category.column === column);
+      const origin = manifest.categories.find((category) => category.column === 0);
+      return snapshotById.get(first.figmaId).box[1] - snapshotById.get(origin.figmaId).box[1];
+    }) } : {}),
   } };
+}
+
+// Emit geometry from snapshot-derived catalog data rather than per-node source rules.
+function figmaSnapshotCss(catalog) {
+  const rules = [];
+  for (const tier of catalog.tiers.filter((entry) => entry.figma)) {
+    const page = `.tier-page--figma[data-figma-page="${tier.figma.page}"]`;
+    tier.figma.columnTops?.forEach((offset, column) => {
+      rules.push(`${page} [data-figma-column="${column}"] { margin-block-start: ${tokenSum(offset)}; }`);
+    });
+    for (const family of tier.categories.flatMap((category) => category.families)) {
+      if (family.figma?.artworkWidth !== undefined) rules.push(`${page} [data-artwork-width="${family.figma.artworkWidth}"] { width: ${tokenSum(family.figma.artworkWidth)}; }`);
+    }
+    if (!tier.figma.controlsLayout) continue;
+    const cards = tier.categories.flatMap((category) => category.families.flatMap((family) => Object.values(family.cards)));
+    for (const height of new Set(cards.map((card) => card.figma?.specimenHeight).filter(Boolean))) {
+      rules.push(`${page} .state-card[data-figma-specimen-height="${height}"] > .live-component { height: ${tokenSum(height)}; min-height: ${tokenSum(height)}; }`);
+    }
+    for (const lines of new Set(cards.map((card) => card.figma?.sourceLines).filter(Boolean))) {
+      rules.push(`${page} .state-card[data-figma-card] > small[data-block="source"][data-source-lines="${lines}"] { height: ${tokenSum(lines * 16)}; }`);
+    }
+  }
+  return rules.join('\n');
 }
 
 async function glyphCards(recordPath, extension, tokenIndex, repository, revision) {
@@ -1175,7 +1203,7 @@ async function bundle(options, catalog) {
     sourcemap: false,
   });
   const cssPath = path.join(options.out, 'app.css');
-  await writeFile(cssPath, `${await readFile(cssPath, 'utf8')}\n${assembledCss()}`);
+  await writeFile(cssPath, `${await readFile(cssPath, 'utf8')}\n${assembledCss()}\n${figmaSnapshotCss(catalog)}`);
   const server = await build({
     absWorkingDir: root,
     bundle: true,

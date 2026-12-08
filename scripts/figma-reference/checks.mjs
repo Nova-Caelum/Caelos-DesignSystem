@@ -91,7 +91,7 @@ export async function tierChecks(tier, { targetUrl, referenceUrl, snapshot, pain
     if (!topOfColumn.has(category.column)) { topOfColumn.add(category.column); groups.columnTops.push(pair(frame, ref(category.figmaId), anchored())); }
     const headerIds = childrenOf(category.figmaId).filter((node) => node.t === 'TEXT');
     ['heading', 'description', 'status'].forEach((block, index) => {
-      if (headerIds[index]) groups.categoryText.push(pair(`${frame} [data-block=${q(block)}]`, ref(headerIds[index].id), [frame, ref(category.figmaId)]));
+      if (headerIds[index]) groups.categoryText.push(pair(`${frame} [data-block=${q(block)}]`, ref(headerIds[index].id), guideFigma ? [frame, ref(category.figmaId)] : anchored()));
     });
     category.families.forEach((family, familyIndex) => {
       const duplicateName = manifest.categories.flatMap((entry) => entry.families).filter((entry) => entry.name === family.name).length > 1;

@@ -130,6 +130,7 @@ export type CatalogTier = {
     ];
     columns: number;
     controlsLayout?: boolean;
+    columnTops?: number[];
   };
 };
 export type ViewerCatalog = {
