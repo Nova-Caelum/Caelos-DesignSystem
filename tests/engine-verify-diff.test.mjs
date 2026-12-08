@@ -50,7 +50,7 @@ function page({ draft = 'rgb(103, 139, 236)', padding = '4px', glyph = '12px' } 
 </body></html>`;
 }
 
-async function fixture(t, rebuiltOptions = {}) {
+async function fixture(t, rebuiltOptions = {}, testWireframe = wireframe) {
   const root = mkdtempSync(path.join(tmpdir(), 'verify-diff-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const originalFolder = path.join(root, 'original');
@@ -65,8 +65,8 @@ async function fixture(t, rebuiltOptions = {}) {
     await originalServer.close();
     await rebuiltServer.close();
   });
-  const observed = await observe({ url: originalServer.url, wireframe, pageStates });
-  writeFileSync(path.join(jobFolder, 'wireframe.json'), `${JSON.stringify(wireframe, null, 2)}\n`);
+  const observed = await observe({ url: originalServer.url, wireframe: testWireframe, pageStates });
+  writeFileSync(path.join(jobFolder, 'wireframe.json'), `${JSON.stringify(testWireframe, null, 2)}\n`);
   writeFileSync(path.join(jobFolder, 'observe.json'), `${JSON.stringify({
     originalUrl: originalServer.url,
     rebuiltUrl: rebuiltServer.url,
@@ -98,6 +98,9 @@ async function fixture(t, rebuiltOptions = {}) {
       slot: 'toolbar.send', outcomes: ['apply'],
     },
   }, null, 2)}\n`);
+  writeFileSync(path.join(jobFolder, 'assemble.json'), `${JSON.stringify({
+    keptMarkup: [{ need: 'alpha-glyph', reason: 'kept' }],
+  }, null, 2)}\n`);
   writeFileSync(path.join(jobFolder, 'land.json'), `${JSON.stringify({
     commit: 'fedcba9876543210fedcba9876543210fedcba98',
   }, null, 2)}\n`);
@@ -107,7 +110,16 @@ async function fixture(t, rebuiltOptions = {}) {
 test('verify-diff accepts a canon apply difference and records corrected send evidence', async (t) => {
   const jobFolder = await fixture(t);
   const result = await verifyDiff({ jobFolder });
-  assert.deepEqual(result, { explained: 1, unexplained: 0, vanished: 0, unrealised: 0 });
+  assert.deepEqual(result, {
+    explained: 1,
+    unexplained: 0,
+    vanished: 0,
+    unrealised: 0,
+    changedUnmeasured: 0,
+    neverMeasured: 0,
+    neverMeasuredRebuilt: 0,
+    needs: 2,
+  });
   assert.deepEqual(JSON.parse(readFileSync(path.join(jobFolder, 'verify-diff.json'), 'utf8')), result);
   assert.equal(
     JSON.parse(readFileSync(path.join(jobFolder, 'observed-rebuilt.json'), 'utf8')).commit,
@@ -127,6 +139,83 @@ test('verify-diff rejects an apply row the rebuilt app did not realise', async (
     unexplained: 0,
     vanished: 0,
     unrealised: 1,
+    changedUnmeasured: 0,
+    neverMeasured: 0,
+    neverMeasuredRebuilt: 0,
+    needs: 2,
+  });
+});
+
+test('verify-diff rejects a changed need with no observedAs as never measured', async (t) => {
+  const testWireframe = structuredClone(wireframe);
+  testWireframe.needs.push({
+    id: 'unlocated-control', what: 'Unlocated control', purpose: 'Exercise missing measurement', role: 'button',
+    states: ['rest'], parts: [], triggers: ['none'],
+  });
+  const jobFolder = await fixture(t, {}, testWireframe);
+
+  await assert.rejects(
+    verifyDiff({ jobFolder }),
+    /unlocated-control.*never measured/isu,
+  );
+  assert.equal(
+    JSON.parse(readFileSync(path.join(jobFolder, 'verify-diff.json'), 'utf8')).changedUnmeasured,
+    1,
+  );
+});
+
+test('verify-diff rejects a changed need absent in every listed page state', async (t) => {
+  const testWireframe = structuredClone(wireframe);
+  testWireframe.needs.push({
+    id: 'absent-control', what: 'Absent control', purpose: 'Exercise absent measurement', role: 'button',
+    states: ['rest'], parts: [], observedAs: { role: 'button', name: 'Absent' }, triggers: ['none'],
+  });
+  const jobFolder = await fixture(t, {}, testWireframe);
+
+  await assert.rejects(
+    verifyDiff({ jobFolder }),
+    /absent-control.*never measured.*absent in every page state/isu,
+  );
+});
+
+test('verify-diff allows a kept need with no observedAs and counts it as never measured', async (t) => {
+  const testWireframe = structuredClone(wireframe);
+  delete testWireframe.needs.find((need) => need.id === 'alpha-glyph').observedAs;
+  const jobFolder = await fixture(t, {}, testWireframe);
+
+  const result = await verifyDiff({ jobFolder });
+  assert.equal(result.changedUnmeasured, 0);
+  assert.equal(result.neverMeasured, 1);
+});
+
+test('verify-diff rejects an apply row whose need and state were not measured in the rebuilt page', async (t) => {
+  const jobFolder = await fixture(t, { draft: 'rgb(45, 45, 55)' });
+  const dispositionsFile = path.join(jobFolder, 'dispositions.json');
+  const dispositions = JSON.parse(readFileSync(dispositionsFile, 'utf8'));
+  dispositions.rows[0].state = 'unlisted';
+  writeFileSync(dispositionsFile, `${JSON.stringify(dispositions, null, 2)}\n`);
+
+  await assert.rejects(
+    verifyDiff({ jobFolder }),
+    /send-message-button.*unlisted.*not measured in the rebuilt page/isu,
+  );
+});
+
+test('verify-diff writes all measurement count keys for a passing run', async (t) => {
+  const jobFolder = await fixture(t);
+  await verifyDiff({ jobFolder });
+  const result = JSON.parse(readFileSync(path.join(jobFolder, 'verify-diff.json'), 'utf8'));
+
+  assert.deepEqual({
+    changedUnmeasured: result.changedUnmeasured,
+    neverMeasured: result.neverMeasured,
+    neverMeasuredRebuilt: result.neverMeasuredRebuilt,
+    needs: result.needs,
+  }, {
+    changedUnmeasured: 0,
+    neverMeasured: 0,
+    neverMeasuredRebuilt: 0,
+    needs: 2,
   });
 });
 

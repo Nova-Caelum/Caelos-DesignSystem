@@ -26,6 +26,11 @@ if (process.env.CAELOS_FAKE_FAIL_STEP === step) {
   process.exit(70);
 }
 
+// Craft writes observedAs only for an element that behaviours.json names (craft.instructions.md).
+const behavioursFile = inputs.find((input) => path.basename(input) === 'behaviours.json');
+const runInBehaviours = Boolean(behavioursFile && existsSync(behavioursFile)
+  && /"role":\s*"button",\s*"name":\s*"Run"/u.test(readFileSync(behavioursFile, 'utf8')));
+
 const values = {
   'wireframe.json': {
     container: 'plain',
@@ -46,6 +51,7 @@ const values = {
       states: ['active'],
       parts: [],
       triggers: ['run-primary-action'],
+      ...(runInBehaviours ? { observedAs: { role: 'button', name: 'Run' } } : {}),
     }],
   },
   'match.json': {

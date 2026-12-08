@@ -121,8 +121,24 @@ function locatorTarget(target) {
 
 function beforeActionKind(action) {
   if (!object(action)) return null;
-  if (locatorTarget(action.fill) && typeof action.value === 'string' && action.click === undefined) return 'fill';
-  if (locatorTarget(action.click) && action.fill === undefined && action.value === undefined) return 'click';
+  if (
+    locatorTarget(action.fill)
+    && typeof action.value === 'string'
+    && action.click === undefined
+    && action.select === undefined
+  ) return 'fill';
+  if (
+    locatorTarget(action.click)
+    && action.fill === undefined
+    && action.select === undefined
+    && action.value === undefined
+  ) return 'click';
+  if (
+    locatorTarget(action.select)
+    && typeof action.value === 'string'
+    && action.fill === undefined
+    && action.click === undefined
+  ) return 'select';
   return null;
 }
 
@@ -132,7 +148,7 @@ async function applyBeforeActions(page, state) {
     const kind = beforeActionKind(action);
     if (kind === null) {
       throw new ObserveError(
-        `${label} is not a fill or click action. Next: use {"fill":{"role":"...","name":"..."},"value":"..."} or {"click":{"role":"...","name":"..."}}.`,
+        `${label} is not a fill, click, or select action. Next: use {"fill":{"role":"...","name":"..."},"value":"..."}, {"click":{"role":"...","name":"..."}}, or {"select":{"role":"...","name":"..."},"value":"..."}.`,
       );
     }
     const target = action[kind];
@@ -145,6 +161,7 @@ async function applyBeforeActions(page, state) {
     }
     try {
       if (kind === 'fill') await locator.fill(action.value);
+      else if (kind === 'select') await locator.selectOption(action.value);
       else await locator.click();
     } catch (error) {
       throw new ObserveError(
@@ -391,9 +408,16 @@ export async function runCli(argv, io = console) {
     const outputFile = path.join(job, 'observed.json');
     await writeFile(outputFile, `${JSON.stringify(output, null, 2)}\n`);
     io.log(`Observe wrote ${outputFile}`);
+    const measured = Object.values(result.needs).filter((need) => need.found === true).length;
+    const total = Object.keys(result.needs).length;
+    io.log(`measured ${measured} of ${total} needs`);
     if (result.unobserved.length) {
       const noun = result.unobserved.length === 1 ? 'need' : 'needs';
       io.log(`${result.unobserved.length} ${noun} unobserved: ${result.unobserved.join(', ')} (absent in every page state; add a page state that shows them to observe them)`);
+    }
+    if (measured === 0 && total > 0) {
+      io.error(`Observe failed: measured 0 of ${total} needs. Next: give needs an observedAs, or check the page states.`);
+      return 2;
     }
     return 0;
   } catch (error) {
