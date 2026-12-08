@@ -230,6 +230,6 @@
       "declared-only-handlers-not-exercised-on-the-stand-in": "declared-only-handlers-not-exercised-on-the-stand-in",
       "apps-flow-card-opens-task-graph-preview": "apps-flow-card-opens-task-graph-preview"
     },
-    "reason": "Exact-commit migration for caelos-mobile-prototype PR #112 (repair main). Main took v0's model-selector rebuild by direct push, so the base list no longer matches its own source. All 103 base obligations keep their ids and kinds in the replacement list (106 lines; 110 covers re-pointed, 15 lines re-authored for the rebuilt selector, 3 added for new handlers). chat-screen.tsx is byte-identical to the base. Runtime behaviour and coverage gates remain mandatory; subsequent bases use the ordinary inherited list."
+    "reason": "Exact-commit migration for caelos-mobile-prototype pull request 112 (repair main). Main took v0's model-selector rebuild by direct push, so the base list no longer matches its own source. All 103 base obligations keep their ids and kinds in the replacement list (106 lines; 110 covers re-pointed, 15 lines re-authored for the rebuilt selector, 3 added for new handlers). chat-screen.tsx is byte-identical to the base. Runtime behaviour and coverage gates remain mandatory; subsequent bases use the ordinary inherited list."
   }
 ]
