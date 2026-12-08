@@ -7,6 +7,9 @@
     "lifecycle": { "type": "string", "enum": ["draft", "promoted", "placeholder"], "x-caelos-ignore-for-change": true },
     "draftedBy": { "type": "string", "minLength": 1, "x-caelos-ignore-for-change": true },
     "draftedAt": { "type": "string", "format": "date-time", "x-caelos-ignore-for-change": true },
+    "status": { "type": "string", "x-caelos-ignore-for-change": true },
+    "statusBefore": { "type": "string", "x-caelos-ignore-for-change": true },
+    "statusRuling": { "type": "string", "x-caelos-ignore-for-change": true },
     "kind": {
       "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
       "x-caelos-required-on-active-recipe": true
