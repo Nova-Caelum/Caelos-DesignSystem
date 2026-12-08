@@ -176,6 +176,8 @@ const liveDocuments = readdirSync(path.join(root, 'token_catalog'))
   .filter((file) => /^0[0-5]-.*\.tokens\.json$/u.test(file)).sort()
   .map((file) => ({ file, document: JSON.parse(readFileSync(path.join(root, 'token_catalog', file), 'utf8')) }));
 const tierOneManifest = await readManifest('tier-1');
+const tierTwoManifest = await readManifest('tier-2');
+const figmaManifests = new Map([['01-primitives.tokens.json', tierOneManifest], ['02-controls.tokens.json', tierTwoManifest]]);
 const tierOneFamilies = tierOneManifest.categories.flatMap((category) => category.families);
 
 function manifestCards(family) {
@@ -804,23 +806,23 @@ test('FC-1a (d) empty records appear once only in their category inventory', () 
   const empty = liveRecords().filter((record) => record.tokens.length === 0 && !generated.has(record.path));
   for (const record of empty) {
     const rows = rowsIn(tierMarkup(record.file));
-    assert.equal(rows.filter((row) => row.path === record.path).length, 0, record.path);
-    const definition = record.file === '01-primitives.tokens.json'
-      ? tierOneFamilies.find((family) => manifestCards(family).some((card) => card.path === record.path))
-      : undefined;
+    const manifest = figmaManifests.get(record.file);
+    const definition = manifest?.categories.flatMap((category) => category.families)
+      .find((family) => manifestCards(family).some((card) => card.path === record.path));
+    assert.equal(rows.filter((row) => row.path === record.path).length, manifest && !definition ? 1 : 0, record.path);
     if (record.file === '01-primitives.tokens.json') assert.ok(definition, record.path);
     const inventory = rows.filter((row) => definition
       ? row.markup.includes(`data-figma-family="${definition.name}"`)
-      : row.path === `${record.category}.open-inventory`);
+      : row.path === (manifest ? record.path : `${record.category}.open-inventory`));
     assert.equal(inventory.length, 1, record.path);
-    const cards = inventory[0].cards.filter((card) => definition
+    const cards = inventory[0].cards.filter((card) => manifest
       ? card.includes(`data-source-path="${record.path}"`)
       : card.includes(`data-state-card="${record.name}"`));
     assert.equal(cards.length, 1, record.path);
     assert.match(cards[0], /data-preview="none"/u);
     const text = cards[0].replaceAll('<!-- -->', '').replaceAll('<wbr/>', '').replaceAll('&quot;', '"').replaceAll('&#x27;', "'").replaceAll('&amp;', '&');
     const extension = record.node.$extensions?.['app.caelos'];
-    if (definition) {
+    if (manifest) {
       // Figma mode shows only snapshot-visible inventory copy. The catalog remains
       // the source of lifecycle, slot, state and variant metadata.
       assert.match(cards[0], /data-figma-card=/u);
@@ -885,12 +887,16 @@ test('FC-1a (f) declared states equal unique card ids in every row', () => {
 
 test('FC-1a (g) generated button keeps its declared states and live components', () => {
   const record = liveRecords().find(({ path }) => path === 'controls.shared.button');
-  const rows = rowsIn(tierMarkup(record.file)).filter(({ path }) => path === record.path);
-  assert.equal(rows.length, 1);
-  assert.equal(rows[0].cards.length, record.node.$extensions['app.caelos'].states.length);
-  for (const card of rows[0].cards) {
-    assert.match(card, /data-preview="live"/u);
-    assert.match(card, /data-entry="controls.shared.button"/u);
+  const states = record.node.$extensions['app.caelos'].states;
+  for (const variant of ['Primary', 'Tonal', 'Text']) {
+    const rows = rowsIn(tierMarkup(record.file)).filter(({ markup }) => markup.includes(`data-figma-family="${variant} / Motion=Normal"`));
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].cards.length, states.length);
+    assert.deepEqual(rows[0].cards.map((card) => /data-state-card="[^"]*State=([^"&]+)/u.exec(card)[1].toLowerCase()), states);
+    for (const card of rows[0].cards) {
+      assert.match(card, /data-preview="live"/u);
+      assert.match(card, /data-entry="controls.shared.button"/u);
+    }
   }
 });
 
@@ -1082,7 +1088,13 @@ function liveSpecimens() {
       if (!match) return [];
       const [, kind, tokenPath] = match;
       const token = own.get(tokenPath);
-      assert.ok(token, tokenPath);
+      if (!token) {
+        assert.ok(index.has(tokenPath), tokenPath);
+        const declared = figmaManifests.get(file)?.categories.flatMap((category) => category.families)
+          .some((family) => manifestCards(family).some((entry) => entry.path === tokenPath));
+        assert.ok(declared, `cross-tier specimen must be declared by this tier's Figma manifest: ${tokenPath}`);
+        return [];
+      }
       return [{ token, base: resolvedCatalogToken(token, index), family: row.path, kind, card, file }];
     }));
   });
@@ -1099,14 +1111,16 @@ test('FC-1d (a) live value tiles are limited to unresolved kinds, currently none
     .map(({ token }) => token.path), []);
 });
 
-test('FC-1d (b) all 17 unmatched aliases draw the kind of their resolved foundation', async () => {
+test('FC-1d (b) all 22 unmatched aliases draw the kind of their resolved foundation', async () => {
   const kind = await kindFunction();
   const specimens = liveSpecimens();
   const foundations = new Map(specimens.filter(({ file }) => file === '00-foundations.tokens.json')
     .map((specimen) => [specimen.token.path, specimen]));
   const aliases = specimens.filter(({ token, base, family, file }) => !file.startsWith('00-') && token.path !== base.path
     && kind({ path: token.path, type: token.node.$type }, family) === 'value');
-  assert.equal(aliases.length, 17);
+  // All 34 controls.shared.button tokens appear on the board, adding tint, rest-mix,
+  // engaged-mix, lens-radius-x and lens-radius-y to the unmatched foundation aliases.
+  assert.equal(aliases.length, 22);
   assert.deepEqual(aliases.map(({ token, base, kind: actual }) => {
     const foundation = foundations.get(base.path);
     assert.ok(foundation, base.path);
@@ -1169,7 +1183,9 @@ test('FC-1b live specimens cover every token kind, variable and semantic alias w
       }
       // Semantic cards use the base; other cards try their own path before the base.
       const semantic = file.includes('semantic');
-      const source = catalogTokens(document).find((t) => t.path === tokenPath)?.node;
+      const home = liveDocuments.find(({ document: homeDocument }) => catalogTokens(homeDocument).some((token) => token.path === tokenPath));
+      assert.ok(home, tokenPath);
+      const source = catalogTokens(home.document).find((t) => t.path === tokenPath)?.node;
       const expected = kind({ path: semantic ? resolvedPath : tokenPath, type: semantic ? node?.$type : source?.$type },
         source?.$extensions?.['app.caelos']?.family, { path: resolvedPath, type: node?.$type });
       assert.equal(specimen[1], expected, tokenPath);

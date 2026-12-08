@@ -516,7 +516,11 @@ h1 {
   margin: var(--base-space-px-0);
   min-block-size: auto;
 }
+.tier-page--figma[data-figma-controls-layout] .card-heading [data-block="title"] { white-space: pre-wrap; }
 .tier-page--figma .state-card[data-has-readout] .card-heading [data-block="title"] { height: var(--base-size-px-48); }
+.tier-page--figma[data-figma-controls-layout] .state-card[data-has-readout] .card-heading [data-block="title"] {
+  height: calc(var(--base-size-px-60) + var(--base-space-px-12));
+}
 .tier-page--figma .card-heading [data-block="readout"] {
   color: var(--sys-color-text-primary);
   font-size: var(--base-size-px-22);
@@ -579,6 +583,18 @@ h1 {
 .tier-page--figma .figma-mark--type { color: var(--sys-color-text-primary); white-space: nowrap; }
 .tier-page--figma [data-figma-label],
 .tier-page--figma [data-figma-block] > p { margin: var(--base-space-px-0); white-space: pre-wrap; }
+.tier-page--figma[data-figma-controls-layout] [data-figma-label] {
+  color: var(--sys-color-text-primary);
+  font-size: var(--base-size-px-16);
+  font-weight: var(--base-type-weight-medium);
+  line-height: var(--base-space-px-21);
+}
+.tier-page--figma[data-figma-controls-layout] [data-figma-label]:last-child {
+  color: var(--sys-color-text-supporting);
+  font-size: var(--base-space-px-12);
+  font-weight: var(--base-type-weight-regular);
+  line-height: var(--base-space-px-16);
+}
 .tier-page--figma [data-figma-block] {
   display: grid;
   gap: var(--base-space-px-24);
@@ -610,6 +626,24 @@ h1 {
   font-size: var(--base-space-px-13);
   line-height: var(--base-size-px-17);
 }
+.tier-page--figma[data-figma-controls-layout] [data-figma-block]:not([data-block-inset]) {
+  gap: var(--base-space-px-12);
+  width: calc(
+    var(--base-size-px-240) + var(--base-space-px-20) + var(--base-size-px-240) + var(--base-space-px-20) +
+    var(--base-size-px-240) + var(--base-space-px-20) + var(--base-size-px-240) + var(--base-space-px-20) +
+    var(--base-size-px-240) + var(--base-space-px-20) + var(--base-space-px-20) + var(--base-space-px-20) +
+    var(--base-space-px-20) + var(--base-space-px-20)
+  );
+}
+.tier-page--figma[data-figma-controls-layout] [data-figma-block]:not([data-block-inset]) [data-block="block-text-1"] {
+  line-height: calc(var(--base-space-px-27) + var(--base-space-px-3));
+}
+.tier-page--figma[data-figma-controls-layout] [data-figma-block]:not([data-block-inset]) [data-block="block-text-2"] {
+  color: var(--sys-color-text-primary);
+  font-weight: var(--base-type-weight-medium);
+  line-height: var(--base-space-px-20);
+  padding-block-end: var(--base-space-px-20);
+}
 .tier-page--figma .figma-recipe-gap {
   align-items: center;
   background: var(--sys-color-ground);
@@ -625,8 +659,8 @@ h1 {
 .tier-page--figma .source-continuation { display: contents; }
 .tier-page--figma .family-row--artwork { display: block; }
 .tier-page--figma .family-row--artwork > .figma-recipe-gap { width: stretch; }
-.tier-page--figma .family-row--artwork[data-artwork-width="249"] { width: calc(var(--base-size-px-240) + var(--base-space-px-9)); }
-.tier-page--figma .family-row--artwork[data-artwork-width="489"] { width: calc(var(--base-size-px-240) + var(--base-size-px-240) + var(--base-space-px-9)); }
+/* Artwork widths come from the snapshot's family boxes; viewer/build.mjs emits the
+   per-width rules into app.css (figmaSnapshotCss), so no page-specific width lives here. */
 .tier-page--figma .figma-surface-layer {
   border-radius: var(--primitives-shared-surface-card-radius);
   height: calc(var(--base-size-px-60) + var(--base-space-px-6));
@@ -741,3 +775,81 @@ h1 {
 /* A specimen bed fills its row's track, so a row with a taller Figma bed is uniform. Size
    containment keeps the drawing from sizing the track: each bed offers only its Figma height. */
 .tier-page--figma .state-card[data-figma-card] > .live-component { align-self: stretch; contain: size; height: auto; }
+
+/* Controls cards share snapshot-ordered section tracks. Provenance stays available
+   in a scrollable overlay bounded by the card, without sizing its grid row. */
+.tier-page--figma[data-figma-controls-layout] .state-card { position: relative; }
+.tier-page--figma[data-figma-controls-layout] .figma-card-copy {
+  margin: var(--base-space-px-0);
+  color: var(--sys-color-text-supporting);
+  font-size: var(--base-space-px-12);
+  font-weight: var(--base-type-weight-regular);
+  line-height: var(--base-space-px-16);
+  white-space: pre-wrap;
+}
+.tier-page--figma[data-figma-controls-layout] [data-copy-size="14"] {
+  font-size: var(--base-space-px-14);
+  line-height: var(--base-space-px-18);
+}
+.tier-page--figma[data-figma-controls-layout] [data-block="density-labels"] {
+  display: flex;
+  color: var(--sys-color-peach-gold);
+  font-size: var(--base-space-px-12);
+  font-weight: var(--base-type-weight-semibold);
+  line-height: var(--base-space-px-16);
+}
+.tier-page--figma[data-figma-controls-layout] [data-block="density-labels"] > span { flex: auto; width: var(--base-space-px-0); text-align: center; }
+.tier-page--figma[data-figma-controls-layout] .state-card > details[data-overlay] {
+  position: absolute;
+  inset-block-start: var(--base-space-px-0);
+  inset-inline-end: var(--base-space-px-0);
+  inset-inline-start: var(--base-space-px-0);
+}
+.tier-page--figma[data-figma-controls-layout] .state-card > details[data-overlay] > summary {
+  width: var(--base-space-px-16);
+  height: var(--base-space-px-16);
+  margin-inline-start: auto;
+  margin-block-end: var(--base-space-px-0);
+  list-style: none;
+  text-align: center;
+}
+.tier-page--figma[data-figma-controls-layout] .state-card > details[data-overlay][open] {
+  inset-inline-start: var(--base-space-px-0);
+  inset-block-end: var(--base-space-px-0);
+  width: auto;
+  /* Card children align to start; an absolute grid child must stretch to fill its insets. */
+  align-self: stretch;
+}
+.tier-page--figma[data-figma-controls-layout] .figma-provenance-panel {
+  position: absolute;
+  inset-block-start: var(--base-space-px-16);
+  inset-inline-end: var(--base-space-px-0);
+  inset-inline-start: var(--base-space-px-0);
+  inset-block-end: var(--base-space-px-0);
+  overflow: auto;
+  padding: var(--base-space-px-12);
+  background: var(--sys-color-elevated);
+  border: var(--base-border-px-1) solid var(--sys-color-structural-violet);
+  border-radius: var(--base-space-px-6);
+}
+.tier-page--figma[data-figma-controls-layout] .figma-provenance-panel > p { white-space: pre-wrap; }
+
+.tier-page--figma[data-figma-controls-layout] .state-cards[data-line-capacity="1"] {
+  grid-template-columns: calc(var(--base-size-px-240) + var(--base-space-px-20));
+  grid-template-rows: none;
+  gap: var(--base-space-px-12);
+}
+.tier-page--figma[data-figma-controls-layout] .figma-card-copy[data-block="variants"] { display: block; width: auto; }
+/* Preserve the formatter's final empty line, as Figma's auto-height text does. */
+.tier-page--figma[data-figma-controls-layout] .figma-card-copy[data-block="variants"]::after { content: '\200b'; }
+.tier-page--figma[data-figma-controls-layout] .state-card[data-has-readout] > details[data-overlay] { inset-block-start: calc(var(--base-size-px-60) - var(--base-space-px-6)); }
+
+/* Proof scopes carry only the snapshot-derived row growth; they never size a row. */
+.tier-page--figma[data-figma-controls-layout] [data-block="variants"] { position: relative; }
+.tier-page--figma[data-figma-controls-layout] [data-figma-growth-scope] {
+  position: absolute;
+  inset-inline-start: var(--base-space-px-0);
+  width: var(--base-space-px-0);
+  height: var(--base-space-px-0);
+  pointer-events: none;
+}
