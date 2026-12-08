@@ -2,7 +2,7 @@
 
 import http from 'node:http';
 
-const source = process.env.CAELOS_FIXTURE_PAGE ?? '<!doctype html><html><body>fixture</body></html>';
+const source = process.env.CAELOS_FIXTURE_PAGE ?? '<!doctype html><html><body><main><button type="button">Run</button></main></body></html>';
 const server = http.createServer((_request, response) => {
   response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
   response.end(source);

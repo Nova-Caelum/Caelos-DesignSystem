@@ -8,7 +8,7 @@ import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
 import { parseJsonSchema, validateJsonOutput } from '../atelier-engine/lib/clean-run.mjs';
-import { observe } from '../atelier-engine/steps/observe.mjs';
+import { observe, runCli } from '../atelier-engine/steps/observe.mjs';
 import { serveStatic } from '../scripts/behaviour-check/run-behaviours.mjs';
 
 const execFileAsync = promisify(execFile);
@@ -62,6 +62,18 @@ function wireframe(needs) {
 
 async function withFixture(run) {
   const server = await serveStatic(fixture);
+  try {
+    return await run(server.url);
+  } finally {
+    await server.close();
+  }
+}
+
+async function withHtmlFixture(t, html, run) {
+  const folder = mkdtempSync(path.join(tmpdir(), 'engine-observe-page-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  writeFileSync(path.join(folder, 'index.html'), html);
+  const server = await serveStatic(folder);
   try {
     return await run(server.url);
   } finally {
@@ -146,6 +158,62 @@ test('observe opens a surface with a click action and observes what it reveals',
   });
 });
 
+test('observe selects an option in a native select before measuring the page state', async (t) => {
+  await withHtmlFixture(t, `<!doctype html>
+    <html lang="en">
+      <body>
+        <label>State
+          <select aria-label="State">
+            <option value="ready">ready</option>
+            <option value="error">error</option>
+          </select>
+        </label>
+        <main></main>
+        <script>
+          const state = document.querySelector('select');
+          const main = document.querySelector('main');
+          state.addEventListener('change', () => {
+            main.replaceChildren();
+            if (state.value === 'error') {
+              const message = document.createElement('button');
+              message.setAttribute('aria-label', 'Error state');
+              message.textContent = 'Error state';
+              main.append(message);
+            }
+          });
+        </script>
+      </body>
+    </html>`, async (url) => {
+    const result = await observe({
+      url,
+      wireframe: wireframe([need('error-message', { role: 'button', name: 'Error state' })]),
+      pageStates: [{
+        name: 'error',
+        before: [{ select: { role: 'combobox', name: 'State' }, value: 'error' }],
+      }],
+    });
+
+    assert.equal(result.needs['error-message'].found, true);
+    assert.equal(result.needs['error-message'].states.error.visible, true);
+  });
+});
+
+test('observe names the page state and action when a select locator matches no elements', async () => {
+  await withFixture(async (url) => {
+    await assert.rejects(
+      observe({
+        url,
+        wireframe: wireframe([need('composer-action', { role: 'button', name: 'Compose' })]),
+        pageStates: [{
+          name: 'missing-select',
+          before: [{ select: { role: 'combobox', name: 'State' }, value: 'error' }],
+        }],
+      }),
+      (error) => /page state "missing-select" before action 1 locator \(combobox, "State"\) matched 0 elements/u.test(error.message),
+    );
+  });
+});
+
 test('each page state starts from fresh storage, so an earlier state cannot change a later one', async () => {
   await withFixture(async (url) => {
     const result = await observe({
@@ -201,7 +269,7 @@ test('observe refuses a page state whose animations never settle and names them'
   });
 });
 
-test('observe refuses a before action that is neither fill nor click and names both shapes', async () => {
+test('observe refuses a before action that is not fill, click, or select and names all three shapes', async () => {
   await withFixture(async (url) => {
     await assert.rejects(
       observe({
@@ -209,8 +277,10 @@ test('observe refuses a before action that is neither fill nor click and names b
         wireframe: wireframe([need('composer-action', { role: 'button', name: 'Compose' })]),
         pageStates: [{ name: 'hover', before: [{ hover: { role: 'button', name: 'Compose' } }] }],
       }),
-      (error) => /before action 1 is not a fill or click action/u.test(error.message)
-        && /"click":\{"role":"\.\.\.","name":"\.\.\."\}/u.test(error.message),
+      (error) => /before action 1 is not a fill, click, or select action/u.test(error.message)
+        && /"fill":\{"role":"\.\.\.","name":"\.\.\."\}/u.test(error.message)
+        && /"click":\{"role":"\.\.\.","name":"\.\.\."\}/u.test(error.message)
+        && /"select":\{"role":"\.\.\.","name":"\.\.\."\}/u.test(error.message),
     );
   });
 });
@@ -284,6 +354,66 @@ test('the CLI writes observed.json that validates against the observed schema', 
     assert.match(result.stdout, /1 need unobserved: missing-action/u);
     const validator = parseJsonSchema(readFileSync(observedSchema, 'utf8'), 'observed.schema.json');
     assert.doesNotThrow(() => validateJsonOutput(outputFile, validator, 'observed.schema.json'));
+  });
+});
+
+test('runCli writes observed.json and exits 2 when zero needs are measured', async (t) => {
+  const job = mkdtempSync(path.join(tmpdir(), 'engine-observe-zero-'));
+  t.after(() => rmSync(job, { recursive: true, force: true }));
+
+  await withFixture(async (url) => {
+    writeFileSync(path.join(job, 'wireframe.json'), `${JSON.stringify(wireframe([
+      need('semantic-only'),
+      need('another-semantic-only'),
+    ]), null, 2)}\n`);
+    writeFileSync(path.join(job, 'observe.json'), `${JSON.stringify({
+      originalUrl: url,
+      rebuiltUrl: url,
+      commit: '0123456789abcdef0123456789abcdef01234567',
+      pageStates: [{ name: 'rest', before: [] }],
+    }, null, 2)}\n`);
+    const logs = [];
+    const errors = [];
+
+    const exitCode = await runCli(['--job', job], {
+      log: (message) => logs.push(message),
+      error: (message) => errors.push(message),
+    });
+
+    assert.equal(exitCode, 2);
+    const output = JSON.parse(readFileSync(path.join(job, 'observed.json'), 'utf8'));
+    assert.deepEqual(Object.keys(output), ['url', 'commit', 'pageStates', 'needs', 'unobserved']);
+    assert.match(errors.join('\n'), /measured 0 of 2 needs/u);
+    assert.match(errors.join('\n'), /Next: give needs an observedAs, or check the page states/u);
+  });
+});
+
+test('runCli reports the measured count and exits 0 when at least one need is measured', async (t) => {
+  const job = mkdtempSync(path.join(tmpdir(), 'engine-observe-measured-'));
+  t.after(() => rmSync(job, { recursive: true, force: true }));
+
+  await withFixture(async (url) => {
+    writeFileSync(path.join(job, 'wireframe.json'), `${JSON.stringify(wireframe([
+      need('composer-action', { role: 'button', name: 'Compose' }),
+      need('semantic-only'),
+    ]), null, 2)}\n`);
+    writeFileSync(path.join(job, 'observe.json'), `${JSON.stringify({
+      originalUrl: url,
+      rebuiltUrl: url,
+      commit: '0123456789abcdef0123456789abcdef01234567',
+      pageStates: [{ name: 'rest', before: [] }],
+    }, null, 2)}\n`);
+    const logs = [];
+    const errors = [];
+
+    const exitCode = await runCli(['--job', job], {
+      log: (message) => logs.push(message),
+      error: (message) => errors.push(message),
+    });
+
+    assert.equal(exitCode, 0);
+    assert.match(logs.join('\n'), /measured 1 of 2 needs/u);
+    assert.deepEqual(errors, []);
   });
 });
 

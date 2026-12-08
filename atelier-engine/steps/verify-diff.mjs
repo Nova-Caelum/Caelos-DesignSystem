@@ -71,6 +71,20 @@ function present(state) {
   return object(state) && state.present !== false;
 }
 
+function measured(need) {
+  return need?.found === true
+    && object(need.states)
+    && Object.values(need.states).some((state) => present(state));
+}
+
+function unmeasuredReason(need) {
+  if (need?.found === false && typeof need.reason === 'string' && need.reason) {
+    return JSON.stringify(need.reason);
+  }
+  if (need === undefined) return 'no measurement record';
+  return 'no present measured state';
+}
+
 function nonzeroBox(state) {
   return Array.isArray(state?.box) && Number(state.box[0]) > 0 && Number(state.box[1]) > 0;
 }
@@ -84,7 +98,7 @@ function matchingApplyRow(rows, difference) {
     && normalise(row.canon.value) === normalise(difference.rebuilt));
 }
 
-function failureMessage(unexplained, vanished, unrealised) {
+function failureMessage(unexplained, vanished, unrealised, changedUnmeasured) {
   const lines = [];
   if (unexplained.length) {
     lines.push('unexplained differences:');
@@ -104,9 +118,17 @@ function failureMessage(unexplained, vanished, unrealised) {
   if (unrealised.length) {
     lines.push('unrealised apply rows:');
     for (const item of unrealised) {
-      lines.push(`- need ${item.need}, state ${item.state}, property ${item.property}: canon ${item.canon}, rebuilt ${item.rebuilt}`);
+      const reason = item.reason ? `: ${item.reason}` : '';
+      lines.push(`- need ${item.need}, state ${item.state}, property ${item.property}: canon ${item.canon}, rebuilt ${item.rebuilt}${reason}`);
     }
     lines.push('Next: the slot paint did not reach this element. Check its data-caelos-slot mark and generated/slots, then rerun from assemble.');
+  }
+  if (changedUnmeasured.length) {
+    lines.push('changed needs never measured:');
+    for (const item of changedUnmeasured) {
+      lines.push(`- need ${item.need}, side ${item.side}: never measured; reason ${item.reason}`);
+    }
+    lines.push('Next: give the need an observedAs that is on the page, or list a page state that shows it, then rerun from observe.');
   }
   return lines.join('\n');
 }
@@ -133,18 +155,21 @@ export async function verifyDiff({ jobFolder }) {
     config: path.join(jobFolder, 'observe.json'),
     observed: path.join(jobFolder, 'observed.json'),
     dispositions: path.join(jobFolder, 'dispositions.json'),
+    assemble: path.join(jobFolder, 'assemble.json'),
     identity: path.join(jobFolder, 'identity-match.json'),
     land: path.join(jobFolder, 'land.json'),
   };
-  const [wireframe, config, original, dispositions, identity, land] = await Promise.all([
+  const [wireframe, config, original, dispositions, assemble, identity, land] = await Promise.all([
     readJson(files.wireframe, 'wireframe.json'),
     readJson(files.config, 'observe.json'),
     readJson(files.observed, 'observed.json'),
     readJson(files.dispositions, 'dispositions.json'),
+    readJson(files.assemble, 'assemble.json'),
     readJson(files.identity, 'identity-match.json'),
     readJson(files.land, 'land.json'),
   ]);
   if (!Array.isArray(dispositions.rows)) throw new Error('dispositions.json has no rows array');
+  if (!Array.isArray(assemble.keptMarkup)) throw new Error('assemble.json has no keptMarkup array');
   if (typeof land.commit !== 'string' || !land.commit) throw new Error('land.json has no commit');
   await requireHttp200(config.rebuiltUrl, 'rebuilt');
   const rebuiltObservation = await observe({
@@ -154,6 +179,33 @@ export async function verifyDiff({ jobFolder }) {
   });
   const rebuilt = { ...rebuiltObservation, commit: land.commit };
   await writeJson(path.join(jobFolder, 'observed-rebuilt.json'), rebuilt);
+
+  const wireframeNeeds = wireframe.needs.map((need) => need.id);
+  const keptNeeds = new Set(assemble.keptMarkup.map((item) => item.need));
+  const changedNeeds = new Set(wireframeNeeds.filter((need) => !keptNeeds.has(need)));
+  for (const row of dispositions.rows) {
+    if (row.outcome === 'apply') changedNeeds.add(row.need);
+  }
+  const changedUnmeasured = [];
+  for (const need of changedNeeds) {
+    const originalNeed = original.needs?.[need];
+    const rebuiltNeed = rebuilt.needs?.[need];
+    const missingOriginal = !measured(originalNeed);
+    const missingRebuilt = !measured(rebuiltNeed);
+    if (!missingOriginal && !missingRebuilt) continue;
+    const side = missingOriginal && missingRebuilt ? 'both' : (missingOriginal ? 'original' : 'rebuilt');
+    const reasons = [];
+    if (missingOriginal) reasons.push(['original', unmeasuredReason(originalNeed)]);
+    if (missingRebuilt) reasons.push(['rebuilt', unmeasuredReason(rebuiltNeed)]);
+    const sameReason = reasons.length === 2 && reasons[0][1] === reasons[1][1];
+    changedUnmeasured.push({
+      need,
+      side,
+      reason: sameReason
+        ? reasons[0][1]
+        : reasons.map(([label, reason]) => `${label}: ${reason}`).join('; '),
+    });
+  }
 
   const explained = [];
   const unexplained = [];
@@ -195,7 +247,17 @@ export async function verifyDiff({ jobFolder }) {
   for (const row of dispositions.rows) {
     if (row.outcome !== 'apply' || !object(row.canon)) continue;
     const rebuiltState = rebuilt.needs?.[row.need]?.states?.[row.state];
-    if (!present(rebuiltState)) continue;
+    if (!present(rebuiltState)) {
+      unrealised.push({
+        need: row.need,
+        state: row.state,
+        property: row.property,
+        canon: row.canon.value,
+        rebuilt: null,
+        reason: 'not measured in the rebuilt page',
+      });
+      continue;
+    }
     const rebuiltValue = rebuiltState.style?.[row.property];
     if (normalise(rebuiltValue) !== normalise(row.canon.value)) {
       unrealised.push({
@@ -215,10 +277,14 @@ export async function verifyDiff({ jobFolder }) {
     unexplained: unexplained.length,
     vanished: vanished.length,
     unrealised: unrealised.length,
+    changedUnmeasured: changedUnmeasured.length,
+    neverMeasured: wireframeNeeds.filter((need) => !measured(original.needs?.[need])).length,
+    neverMeasuredRebuilt: wireframeNeeds.filter((need) => !measured(rebuilt.needs?.[need])).length,
+    needs: wireframeNeeds.length,
   };
   await writeJson(path.join(jobFolder, 'verify-diff.json'), counts);
-  if (unexplained.length || vanished.length || unrealised.length) {
-    throw new Error(failureMessage(unexplained, vanished, unrealised));
+  if (unexplained.length || vanished.length || unrealised.length || changedUnmeasured.length) {
+    throw new Error(failureMessage(unexplained, vanished, unrealised, changedUnmeasured));
   }
   return counts;
 }

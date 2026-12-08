@@ -167,6 +167,10 @@ test('hard-case screen runs through Apply and verifies the real rebuilt page', a
     unexplained: 0,
     vanished: 0,
     unrealised: 0,
+    changedUnmeasured: 0,
+    neverMeasured: 0,
+    neverMeasuredRebuilt: 0,
+    needs: 8,
   });
   const liveRadius = dispositions.rows.find((row) => row.need === 'live-control'
     && row.state === 'rest' && row.property === 'border-top-left-radius');

@@ -114,7 +114,7 @@
       "step": "verify-diff",
       "kind": "script",
       "script": "atelier-engine/steps/verify-diff.mjs",
-      "inputs": ["wireframe.json", "observe.json", "observed.json", "dispositions.json", "identity-match.json", "land.json"],
+      "inputs": ["wireframe.json", "observe.json", "observed.json", "dispositions.json", "assemble.json", "identity-match.json", "land.json"],
       "outputs": ["observed-rebuilt.json", "verify-diff.json", "identity-match.json"],
       "check": "npm run check:catalog"
     },
