@@ -318,6 +318,35 @@ async function checkAndRestoreDrafts(catalog, drafts, landings) {
   };
 }
 
+function assertApprovedNewKindsHaveEntries(catalog, kindDecisions, gaps) {
+  if (!Array.isArray(kindDecisions.needs)) return;
+  const needsByKind = new Map();
+  for (const { need, decision } of kindDecisions.needs) {
+    const kind = typeof decision === 'string' ? /^new (.+)$/u.exec(decision)?.[1] : undefined;
+    if (!kind) continue;
+    needsByKind.set(kind, [...(needsByKind.get(kind) ?? []), need]);
+  }
+  if (!needsByKind.size) return;
+
+  const counts = new Map();
+  function countKinds(value) {
+    if (!object(value)) return;
+    const kind = value.$extensions?.[appExtension]?.kind;
+    if (typeof kind === 'string') counts.set(kind, (counts.get(kind) ?? 0) + 1);
+    for (const child of Object.values(value)) countKinds(child);
+  }
+  for (const { value } of catalog) countKinds(value);
+
+  const recordedGaps = Array.isArray(gaps) ? gaps : [];
+  const missing = [...needsByKind].filter(([kind]) => !counts.has(kind));
+  if (!missing.length) return;
+  fail(missing.map(([kind, needs]) => {
+    const gap = recordedGaps.find((item) => needs.includes(item?.need) && typeof item.detail === 'string');
+    const detail = gap ? gap.detail.slice(0, 200) : 'no gap recorded';
+    return `generate step: approved new kind "${kind}" has no catalog entry (needs: ${needs.join(', ')}; integrate said: ${detail}). Next: give the kind a catalog entry (supply the missing values), or answer the kind gate differently.`;
+  }).join('\n'));
+}
+
 function configuredIdentity() {
   for (const field of ['user.name', 'user.email']) {
     const result = spawnSync('git', ['config', '--get', field], {
@@ -489,6 +518,7 @@ async function runAsStep(args) {
     landed = true;
     writeCatalog(catalog);
     const { landedDrafts, refusedDrafts } = await checkAndRestoreDrafts(catalog, integrate.drafts, landings);
+    assertApprovedNewKindsHaveEntries(catalog, kindDecisions, integrate.gaps);
 
     run('npm', ['run', 'build:all'], 'npm run build:all', 'fix the catalog draft or the unrelated build failure, then run generate again');
     const generated = run(

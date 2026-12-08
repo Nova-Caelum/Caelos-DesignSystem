@@ -83,6 +83,10 @@ function runGenerate({ clone, job }) {
   return run(process.execPath, [path.join(clone, 'atelier-engine', 'steps', 'generate.mjs'), 'generate', '--job', job], clone);
 }
 
+function writeJobJson(job, name, value) {
+  writeFileSync(path.join(job, name), `${JSON.stringify(value, null, 2)}\n`);
+}
+
 function installEmptyComponentFixture({ clone }) {
   copyFileSync(
     path.join(fixtures, 'empty-component-template.mjs'),
@@ -379,4 +383,94 @@ test('generate step fails when the recipe check refusal names no drafted entry',
   assert.match(output, /fix the unrelated catalog refusal/iu);
   assert.deepEqual(catalogSnapshot(work.clone), before);
   assert.equal(run('git', ['status', '--porcelain', '--', 'token_catalog'], work.clone).stdout, beforeStatus);
+});
+
+test('generate step fails when an approved new kind has no catalog entry or draft', (t) => {
+  const work = createWork(t, 'empty.json', ({ job }) => {
+    writeJobJson(job, 'kind-decisions.json', {
+      needs: [
+        { need: 'missing-primary', decision: 'new absent-control' },
+        { need: 'missing-secondary', decision: 'new absent-control' },
+      ],
+    });
+    writeJobJson(job, 'integrate.json', {
+      jobId: 'try-gen',
+      drafts: [],
+      gaps: [{
+        need: 'missing-secondary',
+        entry: 'none',
+        gapFill: 'reference',
+        flagged: true,
+        detail: 'Integrate could not supply the required absent-control recipe fields.',
+        neededKind: 'absent-control',
+      }],
+    });
+  });
+  const before = catalogSnapshot(work.clone);
+  const beforeHead = run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim();
+
+  const result = runGenerate(work);
+
+  assert.notEqual(result.status, 0);
+  assert.match(
+    `${result.stdout}${result.stderr}`,
+    /approved new kind "absent-control" has no catalog entry \(needs: missing-primary, missing-secondary; integrate said: Integrate could not supply the required absent-control recipe fields\.\)/u,
+  );
+  assert.deepEqual(catalogSnapshot(work.clone), before);
+  assert.equal(run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim(), beforeHead);
+});
+
+test('generate step passes when an approved new kind has a landed draft', (t) => {
+  const work = createWork(t, 'complete-existing.json', ({ clone, job }) => {
+    removeButtonKind(clone);
+    baselineButtonWithoutKind(clone);
+    writeJobJson(job, 'kind-decisions.json', {
+      needs: [{ need: 'existing-button-template', decision: 'new button' }],
+    });
+  });
+
+  requireSuccess(runGenerate(work), 'landed new-kind generate step');
+
+  const controls = JSON.parse(readFileSync(path.join(work.clone, 'token_catalog', '02-controls.tokens.json'), 'utf8'));
+  assert.equal(controls.controls.shared.button.$extensions['app.caelos'].kind, 'button');
+});
+
+test('generate step passes when an approved new kind already has a catalog entry', (t) => {
+  const work = createWork(t, 'empty.json', ({ job }) => {
+    writeJobJson(job, 'kind-decisions.json', {
+      needs: [{ need: 'existing-button-template', decision: 'new button' }],
+    });
+  });
+
+  requireSuccess(runGenerate(work), 'existing new-kind generate step');
+});
+
+test('generate step fails when an approved new kind has only a refused draft', (t) => {
+  const work = createWork(t, 'new-entry.json', ({ job }) => {
+    writeJobJson(job, 'kind-decisions.json', {
+      needs: [{ need: 'new-control', decision: 'new try-gen-control' }],
+    });
+  });
+  const before = catalogSnapshot(work.clone);
+  const beforeHead = run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim();
+
+  const result = runGenerate(work);
+
+  assert.notEqual(result.status, 0);
+  assert.match(`${result.stdout}${result.stderr}`, /approved new kind "try-gen-control" has no catalog entry/u);
+  assert.deepEqual(catalogSnapshot(work.clone), before);
+  assert.equal(run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim(), beforeHead);
+});
+
+test('generate step with only extend and reuse decisions behaves as before', (t) => {
+  const work = createWork(t, 'empty.json', ({ job }) => {
+    writeJobJson(job, 'kind-decisions.json', {
+      needs: [
+        { need: 'extended-button', decision: 'extend button' },
+        { need: 'reused-input', decision: 'reuse input' },
+      ],
+    });
+  });
+
+  requireSuccess(runGenerate(work), 'non-new decisions generate step');
 });
