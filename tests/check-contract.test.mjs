@@ -20,7 +20,7 @@ const KIT = path.join(REPO, 'atelier-engine', 'contract-kit');
 // sets when it runs the suite in a snapshot with no node_modules of its own.
 const require = createRequire(import.meta.url);
 const TSC = require.resolve('typescript/bin/tsc');
-const ESBUILD = require.resolve('esbuild/bin/esbuild');
+const { buildSync } = require('esbuild');
 const FIXTURE_APP = path.join(HERE, 'fixtures', 'contract-app');
 const GATE_FIXTURE = path.join(HERE, 'fixtures', 'gate-app');
 const KIT_FILES = ['recorded.ts', 'index.ts'];
@@ -264,10 +264,12 @@ test('a manifest type loosened to unknown fails the type check at recorded.ts af
 test('the recorded client answers normal by default, and the chosen case when told', async () => {
   const { folder } = fixtureApp();
   const out = temp('recorded-run-');
-  const built = spawnSync(process.execPath, [
-    ESBUILD, path.join(folder, 'recorded.ts'), '--bundle', '--format=esm', `--outfile=${out}/recorded.mjs`,
-  ], { encoding: 'utf8' });
-  assert.equal(built.status, 0, built.stderr);
+  buildSync({
+    entryPoints: [path.join(folder, 'recorded.ts')],
+    bundle: true,
+    format: 'esm',
+    outfile: path.join(out, 'recorded.mjs'),
+  });
   const { createRecordedClient } = await import(path.join(out, 'recorded.mjs'));
   assert.equal((await createRecordedClient().listProjects())[0].code, 'alpha');
   assert.deepEqual(await createRecordedClient({ case: 'empty' }).listProjects(), []);

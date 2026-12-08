@@ -1613,6 +1613,16 @@
                   }
                 },
                 {
+                  "glyph": "Drone",
+                  "action": "Drone",
+                  "meaning": "A quadcopter or unmanned aircraft.",
+                  "source": "assets/icons/authored/Drone/default.svg",
+                  "profileSources": {
+                    "default": "assets/icons/authored/Drone/default.svg",
+                    "comfortable": "assets/icons/authored/Drone/comfortable.svg"
+                  }
+                },
+                {
                   "glyph": "PlayingCardsFan",
                   "action": "Playing cards",
                   "meaning": "Identify a fanned hand of playing cards.",
