@@ -282,6 +282,16 @@ test('ae try reports a paused kind gate without syncing package files', (t) => {
   );
 });
 
+test('(t) a paused ae try names the jobs-root kind answer store in job.json', (t) => {
+  const context = setup(t);
+  const result = tryCommand(context, 'kind-store-job', ['--brief', path.join(fixtures, 'brief.md')], {
+    env: { CAELOS_FAKE_PAUSE: '1' },
+  });
+  assert.equal(result.status, 3, result.stderr);
+  const job = JSON.parse(readFileSync(path.join(context.jobsRoot, 'kind-store-job', 'job.json'), 'utf8'));
+  assert.equal(job.kindAnswers, path.join(context.jobsRoot, 'kind-answers.json'));
+});
+
 test('ae try resumes a confirmed job, reports ok, and syncs package files', (t) => {
   const context = setup(t);
   const paused = tryCommand(context, 'resumed-job', ['--brief', path.join(fixtures, 'brief.md')], {

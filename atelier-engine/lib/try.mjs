@@ -453,6 +453,7 @@ function prepareFreshJob(prepared, options, worktrees, copyMethods, runner) {
     id: options.id,
     chain: prepared.chain,
     behaviourVerified,
+    kindAnswers: path.join(prepared.jobsRoot, 'kind-answers.json'),
     appRepository: prepared.appRepository,
     app: { folder: worktrees.app },
   }, null, 2)}\n`);
