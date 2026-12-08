@@ -482,6 +482,118 @@ test("f. parts validate in the schema and runner while invalid parts and unknown
   );
 });
 
+test("h1: schema accepts select with a string value and requires the value", async () => {
+  const schema = JSON.parse(readFileSync(behaviourSchemaFile, "utf8"));
+  delete schema.$id;
+  const validator = parseJsonSchema(JSON.stringify(schema), "select-behaviours.schema.json");
+  const line = {
+    id: "choose-tone",
+    kind: "action",
+    handler: null,
+    steps: [
+      { do: "select", role: "combobox", name: "Tone", value: "calm" },
+      { do: "expect", role: "combobox", name: "Tone", expect: { value: "calm" } },
+    ],
+  };
+  const valid = await writeBehaviourCase("select-schema-valid", actionList([line]));
+  const validFile = path.join(valid.behaviours, "select-schema-valid.behaviours.json");
+
+  assert.doesNotThrow(() => validateJsonOutput(validFile, validator));
+
+  delete line.steps[0].value;
+  const invalid = await writeBehaviourCase("select-schema-missing-value", actionList([line]));
+  const invalidFile = path.join(invalid.behaviours, "select-schema-missing-value.behaviours.json");
+  assert.throws(
+    () => validateJsonOutput(invalidFile, validator),
+    (error) => /steps\.0.*required.*value/u.test(error.message),
+  );
+});
+
+test("h1: runner accepts select with a string value and names a step missing the value", async () => {
+  const line = {
+    id: "choose-tone",
+    kind: "action",
+    handler: null,
+    steps: [
+      { do: "select", role: "combobox", name: "Tone", value: "calm" },
+      { do: "expect", role: "combobox", name: "Tone", expect: { value: "calm" } },
+    ],
+  };
+  const valid = await writeBehaviourCase("select-runner-valid", actionList([line]));
+
+  await assert.doesNotReject(loadBehaviourLists(valid.behaviours));
+
+  delete line.steps[0].value;
+  const invalid = await writeBehaviourCase("select-runner-missing-value", actionList([line]));
+  await assert.rejects(
+    loadBehaviourLists(invalid.behaviours),
+    /step 1 needs a string value/u,
+  );
+});
+
+test("h2: Playwright select steps choose the value on the role-and-name locator", async () => {
+  const calls = [];
+  const chromium = {
+    async launch() {
+      return {
+        async newContext() {
+          return {
+            setDefaultTimeout() {},
+            setDefaultNavigationTimeout() {},
+            async newPage() {
+              return {
+                async goto() { return { status: () => 200 }; },
+                getByRole(role, options) {
+                  calls.push(["getByRole", role, options]);
+                  return {
+                    async selectOption(value) { calls.push(["selectOption", value]); },
+                  };
+                },
+                async close() {},
+              };
+            },
+            async close() {},
+          };
+        },
+        async close() {},
+      };
+    },
+  };
+  const driver = await createPlaywrightDriver("http://example.test/", { chromium });
+
+  try {
+    await driver.beginLine({}, 1, { route: "/" });
+    await driver.performStep({ do: "select", role: "combobox", name: "Tone", value: "calm" });
+  } finally {
+    await driver.close();
+  }
+
+  assert.deepEqual(calls, [
+    ["getByRole", "combobox", { name: "Tone", exact: true }],
+    ["selectOption", "calm"],
+  ]);
+});
+
+test("h3: select requires its own expect before another action", async () => {
+  const testCase = await writeBehaviourCase("select-own-expect", actionList([
+    {
+      id: "choose-and-save",
+      kind: "action",
+      handler: null,
+      steps: [
+        { do: "select", role: "combobox", name: "Tone", value: "calm" },
+        { do: "click", role: "button", name: "Save" },
+        { do: "expect", role: "status", name: "Saved", expect: "visible" },
+      ],
+    },
+  ]));
+
+  await assert.rejects(
+    loadBehaviourLists(testCase.behaviours),
+    /step 1 \(select combobox 'Tone'\) has no expect step of its own before the next action/u,
+  );
+});
+
 test("N4: every action must have its own expect before the next action", async () => {
   const screen = "export function S(){ const save=()=>{}; return (<main><button onClick={save}>Save draft</button><button onClick={save}>Save and close</button></main>); }\n";
   const testCase = await writeBehaviourCase("action-own-expect", actionList([

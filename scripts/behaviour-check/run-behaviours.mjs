@@ -14,8 +14,8 @@ import {
 } from "./count-handlers.mjs";
 
 const LIST_SUFFIX = ".behaviours.json";
-const STEP_ACTIONS = new Set(["click", "type", "press", "focus", "expect"]);
-const ACTION_STEPS = new Set(["click", "type", "press", "focus"]);
+const STEP_ACTIONS = new Set(["click", "type", "select", "press", "focus", "expect"]);
+const ACTION_STEPS = new Set(["click", "type", "select", "press", "focus"]);
 const LINE_KINDS = new Set(["action", "state", "keyboard"]);
 const EXPECT_STATES = new Set(["visible", "hidden", "enabled", "disabled", "focused"]);
 
@@ -107,14 +107,14 @@ function validateStep(step, context) {
     throw refusal(`${context} is not an object`, "replace it with a step object that follows behaviours.schema.json");
   }
   if (!STEP_ACTIONS.has(step.do)) {
-    throw refusal(`${context} has unsupported do '${step.do}'`, "use click, type, press, focus, or expect");
+    throw refusal(`${context} has unsupported do '${step.do}'`, "use click, type, select, press, focus, or expect");
   }
   for (const field of ["role", "name"]) {
     if (typeof step[field] !== "string" || step[field].length === 0) {
       throw refusal(`${context} has no ${field}`, `give the step an ARIA ${field} string`);
     }
   }
-  if ((step.do === "type" || step.do === "press") && typeof step.value !== "string") {
+  if ((step.do === "type" || step.do === "select" || step.do === "press") && typeof step.value !== "string") {
     throw refusal(`${context} needs a string value`, `add value for the ${step.do} step`);
   }
   if (step.do === "expect") {
@@ -232,7 +232,7 @@ function validateList(value, file) {
     if (["action", "keyboard"].includes(line.kind) && !hasAction) {
       throw refusal(
         `${context} ('${line.id}') has kind '${line.kind}' but contains no action step`,
-        "add a click, type, press, or focus step",
+        "add a click, type, select, press, or focus step",
       );
     }
     if (hasAction && line.steps.at(-1).do !== "expect") {
@@ -613,6 +613,7 @@ export async function createPlaywrightDriver(baseUrl, { chromium: injectedChromi
       const locator = page.getByRole(step.role, { name: step.name, exact: true });
       if (step.do === "click") await locator.click();
       else if (step.do === "type") await locator.fill(step.value);
+      else if (step.do === "select") await locator.selectOption(step.value);
       else if (step.do === "press") await locator.press(step.value);
       else if (step.do === "focus") await locator.focus();
       else {
