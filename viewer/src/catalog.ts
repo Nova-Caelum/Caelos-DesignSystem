@@ -11,6 +11,8 @@ export type FigmaCardData = {
   hasSpecimen?: boolean;
   specimenHeight?: number;
   sourceLines?: number;
+  sections?: string[];
+  blocks?: Array<{ role: string; text?: string; size?: number; labels?: string[] }>;
   status: string;
   source: string;
   construction?: string;
@@ -26,6 +28,7 @@ export type CatalogCard = {
   lifecycle: string;
   title?: string;
   figma?: FigmaCardData;
+  componentPreview?: { variant: string; state: string };
   figmaSpecimen?: {
     kind: 'gap' | 'separator' | 'relationship' | 'surface-layer';
     axis?: 'horizontal' | 'vertical';
@@ -103,12 +106,12 @@ export type CatalogFamily = {
     variantsGap?: 'standard' | 'spacious';
     artworkWidth?: number;
     lines?: string[][];
-    items?: Array<
+    items?: Array<{ proofShift?: number } & (
       | { kind: 'line'; cards: Array<{ state: string }> }
       | { kind: 'card'; card: { state: string } }
       | { kind: 'label'; text: string }
       | { kind: 'block'; name: string; inset?: 'standard'; texts: Array<{ text: string }> }
-    >;
+    )>;
   };
 };
 export type CatalogCategory = {

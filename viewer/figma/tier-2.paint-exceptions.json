@@ -1,4 +1,523 @@
 {
-  "note": "Tier 2 card blocks whose Figma paint differs from the catalog rule. No exceptions are currently required.",
-  "entries": []
+  "note": "Tier 2 status paint exceptions under the 2026-12-04 status ruling.",
+  "entries": [
+    {
+      "card": "primitives.shared.typography.size.label",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "primitives.shared.typography.line.label",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "base.type.weight.medium",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "base.size.px-42",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "base.size.px-44",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "base.radius.md",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "base.radius.px-22",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.surface",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.hover-surface",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.foreground",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.supporting-ink",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.disabled-ink",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.focus-glow-blur",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.focus-glow-opacity",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.error-ink",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.family",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.text-size",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.text-line",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.text-weight",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.control-inset",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.icon-gap",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.radius",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.min-height",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.glyph-size",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.block-inset",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.cloud.body-alpha",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.cloud.rest-start-alpha",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.cloud.rest-end-alpha",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.cloud.wash-start-alpha",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.cloud.wash-end-alpha",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.cloud.wash-rest",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.cloud.wash-hover",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.cloud.wash-focus",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.cloud.disabled-alpha",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.cloud.body",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.cloud.rest-start",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.cloud.rest-end",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.cloud.wash-start",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.cloud.wash-end",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.cloud.angle",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.cloud.duration",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.cloud.ease",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.cloud.reduced-duration",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.cloud.inset",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input.cloud.underlay",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.input",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.tabTrigger.type-size",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.tabTrigger.type-line",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.tabTrigger.type-family",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.tabTrigger.type-weight",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.tabTrigger.pad-x",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.tabTrigger.pad-y",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.tabTrigger.height",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.tabTrigger.radius",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.tabTrigger.underline",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.avatar.initials-size.sm",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.avatar.initials-size.md",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.avatar.initials-size.lg",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.avatar.initials-size.xxl",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.avatar.size.sm",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.avatar.size.md",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.avatar.size.lg",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.avatar.size.xl",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.avatar.size.xxl",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.avatar.square-radius.sm",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.avatar.square-radius.md",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.avatar.square-radius.lg",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.avatar.square-radius.xl",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.avatar.square-radius.xxl",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.avatar.status-size.sm",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.avatar.status-size.md",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.avatar.status-size.lg",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.avatar.status-size.xl",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    },
+    {
+      "card": "controls.shared.avatar.status-size.xxl",
+      "block": "status",
+      "figma": "color/peach-gold",
+      "viewer": "color/success",
+      "reason": "2026-12-04 status ruling: this Tier 2 catalog entry is CANON; the Figma clean page still uses peach-gold."
+    }
+  ]
 }

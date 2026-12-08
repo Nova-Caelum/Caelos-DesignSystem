@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useEffect, useRef, useState, Fragment, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { CatalogFamily, ComponentCatalog } from './catalog';
 import { Assembled } from './Assembled';
 import { Glyph, GlyphNotes } from './Glyph';
@@ -17,9 +17,11 @@ export function StateCard({ family, state, stateId, components, slot }: {
   const [events, setEvents] = useState({ click: 0, key: 0 });
   const Component = family.componentName ? components[family.componentName] : undefined;
   const card = family.cards[state];
-  const disabled = state === 'disabled';
+  const disabled = (card.componentPreview?.state ?? state) === 'disabled';
   const figma = card.figma;
   const hasReadout = figma?.hasReadout ?? Boolean(figma?.readout);
+  const figmaTitle = figma && (family.path.startsWith('figma.tier-2.') ? identifierText(figma.title) : figma.title);
+  const Panel = figma?.blocks ? 'div' : Fragment;
   const hasSpecimen = figma?.hasSpecimen ?? true;
 
   function handleClick() {
@@ -38,21 +40,7 @@ export function StateCard({ family, state, stateId, components, slot }: {
     const bounds = element.getBoundingClientRect();
     setSize(`${Math.round(bounds.width)} × ${Math.round(bounds.height)} px`);
   }, [Component, state]);
-  return (
-    <article
-      className="state-card"
-      data-state-card={stateId ?? state}
-      data-figma-card={figma?.path}
-      data-figma-status={figma?.status}
-      data-figma-specimen-height={figma?.specimenHeight}
-      data-has-readout={hasReadout ? 'true' : undefined}
-      data-slot={slot}
-      data-preview={figma && !hasSpecimen ? 'none' : card.assembled ? 'assembled' : Component ? 'live' : card.tokens.length > 0 ? 'specimen' : 'none'}
-      data-events-click={events.click}
-      data-events-key={events.key}
-    >
-      <header className="card-heading">{figma ? <><h4 data-block="title">{figma.title}</h4>{hasReadout && <span data-block="readout" data-readout-size={figma.readoutSize}>{figma.readout}</span>}</> : <><h4>{identifierText(state)}</h4><span>{size}</span></>}</header>
-      {hasSpecimen && <div className="live-component" ref={liveRef} data-block={figma ? 'specimen' : undefined}>
+  const specimen = (<div className="live-component" ref={liveRef} data-block={figma ? 'specimen' : undefined}>
         {card.figmaSpecimen ? <FigmaTierOneSpecimen card={card} /> : figma && ['color', 'space', 'size', 'radius', 'opacity', 'type / size', 'type / line', 'type / weight'].includes(figma.family) ? (
           <FigmaSpecimen card={card} family={figma.family} />
         ) : card.glyph ? <Glyph glyph={card.glyph} figma={Boolean(figma)} /> : card.textOnly ? (
@@ -63,12 +51,13 @@ export function StateCard({ family, state, stateId, components, slot }: {
           <Assembled specimen={card.assembled} />
         ) : Component ? (
           <Component
-            variant={state}
+            variant={card.componentPreview?.variant ?? state}
+            {...(card.componentPreview ? { state: card.componentPreview.state } : {})}
             disabled={disabled}
             onClick={handleClick}
             onKeyDown={handleKeyDown}
           >
-            {family.title}
+            {card.componentPreview ? figma?.family.split(' / ')[0] : family.title}
           </Component>
         ) : card.tokens.length > 0 ? (
           <Specimen card={card} family={family.path} />
@@ -86,14 +75,44 @@ export function StateCard({ family, state, stateId, components, slot }: {
               : 'Not specified yet: the catalog holds no values for this entry'}</p>
           </div>
         ) : null}
-      </div>}
+      </div>);
+  return (
+    <article
+      className="state-card"
+      data-state-card={stateId ?? state}
+      data-figma-card={figma?.path}
+      data-figma-status={figma?.status}
+      data-figma-specimen-height={figma?.specimenHeight}
+      data-has-readout={hasReadout ? 'true' : undefined}
+      data-section-count={figma?.sections ? figma.sections.length + 1 : undefined}
+      data-slot={slot}
+      data-preview={figma && !hasSpecimen ? 'none' : card.assembled ? 'assembled' : Component ? 'live' : card.tokens.length > 0 ? 'specimen' : 'none'}
+      data-events-click={events.click}
+      data-events-key={events.key}
+    >
+      {figma?.blocks ? <>
+        <header className="card-heading">{figma.blocks.filter(({ role }) => role === 'title' || role === 'readout').map((block) => block.role === 'title'
+          ? <h4 key={block.role} data-block="title">{identifierText(block.text ?? '')}</h4>
+          : <span key={block.role} data-block="readout" data-readout-size={figma.readoutSize}>{block.text}</span>)}</header>
+        {(figma.sections ?? figma.blocks.filter(({ role }) => role !== 'title' && role !== 'readout').map(({ role }) => role)).map((role) => {
+          const block = figma.blocks!.find((block) => block.role === role);
+          return !block ? <div key={role} className={`figma-section-${role}`} aria-hidden="true" />
+            : role === 'specimen' || role === 'pair' ? <Fragment key={role}>{specimen}</Fragment>
+            : role === 'density-labels' ? <div key={role} className={`figma-section-${role}`} data-block={role}>{block.labels?.map((label) => <span key={label}>{label}</span>)}</div>
+            : <p key={role} className={`figma-section-${role} ${role === 'status' ? 'card-title' : 'figma-card-copy'}`} data-block={role} data-copy-size={block.size}>{block.text}</p>;
+        })}
+      </> : <>
+      <header className="card-heading">{figma ? <><h4 data-block="title">{figmaTitle}</h4>{hasReadout && <span data-block="readout" data-readout-size={figma.readoutSize}>{figma.readout}</span>}</> : <><h4>{identifierText(state)}</h4><span>{size}</span></>}</header>
+      {hasSpecimen && specimen}
       <p className="card-title" data-block={figma ? 'status' : undefined}>{figma?.status ?? card.title ?? ''}</p>
       {figma && !hasSpecimen && card.record?.description && <p className="figma-card-description">{card.record.description}</p>}
       <small {...(figma ? { 'data-block': 'source', 'data-source-lines': figma.sourceLines } : { 'data-event-readout': 'true' })}>
         {figma ? figma.source : <>click {events.click} · key {events.key}</>}
       </small>
-      <details data-block="details">
-        <summary>{card.assembled ? 'Lifecycle, source and reads' : 'Lifecycle, source and tokens'}</summary>
+      </>}
+      <details data-block="details" data-overlay={figma?.blocks ? 'true' : undefined}>
+        <summary aria-label={figma?.blocks ? 'Lifecycle, source and tokens' : undefined}>{figma?.blocks ? <span aria-hidden="true">⋯</span> : card.assembled ? 'Lifecycle, source and reads' : 'Lifecycle, source and tokens'}</summary>
+        <Panel {...(figma?.blocks ? { className: 'figma-provenance-panel' } : {})}>
         {figma?.construction && <p data-block="construction">{figma.construction}</p>}
         {figma?.evidence && <p data-block="evidence">{figma.evidence}</p>}
         {figma?.usedBy && <p data-block="used-by">{figma.usedBy}</p>}
@@ -122,6 +141,7 @@ export function StateCard({ family, state, stateId, components, slot }: {
             </li>
           ))}
         </ul>}
+        </Panel>
       </details>
     </article>
   );

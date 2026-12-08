@@ -500,13 +500,6 @@ h1 {
     calc(var(--base-size-px-240) + var(--base-space-px-20));
   grid-template-rows: auto auto auto auto auto;
 }
-/* Controls keeps Figma's item flow: no shared subgrid rows. Figma stacks each card's own
-   blocks (bed at the snapshot height, then the collapsed provenance); the per-item
-   min-heights reserved from the snapshot place every label at Figma's offset. */
-.tier-page--figma[data-figma-controls-layout] .state-cards > .state-card {
-  grid-row: auto;
-  grid-template-rows: none;
-}
 .tier-page--figma .state-card {
   background: transparent;
   border-radius: var(--base-space-px-0);
@@ -782,3 +775,79 @@ h1 {
 /* A specimen bed fills its row's track, so a row with a taller Figma bed is uniform. Size
    containment keeps the drawing from sizing the track: each bed offers only its Figma height. */
 .tier-page--figma .state-card[data-figma-card] > .live-component { align-self: stretch; contain: size; height: auto; }
+
+/* Controls cards share snapshot-ordered section tracks. Provenance stays available
+   in a scrollable overlay bounded by the card, without sizing its grid row. */
+.tier-page--figma[data-figma-controls-layout] .state-card { position: relative; }
+.tier-page--figma[data-figma-controls-layout] .figma-card-copy {
+  margin: var(--base-space-px-0);
+  color: var(--sys-color-text-supporting);
+  font-size: var(--base-space-px-12);
+  font-weight: var(--base-type-weight-regular);
+  line-height: var(--base-space-px-16);
+  white-space: pre-wrap;
+}
+.tier-page--figma[data-figma-controls-layout] [data-copy-size="14"] {
+  font-size: var(--base-space-px-14);
+  line-height: var(--base-space-px-18);
+}
+.tier-page--figma[data-figma-controls-layout] [data-block="density-labels"] {
+  display: flex;
+  color: var(--sys-color-peach-gold);
+  font-size: var(--base-space-px-12);
+  font-weight: var(--base-type-weight-semibold);
+  line-height: var(--base-space-px-16);
+}
+.tier-page--figma[data-figma-controls-layout] [data-block="density-labels"] > span { flex: auto; width: var(--base-space-px-0); text-align: center; }
+.tier-page--figma[data-figma-controls-layout] .state-card > details[data-overlay] {
+  position: absolute;
+  inset-block-start: var(--base-space-px-0);
+  inset-inline-end: var(--base-space-px-0);
+  inset-inline-start: var(--base-space-px-0);
+}
+.tier-page--figma[data-figma-controls-layout] .state-card > details[data-overlay] > summary {
+  width: var(--base-space-px-16);
+  height: var(--base-space-px-16);
+  margin-inline-start: auto;
+  margin-block-end: var(--base-space-px-0);
+  list-style: none;
+  text-align: center;
+}
+.tier-page--figma[data-figma-controls-layout] .state-card > details[data-overlay][open] {
+  inset-inline-start: var(--base-space-px-0);
+  inset-block-end: var(--base-space-px-0);
+  width: auto;
+}
+.tier-page--figma[data-figma-controls-layout] .figma-provenance-panel {
+  position: absolute;
+  inset-block-start: var(--base-space-px-16);
+  inset-inline-end: var(--base-space-px-0);
+  inset-inline-start: var(--base-space-px-0);
+  inset-block-end: var(--base-space-px-0);
+  overflow: auto;
+  padding: var(--base-space-px-12);
+  background: var(--sys-color-elevated);
+  border: var(--base-border-px-1) solid var(--sys-color-structural-violet);
+  border-radius: var(--base-space-px-6);
+}
+.tier-page--figma[data-figma-controls-layout] .figma-provenance-panel > p { white-space: pre-wrap; }
+
+.tier-page--figma[data-figma-controls-layout] .state-cards[data-line-capacity="1"] {
+  grid-template-columns: calc(var(--base-size-px-240) + var(--base-space-px-20));
+  grid-template-rows: none;
+  gap: var(--base-space-px-12);
+}
+.tier-page--figma[data-figma-controls-layout] .figma-card-copy[data-block="variants"] { display: block; width: auto; }
+/* Preserve the formatter's final empty line, as Figma's auto-height text does. */
+.tier-page--figma[data-figma-controls-layout] .figma-card-copy[data-block="variants"]::after { content: '\200b'; }
+.tier-page--figma[data-figma-controls-layout] .state-card[data-has-readout] > details[data-overlay] { inset-block-start: calc(var(--base-size-px-60) - var(--base-space-px-6)); }
+
+/* Proof scopes carry only the snapshot-derived row growth; they never size a row. */
+.tier-page--figma[data-figma-controls-layout] [data-block="variants"] { position: relative; }
+.tier-page--figma[data-figma-controls-layout] [data-figma-growth-scope] {
+  position: absolute;
+  inset-inline-start: var(--base-space-px-0);
+  width: var(--base-space-px-0);
+  height: var(--base-space-px-0);
+  pointer-events: none;
+}

@@ -37,6 +37,41 @@ const drawnFamilies = new Set(['color', 'space', 'size', 'radius', 'opacity', 't
 const q = (value) => JSON.stringify(String(value));
 const ref = (figmaId) => `[data-figma-id=${q(figmaId)}]`;
 
+export function controlsSectionRole(node, roles) {
+  return roles.get(node.id) ?? (node.n === 'Specimen' ? 'specimen'
+    : node.n === 'Density labels' ? 'density-labels'
+    : /^Panda ·/u.test(node.s ?? '') ? 'panda'
+    : /^Shared choice ·/u.test(node.s ?? '') ? 'shared-choice'
+    : /^Variants and states/u.test(node.s ?? '') ? 'variants' : 'description');
+}
+
+// Snapshot-only alignment geometry: each section keeps its anatomy position and
+// each line takes the maximum height of that section across its cards. No viewer
+// measurements enter the expected shift.
+export function alignedFamilyGrowth(snapshot, family) {
+  const indices = new Map(snapshot.nodes.map((node, index) => [node.id, index]));
+  const nodeFor = (id) => snapshot.nodes[indices.get(id)];
+  let growth = 0;
+  return (family.items ?? []).map((item) => {
+    const before = growth;
+    if (item.kind !== 'line') return { before, growth: 0 };
+    const sections = item.cards.map((card) => {
+      const roles = new Map(Object.entries(card.blocks).map(([role, block]) => [block.figmaId, role]));
+      return snapshot.nodes.filter((node) => node.parent === indices.get(card.figmaId)).map((node) => ({
+        role: controlsSectionRole(node, roles),
+        height: node.box[3],
+      }));
+    });
+    const tracks = new Map();
+    for (const card of sections) for (const { role, height } of card) tracks.set(role, Math.max(tracks.get(role) ?? 0, height));
+    const gap = nodeFor(item.cards[0].figmaId).L?.g ?? 0;
+    const height = [...tracks.values()].reduce((sum, value) => sum + value, 0) + (tracks.size - 1) * gap;
+    const delta = height - nodeFor(item.figmaId).box[3];
+    growth += delta;
+    return { before, growth: delta, height, tracks: Object.fromEntries(tracks), gap };
+  });
+}
+
 export async function tierChecks(tier, { targetUrl, referenceUrl, snapshot, paintExceptions = [] }) {
   const paintException = new Set(paintExceptions.map(({ card, block }) => `${card}\u0000${block}`));
   const manifest = await readManifest(tier);
@@ -91,7 +126,7 @@ export async function tierChecks(tier, { targetUrl, referenceUrl, snapshot, pain
     if (!topOfColumn.has(category.column)) { topOfColumn.add(category.column); groups.columnTops.push(pair(frame, ref(category.figmaId), anchored())); }
     const headerIds = childrenOf(category.figmaId).filter((node) => node.t === 'TEXT');
     ['heading', 'description', 'status'].forEach((block, index) => {
-      if (headerIds[index]) groups.categoryText.push(pair(`${frame} [data-block=${q(block)}]`, ref(headerIds[index].id), guideFigma ? [frame, ref(category.figmaId)] : anchored()));
+      if (headerIds[index]) groups.categoryText.push(pair(`${frame} [data-block=${q(block)}]`, ref(headerIds[index].id), [frame, ref(category.figmaId)]));
     });
     category.families.forEach((family, familyIndex) => {
       const duplicateName = manifest.categories.flatMap((entry) => entry.families).filter((entry) => entry.name === family.name).length > 1;
@@ -120,28 +155,33 @@ export async function tierChecks(tier, { targetUrl, referenceUrl, snapshot, pain
       let lineIndex = 0;
       let labelIndex = 0;
       let blockIndex = 0;
-      for (const item of family.items) {
+      const growth = tier === 'tier-2' ? alignedFamilyGrowth(snapshot, family) : [];
+      for (const [itemIndex, item] of family.items.entries()) {
+        // done-proof pairs accept selectors, not numeric offsets. This zero-size
+        // scope has the variants origin plus the accumulated snapshot row growth.
+        const shiftedVariants = growth[itemIndex]?.before
+          ? [`${variants} [data-figma-growth-scope="${itemIndex}"]`, ref(family.variantsFigmaId)] : inVariants;
         if (item.kind === 'card') {
           cardText(item.card);
-          groups.itemCards.push(pair(`${variants} > [data-figma-card=${q(item.card.id)}]`, ref(item.card.figmaId), inVariants));
+          groups.itemCards.push(pair(`${variants} > [data-figma-card=${q(item.card.id)}]`, ref(item.card.figmaId), shiftedVariants));
           continue;
         }
         if (item.kind === 'label') {
           labelIndex++;
-          groups.labels.push(pair(`${variants} > [data-figma-label="${labelIndex}"]`, ref(item.figmaId), inVariants));
+          groups.labels.push(pair(`${variants} > [data-figma-label="${labelIndex}"]`, ref(item.figmaId), shiftedVariants));
           continue;
         }
         if (item.kind === 'block') {
           blockIndex++;
           const blockFrame = `${variants} > [data-figma-block="${blockIndex}"]`;
-          groups.blocks.push(pair(blockFrame, ref(item.figmaId), inVariants));
+          groups.blocks.push(pair(blockFrame, ref(item.figmaId), shiftedVariants));
           item.texts.forEach((block, textIndex) => groups.blockText.push(pair(
             `${blockFrame} [data-block="block-text-${textIndex + 1}"]`, ref(block.figmaId), [blockFrame, ref(item.figmaId)],
           )));
           continue;
         }
         const lineFrame = `${variants} [data-line="${++lineIndex}"]`;
-        (lineIndex === 1 ? groups.firstLines : groups.lines).push(pair(lineFrame, ref(item.figmaId), inVariants));
+        (lineIndex === 1 ? groups.firstLines : groups.lines).push(pair(lineFrame, ref(item.figmaId), shiftedVariants));
         markOutOfStep(item.cards);
         item.cards.forEach((card, slotIndex) => {
           groups.slots.push(pair(`${lineFrame} [data-slot="${slotIndex + 1}"]`, ref(card.figmaId), [lineFrame, ref(item.figmaId)]));
@@ -170,7 +210,7 @@ export async function tierChecks(tier, { targetUrl, referenceUrl, snapshot, pain
     check('family-columns', 'geometry', 'Identity column and variants column match Figma inside each family', groups.familyColumns, ['x', 'y', 'width']),
     check('identity-text', 'typography', 'Family name and identity lines match Figma', groups.identityText, text),
     check('first-lines', 'spacing', 'The first variant line of each family sits where Figma puts it', groups.firstLines, ['x', 'y', 'width']),
-    check('lines', 'spacing', 'Every later variant line has Figma\'s x and width', groups.lines, ['x', 'width']),
+    check('lines', 'spacing', 'Every later variant line has Figma\'s x and width', groups.lines, tier === 'tier-2' ? ['x', 'y', 'width'] : ['x', 'width']),
     check('slots', 'geometry', 'Every card slot has Figma\'s position and width inside its line', groups.slots, ['x', 'y', 'width']),
     check('item-cards', 'geometry', 'Every standalone card has Figma\'s position and width inside variants', groups.itemCards, ['x', 'y', 'width']),
     check('labels', 'typography', 'Variant section labels sit and read as in Figma', groups.labels, text),

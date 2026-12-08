@@ -36,9 +36,14 @@ export function FigmaTierPage({ tier, components }: { tier: CatalogTier; compone
                     <h4 data-block="identity-name">{family.figma!.identityName}</h4>
                     <p data-block="identity-lines">{family.figma!.identityLines}</p>
                   </div>
-                  <div data-block="variants" data-variants-gap={family.figma!.variantsGap}>
+                  <div data-block="variants" data-variants-gap={family.figma!.variantsGap}
+                    className={figma.controlsLayout && family.figma!.items?.some((item) => item.kind === 'card') ? 'state-cards' : undefined}
+                    data-line-capacity={figma.controlsLayout && family.figma!.items?.some((item) => item.kind === 'card') ? 1 : undefined}>
                     {(family.figma!.items ?? family.figma!.lines!.map((line) => ({ kind: 'line' as const, cards: line.map((state) => ({ state })) }))).map((item, itemIndex) => item.kind === 'line' ? (
                       <div className="state-cards" data-line={(family.figma!.items ?? []).slice(0, itemIndex + 1).filter((candidate) => candidate.kind === 'line').length || itemIndex + 1} data-line-capacity={item.cards.length} key={itemIndex}>
+                        {figma.controlsLayout && itemIndex === family.figma!.items?.findIndex((entry) => entry.kind === 'line')
+                          ? family.figma!.items.map((entry, index) => entry.proofShift !== undefined
+                            ? <span key={index} aria-hidden="true" data-figma-growth-scope={index} data-figma-growth={entry.proofShift} /> : null) : null}
                         {item.cards.map(({ state }, slotIndex) => <StateCard key={state} family={family} state={state} stateId={state.startsWith(`${family.path}.`) ? state.slice(family.path.length + 1) : state} slot={slotIndex + 1} components={components} />)}
                       </div>
                     ) : item.kind === 'card' ? <StateCard key={item.card.state} family={family} state={item.card.state} components={components} />

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { materialRecipe, materialPreset, cloudStyle } from '../src/material-preset.mjs';
 import { controlPreset, tonalButtonInkRecipe } from '../src/tier-3/control-preset.mjs';
 import { recipeCss } from './recipe-css.mjs';
+import { alignedFamilyGrowth, controlsSectionRole } from '../scripts/figma-reference/checks.mjs';
 import { readManifest } from '../scripts/figma-reference/manifest.mjs';
 import { writeReferences } from '../scripts/figma-reference/generate.mjs';
 
@@ -560,7 +561,7 @@ function tierTwoConstructionChoices(document, tokenIndex) {
     for (const field of ['construction', 'shapeRadii']) for (const [slot, reference] of Object.entries(extension[field] ?? {})) {
       const token = tierTwoConstructionToken(reference, tokenIndex);
       if (!token) continue;
-      if (!result.has(token.path)) result.set(token.path, { title: reference.split('/').at(-1), usedBy: [] });
+      if (!result.has(token.path)) result.set(token.path, { title: reference.split('/').at(-1), reference, usedBy: [] });
       result.get(token.path).usedBy.push(`${familyName[0].toUpperCase()}${familyName.slice(1)} · ${slot}`);
     }
   }
@@ -597,6 +598,12 @@ function tierTwoFigmaCard(token, manifestFamily, tokenIndex, usedBy, id = token.
     evidence: `Evidence · ${evidence}`,
     ...(usedBy.get(token.path)?.length ? { usedBy: `Used by\n${usedBy.get(token.path).join('\n')}` } : {}),
     ...(hasFormerPath ? { former: `Former names\n${formerPaths.join('\n')}` } : {}),
+    panda: (() => {
+      const variable = `--caelos-material-${token.path.replace(/^controls\.shared\.input\.(?:cloud\.)?/u, 'field-').replaceAll('.', '-')}`;
+      return `Panda · ${Object.values(controlPreset.globalCss).some((variables) => Object.hasOwn(variables, variable)) ? `var(${variable})` : 'No standalone token export'}`;
+    })(),
+    ...(constructionChoice ? { sharedChoice: `Shared choice · ${constructionChoice.reference}` } : {}),
+    description: document && token.path.split('.').reduce((node, segment) => node?.[segment], document)?.$description,
   };
 }
 
@@ -607,6 +614,8 @@ function tierTwoRecordFigmaCard(record, manifestFamily, id = record.path) {
   return {
     path: id, family: manifestFamily, title: record.path, readout: status, readoutSize: 22,
     status, source: '',
+    description: record.node.$description,
+    variants: `Variants and states\n${Object.entries(record.extension?.variants ?? {}).map(([axis, values]) => `${axis} · ${values.join(', ')}`).join('\n')}\n${(record.extension?.states ?? []).join(', ')}`,
     construction: `Construction · ${construction}\nPanda · ${record.recipe ?? 'No complete recipe export'}`,
   };
 }
@@ -686,7 +695,7 @@ const laterTierConfigs = {
       const selectors = Object.keys(recipe.base ?? {});
       const states = [selectors.some((selector) => selector.includes(':hover')) ? 'hover' : undefined,
         selectors.some((selector) => selector.includes(':focus')) ? 'focus' : undefined].filter(Boolean);
-      return `${recipeName}() · cloud${states.length ? `, ${states.join(' and ')}` : ''} surface only; complete input recipe remains open`;
+      return `${recipeName}() · ${['cloud', ...states].join(', ')}; complete input recipe remains open`;
     },
     additionalUsedBy(document, tokenIndex) {
       return new Map([...tierTwoConstructionChoices(document, tokenIndex)].map(([path, choice]) => [path, choice.usedBy]));
@@ -749,7 +758,22 @@ async function figmaLaterTier(tierData, tokens, tokenIndex, usedBy, config, cata
   const baseCard = (source) => source ? { ...source.card } : {
     tokens: [], source: `viewer/figma/${config.tier}.json`, sourceHref: '', sourcePath: '', lifecycle: 'not-recorded',
   };
+  function buttonPreview(family, card) {
+    if (!config.controlsLayout) return undefined;
+    const variant = /^(Primary|Tonal|Text) \/ Motion=Normal$/u.exec(family.name)?.[1].toLowerCase();
+    const state = /(?:^|, )State=([^,]+)/u.exec(card.key)?.[1].toLowerCase();
+    const record = records.get('controls.shared.button');
+    if (!variant || !record?.extension?.variants?.variant?.includes(variant)
+      || !record.extension.states.includes(state)) return undefined;
+    return { variant, state };
+  }
   function specialSource(family, card) {
+    const preview = buttonPreview(family, card);
+    if (preview) {
+      const source = genericCards.find(({ family, state }) => family.componentName === 'Button' && state === preview.state);
+      if (!source) throw new Error(`Missing generated Button state: ${preview.state}`);
+      return { ...source, card: { ...source.card, tokens: [], componentPreview: preview } };
+    }
     return config.specialSource?.({ family, card, glyphs, assembled });
   }
   function specimenFor(family, card) {
@@ -760,6 +784,20 @@ async function figmaLaterTier(tierData, tokens, tokenIndex, usedBy, config, cata
   function familyAnatomy(manifestFamily) {
     return itemCards(manifestFamily.items)[0];
   }
+  function controlsAnatomy(manifestCard, formatted) {
+    if (!config.controlsLayout) return {};
+    const parent = snapshot.nodes.findIndex((node) => node.id === manifestCard.figmaId);
+    const roles = new Map(Object.entries(manifestCard.blocks).map(([role, block]) => [block.figmaId, role]));
+    const fields = { 'used-by': 'usedBy', 'shared-choice': 'sharedChoice' };
+    const blocks = snapshot.nodes.filter((node) => node.parent === parent).map((node) => {
+      const role = controlsSectionRole(node, roles);
+      const text = manifestCard.path ? formatted[fields[role] ?? role] : node.s;
+      if (node.t === 'TEXT' && typeof text !== 'string') throw new Error(`Missing catalog formatter field ${role}: ${manifestCard.path}`);
+      return { role, ...(node.t === 'TEXT' ? { text, size: node.seg?.[0]?.sz } : {}),
+        ...(role === 'density-labels' ? { labels: snapshot.nodes.filter((child) => child.parent === snapshot.nodes.indexOf(node)).map((child) => child.s) } : {}) };
+    });
+    return { blocks };
+  }
   function makeCard(manifestFamily, manifestCard) {
     if (manifestCard.path) {
       const genericSource = byPath.get(manifestCard.path);
@@ -768,18 +806,24 @@ async function figmaLaterTier(tierData, tokens, tokenIndex, usedBy, config, cata
       const source = genericSource ?? (token ? { card: tokenCard(token, tokenIndex) } : record ? { card: record.card } : undefined);
       if (!source) throw new Error(`${config.label} Figma card has no catalog entry: ${manifestCard.path}`);
       const card = baseCard(source);
+      // Each token has one inventory card on the board. Record disclosures only list
+      // members without their own card, including cards added from the catalog.
+      if (record && !token) card.tokens = card.tokens.filter((member) =>
+        !manifestPaths.has(member.path) && !tokenByPath.has(member.path));
       const formatter = token ? (config.tokenFigmaCard ?? tierOneFigmaCard) : config.recordFigmaCard;
       card.figma = { ...(token ? formatter(token, manifestFamily.name, tokenIndex, cardUsedBy, manifestCard.id, catalogSource.document)
         : formatter ? formatter(record, manifestFamily.name, manifestCard.id) : {
           path: manifestCard.id, family: manifestFamily.name, title: manifestCard.path.split('.').at(-1), readout: '', readoutSize: 22,
           status: 'OPEN · INVENTORY STATUS', source: `Catalog · ${manifestCard.path}`,
         }), ...figmaCardLayout(snapshotById, manifestCard.catalogOnly ? familyAnatomy(manifestFamily) : manifestCard) };
+      Object.assign(card.figma, controlsAnatomy(manifestCard.catalogOnly ? familyAnatomy(manifestFamily) : manifestCard, card.figma));
       if (record && !genericSource?.family.componentName) card.figmaSpecimen = { kind: 'gap' };
       return card;
     }
     const source = specialSource(manifestFamily, manifestCard);
     return { ...baseCard(source), figma: { ...snapshotFigmaCard(manifestCard, manifestFamily.name),
-      ...figmaCardLayout(snapshotById, manifestCard.catalogOnly ? familyAnatomy(manifestFamily) : manifestCard) },
+      ...figmaCardLayout(snapshotById, manifestCard.catalogOnly ? familyAnatomy(manifestFamily) : manifestCard),
+      ...controlsAnatomy(manifestCard, snapshotFigmaCard(manifestCard, manifestFamily.name)) },
     ...(!source ? { figmaSpecimen: specimenFor(manifestFamily, manifestCard) } : {}) };
   }
   function appendCards(items, extras) {
@@ -833,9 +877,28 @@ async function figmaLaterTier(tierData, tokens, tokenIndex, usedBy, config, cata
           inset: snapshotById.get(item.figmaId)?.L?.pad?.[0] === 24 ? 'standard' : undefined,
         } : item),
     extras.map((card) => ({ manifest: card, state: card.id })));
+    if (config.controlsLayout) alignedFamilyGrowth(snapshot, manifestFamily).forEach((geometry, index) => {
+      if (geometry.before) items[index].proofShift = geometry.before;
+    });
     const cardEntries = itemCards(items);
     const cards = Object.fromEntries(cardEntries.map(({ manifest: card, state }) => [state, makeCard(manifestFamily, card)]));
-    const componentNames = new Set(cardEntries.map(({ manifest }) => byPath.get(manifest.path)?.family.componentName).filter(Boolean));
+    if (config.controlsLayout) for (const item of items) {
+      const entries = item.kind === 'line' ? item.cards : item.kind === 'card' ? [item.card] : [];
+      // Merge snapshot anatomy orders, preserving every observed precedence. Missing
+      // sections occupy an empty track; their presence never changes another card's order.
+      const orders = entries.map(({ state }) => cards[state].figma.blocks?.map(({ role }) => role)
+        .filter((role) => role !== 'title' && role !== 'readout')).filter(Boolean);
+      const pending = [...new Set(orders.flat())];
+      const sections = [];
+      while (pending.length) {
+        const index = pending.findIndex((role) => orders.every((order) =>
+          !order.includes(role) || order.slice(0, order.indexOf(role)).every((before) => sections.includes(before))));
+        if (index < 0) throw new Error(`Conflicting snapshot section order: ${manifestFamily.name}`);
+        sections.push(...pending.splice(index, 1));
+      }
+      for (const { state } of entries) if (cards[state].figma.blocks) cards[state].figma.sections = sections;
+    }
+    const componentNames = new Set(cardEntries.map(({ manifest, state }) => cards[state].componentPreview ? 'Button' : byPath.get(manifest.path)?.family.componentName).filter(Boolean));
     const count = cardEntries.length;
     const [identityCount, ...identityRest] = manifestFamily.identity.lines[0].split('\n');
     const variantsGap = snapshot.nodes.find((node) => node.id === manifestFamily.variantsFigmaId)?.L?.g;
@@ -857,7 +920,7 @@ async function figmaLaterTier(tierData, tokens, tokenIndex, usedBy, config, cata
     const states = [...members.map((token) => token.path), ...recordMembers.map((entry) => entry.path)];
     const cards = Object.fromEntries([
       ...members.map((token) => [token.path, { ...tokenCard(token, tokenIndex), figma: (config.tokenFigmaCard ?? tierOneFigmaCard)(token, name, tokenIndex, cardUsedBy, token.path, catalogSource.document) }]),
-      ...recordMembers.map((entry) => [entry.path, { ...entry.card, figma: config.recordFigmaCard(entry, name), figmaSpecimen: { kind: 'gap' } }]),
+      ...recordMembers.map((entry) => [entry.path, { ...entry.card, figma: { ...config.recordFigmaCard(entry, name), hasReadout: true, hasSpecimen: false }, figmaSpecimen: { kind: 'gap' } }]),
     ]);
     const entries = states.map((state) => ({ state, manifest: { id: state, path: state, key: state.split('.').at(-1), blocks: {}, catalogOnly: true } }));
     return { path: prefix, title: name, lifecycle: 'mixed', states, cards, recipe: '{}', incomplete: false,
@@ -915,7 +978,21 @@ function figmaSnapshotCss(catalog) {
       if (family.figma?.artworkWidth !== undefined) rules.push(`${page} [data-artwork-width="${family.figma.artworkWidth}"] { width: ${tokenSum(family.figma.artworkWidth)}; }`);
     }
     if (!tier.figma.controlsLayout) continue;
+    const shifts = tier.categories.flatMap((category) => category.families.flatMap((family) =>
+      (family.figma?.items ?? []).map((item) => item.proofShift).filter((shift) => shift !== undefined)));
+    for (const shift of new Set(shifts)) {
+      rules.push(`${page} [data-figma-growth="${shift}"] { inset-block-start: ${tokenSum(shift)}; }`);
+    }
     const cards = tier.categories.flatMap((category) => category.families.flatMap((family) => Object.values(family.cards)));
+    const capacities = tier.categories.flatMap((category) => category.families.flatMap((family) =>
+      (family.figma?.items ?? []).filter((item) => item.kind === 'line').map((item) => item.cards.length)));
+    for (const count of new Set(capacities)) {
+      rules.push(`${page} .state-cards[data-line-capacity="${count}"] { grid-template-columns: repeat(${count}, ${tokenSum(260)}); }`);
+    }
+    for (const count of new Set(cards.filter((card) => card.figma?.sections).map((card) => card.figma.sections.length + 1))) {
+      rules.push(`${page} .state-cards:has(> .state-card[data-section-count="${count}"]) { grid-template-rows: repeat(${count}, auto); }`);
+      rules.push(`${page} .state-card[data-section-count="${count}"] { grid-row: span ${count}; grid-template-rows: subgrid; }`);
+    }
     for (const height of new Set(cards.map((card) => card.figma?.specimenHeight).filter(Boolean))) {
       rules.push(`${page} .state-card[data-figma-specimen-height="${height}"] > .live-component { height: ${tokenSum(height)}; min-height: ${tokenSum(height)}; }`);
     }
