@@ -213,6 +213,15 @@ function git(repository, args, label, fix) {
   return requireSuccess('git', ['-C', repository, ...args], repositoryRoot, label, fix);
 }
 
+function pushRunBranch(worktree, branch) {
+  const origin = processResult('git', ['-C', worktree, 'remote', 'get-url', 'origin'], repositoryRoot);
+  if (origin.status !== 0) return 'no origin remote';
+  const pushed = processResult('git', ['-C', worktree, 'push', '--set-upstream', 'origin', branch], repositoryRoot);
+  if (pushed.status === 0) return 'pushed';
+  const detail = output(pushed).split(/\r?\n/u)[0] || `git push exited ${pushed.status}`;
+  return `failed: ${detail}`;
+}
+
 function branchAvailable(repository, branch) {
   const result = processResult('git', ['-C', repository, 'show-ref', '--verify', '--quiet', `refs/heads/${branch}`], repositoryRoot);
   if (result.status === 1) return;
@@ -421,7 +430,7 @@ function resumePreflight(options) {
   };
 }
 
-function baseSummary(prepared, worktrees, copyMethods, behaviourVerified) {
+function baseSummary(prepared, worktrees, copyMethods, behaviourVerified, designSystemPush) {
   return {
     chain: prepared.chain,
     jobFolder: prepared.jobFolder,
@@ -431,6 +440,7 @@ function baseSummary(prepared, worktrees, copyMethods, behaviourVerified) {
     behaviourVerified,
     behaviour: behaviourVerified ? 'behaviour verified' : 'behaviour not verified',
     copyMethods,
+    designSystemPush,
     previewCommand: `npm run dev --prefix ${worktrees.app}`,
   };
 }
@@ -453,6 +463,7 @@ function prepareFreshJob(prepared, options, worktrees, copyMethods, runner) {
     id: options.id,
     chain: prepared.chain,
     behaviourVerified,
+    kindAnswers: path.join(prepared.jobsRoot, 'kind-answers.json'),
     appRepository: prepared.appRepository,
     app: { folder: worktrees.app },
   }, null, 2)}\n`);
@@ -518,15 +529,25 @@ export function tryJob(options) {
   };
   const behaviourVerified = options.resume ? prepared.behaviourVerified : prepared.behaviours !== null;
   const copyMethods = {};
-  if (!options.resume) prepareFreshJob(prepared, options, worktrees, copyMethods, options.runner ?? processResult);
+  const designSystemPush = { atStart: null, afterRun: null };
+  if (!options.resume) {
+    prepareFreshJob(prepared, options, worktrees, copyMethods, options.runner ?? processResult);
+    designSystemPush.atStart = pushRunBranch(worktrees.designSystem, prepared.branch);
+    if (designSystemPush.atStart.startsWith('failed:')) {
+      throw new Error(
+        `design-system push for branch ${prepared.branch} ${designSystemPush.atStart}; fix the origin remote or credentials, then retry with a new --id`,
+      );
+    }
+  }
 
   const runArgs = [path.join(worktrees.designSystem, 'atelier-engine', 'cli.mjs'), 'run', '--job', prepared.jobFolder];
   if (options.model !== undefined) runArgs.push('--model', options.model);
   const run = processResult(process.execPath, runArgs, worktrees.designSystem);
+  designSystemPush.afterRun = pushRunBranch(worktrees.designSystem, `run/${options.id}`);
   const outcome = recordedOutcome(prepared.jobFolder);
   if (run.status !== 0 || outcome.status === 'failed') {
     const summary = {
-      ...baseSummary(prepared, worktrees, copyMethods, behaviourVerified),
+      ...baseSummary(prepared, worktrees, copyMethods, behaviourVerified, designSystemPush),
       status: 'failed',
       failedStep: outcome.failedStep ?? null,
       error: output(run) || outcome.error,
@@ -536,7 +557,7 @@ export function tryJob(options) {
   if (outcome.status === 'paused') {
     const confirmation = path.join(prepared.jobFolder, 'kind-confirm.md');
     const summary = {
-      ...baseSummary(prepared, worktrees, copyMethods, behaviourVerified),
+      ...baseSummary(prepared, worktrees, copyMethods, behaviourVerified, designSystemPush),
       status: 'paused',
       pausedAt: outcome.pausedAt,
       ...(existsSync(confirmation) ? { confirm: confirmation } : {}),
@@ -545,6 +566,7 @@ export function tryJob(options) {
     const message = [
       `Next: ae confirm --job ${prepared.jobFolder} …`,
       `Then, from ${worktrees.designSystem}: ae run --job ${prepared.jobFolder} --model ${model}`,
+      `Or, to push the run branch too: ae try --resume --id ${options.id} --jobs-root ${prepared.jobsRoot} --runs-root ${prepared.runsRoot} --model ${model}`,
     ].join('\n');
     throw new TryRunError(message, summary, { exitCode: 3, passthrough: run.stdout });
   }
@@ -553,7 +575,7 @@ export function tryJob(options) {
   packageFilesSync.finish({ keep: true });
   copyMethods.packageFiles = packageFilesSync.entries;
   return {
-    ...baseSummary(prepared, worktrees, copyMethods, behaviourVerified),
+    ...baseSummary(prepared, worktrees, copyMethods, behaviourVerified, designSystemPush),
     status: 'ok',
   };
 }

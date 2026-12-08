@@ -104,6 +104,14 @@ function setup(t, options = {}) {
   });
   const designCommit = initialiseRepository(designSystem, env);
   enableRelativeHooks(designSystem, env);
+  let designOrigin = null;
+  if (options.designOrigin) {
+    designOrigin = path.join(temporary, options.designOrigin === 'bare' ? 'design-origin.git' : 'missing-design-origin.git');
+    if (options.designOrigin === 'bare') {
+      success('git', ['init', '--bare', '--quiet', designOrigin], temporary, env, 'git init --bare');
+    }
+    success('git', ['remote', 'add', 'origin', designOrigin], designSystem, env, 'git remote add origin');
+  }
 
   cpSync(appFixture, app, { recursive: true });
   for (const name of ['design-system-enforcer-gate.config.json', 'tokens.css']) {
@@ -131,6 +139,7 @@ function setup(t, options = {}) {
   }
   return {
     app, appCommit, designCommit, designSystem, env, jobsRoot, runsRoot, temporary,
+    ...(designOrigin === null ? {} : { designOrigin }),
   };
 }
 
@@ -280,6 +289,16 @@ test('ae try reports a paused kind gate without syncing package files', (t) => {
     false,
     'paused try must not sync package files',
   );
+});
+
+test('(t) a paused ae try names the jobs-root kind answer store in job.json', (t) => {
+  const context = setup(t);
+  const result = tryCommand(context, 'kind-store-job', ['--brief', path.join(fixtures, 'brief.md')], {
+    env: { CAELOS_FAKE_PAUSE: '1' },
+  });
+  assert.equal(result.status, 3, result.stderr);
+  const job = JSON.parse(readFileSync(path.join(context.jobsRoot, 'kind-store-job', 'job.json'), 'utf8'));
+  assert.equal(job.kindAnswers, path.join(context.jobsRoot, 'kind-answers.json'));
 });
 
 test('ae try resumes a confirmed job, reports ok, and syncs package files', (t) => {
@@ -449,4 +468,58 @@ test('ae try reports a failed step and keeps both worktrees', (t) => {
   assert.equal(existsSync(summary.appWorktree), true);
   assert.equal(success('git', ['branch', '--show-current'], summary.designSystemWorktree, context.env).stdout.trim(), 'run/failed-job');
   assert.equal(success('git', ['branch', '--show-current'], summary.appWorktree, context.env).stdout.trim(), 'run/failed-job');
+});
+
+test('(q) ae try pushes a paused run branch at start, after pause, and after resume', (t) => {
+  const context = setup(t, { designOrigin: 'bare' });
+  const id = 'origin-push-job';
+  const paused = tryCommand(context, id, ['--brief', path.join(fixtures, 'brief.md')], {
+    env: { CAELOS_FAKE_PAUSE: '1' },
+  });
+  assert.equal(paused.status, 3, paused.stderr);
+  const pausedSummary = JSON.parse(paused.stderr.trim().split('\n').at(-1));
+  const designWorktree = path.join(context.runsRoot, id, 'ds');
+  assert.equal(
+    success('git', ['rev-parse', `refs/heads/run/${id}`], context.designOrigin, context.env).stdout.trim(),
+    success('git', ['rev-parse', 'HEAD'], designWorktree, context.env).stdout.trim(),
+  );
+  assert.equal(pausedSummary.designSystemPush.atStart, 'pushed');
+  assert.equal(pausedSummary.designSystemPush.afterRun, 'pushed');
+  assert.ok(paused.stderr.includes(
+    `Or, to push the run branch too: ae try --resume --id ${id} --jobs-root ${context.jobsRoot} --runs-root ${context.runsRoot} --model fixture-model`,
+  ));
+
+  const jobFolder = path.join(context.jobsRoot, id);
+  const confirm = run(process.execPath, [
+    path.join(context.designSystem, 'atelier-engine', 'cli.mjs'),
+    'confirm', '--job', jobFolder, '1=not-now',
+  ], context.designSystem, context.env);
+  assert.equal(confirm.status, 0, confirm.stderr);
+  const resumed = resumeTryCommand(context, id, { env: { CAELOS_FAKE_PAUSE: '1' } });
+  assert.equal(resumed.status, 0, resumed.stderr);
+  const resumedSummary = jsonOutput(resumed);
+  assert.equal(
+    success('git', ['rev-parse', `refs/heads/run/${id}`], context.designOrigin, context.env).stdout.trim(),
+    success('git', ['rev-parse', 'HEAD'], designWorktree, context.env).stdout.trim(),
+  );
+  assert.equal(resumedSummary.designSystemPush.atStart, null);
+  assert.equal(resumedSummary.designSystemPush.afterRun, 'pushed');
+});
+
+test('(r) ae try records the absent design-system origin and runs normally', (t) => {
+  const context = setup(t);
+  const result = tryCommand(context, 'no-origin-job', ['--brief', path.join(fixtures, 'brief.md')]);
+  assert.equal(result.status, 0, result.stderr);
+  const summary = jsonOutput(result);
+  assert.equal(summary.designSystemPush.atStart, 'no origin remote');
+  assert.equal(summary.designSystemPush.afterRun, 'no origin remote');
+});
+
+test('(u) ae try refuses an unreachable design-system origin before running', (t) => {
+  const context = setup(t, { designOrigin: 'missing' });
+  const id = 'unreachable-origin-job';
+  const result = tryCommand(context, id, ['--brief', path.join(fixtures, 'brief.md')]);
+  assert.notEqual(result.status, 0);
+  assert.equal(existsSync(path.join(context.jobsRoot, id, 'events.jsonl')), false);
+  assert.match(result.stderr, new RegExp(`push.*run/${id}`, 'iu'));
 });

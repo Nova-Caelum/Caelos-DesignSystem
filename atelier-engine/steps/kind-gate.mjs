@@ -1,5 +1,5 @@
 import {
-  existsSync, readFileSync, realpathSync, writeFileSync,
+  existsSync, readFileSync, realpathSync, renameSync, writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +14,7 @@ const templates = existsSync(templateDirectory)
 const confirmationHeader = 'INTEGRATE STEP: RUN PAUSED — CONFIRM NEW TEMPLATE ADDITION';
 const proposalOutcomes = new Set(['extend', 'new', 'confirm-tie']);
 const kindNamePattern = /^[A-Za-z0-9][A-Za-z0-9_-]*$/u;
+let storeWriteSequence = 0;
 
 class KindGateError extends Error {
   constructor(message, exitCode = 2) {
@@ -34,6 +35,58 @@ function readJson(file, label) {
     throw new KindGateError(`${label} could not be read as JSON: ${error.message}`);
   }
   return value;
+}
+
+function readJob(jobFolder) {
+  const job = readJson(path.join(jobFolder, 'job.json'), 'job.json');
+  if (!object(job)) throw new KindGateError('job.json must be an object');
+  return job;
+}
+
+function kindAnswersFile(job) {
+  return typeof job.kindAnswers === 'string' ? job.kindAnswers : null;
+}
+
+function readKindAnswerStore(file) {
+  if (!existsSync(file)) return { answers: {} };
+  const value = readJson(file, file);
+  if (!object(value) || !object(value.answers)) {
+    throw new KindGateError(`${file} must contain an answers object`);
+  }
+  for (const [key, entry] of Object.entries(value.answers)) {
+    if (!object(entry) || typeof entry.answer !== 'string' || typeof entry.job !== 'string' ||
+        typeof entry.at !== 'string' || Number.isNaN(Date.parse(entry.at))) {
+      throw new KindGateError(`${file} answer ${JSON.stringify(key)} has the wrong shape`);
+    }
+  }
+  return value;
+}
+
+function writeKindAnswerStore(file, store) {
+  storeWriteSequence += 1;
+  const temporary = path.join(
+    path.dirname(file),
+    `.${path.basename(file)}.${process.pid}.${storeWriteSequence}.tmp`,
+  );
+  writeFileSync(temporary, `${JSON.stringify(store, null, 2)}\n`);
+  renameSync(temporary, file);
+}
+
+function proposalQuestionKey(proposal) {
+  return JSON.stringify([proposal.match.outcome, proposal.key]);
+}
+
+function storeAnswers(file, job, proposalsAndAnswers) {
+  if (!file || proposalsAndAnswers.length === 0) return;
+  const store = readKindAnswerStore(file);
+  for (const { proposal, answer } of proposalsAndAnswers) {
+    store.answers[proposalQuestionKey(proposal)] = {
+      answer,
+      job: typeof job.id === 'string' ? job.id : path.basename(file),
+      at: new Date().toISOString(),
+    };
+  }
+  writeKindAnswerStore(file, store);
 }
 
 function readMatches(jobFolder) {
@@ -61,7 +114,9 @@ function proposalsFor(needs) {
       const key = keyFor(item.match);
       const group = groups.get(key);
       if (group) group.members.push(item.match);
-      else groups.set(key, { match: item.match, members: [item.match], firstIndex: item.index });
+      else groups.set(key, {
+        key, match: item.match, members: [item.match], firstIndex: item.index,
+      });
     }
     return [...groups.values()];
   };
@@ -123,9 +178,9 @@ function validateAnswer(proposal, answer, kinds) {
   throw invalidAnswer(proposal, answer);
 }
 
-function confirmationAnswers(jobFolder, proposals, kinds) {
+function confirmationState(jobFolder, proposals, kinds) {
   const file = path.join(jobFolder, 'kind-confirm.json');
-  if (!existsSync(file)) return {};
+  if (!existsSync(file)) return { answers: {}, reused: {} };
   const value = readJson(file, 'kind-confirm.json');
   if (!object(value)) throw new KindGateError('kind-confirm.json must be an object');
   const answers = object(value.answers) ? value.answers : value;
@@ -138,7 +193,11 @@ function confirmationAnswers(jobFolder, proposals, kinds) {
     }
     validated[number] = validateAnswer(proposal, answer, kinds);
   }
-  return validated;
+  const reused = object(value.answers) && object(value.reused)
+    ? Object.fromEntries(Object.entries(value.reused)
+      .filter(([number, key]) => Object.hasOwn(validated, number) && typeof key === 'string'))
+    : {};
+  return { answers: validated, reused };
 }
 
 function extensionCandidate(match) {
@@ -191,19 +250,28 @@ function proposalTitle(proposal) {
   return `${proposal.number}. proposed TIE between ${tied.join(', ')} (ARIA role: ${match.role})`;
 }
 
-function confirmationMessage(jobFolder, job, needs, proposals, now) {
+function confirmationMessage(jobFolder, job, needs, proposals, now, answers = {}, reusedAnswers = {}) {
   const proposedComponents = proposals.reduce((total, { members }) => total + members.length, 0);
-  const reused = needs.filter(({ outcome }) => outcome === 'reuse').length;
+  const automaticallyReused = needs.filter(({ outcome }) => outcome === 'reuse').length;
   const partOf = needs.filter(({ outcome }) => outcome === 'part-of').length;
   const informational = needs.filter(({ outcome }) =>
     outcome === 'part-of' || outcome === 'part-of-need' || outcome === 'markup');
   const lines = [
     confirmationHeader,
-    `${proposals.length} decisions covering ${proposedComponents + informational.length} components (${reused} reused automatically, ${partOf} part of an existing kind)`,
+    `${proposals.length} decisions covering ${proposedComponents + informational.length} components (${automaticallyReused} reused automatically, ${partOf} part of an existing kind)`,
     `Job: ${job.id ?? path.basename(jobFolder)} · Screen: ${screenName(jobFolder, job)} · Paused at: ${now.toISOString()}`,
     '',
   ];
-  for (const proposal of proposals) {
+  const answered = proposals.filter(({ number }) => Object.hasOwn(answers, String(number)));
+  if (answered.length) {
+    for (const proposal of answered) {
+      const number = String(proposal.number);
+      const source = Object.hasOwn(reusedAnswers, number) ? ' (from kind-answers.json)' : '';
+      lines.push(`Already answered: ${proposalTitle(proposal)} = ${answers[number]}${source}`);
+    }
+    lines.push('');
+  }
+  for (const proposal of proposals.filter(({ number }) => !Object.hasOwn(answers, String(number)))) {
     lines.push(proposalTitle(proposal));
     lines.push('   Members:', ...proposal.members.map(({ need }) => `   - ${need}`));
     const reasons = [...new Set(proposal.members.flatMap((match) => match.candidates
@@ -265,11 +333,16 @@ function decision(match, answer) {
   return `${answer.slice(0, separator)} ${answer.slice(separator + 1)}`;
 }
 
-function ensureConfirmationFiles(jobFolder, answers, { clearMessage = false } = {}) {
+function ensureConfirmationFiles(jobFolder, answers, {
+  clearMessage = false, reused = {}, rewriteAnswers = false,
+} = {}) {
   const markdown = path.join(jobFolder, 'kind-confirm.md');
   if (clearMessage || !existsSync(markdown)) writeFileSync(markdown, '');
   const json = path.join(jobFolder, 'kind-confirm.json');
-  if (!existsSync(json)) writeFileSync(json, `${JSON.stringify({ answers }, null, 2)}\n`);
+  if (rewriteAnswers || !existsSync(json)) {
+    const value = rewriteAnswers ? { answers, reused } : { answers };
+    writeFileSync(json, `${JSON.stringify(value, null, 2)}\n`);
+  }
 }
 
 export function kindGate(jobFolder, options = {}) {
@@ -277,18 +350,45 @@ export function kindGate(jobFolder, options = {}) {
   const needs = readMatches(folder);
   const proposals = proposalsFor(needs);
   const kinds = existingKinds(needs);
-  const answers = confirmationAnswers(folder, proposals, kinds);
+  const job = readJob(folder);
+  const storeFile = kindAnswersFile(job);
+  const store = storeFile ? readKindAnswerStore(storeFile) : null;
+  const { answers, reused } = confirmationState(folder, proposals, kinds);
+  if (store) {
+    for (const proposal of proposals) {
+      const number = String(proposal.number);
+      if (Object.hasOwn(answers, number)) continue;
+      const key = proposalQuestionKey(proposal);
+      const stored = store.answers[key];
+      if (!stored) continue;
+      try {
+        answers[number] = validateAnswer(proposal, stored.answer, kinds);
+        reused[number] = key;
+      } catch (error) {
+        if (!(error instanceof KindGateError)) throw error;
+      }
+    }
+  }
   const unanswered = proposals.filter(({ number }) => !Object.hasOwn(answers, String(number)));
   if (unanswered.length) {
-    ensureConfirmationFiles(folder, answers);
-    const job = readJson(path.join(folder, 'job.json'), 'job.json');
-    if (!object(job)) throw new KindGateError('job.json must be an object');
-    const message = confirmationMessage(folder, job, needs, proposals, options.now ?? new Date());
+    ensureConfirmationFiles(folder, answers, {
+      reused, rewriteAnswers: storeFile !== null,
+    });
+    const message = confirmationMessage(
+      folder, job, needs, proposals, options.now ?? new Date(), answers, reused,
+    );
     writeFileSync(path.join(folder, 'kind-confirm.md'), message);
     return { paused: true, message };
   }
 
-  ensureConfirmationFiles(folder, answers, { clearMessage: proposals.length === 0 });
+  ensureConfirmationFiles(folder, answers, {
+    clearMessage: proposals.length === 0,
+    reused,
+    rewriteAnswers: storeFile !== null,
+  });
+  storeAnswers(storeFile, job, proposals
+    .filter(({ number }) => !Object.hasOwn(reused, String(number)))
+    .map((proposal) => ({ proposal, answer: answers[String(proposal.number)] })));
   const answerByNeed = new Map(proposals.flatMap((proposal) => proposal.members
     .map((match) => [match, answers[String(proposal.number)]])));
   writeFileSync(path.join(folder, 'kind-decisions.json'), `${JSON.stringify({
@@ -305,7 +405,10 @@ export function confirmKindAnswers(jobFolder, assignments) {
   const needs = readMatches(folder);
   const proposals = proposalsFor(needs);
   const kinds = existingKinds(needs);
-  const answers = confirmationAnswers(folder, proposals, kinds);
+  const job = readJob(folder);
+  const storeFile = kindAnswersFile(job);
+  if (storeFile) readKindAnswerStore(storeFile);
+  const { answers, reused } = confirmationState(folder, proposals, kinds);
   const proposalByNumber = new Map(proposals.map((proposal) => [String(proposal.number), proposal]));
   const supplied = new Set();
   for (const assignment of assignments) {
@@ -317,8 +420,11 @@ export function confirmKindAnswers(jobFolder, assignments) {
     if (supplied.has(number)) throw new KindGateError(`decision ${number} was answered more than once`);
     supplied.add(number);
     answers[number] = validateAnswer(proposal, answer, kinds);
+    delete reused[number];
+    storeAnswers(storeFile, job, [{ proposal, answer: answers[number] }]);
   }
-  writeFileSync(path.join(folder, 'kind-confirm.json'), `${JSON.stringify({ answers }, null, 2)}\n`);
+  const value = storeFile || Object.keys(reused).length ? { answers, reused } : { answers };
+  writeFileSync(path.join(folder, 'kind-confirm.json'), `${JSON.stringify(value, null, 2)}\n`);
   const unanswered = proposals.filter(({ number }) => !Object.hasOwn(answers, String(number)))
     .map(({ number }) => number);
   return unanswered.length

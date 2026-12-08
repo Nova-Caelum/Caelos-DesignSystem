@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
-  mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync,
+  existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -9,6 +9,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { runJob } from '../atelier-engine/lib/run.mjs';
+import { confirmKindAnswers } from '../atelier-engine/steps/kind-gate.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const cli = path.join(repository, 'atelier-engine', 'cli.mjs');
@@ -325,4 +326,129 @@ test('(l) information-only needs are listed and counted without requiring answer
       { need: 'status-badge', decision: 'new badge' },
     ],
   });
+});
+
+test('(m) a confirmed answer is reused by another job sharing the store', (t) => {
+  const needs = [match('map-region', 'region', 'new', [candidate('button', 'role')])];
+  const first = makeJob(t, needs);
+  const second = makeJob(t, needs);
+  const store = path.join(path.dirname(first), `kind-answers-${path.basename(first)}.json`);
+  writeJson(first, 'job.json', { id: 'first-job', chain: 'fixture-kind-gate', kindAnswers: store });
+  writeJson(second, 'job.json', { id: 'second-job', chain: 'fixture-kind-gate', kindAnswers: store });
+
+  assert.equal(runGate(first).status, 75);
+  assert.equal(confirmKindAnswers(first, ['1=new:region']), 'All decisions answered.\n');
+  const questionKey = JSON.stringify(['new', 'region']);
+  assert.equal(JSON.parse(readFileSync(store, 'utf8')).answers[questionKey].answer, 'new:region');
+
+  const reused = runGate(second);
+  assert.equal(reused.status, 0, reused.stderr);
+  assert.deepEqual(decisions(second), {
+    needs: [{ need: 'map-region', decision: 'new region' }],
+  });
+  assert.deepEqual(JSON.parse(readFileSync(path.join(second, 'kind-confirm.json'), 'utf8')).reused, {
+    1: questionKey,
+  });
+});
+
+test('(n) an invalid stored reuse answer is ignored for the current job', (t) => {
+  const folder = makeJob(t, [
+    match('switch-control', 'switch', 'new', [candidate('input', 'role')]),
+  ]);
+  const store = path.join(folder, 'shared-kind-answers.json');
+  const questionKey = JSON.stringify(['new', 'switch']);
+  writeJson(folder, 'job.json', { id: 'invalid-reuse', chain: 'fixture-kind-gate', kindAnswers: store });
+  writeJson(folder, 'shared-kind-answers.json', {
+    answers: { [questionKey]: { answer: 'reuse:button', job: 'older-job', at: new Date(0).toISOString() } },
+  });
+
+  const result = runGate(folder);
+  assert.equal(result.status, 75, result.stderr);
+  assert.deepEqual(JSON.parse(readFileSync(path.join(folder, 'kind-confirm.json'), 'utf8')), {
+    answers: {},
+    reused: {},
+  });
+});
+
+test('(o) a job without kindAnswers never creates a kind answer store', (t) => {
+  const explicit = makeJob(t, [
+    match('map-region', 'region', 'new', [candidate('button', 'role')]),
+  ]);
+  const explicitStore = path.join(explicit, 'explicit-kind-answers.json');
+  writeJson(explicit, 'job.json', {
+    id: 'explicit-store', chain: 'fixture-kind-gate', kindAnswers: explicitStore,
+  });
+  assert.equal(runGate(explicit).status, 75);
+  assert.equal(confirmKindAnswers(explicit, ['1=not-now']), 'All decisions answered.\n');
+  assert.equal(existsSync(explicitStore), true, 'the explicit-store control must write its configured store');
+
+  const folder = makeJob(t, [
+    match('switch-control', 'switch', 'new', [candidate('button', 'role')]),
+  ]);
+  const parentStore = path.join(path.dirname(folder), 'kind-answers.json');
+  assert.equal(existsSync(parentStore), false, `unexpected pre-existing test file ${parentStore}`);
+
+  assert.equal(runGate(folder).status, 75);
+  assert.equal(confirmKindAnswers(folder, ['1=not-now']), 'All decisions answered.\n');
+  assert.equal(runGate(folder).status, 0);
+  assert.equal(existsSync(path.join(folder, 'kind-answers.json')), false);
+  assert.equal(existsSync(parentStore), false);
+});
+
+test('(p) hand-written answers are stored on completion and malformed stores fail by path', (t) => {
+  const folder = makeJob(t, [
+    match('switch-control', 'switch', 'new', [candidate('button', 'role')]),
+  ]);
+  const store = path.join(folder, 'shared-kind-answers.json');
+  const questionKey = JSON.stringify(['new', 'switch']);
+  writeJson(folder, 'job.json', { id: 'hand-written', chain: 'fixture-kind-gate', kindAnswers: store });
+  writeJson(folder, 'kind-confirm.json', { answers: { 1: 'new:switch' } });
+
+  const completed = runGate(folder);
+  assert.equal(completed.status, 0, completed.stderr);
+  assert.equal(JSON.parse(readFileSync(store, 'utf8')).answers[questionKey].answer, 'new:switch');
+
+  const malformed = makeJob(t, [
+    match('map-region', 'region', 'new', [candidate('button', 'role')]),
+  ]);
+  const malformedStore = path.join(malformed, 'broken-kind-answers.json');
+  writeJson(malformed, 'job.json', { id: 'malformed', chain: 'fixture-kind-gate', kindAnswers: malformedStore });
+  writeFileSync(malformedStore, '{ definitely not json\n');
+  const failed = runGate(malformed);
+  assert.notEqual(failed.status, 0);
+  assert.match(failed.stderr, new RegExp(malformedStore.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&'), 'u'));
+});
+
+test('(s) a mixed stored and open set pauses with only the open question', (t) => {
+  const folder = makeJob(t, [
+    match('map-region', 'region', 'new', [candidate('button', 'role')]),
+    match('switch-control', 'switch', 'new', [candidate('button', 'role')]),
+  ]);
+  const store = path.join(folder, 'shared-kind-answers.json');
+  const firstKey = JSON.stringify(['new', 'region']);
+  const secondKey = JSON.stringify(['new', 'switch']);
+  const original = { answer: 'new:region', job: 'older-job', at: new Date(0).toISOString() };
+  writeJson(folder, 'job.json', { id: 'mixed-job', chain: 'fixture-kind-gate', kindAnswers: store });
+  writeJson(folder, 'shared-kind-answers.json', { answers: { [firstKey]: original } });
+
+  const paused = runGate(folder);
+  assert.equal(paused.status, 75, paused.stderr);
+  assert.deepEqual(JSON.parse(readFileSync(path.join(folder, 'kind-confirm.json'), 'utf8')), {
+    answers: { 1: 'new:region' },
+    reused: { 1: firstKey },
+  });
+  const message = readFileSync(path.join(folder, 'kind-confirm.md'), 'utf8');
+  assert.match(message, /Already answered: 1\. proposed NEW kind "region" .* = new:region \(from kind-answers\.json\)/u);
+  assert.doesNotMatch(message, /^1\. proposed NEW kind/mu);
+  assert.match(message, /^2\. proposed NEW kind "switch"/mu);
+
+  assert.equal(confirmKindAnswers(folder, ['2=not-now']), 'All decisions answered.\n');
+  assert.deepEqual(JSON.parse(readFileSync(path.join(folder, 'kind-confirm.json'), 'utf8')).reused, {
+    1: firstKey,
+  });
+  const completed = runGate(folder);
+  assert.equal(completed.status, 0, completed.stderr);
+  const stored = JSON.parse(readFileSync(store, 'utf8')).answers;
+  assert.deepEqual(stored[firstKey], original);
+  assert.equal(stored[secondKey].answer, 'not-now');
 });
