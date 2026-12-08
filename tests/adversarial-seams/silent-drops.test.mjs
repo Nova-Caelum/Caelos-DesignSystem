@@ -276,6 +276,33 @@ test('baseline: real Run 6 drives template-land then generate in an isolated rep
   const template = runClonedStep(disposable.clone, disposable.env, 'template-land', job);
   assert.equal(template.status, 0, `template-land failed: ${resultText(template)}`);
   const generate = runClonedStep(disposable.clone, disposable.env, 'generate', job);
+  assert.notEqual(generate.status, 0, 'generate accepted new kinds with no catalog entries');
+  const output = resultText(generate);
+  for (const kind of ['toolbar', 'heading', 'bubble', 'slider', 'region', 'searchbox']) {
+    assert.match(output, new RegExp(`approved new kind "${kind}" has no catalog entry`, 'u'));
+  }
+  for (const kind of ['status']) {
+    assert.doesNotMatch(output, new RegExp(`approved new kind "${kind}" has no catalog entry`, 'u'));
+  }
+});
+
+test('baseline: real Run 6 generate passes when the undrafted new kinds are answered not-now', { timeout: 180_000 }, (t) => {
+  const disposable = initialiseDisposableRepository();
+  const job = path.join(disposable.root, 'job');
+  copyRun6To(job);
+  t.after(() => rmSync(disposable.root, { recursive: true, force: true }));
+
+  const template = runClonedStep(disposable.clone, disposable.env, 'template-land', job);
+  assert.equal(template.status, 0, `template-land failed: ${resultText(template)}`);
+  const decisionsFile = path.join(job, 'kind-decisions.json');
+  const decisions = json(decisionsFile);
+  const deferred = new Set(['new toolbar', 'new heading', 'new bubble', 'new slider', 'new region', 'new searchbox']);
+  for (const item of decisions.needs) {
+    if (deferred.has(item.decision)) item.decision = 'not-now';
+  }
+  writeJson(decisionsFile, decisions);
+
+  const generate = runClonedStep(disposable.clone, disposable.env, 'generate', job);
   assert.equal(generate.status, 0, `generate failed: ${resultText(generate)}`);
 });
 
