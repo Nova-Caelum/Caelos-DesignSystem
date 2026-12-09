@@ -211,7 +211,7 @@ function buildProgram() {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function readFromGateway({ url, agent, key, fetchImpl = fetch, retryDelayMs = 1000 }) {
+export async function readFromGateway({ url, service, key, fetchImpl = fetch, retryDelayMs = 1000 }) {
   let parsed;
   try {
     parsed = new URL(url);
@@ -228,7 +228,7 @@ export async function readFromGateway({ url, agent, key, fetchImpl = fetch, retr
   const headers = {
     'content-type': 'application/json',
     accept: 'application/json, text/event-stream',
-    'x-gaetway-agent': agent,
+    'x-gaetway-service': service,
     authorization: `Bearer ${key}`,
   };
   let res;
@@ -253,7 +253,7 @@ export async function readFromGateway({ url, agent, key, fetchImpl = fetch, retr
   }
   if (res.status !== 200) {
     const code = typeof payload?.code === 'string' ? payload.code : '';
-    throw new ConfigError(`the gateway answered HTTP ${res.status}${code ? ` (${code})` : ''}; check GAETWAY_AGENT and GAETWAY_KEY`);
+    throw new ConfigError(`the gateway answered HTTP ${res.status}${code ? ` (${code})` : ''}; check GAETWAY_SERVICE and GAETWAY_SERVICE_KEY`);
   }
   const structured = payload?.result?.structuredContent;
   if (payload?.result?.isError || !structured || structured.error) {
@@ -536,12 +536,12 @@ export async function main(argv, env, io = {}) {
       mdHexLines = hexLineNumbers(readFileSync(opts.paletteMd, 'utf8'));
       source = 'local fixtures (--palette, tests only)';
     } else {
-      const missing = ['GAETWAY_URL', 'GAETWAY_AGENT', 'GAETWAY_KEY'].filter((k) => !env[k]);
+      const missing = ['GAETWAY_URL', 'GAETWAY_SERVICE', 'GAETWAY_SERVICE_KEY'].filter((k) => !env[k]);
       if (missing.length) throw new ConfigError(`not configured: set ${missing.join(', ')}`);
       ({ paletteText, mdHexLines, source } = await readFromGateway({
         url: env.GAETWAY_URL,
-        agent: env.GAETWAY_AGENT,
-        key: env.GAETWAY_KEY,
+        service: env.GAETWAY_SERVICE,
+        key: env.GAETWAY_SERVICE_KEY,
         fetchImpl: io.fetchImpl,
         retryDelayMs: io.retryDelayMs,
       }));

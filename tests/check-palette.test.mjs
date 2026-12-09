@@ -131,7 +131,7 @@ const gatewayBody = (p = palette(), md = mdFor(p)) => {
     },
   };
 };
-const ENV = { GAETWAY_URL: 'https://gateway.example.test/mcp', GAETWAY_AGENT: 'fixture-agent', GAETWAY_KEY: 'fixture-key' };
+const ENV = { GAETWAY_URL: 'https://gateway.example.test/mcp', GAETWAY_SERVICE: 'fixture-service', GAETWAY_SERVICE_KEY: 'fixture-key' };
 
 // ---- the matrix: planted cases refused, clean cases accepted --------------------------------------
 const CONTEXTS = {
@@ -333,13 +333,14 @@ test('palettes.md may hold no hex code: the line numbers are found, the text is 
 });
 
 // ---- the gateway read -----------------------------------------------------------------------------
-test('the gateway request names only the two vault-relative paths and carries the agent and key', async () => {
+test('the gateway request names only the two vault-relative paths and carries the service and key', async () => {
   let seen;
   const fetchImpl = async (url, init) => ((seen = { url, init }), response(200, gatewayBody()));
-  const got = await readFromGateway({ ...{ url: ENV.GAETWAY_URL, agent: ENV.GAETWAY_AGENT, key: ENV.GAETWAY_KEY }, fetchImpl });
+  const got = await readFromGateway({ ...{ url: ENV.GAETWAY_URL, service: ENV.GAETWAY_SERVICE, key: ENV.GAETWAY_SERVICE_KEY }, fetchImpl });
   assert.equal(seen.url, ENV.GAETWAY_URL);
-  assert.equal(seen.init.headers['x-gaetway-agent'], ENV.GAETWAY_AGENT);
-  assert.equal(seen.init.headers.authorization, `Bearer ${ENV.GAETWAY_KEY}`);
+  assert.equal(seen.init.headers['x-gaetway-service'], ENV.GAETWAY_SERVICE);
+  assert.equal('x-gaetway-agent' in seen.init.headers, false);
+  assert.equal(seen.init.headers.authorization, `Bearer ${ENV.GAETWAY_SERVICE_KEY}`);
   const body = JSON.parse(seen.init.body);
   assert.equal(body.method, 'tools/call');
   assert.equal(body.params.name, 'execute');
@@ -355,7 +356,7 @@ test('the program sent to the gateway returns the record and only line numbers f
   const md = mdFor(p, { hexLine: `${MARK} ${HASH}369` });
   const files = { [PRODUCT_PALETTE_PATH]: JSON.stringify(p), [PALETTES_MD_PATH]: md };
   let code;
-  await readFromGateway({ url: ENV.GAETWAY_URL, agent: 'a', key: 'k', fetchImpl: async (u, init) => ((code = JSON.parse(init.body).params.arguments.code), response(200, gatewayBody())) });
+  await readFromGateway({ url: ENV.GAETWAY_URL, service: 'a', key: 'k', fetchImpl: async (u, init) => ((code = JSON.parse(init.body).params.arguments.code), response(200, gatewayBody())) });
   const vault = { read: async ({ path: p2 }) => ({ hash: sha(files[p2]), encoding: 'text', content: files[p2] }) };
   const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
   const result = await new AsyncFunction('vault', code)(vault);
@@ -366,7 +367,7 @@ test('the program sent to the gateway returns the record and only line numbers f
 });
 
 test('the gateway read fails closed', async () => {
-  const cfg = { url: ENV.GAETWAY_URL, agent: 'a', key: 'k', retryDelayMs: 0 };
+  const cfg = { url: ENV.GAETWAY_URL, service: 'a', key: 'k', retryDelayMs: 0 };
   const read = (fetchImpl, over = {}) => readFromGateway({ ...cfg, ...over, fetchImpl });
   await assert.rejects(read(async () => response(401, { code: 'key_mismatch', reason: MARK })), (e) => /HTTP 401 \(key_mismatch\)/.test(e.message) && !e.message.includes(MARK));
   await assert.rejects(read(async () => response(200, { result: { isError: true, structuredContent: { error: { code: 'upstream_error', reason: `not found: ${MARK}` } } } })), (e) => /upstream_error/.test(e.message) && !e.message.includes(MARK));
@@ -386,10 +387,10 @@ test('the gateway read fails closed', async () => {
 test('a transient 503 is retried, a persistent one is not a pass', async () => {
   let calls = 0;
   const flaky = async () => (++calls < 2 ? response(503, { code: 'registry_unavailable' }) : response(200, gatewayBody()));
-  await readFromGateway({ url: ENV.GAETWAY_URL, agent: 'a', key: 'k', fetchImpl: flaky, retryDelayMs: 0 });
+  await readFromGateway({ url: ENV.GAETWAY_URL, service: 'a', key: 'k', fetchImpl: flaky, retryDelayMs: 0 });
   assert.equal(calls, 2);
   calls = 0;
-  await assert.rejects(readFromGateway({ url: ENV.GAETWAY_URL, agent: 'a', key: 'k', fetchImpl: async () => (++calls, response(503, {})), retryDelayMs: 0 }), /HTTP 503/);
+  await assert.rejects(readFromGateway({ url: ENV.GAETWAY_URL, service: 'a', key: 'k', fetchImpl: async () => (++calls, response(503, {})), retryDelayMs: 0 }), /HTTP 503/);
   assert.equal(calls, 3);
 });
 
@@ -442,7 +443,7 @@ test('main: every way of not having a palette is exit 2, never a pass', async ()
   const files = { 'a.ts': `export const c = "${OK.hex6}";\n` };
   assert.equal((await run(files, { fetchImpl: async () => response(401, {}) })).code, 2);
   assert.equal((await run(files, { fetchImpl: async () => { throw new Error('offline'); } })).code, 2);
-  assert.equal((await run(files, { env: { ...ENV, GAETWAY_KEY: '' } })).code, 2);
+  assert.equal((await run(files, { env: { ...ENV, GAETWAY_SERVICE_KEY: '' } })).code, 2);
   assert.equal((await run(files, { env: {} })).code, 2);
   const withRulings = palette({ rulings: [] });
   assert.equal((await run(files, { fetchImpl: async () => response(200, gatewayBody(withRulings, mdFor(withRulings))) })).code, 2);
@@ -507,7 +508,7 @@ test('command line: no configuration is exit 2 and names the three variables; no
   });
   const r = cli([], { cwd: decoy });
   assert.equal(r.status, 2);
-  assert.match(r.stderr, /GAETWAY_URL, GAETWAY_AGENT, GAETWAY_KEY/);
+  assert.match(r.stderr, /GAETWAY_URL, GAETWAY_SERVICE, GAETWAY_SERVICE_KEY/);
 });
 
 test('command line: --palette needs --palette-md, and unknown arguments are refused', () => {
@@ -644,10 +645,10 @@ test('the check and the workflows contain no absolute, home-relative or machine-
   }
 });
 
-test('the check reads configuration only from the three gateway variables', () => {
+test('the check reads configuration only from the three gateway variables (URL, service name, service key)', () => {
   const text = readFileSync(SCRIPT, 'utf8');
-  const keys = new Set([...text.matchAll(/'(GAETWAY_[A-Z]+)'|env\.(GAETWAY_[A-Z]+)|env\[/g)].map((m) => m[1] ?? m[2] ?? 'dynamic'));
-  assert.deepEqual([...keys].sort(), ['GAETWAY_AGENT', 'GAETWAY_KEY', 'GAETWAY_URL', 'dynamic'].sort());
+  const keys = new Set([...text.matchAll(/'(GAETWAY_[A-Z_]+)'|env\.(GAETWAY_[A-Z_]+)|env\[/g)].map((m) => m[1] ?? m[2] ?? 'dynamic'));
+  assert.deepEqual([...keys].sort(), ['GAETWAY_SERVICE', 'GAETWAY_SERVICE_KEY', 'GAETWAY_URL', 'dynamic'].sort());
   assert.equal(text.match(/process\.env/g).length, 1);
 });
 
@@ -667,10 +668,11 @@ test('palette.yml: main runs the script, the change is data, secrets are in one 
   assert.doesNotMatch(text, /npm|pnpm|yarn|pip |make |node --test|working-directory|cd pr|\.\/pr|--palette/);
   const [before, after] = text.split('- name: Palette check');
   assert.doesNotMatch(before, /secrets\./);
-  assert.equal(after.match(/secrets\./g).length, 3);
+  assert.equal(after.match(/secrets\./g).length, 2);
   assert.match(after, /GAETWAY_URL: \$\{\{ secrets\.PALETTE_GAETWAY_URL \}\}/);
-  assert.match(after, /GAETWAY_AGENT: \$\{\{ secrets\.PALETTE_GAETWAY_AGENT \}\}/);
-  assert.match(after, /GAETWAY_KEY: \$\{\{ secrets\.PALETTE_GAETWAY_KEY \}\}/);
+  assert.match(after, /^ {10}GAETWAY_SERVICE: ds-palette-check$/m); // the service name is not a secret
+  assert.match(after, /GAETWAY_SERVICE_KEY: \$\{\{ secrets\.PALETTE_GAETWAY_SERVICE_KEY \}\}/);
+  assert.doesNotMatch(after, /GAETWAY_AGENT|PALETTE_GAETWAY_KEY|PALETTE_GAETWAY_AGENT/);
 });
 
 test('unit.yml: the tests run on pull_request with no secret and no environment', () => {
