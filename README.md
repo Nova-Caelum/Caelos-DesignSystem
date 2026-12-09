@@ -23,6 +23,6 @@ For shared glass, the host sets `--sys-glass-auto-blur` **on the material elemen
 Every colour in this repository, outside the top-level `tests/` folder, must be in the Caelos product palette held in the Nova Caelum brand library. Test data is not product and is not scanned; a folder named `tests` anywhere else is. `scripts/check-palette.mjs` reads that palette at run time through the vault gateway and fails the pull request on any other colour. The `palette` job runs it from `main` on every pull request and on every push to `main`: the change under review is checked out as data and never executed. The same job fails if `src/tokens.ts` differs from the product palette record in any role or value, so the tokens cannot drift from the brand library. The `unit` job runs the check's own tests.
 
     node --test                     # offline tests
-    node scripts/check-palette.mjs [--root DIR] [--tokens FILE]  # needs GAETWAY_URL, GAETWAY_AGENT and GAETWAY_KEY
+    node scripts/check-palette.mjs [--root DIR] [--tokens FILE]  # needs GAETWAY_URL, GAETWAY_SERVICE and GAETWAY_SERVICE_KEY
 
 Exit 0 passes. Exit 1 means a colour is outside the palette (the output names the file, line and value) the palette document holds a hex code, or the tokens file differs from the palette record. Exit 2 means the check could not run, which is never a pass.
