@@ -670,7 +670,7 @@ test('palette.yml: main runs the script, the change is data, secrets are in one 
   assert.doesNotMatch(before, /secrets\./);
   assert.equal(after.match(/secrets\./g).length, 2);
   assert.match(after, /GAETWAY_URL: \$\{\{ secrets\.PALETTE_GAETWAY_URL \}\}/);
-  assert.match(after, /^ {10}GAETWAY_SERVICE: palette-ci$/m); // the service name is not a secret
+  assert.match(after, /^ {10}GAETWAY_SERVICE: ds-palette-check$/m); // the service name is not a secret
   assert.match(after, /GAETWAY_SERVICE_KEY: \$\{\{ secrets\.PALETTE_GAETWAY_SERVICE_KEY \}\}/);
   assert.doesNotMatch(after, /GAETWAY_AGENT|PALETTE_GAETWAY_KEY|PALETTE_GAETWAY_AGENT/);
 });

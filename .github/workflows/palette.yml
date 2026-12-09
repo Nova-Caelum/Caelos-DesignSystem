@@ -30,6 +30,6 @@ jobs:
       - name: Palette check
         env:
           GAETWAY_URL: ${{ secrets.PALETTE_GAETWAY_URL }}
-          GAETWAY_SERVICE: palette-ci
+          GAETWAY_SERVICE: ds-palette-check
           GAETWAY_SERVICE_KEY: ${{ secrets.PALETTE_GAETWAY_SERVICE_KEY }}
         run: node scripts/check-palette.mjs --root pr --tokens src/tokens.ts --catalog token_catalog/00-foundations.tokens.json
