@@ -693,6 +693,41 @@
    "figma": "PROVISIONAL",
    "viewer": "CANON",
    "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn. The catalog is the source of truth (SR#20). Remove when the Figma clean page shows CANON."
+  },
+  {
+   "card": "base.blur.px-12",
+   "block": "used-by",
+   "figma": null,
+   "viewer": "Used by\nprimitives.shared.surface.shadow.elevated.wide-blur",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (Daniel 2026-12-09: surface elevation shadows added primitives.shared.surface.shadow parts). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.opacity.fraction-0-2",
+   "block": "used-by",
+   "figma": "Used by\nprimitives.shared.glass.falloff-strength",
+   "viewer": "Used by\nprimitives.shared.glass.falloff-strength\nprimitives.shared.surface.shadow.elevated-2.close-opacity\nprimitives.shared.surface.shadow.top.close-opacity\nprimitives.shared.surface.shadow.top.wide-opacity",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (Daniel 2026-12-09: surface elevation shadows added primitives.shared.surface.shadow parts). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.space.px-3",
+   "block": "used-by",
+   "figma": "Used by\nsys.space.dock.viewport-floor\nunits.chat.composer-root.dock-floor",
+   "viewer": "Used by\nprimitives.shared.surface.shadow.elevated-2.close-offset-y\nprimitives.shared.surface.shadow.elevated.wide-offset-y\nsys.space.dock.viewport-floor\nunits.chat.composer-root.dock-floor",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (Daniel 2026-12-09: surface elevation shadows added primitives.shared.surface.shadow parts). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.space.px-5",
+   "block": "used-by",
+   "figma": "Used by\nunits.chat.composer-root.control-gap",
+   "viewer": "Used by\nprimitives.shared.surface.shadow.top.close-offset-y\nunits.chat.composer-root.control-gap",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (Daniel 2026-12-09: surface elevation shadows added primitives.shared.surface.shadow parts). The catalog is the source of truth (SR#20)."
+  },
+  {
+   "card": "base.space.px-6",
+   "block": "used-by",
+   "figma": "Used by\nsys.space.title-description\nunits.chat.composer-root.context-gap",
+   "viewer": "Used by\nprimitives.shared.surface.shadow.elevated-2.wide-offset-y\nsys.space.title-description\nunits.chat.composer-root.context-gap",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (Daniel 2026-12-09: surface elevation shadows added primitives.shared.surface.shadow parts). The catalog is the source of truth (SR#20)."
   }
  ]
 }

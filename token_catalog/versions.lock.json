@@ -18,6 +18,12 @@
       "variantContentFingerprints": {},
       "variants": {}
     },
+    "base.blur.px-11": {
+      "contentFingerprint": "18f1f80fca59a78ac4f5f6b4b2cc0012714ccc0afcb94526799fc3d7292cae81",
+      "fingerprint": "28b883bd9f6bb9da3f2cbda64c0717e318390bc7e8ef9905b0db35cafaa651e5",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
     "base.blur.px-12": {
       "contentFingerprint": "248f0dd3a8dbbc8c675751105170dc48a32715174b47b057a2d58ed3815479c5",
       "fingerprint": "0681cafca29a2f56ec54bdbc9f93ad201021f69bbaf8def313bc7d30dfe802b4",
@@ -33,6 +39,30 @@
     "base.blur.px-2": {
       "contentFingerprint": "f4e331fb52abfdbddcfc05e085f452c3b3f54de1448aa22fc03cfa804f622340",
       "fingerprint": "310f3501ba11d2e2723506a3cbbb6cd878aca23291df789e851349866be0f8a3",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "base.blur.px-20": {
+      "contentFingerprint": "6b8a47f347ce2480150a32daae6f7f4d6e01ec8ac6434a4999ee2b64128ec334",
+      "fingerprint": "65b395cef4a1560733bb825ba15da4501eebf139fbd6fadf8997b484ad311a1e",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "base.blur.px-31": {
+      "contentFingerprint": "523462b412935d5ee87df0968023d0c240ea3c43a5465d852be4345833839e45",
+      "fingerprint": "2d516e447c1f8474362c8925618ef9241199977e0abaa9dd1b63531d08d3dbf3",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "base.blur.px-5": {
+      "contentFingerprint": "afc5e921543115aaa0dda59731e22f94da022b4cbce88d4c3e267ef25378b783",
+      "fingerprint": "b10e04377f07688ff5124301b3e6cf06e40ab1ffbce786bc50f60b71809b92b0",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "base.blur.px-53": {
+      "contentFingerprint": "af2ddbca8f46f34660b73278ae36519e996fa82ca559037775b197406b1eca0f",
+      "fingerprint": "8e106787d5d7ecb5957df537e02d9aa58da3d97b4ea9733b91659348c2a11611",
       "variantContentFingerprints": {},
       "variants": {}
     },
@@ -714,9 +744,21 @@
       "variantContentFingerprints": {},
       "variants": {}
     },
+    "base.space.px-1": {
+      "contentFingerprint": "0859abf4ac6ef1f1ad12beb026aec70b5f5329d01545bdf2b8d7bf0508a69bc2",
+      "fingerprint": "d3d9c7752bd6afdf6b6a5e661249b1a1d7aa0e56898f3006819cf0972edf750d",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
     "base.space.px-10": {
       "contentFingerprint": "ba16b53d6c4a7189aeeddc8bc8224bb52240b09e9c2d68373598e430c704b1e4",
       "fingerprint": "e335a0249cd1bab1879bbe107081ebaf8f1a940b74f278228f13b9ac2af52153",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "base.space.px-11": {
+      "contentFingerprint": "18f1f80fca59a78ac4f5f6b4b2cc0012714ccc0afcb94526799fc3d7292cae81",
+      "fingerprint": "f6fc1c2abc70394e8e2d65304ecf93cfaf4aec12338247e7109b3c07b779f579",
       "variantContentFingerprints": {},
       "variants": {}
     },
@@ -4582,71 +4624,71 @@
       "variants": {}
     },
     "primitives.shared.surface": {
-      "contentFingerprint": "c386faada6a5177899f7403d6a2f1fe8324e2f00f8e46917147d43b6b2dbf26d",
-      "fingerprint": "49ea386532c28b9175702a0f1340e032aee62cf0fdac8e2052dfbf865c02c959",
+      "contentFingerprint": "5c566ae61291d5ffd80d13de5d347c3c81e96a34814a996ee554d95aa8bb63e4",
+      "fingerprint": "839d2dc3a564a6fca6a4c01ab052dd8e9d5f265816d33b8d13d0dcf5b5c50c87",
       "variantContentFingerprints": {
-        "layer=chrome,texture=auto": "b5de60a711a6598649f6eb56a24daa9a5de839b921c804820be29794e482dd55",
-        "layer=chrome,texture=cloud": "d586c5c1b2f82677e7596291d26c2fa27dd75b3eb688849c4f81e24936e1946a",
-        "layer=chrome,texture=glass": "b37646fb672e6f6944235f748e8a471890dafd2fd63a1ed703864e12ef96f51f",
-        "layer=chrome,texture=graph": "cc69157dba33283e5e155aa13d7df6231c88465c094c94b07f7c75e2eee65332",
-        "layer=chrome,texture=plain": "72102b3dda183976c3ac450524e6e08c1386fd577eb17ddcdc2efa70488811cc",
-        "layer=chrome,texture=sage": "58bb026f1ca51bfb70cab583541a6a7e2e8967e38b2ccf4a24671c6272e56b6e",
-        "layer=elevated,texture=auto": "e3234ef7bb42e6ff573e44968f9744c2a12fed903817f347a3f35bcdb43ee0ba",
-        "layer=elevated,texture=cloud": "d61ae9f364d38daf6a58313ca975ca25a5053eae5472f4f0467098f2656b1d6d",
-        "layer=elevated,texture=glass": "679437b23d9667e2e01f3f024d5e5cccce3c3a3ab66d97e7de9db9eac6245ccc",
-        "layer=elevated,texture=graph": "8d1864b0acf91ef76a8db395c074e603fec28333a5eb6e4231a8edf4e2903ea7",
-        "layer=elevated,texture=plain": "c016dc48657a44556a84f49079a1bb1f19be487f3fee5c31f26084b4df0c9f30",
-        "layer=elevated,texture=sage": "e3cd1435a79e1d717202ed9432a85fa258bca120aa854f1b0af7d1301dbcba89",
-        "layer=elevated-2,texture=auto": "68f8417fff31e7113ca1fc200dac3ba5368fe511e9fbb7ff93744379af685fe9",
-        "layer=elevated-2,texture=cloud": "cabf8f1d3bfd465c98b0f9ec938b0c4223592e4132544e12aec81646e98e99db",
-        "layer=elevated-2,texture=glass": "25d563020c9d39ed2a01c9bbfa757c5d991f124f8cde167190d4036c27671e97",
-        "layer=elevated-2,texture=graph": "990e11105248212bc1d5b7b09a05f14d6ed3ee3d4c181bc08eaeea14303821eb",
-        "layer=elevated-2,texture=plain": "50799e73c95e210e6320dec3b87db8d407dc82f7878ea021b299045997c852f0",
-        "layer=elevated-2,texture=sage": "0730baa225319bed76421abdca44fd153aec9e6e4a30112c7e94edda200673d2",
-        "layer=ground,texture=auto": "3361db70b1c89e3751b2386651f779368f693f5f3996b3be2cccf4c094249c59",
-        "layer=ground,texture=cloud": "e38b0598c14b7f6ceff30a2e6db2f35924efc199df7b0a6144f7224df4708c87",
-        "layer=ground,texture=glass": "07192db7be1e09e2587821c7f98a92bcefc60879a7e5634534a27d7b4a73aa18",
-        "layer=ground,texture=graph": "caa70d947d34421f03bf8ccb5a5d41280262fd5a8fe8073e61586723e82ba052",
-        "layer=ground,texture=plain": "b884332b33da857531be51a147c2ade949f098f583bdd696630fd5ab1cef51a1",
-        "layer=ground,texture=sage": "158178f22249c639fb6a6c379815b301e57a1c2b10036b8b2606ed3c7d094819",
-        "layer=top,texture=auto": "77531d92c49d8ce3cd47e9ac96c983b092466b8564ecf1958aea034c887b82b0",
-        "layer=top,texture=cloud": "a2eb24631af3ef3d19b95c63a40f4a1f631e3ab015299c3f0453b70e6e36b01f",
-        "layer=top,texture=glass": "55648074d46c1fb8fd3d7d63edde28b7cfe7550f5ac8f10532aab17fe4a6010c",
-        "layer=top,texture=graph": "c2d15db0c7effc9ef60ecf459c8d329be08d8e1b8465cf3b0b495a9bf672cb72",
-        "layer=top,texture=plain": "311b69477862c61a7ddbb1f61b64388436d8804cb09548223fc34424328cc391",
-        "layer=top,texture=sage": "1d12046db0f075ee1b403202d97954f119f3314c577fc90611c4e194b68325e3"
+        "layer=chrome,texture=auto": "213bf96ffd69a100d6476e9577774e99f139cfd41d82291d0cce271f3690c613",
+        "layer=chrome,texture=cloud": "f96a89ca59824a958cbf82681524c094da124e0fae193107c44f17b155b4350a",
+        "layer=chrome,texture=glass": "16eaf359f1d7b9fb78c78386528d8d295cae517bbc7c0b51f3b90ca8f03ced14",
+        "layer=chrome,texture=graph": "c87d8a230f3d171c28623af2ead34a6525951f79f3870bc7598c7319e139dc97",
+        "layer=chrome,texture=plain": "c1d4ed2ae52bde3557a22565d5e2a9b305089e68057f1d6f7947d22fe6a0b5da",
+        "layer=chrome,texture=sage": "3ffee585725309d7b2129bfd019f0651dedb79faab16aece9860eedfd6ab2666",
+        "layer=elevated,texture=auto": "6f53a2a24e9c8b31b4b9757fe96f0c0cc82231e6ae93ab93c8d77743b05d0c54",
+        "layer=elevated,texture=cloud": "0a3b5876d66043a363f6cedd4da555706962525c072dc9b20db7288aff602dd0",
+        "layer=elevated,texture=glass": "f4bbdfc78ef9c4154804c5dce4754541ea2beeb0c48decb2e947f08af781d3d9",
+        "layer=elevated,texture=graph": "62e6551cc102ebd72a732c765de11513befc2bf9003725abefa03bc41095e8de",
+        "layer=elevated,texture=plain": "4a3c68b5c335a669aea8702304a25ab6af1864c0d1ce490c148adeb2ccffe67a",
+        "layer=elevated,texture=sage": "5e3529c9cbef27078f4fbbb41e1c6287ee325b253822fae8e6566f1aad4fcff7",
+        "layer=elevated-2,texture=auto": "5c3544eaf732f1c8b789d9774c7dbad17372cea548c4c5403cf9aaca4d116944",
+        "layer=elevated-2,texture=cloud": "26bbd9f18abe4c9370377f7fc8126709c2a481182392fb60d10be85afb42a39f",
+        "layer=elevated-2,texture=glass": "0624b8e883ca5032c494c66189bbf92409aeb7ff02238275aa7b32d2d0fe434a",
+        "layer=elevated-2,texture=graph": "288dc7fef557733c1b3f1f2ae008302891608e8e3dd5627928e231838b9aa919",
+        "layer=elevated-2,texture=plain": "76e881c7baadd6d0c9aca40294f1fa1bccd004fda281b8d4041d3c33a818f29f",
+        "layer=elevated-2,texture=sage": "30f51aee9d25b2a40772eeb481f6d8c2fb2b6604772f2f0eca75572f569a8ffa",
+        "layer=ground,texture=auto": "a3476d586ff809a0d47f1d6a0f9075d812a2ba4b7abfa1d872f9a96adb5f1b69",
+        "layer=ground,texture=cloud": "889e0c48420f1e55c8a3526313534b8933d3828360ea6be0beb8980b04cad3ad",
+        "layer=ground,texture=glass": "15affbf5f94e56523a4919c18861e6100ff57a0de1ad8542908594bfc9e42f1a",
+        "layer=ground,texture=graph": "abac406ecdd30535e99b75017c72354b820a87674e86f0f00cb79c5b84ba4f68",
+        "layer=ground,texture=plain": "12f755e8039671dad31ec6b4474b988ebfcf6065f356b4ca695b3954425054de",
+        "layer=ground,texture=sage": "b32a6017d5fa1a0cc814ba8cdcd5d4d813b47a9a951a1730cd7d23a6ae8fceec",
+        "layer=top,texture=auto": "8c0e08da163791b1a0b0f26aa38c60c7445f7ddea46462e75a8eb3a9fc9504ce",
+        "layer=top,texture=cloud": "aaeb5e40b698fc8861b29c9b1a61f0951e033e655b2b4130cd9e23a25fab6380",
+        "layer=top,texture=glass": "b49d1a3479e5e7ef07752a5ebced3ebf67c314fcf412c8c4d4c82f3c1c28a62a",
+        "layer=top,texture=graph": "ff04657d1f03d8738d168198dc76e15bb4e8c333b830d5ee3ba6246f48bcd732",
+        "layer=top,texture=plain": "63f95f1f0fb4415bc2e582a02cd887a4123d2d84bea290e67c29d7b9797859bd",
+        "layer=top,texture=sage": "163224fd93cda296e7434d373c9bfbf17552d2c5a6479b9d0432cb4bf21c636d"
       },
       "variants": {
-        "layer=chrome,texture=auto": "2b3226d9d104dd5bee1f202e7cbd5c5963b62014c448bbfa5d867387174e65d6",
-        "layer=chrome,texture=cloud": "14cb01ac85e39d6037b9c85cec66886644cdd1e7bcf0290408e151bf25cc0519",
-        "layer=chrome,texture=glass": "9a258184eddbfc1e7b9eac9976f0552a86e59d33e87a93b2415740e5f7283f01",
-        "layer=chrome,texture=graph": "a5abf7a5e656bd50ba76e4eb9301a3d1cad0000b9c317e12fae23d21a5236db6",
-        "layer=chrome,texture=plain": "ce3a57dcafbfca1e0bb90d655c7119489ffac6de67c4af6e7c69fdb0657602ca",
-        "layer=chrome,texture=sage": "b3024308cb7ebaa4493b3eafb49e0e4f22d1010b1e32eb156bbfdc682f26af64",
-        "layer=elevated,texture=auto": "5f08712b41713e0bb793686524b99566d25a03cc4dc5815fbb82ec8315e5a0b4",
-        "layer=elevated,texture=cloud": "beea62bdb08f1594531dd120da603bd310e2050cc741ed16e40dcdff90129353",
-        "layer=elevated,texture=glass": "8002ab6e2be3824fbb722a697fffe27a0567501f7d01944aed93d46252aa1d70",
-        "layer=elevated,texture=graph": "b0bc4e4c0bc65a5b02f743e3292b05f9e37aa33b71d0c6050582575707be9f3e",
-        "layer=elevated,texture=plain": "d60ac36cf70cccc993ef7349be30fbec7713c0ac55f84f94b2d97ecabf299d8f",
-        "layer=elevated,texture=sage": "899c345cfb8e6bf224ca03f50bf5fbb2c255b68612c49ec2b1f4bc0dc2d33cae",
-        "layer=elevated-2,texture=auto": "085cd26c68b970d40bb45976e3469b8c4a001ad75145b719918f4a7576386059",
-        "layer=elevated-2,texture=cloud": "0eab07ef4d887238534f8c6ab728366af3f6efed3707264e6ade43f76b79300d",
-        "layer=elevated-2,texture=glass": "ae8513660431581312ed0be6cf692267f768fe8d57fe492404746702c9814c79",
-        "layer=elevated-2,texture=graph": "fa14825ef8ea9654c2d171e259249703b192024435ec78e50648b433c66e750f",
-        "layer=elevated-2,texture=plain": "e24abdd194b5adcf22b91ffa1afa8dd2e9e5d44e439160f25857c7c5b70439ae",
-        "layer=elevated-2,texture=sage": "e96eeb200448e315e5959387fa537881fa6c7134ea2b1ad74cc929bc7b20f1ba",
-        "layer=ground,texture=auto": "e00ee3b9743c71b0d6faa47326600dc8f5752a993ff51e4d559a4425750fde69",
-        "layer=ground,texture=cloud": "d61dbef4495f8599f0380fe066323e0dde87d5fef3af8671ad42ea3c16301bfc",
-        "layer=ground,texture=glass": "d72d717263f3be39dcec21a9b9b246931dff28468efc9445c62928f46e621a17",
-        "layer=ground,texture=graph": "8077f15c3cb982b31f630fa22fa2247f8b49f2c590bda278eae3955a5929ec70",
-        "layer=ground,texture=plain": "58aefc2c46cde9f192bcd3c262f66a7f310afd14d1d1e49eafef8c46e594e1c3",
-        "layer=ground,texture=sage": "e89ea9c37282f6e3600fdc1e15df44de67ec6cb0c1a94d7f4be42890f6cc894a",
-        "layer=top,texture=auto": "06810994dcb36395080102110923bdeeda826d4553c2cef870ec64453082f116",
-        "layer=top,texture=cloud": "79548603796f2e16d212f00d6c90df5b0ad0400d475dd510f0496ae087cdad62",
-        "layer=top,texture=glass": "37cc5252df87d0b93ecb35bc4b63a542e449d39d9ada3613a448ff4d7ac0f237",
-        "layer=top,texture=graph": "cded6c3b25f3f4855867b51ddc48a9e408d59fc805b1039d4f5f1ca4a065268b",
-        "layer=top,texture=plain": "815c22d0cd96ff1a02dac3d76d6ba336ca17253e3ee1f64b0c0606732678cf35",
-        "layer=top,texture=sage": "f40796b606061f76295671149836b0eb9d6292df818a29aa94a9546cd6fcf094"
+        "layer=chrome,texture=auto": "4df1b0dc9c2b212a8b6605a64fb85be647b6e68ccefadbd32e5f2be24791be3a",
+        "layer=chrome,texture=cloud": "30573685999c604bd0c052aa912fac876c42e6fb876ab4eddc92c16b0ba60d44",
+        "layer=chrome,texture=glass": "865dfc9fe2f7a0ab4393f9b83fb812dd2325db17580eac4469a916b6f73bf03e",
+        "layer=chrome,texture=graph": "d757c5f60a0d5a5a5148cb888db23a9f474d405165837e4fb6937c6b51815866",
+        "layer=chrome,texture=plain": "4e851e50bab796d19f01814c49f9d15dfd3988e7bd0d87bd047e33d225de7db8",
+        "layer=chrome,texture=sage": "6e99092854cfd6d6afad685112f8979b8c2914d70d14d123a6f96f5ced37c7ec",
+        "layer=elevated,texture=auto": "54d995fce354a2d6c66719f24e209b904c5164f3091615231ac354daa6fd42b1",
+        "layer=elevated,texture=cloud": "fb1af20c086aa13dcb1afbf9e7e2c62471b9fadf5a28f103e8af7faf34f9371c",
+        "layer=elevated,texture=glass": "f11fd35fb543dce03b6db306f014931051d303af3a272444986c443e6461ed02",
+        "layer=elevated,texture=graph": "09a82e18b90d23d3aba2f2f0d8833e7c30a3183814e5be0d6d08ef8879371d56",
+        "layer=elevated,texture=plain": "8c6fa0e940007738a67cab80f40fb5e2754475e80c560931a05f7301a1617952",
+        "layer=elevated,texture=sage": "5732db6ae411389f82e39fd620be0424d5e21c57df85a934b8566dab12652b28",
+        "layer=elevated-2,texture=auto": "a71670e21c2796068360b795c93d0bc2ec6025ff3f8d11ff6fd3113670aa2c2d",
+        "layer=elevated-2,texture=cloud": "bbb1b2ef9e8f27ccff8b5797965fcff435d20c3f4aa412d2f7cb16487c16667e",
+        "layer=elevated-2,texture=glass": "98e01927d5086d5ccc89958eb3dcbcfb6e0fb8d12f370e567a3baf6c99ec96a6",
+        "layer=elevated-2,texture=graph": "be35c33d7c29b6e5d3b49d5bce7fb74945cc4956db61a07cfd37cedb8f2989dd",
+        "layer=elevated-2,texture=plain": "f04c98e064263a933660707e0d735ba2b728b002e5832b4db0852df577a062ff",
+        "layer=elevated-2,texture=sage": "c18a54b3830401585d6f036f43326f6cb5bce685c1f6d7ebfa1d03918685acd9",
+        "layer=ground,texture=auto": "2e533c4b0190785dc3638993e2ab57baec078b6d179eb34d65a1c98b94ef1661",
+        "layer=ground,texture=cloud": "61dc29ec1d28ae133b9e013a9a8f309cb77a2134a95fa19ee0920dd36e3d9991",
+        "layer=ground,texture=glass": "d9610b8ed2146ec98b4111e9c4fb1a3d30d8d65d480760dec5366f89f872d171",
+        "layer=ground,texture=graph": "193fba011aa88aba11d2014be782145ca580e2f204cf6389511d03f485103949",
+        "layer=ground,texture=plain": "91a8dee18bc30335b1f83f0a3da75263c8ce234b998686e1e55b61e34f5ae447",
+        "layer=ground,texture=sage": "7f942f7c3273046cce32795cf524fab41372bce94a937b0335057aeb8d1750aa",
+        "layer=top,texture=auto": "71c43a075413f96446c0ffd637b9771290b806919bf36d037918f6376a623b3d",
+        "layer=top,texture=cloud": "e0757cab018176f5d2c427634f10092cae67e9b4e063e27cf8bfe7ffa95f38c9",
+        "layer=top,texture=glass": "89b750809d7befc4972e478b9404e84c3b25ce593db70804c22c99a1d97fdafe",
+        "layer=top,texture=graph": "576acc946980297f691fca264c8d26baf6b4fbfce0b817e300054113542568f4",
+        "layer=top,texture=plain": "b51da031839f2a0e6ad5873db5700fce7fb1345c07bcd95dda52642f93b785e1",
+        "layer=top,texture=sage": "8602fd3b726eedfd06b33ad8d144937e72770d4f8bbb15055c6488dd76cb4b99"
       }
     },
     "primitives.shared.surface.button.bed": {
@@ -4850,6 +4892,120 @@
     "primitives.shared.surface.layer.top": {
       "contentFingerprint": "f520a97045571d993d2be0cc31aa7385f1fdba8622878a61c6b0a3329e8703e6",
       "fingerprint": "eaece5064c2230904ab82996577a605a61eb7ab0d66a2cfb7f68faa7f4113e51",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.shadow.elevated-2.close-blur": {
+      "contentFingerprint": "18f1f80fca59a78ac4f5f6b4b2cc0012714ccc0afcb94526799fc3d7292cae81",
+      "fingerprint": "5a1e0ef83566b2e8ca7b6d30d80b2e8835e0d4a2e4e24ada69a8ac47240f6837",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.shadow.elevated-2.close-offset-y": {
+      "contentFingerprint": "5727a2442f3e6e359a96d7f8f941e53229f0f17bbb0753a1f0b1b25bbbffb0cb",
+      "fingerprint": "297393ab2c7b990a3076e76d74c0dc03799467d1dc5bf7bb127a267d3338dac7",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.shadow.elevated-2.close-opacity": {
+      "contentFingerprint": "bd23c2b6c44327fac985112310bba17f3e84931fddc39353176f96c407b0cc10",
+      "fingerprint": "5ae726577f70539e852662944867987c0454c402e3a0f32e8cdaccf68f7eb493",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.shadow.elevated-2.wide-blur": {
+      "contentFingerprint": "523462b412935d5ee87df0968023d0c240ea3c43a5465d852be4345833839e45",
+      "fingerprint": "b5649764a2ca08ca10e993fb377601d0027e503f69c997e300479e5337393529",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.shadow.elevated-2.wide-offset-y": {
+      "contentFingerprint": "3a4dc91e4d88a2b4b80b45c8a0df2c5dff005b1ff7f67e9ce5e28004f6793a62",
+      "fingerprint": "30432e640d1f87f5a3c798d50bcc6615cf167aa4a6e719dcf69da087435eb455",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.shadow.elevated-2.wide-opacity": {
+      "contentFingerprint": "bb84254458ee9d5e0b6790b0c8f94ada6ea7b28b8803ee5227dae8630a15d2a8",
+      "fingerprint": "562e32b2a3db80893bf23e1394c92e7c71cbd385bc1832a731a3a9b81051fab8",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.shadow.elevated.close-blur": {
+      "contentFingerprint": "afc5e921543115aaa0dda59731e22f94da022b4cbce88d4c3e267ef25378b783",
+      "fingerprint": "cb581c21d57ece312babe537c650421a2eb128128855ced1e9384c4ffb88b671",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.shadow.elevated.close-offset-y": {
+      "contentFingerprint": "0859abf4ac6ef1f1ad12beb026aec70b5f5329d01545bdf2b8d7bf0508a69bc2",
+      "fingerprint": "f83f3ed5475d44b46dc63854e2ec074b0bd737d5d9fdd15ddf91be57c6337255",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.shadow.elevated.close-opacity": {
+      "contentFingerprint": "bb84254458ee9d5e0b6790b0c8f94ada6ea7b28b8803ee5227dae8630a15d2a8",
+      "fingerprint": "562e32b2a3db80893bf23e1394c92e7c71cbd385bc1832a731a3a9b81051fab8",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.shadow.elevated.wide-blur": {
+      "contentFingerprint": "248f0dd3a8dbbc8c675751105170dc48a32715174b47b057a2d58ed3815479c5",
+      "fingerprint": "aa7bad290706da6e7bbf5cdcf0ffa9cef9fb408aa152968acb32743cb681d196",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.shadow.elevated.wide-offset-y": {
+      "contentFingerprint": "5727a2442f3e6e359a96d7f8f941e53229f0f17bbb0753a1f0b1b25bbbffb0cb",
+      "fingerprint": "297393ab2c7b990a3076e76d74c0dc03799467d1dc5bf7bb127a267d3338dac7",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.shadow.elevated.wide-opacity": {
+      "contentFingerprint": "bb84254458ee9d5e0b6790b0c8f94ada6ea7b28b8803ee5227dae8630a15d2a8",
+      "fingerprint": "562e32b2a3db80893bf23e1394c92e7c71cbd385bc1832a731a3a9b81051fab8",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.shadow.ink": {
+      "contentFingerprint": "822c13c14123ef5b725d97c41156837d245e1cecc75971ad6e164af7c17b82a8",
+      "fingerprint": "0e90e98b74bf5f49f5f6279ab3bcf7f2220abf53cc3b3e016f4765c1894d993a",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.shadow.top.close-blur": {
+      "contentFingerprint": "6b8a47f347ce2480150a32daae6f7f4d6e01ec8ac6434a4999ee2b64128ec334",
+      "fingerprint": "49840f2893c6f1c86ceae2835ed617a4577c6511bc2787c67ba7a8b1159cf475",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.shadow.top.close-offset-y": {
+      "contentFingerprint": "afc5e921543115aaa0dda59731e22f94da022b4cbce88d4c3e267ef25378b783",
+      "fingerprint": "0afc44085b5f9229bb7391d781b856c05504ccc456d32c6f2a312cc1c93295ee",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.shadow.top.close-opacity": {
+      "contentFingerprint": "bd23c2b6c44327fac985112310bba17f3e84931fddc39353176f96c407b0cc10",
+      "fingerprint": "5ae726577f70539e852662944867987c0454c402e3a0f32e8cdaccf68f7eb493",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.shadow.top.wide-blur": {
+      "contentFingerprint": "af2ddbca8f46f34660b73278ae36519e996fa82ca559037775b197406b1eca0f",
+      "fingerprint": "79a0bd66e4653daf6c7a051e7c6a452199b6332bd5bcf9228460a16551d7d843",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.shadow.top.wide-offset-y": {
+      "contentFingerprint": "18f1f80fca59a78ac4f5f6b4b2cc0012714ccc0afcb94526799fc3d7292cae81",
+      "fingerprint": "d14a2e7fc25dad81cbdb420ba51dae94a48aaf44a38da43b41f0e2917dc8fdb6",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.shadow.top.wide-opacity": {
+      "contentFingerprint": "bd23c2b6c44327fac985112310bba17f3e84931fddc39353176f96c407b0cc10",
+      "fingerprint": "5ae726577f70539e852662944867987c0454c402e3a0f32e8cdaccf68f7eb493",
       "variantContentFingerprints": {},
       "variants": {}
     },
