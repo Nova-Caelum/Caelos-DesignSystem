@@ -1,4 +1,5 @@
 import { createRequire } from 'node:module';
+import { surfaceShadows } from './src/tier-1/surface-shadows.mjs';
 const require = createRequire(import.meta.url);
 const { default: StyleDictionary } = await import(require.resolve('style-dictionary'));
 import { readFileSync, realpathSync } from 'node:fs';
@@ -38,8 +39,13 @@ async function build() {
   const sources = process.env.CAELOS_TOKEN_SOURCES ? JSON.parse(process.env.CAELOS_TOKEN_SOURCES) : files.map(f => `token_catalog/${f}.tokens.json`);
   if (!Array.isArray(sources) || !sources.length) fail('No source files specified; tokens in 0, written 0.');
   let input = 0;
+  let layerShadow;
   for (const source of sources) {
-    try { input += countTokens(JSON.parse(readFileSync(source, 'utf8'))); }
+    try {
+      const document = JSON.parse(readFileSync(source, 'utf8'));
+      input += countTokens(document);
+      layerShadow ??= document.primitives?.shared?.surface?.$extensions?.['app.caelos']?.layerShadow;
+    }
     catch (error) { fail(`Cannot read or parse source ${source}: ${error.message}; tokens in ${input}, written 0.`); }
   }
   if (!input) fail('Source files contain no tokens; tokens in 0, written 0.');
@@ -52,12 +58,22 @@ async function build() {
     }
     return `@theme {\n${lines.join('\n')}\n}\n`;
   } });
+  StyleDictionary.registerFormat({ name: 'caelos/elevation', format: ({ dictionary }) => {
+    const shadows = surfaceShadows(layerShadow, path => {
+      const token = path.split('.').reduce((node, key) => node?.[key], dictionary.tokens);
+      if (!token?.name) fail(`Missing surface shadow token: ${path}`);
+      return `var(--${token.name})`;
+    });
+    const entries = Object.entries(shadows).map(([layer, value]) => ({ layer, value }));
+    return JSON.stringify(entries, null, 2) + '\n';
+  } });
   const sd = new StyleDictionary({
     source: sources,
     log: { verbosity: 'verbose', warnings: 'disabled', errors: { brokenReferences: 'throw' } },
     platforms: { css: { transformGroup: 'css', buildPath: output, files: [
       { destination: 'tokens.css', format: 'css/variables', options: { selector: ':root', outputReferences: true, showFileHeader: false } },
       { destination: 'tailwind-theme.css', format: 'tailwind/theme' },
+      ...(layerShadow ? [{ destination: 'surface-elevation.json', format: 'caelos/elevation' }] : []),
     ] } },
   });
   const dictionary = await sd.getPlatformTokens('css');

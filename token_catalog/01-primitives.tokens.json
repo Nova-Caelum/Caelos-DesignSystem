@@ -658,7 +658,8 @@
             "decisions": [
               "D29",
               "D31",
-              "Daniel · 2026-12-09 · surface textures and elevation shadows"
+              "Daniel · 2026-12-09 · surface textures and elevation shadows",
+              "Daniel · CLS-184 · softer shared elevation shadows"
             ],
             "autoTexture": {
               "chrome": "graph",
@@ -745,7 +746,7 @@
           }
         },
         "shadow": {
-          "$description": "Elevation shadows of the surface layers: one per layer above ground, shared by every texture, so a glass card and a plain card at the same height cast the same shadow. Chrome and ground cast none. Each shadow has a wide soft part and a close tight part, in the ink. Plain parts; composing them into one box-shadow value is later work.",
+          "$description": "Each layer above ground casts one shadow across all textures. The build combines a wide shadow and a lighter close shadow in chrome ink. Chrome and ground cast none.",
           "ink": {
             "$type": "color",
             "$value": "{sys.color.chrome}",
@@ -758,7 +759,7 @@
             }
           },
           "elevated": {
-            "$description": "Shadow 1, from the earlier Caelos --sys-elev-1 (0 2.5px 12px at 0.144 and 0 1.05px 4.5px at 0.163), rounded to whole px and to the nearer of strengths 0.14 and 0.2.",
+            "$description": "Shadow 1 keeps the rounded offsets from --sys-elev-1 with a broader, lighter close shadow for overlap.",
             "wide-offset-y": {
               "$type": "dimension",
               "$value": "{base.space.px-3}",
@@ -772,12 +773,12 @@
             },
             "wide-blur": {
               "$type": "dimension",
-              "$value": "{base.blur.px-12}",
+              "$value": "{base.blur.px-20}",
               "$extensions": {
                 "app.caelos": {
                   "lifecycle": "promoted",
                   "status": "provisional",
-                  "decision": "Daniel · 2026-12-09 · surface textures and elevation shadows"
+                  "decision": "Daniel · CLS-184 · softer shared elevation shadows"
                 }
               }
             },
@@ -805,29 +806,29 @@
             },
             "close-blur": {
               "$type": "dimension",
-              "$value": "{base.blur.px-5}",
+              "$value": "{base.blur.px-11}",
               "$extensions": {
                 "app.caelos": {
                   "lifecycle": "promoted",
                   "status": "provisional",
-                  "decision": "Daniel · 2026-12-09 · surface textures and elevation shadows"
+                  "decision": "Daniel · CLS-184 · softer shared elevation shadows"
                 }
               }
             },
             "close-opacity": {
               "$type": "number",
-              "$value": "{base.opacity.fraction-36-of-255}",
+              "$value": "{base.opacity.fraction-0-07}",
               "$extensions": {
                 "app.caelos": {
                   "lifecycle": "promoted",
                   "status": "provisional",
-                  "decision": "Daniel · 2026-12-09 · surface textures and elevation shadows"
+                  "decision": "Daniel · CLS-184 · softer shared elevation shadows"
                 }
               }
             }
           },
           "elevated-2": {
-            "$description": "Shadow 2, from the earlier Caelos --sys-elev-2 (0 6.37px 30.59px at 0.166 and 0 2.68px 11.47px at 0.187), rounded to whole px and to the nearer of strengths 0.14 and 0.2.",
+            "$description": "Shadow 2 keeps the rounded offsets from --sys-elev-2 with a broader, lighter close shadow for overlap.",
             "wide-offset-y": {
               "$type": "dimension",
               "$value": "{base.space.px-6}",
@@ -852,12 +853,12 @@
             },
             "wide-opacity": {
               "$type": "number",
-              "$value": "{base.opacity.fraction-36-of-255}",
+              "$value": "{base.opacity.fraction-0-2}",
               "$extensions": {
                 "app.caelos": {
                   "lifecycle": "promoted",
                   "status": "provisional",
-                  "decision": "Daniel · 2026-12-09 · surface textures and elevation shadows"
+                  "decision": "Daniel · CLS-184 · softer shared elevation shadows"
                 }
               }
             },
@@ -874,29 +875,29 @@
             },
             "close-blur": {
               "$type": "dimension",
-              "$value": "{base.blur.px-11}",
+              "$value": "{base.blur.px-19}",
               "$extensions": {
                 "app.caelos": {
                   "lifecycle": "promoted",
                   "status": "provisional",
-                  "decision": "Daniel · 2026-12-09 · surface textures and elevation shadows"
+                  "decision": "Daniel · CLS-184 · softer shared elevation shadows"
                 }
               }
             },
             "close-opacity": {
               "$type": "number",
-              "$value": "{base.opacity.fraction-0-2}",
+              "$value": "{base.opacity.fraction-0-07}",
               "$extensions": {
                 "app.caelos": {
                   "lifecycle": "promoted",
                   "status": "provisional",
-                  "decision": "Daniel · 2026-12-09 · surface textures and elevation shadows"
+                  "decision": "Daniel · CLS-184 · softer shared elevation shadows"
                 }
               }
             }
           },
           "top": {
-            "$description": "Shadow 3, from the earlier Caelos --sys-elev-3 (0 11.02px 52.88px at 0.187 and 0 4.63px 19.83px at 0.211), rounded to whole px and to the nearer of strengths 0.14 and 0.2.",
+            "$description": "Shadow 3 keeps the rounded offsets from --sys-elev-3 with a broader, lighter close shadow for overlap.",
             "wide-offset-y": {
               "$type": "dimension",
               "$value": "{base.space.px-11}",
@@ -921,12 +922,12 @@
             },
             "wide-opacity": {
               "$type": "number",
-              "$value": "{base.opacity.fraction-0-2}",
+              "$value": "{base.opacity.fraction-0-23}",
               "$extensions": {
                 "app.caelos": {
                   "lifecycle": "promoted",
                   "status": "provisional",
-                  "decision": "Daniel · 2026-12-09 · surface textures and elevation shadows"
+                  "decision": "Daniel · CLS-184 · softer shared elevation shadows"
                 }
               }
             },
@@ -943,23 +944,23 @@
             },
             "close-blur": {
               "$type": "dimension",
-              "$value": "{base.blur.px-20}",
+              "$value": "{base.blur.px-31}",
               "$extensions": {
                 "app.caelos": {
                   "lifecycle": "promoted",
                   "status": "provisional",
-                  "decision": "Daniel · 2026-12-09 · surface textures and elevation shadows"
+                  "decision": "Daniel · CLS-184 · softer shared elevation shadows"
                 }
               }
             },
             "close-opacity": {
               "$type": "number",
-              "$value": "{base.opacity.fraction-0-2}",
+              "$value": "{base.opacity.fraction-0-07}",
               "$extensions": {
                 "app.caelos": {
                   "lifecycle": "promoted",
                   "status": "provisional",
-                  "decision": "Daniel · 2026-12-09 · surface textures and elevation shadows"
+                  "decision": "Daniel · CLS-184 · softer shared elevation shadows"
                 }
               }
             }

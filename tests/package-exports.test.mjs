@@ -17,6 +17,7 @@ const expectedExports = {
   "./slots/*": "./generated/slots/*",
   "./tailwind-theme.css": "./generated/tailwind-theme.css",
   "./tokens.css": "./generated/tokens.css",
+  "./surface-elevation.json": "./generated/surface-elevation.json",
   "./glyphs/*": "./assets/icons/authored/*",
 };
 

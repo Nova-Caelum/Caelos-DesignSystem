@@ -10,12 +10,11 @@ const surface = read('01-primitives.tokens.json').primitives.shared.surface;
 const base = read('00-foundations.tokens.json').base;
 const record = surface.$extensions['app.caelos'];
 
-// Rounded to whole px from the earlier Caelos --sys-elev-1..3 scale (half rounds up), and each
-// strength to the nearer of 0.14 (base.opacity.fraction-36-of-255) and 0.2.
+// CLS-184 keeps the original offsets and softens the close shadow over other elements.
 const expected = {
-  elevated: { wide: [3, 12, 'fraction-36-of-255'], close: [1, 5, 'fraction-36-of-255'] },
-  'elevated-2': { wide: [6, 31, 'fraction-36-of-255'], close: [3, 11, 'fraction-0-2'] },
-  top: { wide: [11, 53, 'fraction-0-2'], close: [5, 20, 'fraction-0-2'] },
+  elevated: { wide: [3, 20, 'fraction-36-of-255'], close: [1, 11, 'fraction-0-07'] },
+  'elevated-2': { wide: [6, 31, 'fraction-0-2'], close: [3, 19, 'fraction-0-07'] },
+  top: { wide: [11, 53, 'fraction-0-23'], close: [5, 31, 'fraction-0-07'] },
 };
 
 test('every surface layer has a shadow entry; chrome and ground cast none', () => {
@@ -47,4 +46,21 @@ test('every Tier 0 value a shadow part names exists with that number', () => {
       assert.ok(Number.isFinite(base.opacity[strength].$value));
     }
   }
+});
+
+test('the material recipe selects one two-part shadow per raised layer, independent of texture', async () => {
+  const { materialPreset, materialRecipe } = await import('../src/material-preset.mjs');
+  const dark = materialPreset.globalCss[':root, [data-theme="dark"]'];
+  const light = materialPreset.globalCss['[data-theme="light"]'];
+  for (const layer of ['chrome', 'ground']) assert.equal(materialRecipe.variants.layer[layer].boxShadow, 'none');
+  for (const [layer, parts] of Object.entries(expected)) {
+    const property = `--caelos-material-shadow-${layer}`;
+    assert.equal(materialRecipe.variants.layer[layer].boxShadow, `var(${property})`);
+    assert.equal(light[property], 'none');
+    for (const [offset, blur, strength] of Object.values(parts)) {
+      assert.ok(dark[property].includes(`0px ${offset}px ${blur}px `), layer);
+      assert.ok(dark[property].includes(`calc(${base.opacity[strength].$value} * 100%)`), layer);
+    }
+  }
+  for (const texture of Object.values(materialRecipe.variants.texture)) assert.equal(texture.boxShadow, undefined);
 });

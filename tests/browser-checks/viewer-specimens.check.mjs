@@ -234,6 +234,28 @@ async function paintProbe(locator, property, expression, pseudo) {
     return result;
   }, { property, expression, pseudo });
 }
+test('raised material shadows can extend past the Figma specimen bed without opening other viewports', async (t) => {
+  const page = await assembledPage(t);
+  const specimens = page.locator(`${primitivesPanel} [data-specimen="material"]`);
+  const surfaces = await specimens.evaluateAll((nodes) => nodes.map((node) => {
+    const clipped = [];
+    for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+      if (getComputedStyle(parent).overflow !== 'visible') clipped.push(parent.className);
+      if (parent.matches('.state-card')) break;
+    }
+    return { texture: node.dataset.texture, clipped, shadow: getComputedStyle(node).boxShadow };
+  }));
+  for (const texture of ['plain', 'graph', 'glass']) {
+    assert.ok(surfaces.some((surface) => surface.texture === texture), texture);
+  }
+  for (const { texture, clipped, shadow } of surfaces) {
+    assert.notEqual(shadow, 'none', texture);
+    assert.deepEqual(clipped, [], texture);
+  }
+  const token = page.locator(`${primitivesPanel} [data-preview="specimen"] .live-component`).first();
+  assert.equal(await token.evaluate((node) => getComputedStyle(node).overflow), 'hidden');
+});
+
 test('FC-1c (e) Glass uses blur and Reduced uses the recipe fallback fill without blur', async (t) => {
   const page = await assembledPage(t);
   const glass = page.locator(`${primitivesPanel} [data-specimen="material"][data-texture="glass"]:not([data-reduced])`);

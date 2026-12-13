@@ -1,17 +1,19 @@
+import { surfaceShadows } from './tier-1/surface-shadows.mjs';
 import foundations from '../token_catalog/00-foundations.tokens.json' with { type: 'json' };
 import dark from '../token_catalog/00-semantic.dark.tokens.json' with { type: 'json' };
 import light from '../token_catalog/00-semantic.light.tokens.json' with { type: 'json' };
 import primitives from '../token_catalog/01-primitives.tokens.json' with { type: 'json' };
 
 const { glass, graph, surface } = primitives.primitives.shared;
-const auto = surface.$extensions['app.caelos'].autoTexture;
+const { autoTexture: auto, layerShadow } = surface.$extensions['app.caelos'];
 export const ref = (name) => `var(--caelos-material-${name})`;
 
 export function tokenWriter(semantic) {
   const roots = { ...foundations, ...semantic, ...primitives };
+  const read = path => resolve(path.split('.').reduce((node, key) => node[key], roots));
   function resolve(token) {
     const v = token.$value;
-    if (typeof v === 'string') return resolve(v.slice(1, -1).split('.').reduce((node, part) => node[part], roots));
+    if (typeof v === 'string') return read(v.slice(1, -1));
     if (token.$type === 'color') return v.hex;
     if (token.$type === 'cubicBezier') return 'cubic-bezier(' + v.join(',') + ')';
     return ['dimension', 'duration'].includes(token.$type) ? `${v.value}${v.unit}` : v;
@@ -21,10 +23,10 @@ export function tokenWriter(semantic) {
     const v = resolve(token);
     values['--caelos-material-' + name] = percentage ? (v * 100) + '%' : String(v);
   }
-  return {values, add, resolve};
+  return {values, add, resolve, read};
 }
 function themeVars(semantic) {
-  const {values, add, resolve} = tokenWriter(semantic);
+  const {values, add, resolve, read} = tokenWriter(semantic);
   for (const name of ['body', 'foreground', 'tint-ink', 'sage', 'sage-blur', 'overlap-clear', 'overlap-covered', 'saturation-neutral']) add(name, glass[name]);
   add('sage-opacity', glass['sage-opacity'], true);
   add('falloff-at', glass['falloff-at'], true);
@@ -39,6 +41,9 @@ function themeVars(semantic) {
     // Only ground has an approved light layer; use the light material body for open layers.
     add('layer-' + name, semantic.sys.color[name] ? token : glass.body);
   }
+  // Light mode has no approved chrome ink yet. Clear inherited dark shadows there.
+  const shadows = surfaceShadows(layerShadow, semantic.sys.color.chrome && read);
+  for (const [layer, value] of Object.entries(shadows)) values['--caelos-material-shadow-' + layer] = value;
   if (semantic === dark) writeCloudVars('cloud', primitives.primitives.shared.cloud, {values, add});
   return values;
 }
@@ -109,6 +114,7 @@ export const materialRecipe = {
   variants: {
     layer: Object.fromEntries(Object.entries(auto).map(([name, finish]) => [name, {
       '--caelos-surface-layer': ref('layer-' + name),
+      boxShadow: layerShadow[name] ? ref('shadow-' + name) : 'none',
       ...autoVars(finish === 'graph' ? grid : { backgroundSize: 'auto', ...glassFinish }),
     }])),
     texture: {
