@@ -20,9 +20,10 @@ export async function investigate(root,request) {
 async function turn(folder,{job,part,pointer,question,choices,adapter='pydantic',caps,command},state) {
   const early=state.phase==='held' && state.reason.stage==='analyze'
   const report=early && state.analyze.report
-  const row=report?.integration?.rows?.find(r=>r.occurrence===part && ['ambiguous','unmatched'].includes(r.status))
+  const gap=report?.preparation?.gaps.find(g=>g.occurrence===part)
+  const row=report?.integration?.rows?.find(r=>r.occurrence===part && (gap || ['ambiguous','unmatched'].includes(r.status)))
   if (!['held','review'].includes(state.phase) || (!state.convert?.ir && !row)) throw Error('no reviewable conversion')
-  const {catalog,bindings,platform,policy}=early ? job.analysis : job.input
+  const {catalog,bindings,platform,policy}=early ? job.analysis : job.input ?? state.analyze.report.preparation.input
   if (early && pointer!==undefined) throw Error('invalid investigation scope')
   const uses=early ? [row] : bindings.filter(b=>b.part===part && (pointer===undefined || b.pointer===pointer))
   if (!early && uses.length>1) throw Error('specify one binding pointer for this part')
@@ -36,7 +37,7 @@ async function turn(folder,{job,part,pointer,question,choices,adapter='pydantic'
       state.phase==='review' ? state.handoff.canvas.ownership.find(r=>r.pointer===uses[0].pointer)?.samples :
         state.measure?.rows?.filter(r=>r.part===part && r.property===uses[0].property &&
           r.file==='source.css' && r.selectors?.includes(uses[0].selector) && media(r)===media(uses[0])),
-    gaps:early ? row.reason : state.reason}
+    gaps:early ? gap ?? row.reason : state.reason}
   const revision=hash([state.identity,state.events,facts])
   const request={catalog,bindings,platform,policy,ir}
   // A held source has no conversion to validate or preview. Grant only

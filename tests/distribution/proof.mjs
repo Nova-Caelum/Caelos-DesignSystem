@@ -117,25 +117,30 @@ console.log(JSON.stringify({nav,legacy,tokens:import.meta.resolve("caelos-design
     nav:before.nav, legacy:before.legacy, fileCount:info.entryCount};
 }
 
-async function connected(checkout, run, imported) {
+async function connected(checkout, run, imported, sourceOnly) {
   const load = path => import(pathToFileURL(join(checkout, path)));
   const [fixture, {hash}, {workflow}] = await Promise.all([
     load(fixtureFile(imported)), load('atelier-engine/lib/openeasel-lint.mjs'),
     load('atelier-engine/lib/openeasel-workflow.mjs')
   ]);
-  const job = imported ? fixture.practice() : {
+  const reference = imported ? fixture.practice() : {
     input:fixture.scoped(),run:'distribution',environment:{browser:'159.0.8154.6',fonts:'browser-default'},
     additions:[],deferrals:[],name:'Practice'
   };
-  const {input} = job;
+  const {input} = reference;
   if (!imported) {
     input.platform = 'desktop';
     input.policy = {catalogPin:hash(input.catalog)};
   }
-  job.environment.samples = [
+  reference.environment.samples = [
     {id:'idle',...idle,host:{id:'one',name:'Choices',label:'One',disabled:false}},
     {id:'disabled',...phone,host:{id:'two',name:'Choices',label:'Two',disabled:true}}
   ];
+  // A public catalog with the existing owner. Keep the expected output and
+  // binding map outside the actual workflow request.
+  const {analysis, name, deferrals} = reference;
+  const job = sourceOnly ? {run:'source',name,deferrals,analysis:{...analysis,
+    catalog:input.catalog,catalogPin:hash(input.catalog),additions:[]}} : reference;
   writeJson(join(run,'request.json'),{job,until:'lint'});
   const checkpoint = await workflow(run,{job,until:'lint'});
   assert.equal(checkpoint.phase,'running');
@@ -149,22 +154,30 @@ async function connected(checkout, run, imported) {
     const {report,baseline,snapshot,requests} = integration;
     assert.equal(baseline,job.analysis.catalogPin);
     assert.equal(snapshot,input.policy.catalogPin);
-    assert.equal(requests,hash(job.additions));
+    assert.equal(requests,hash(sourceOnly ? [] : job.additions));
     assert.equal(report.status,'review');
     assert.equal(report.draftCss,input.css);
-    assert.equal(report.integration.additions.length,1);
-    const [proposal] = report.integration.additions;
-    assert.equal(proposal.path,job.additions[0].path);
-    assert.equal(proposal.token.$extensions['app.caelos'].status,'draft');
     assert.equal(output.distribution,'draft');
-    catalogProof = {baseline,snapshot,requests,scope:hash(integration),sourcePin:hash(job.analysis.source.files),
-      draft:proposal.path};
+    catalogProof = {baseline,snapshot,requests,scope:hash(integration),sourcePin:hash(job.analysis.source.files)};
+    if (sourceOnly) {
+      assert.equal(baseline,snapshot);
+      assert.deepEqual(report.integration.additions,[]);
+      assert.deepEqual(report.preparation.input,input);
+      catalogProof.sourceOnly = true;
+    } else {
+      assert.equal(report.integration.additions.length,1);
+      const [proposal] = report.integration.additions;
+      assert.equal(proposal.path,job.additions[0].path);
+      assert.equal(proposal.token.$extensions['app.caelos'].status,'draft');
+      catalogProof.draft = proposal.path;
+    }
   }
   writeJson(join(run,'handoff.json'),state.handoff);
   return {...state.handoff.palette,catalogProof,input,platform:input.platform,candidate:hash(state.handoff)};
 }
 
-export async function prove({checkout, typesRoot, work, imported=false}) {
+export async function prove({checkout, typesRoot, work, imported=false, sourceOnly=false}) {
+  if (sourceOnly) imported=true;
   checkout = outsideVault(checkout);
   typesRoot = outsideVault(typesRoot);
   const run = mkdtempSync(join(outsideVault(work),'proof-'));
@@ -174,7 +187,7 @@ export async function prove({checkout, typesRoot, work, imported=false}) {
   mkdirSync(build);
   prepareTypes(build,typesRoot);
   const source = join(build,'shadow');
-  const {output, input, platform, request, candidate, name:component, catalogProof} = await connected(checkout,run,imported);
+  const {output, input, platform, request, candidate, name:component, catalogProof} = await connected(checkout,run,imported,sourceOnly);
   assert.equal(component,imported ? 'Choices' : 'Practice');
   const pkg = stagePackage({checkout,destination:source,output,request,name:component});
   const {info, archive} = pack(cmd,source,run,'archive');
@@ -206,5 +219,6 @@ export async function prove({checkout, typesRoot, work, imported=false}) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [checkout,typesRoot] = process.argv.slice(2);
-  console.log(JSON.stringify(await prove({checkout,typesRoot,work:process.cwd(),imported:process.env.OPENEASEL_IMPORTED==='1'}),null,2));
+  console.log(JSON.stringify(await prove({checkout,typesRoot,work:process.cwd(),
+    imported:process.env.OPENEASEL_IMPORTED==='1',sourceOnly:process.env.OPENEASEL_SOURCE_ONLY==='1'}),null,2));
 }

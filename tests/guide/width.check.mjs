@@ -11,8 +11,11 @@ const cache=join(dirname(dirname(createRequire(import.meta.url).resolve('typescr
 mkdirSync(cache,{recursive:true})
 const caps={requests:10,tools:10,retries:2,context:128000,tokens:650000,output:2048,wallMs:120000,cost:0}
 
-for (const adapter of ['pi','pydantic']) test(adapter+' binds an answer to one declaration even if two share a part',async()=>{
-  const job=responsive()
+for (const adapter of ['pi','pydantic']) for (const mode of ['explicit','source']) {
+test(adapter+' '+mode+' binds an answer to one declaration even if two share a part',async()=>{
+  const original=responsive()
+  const {run,name,analysis,deferrals}=original
+  const job=mode==='source'?{run,name,analysis,deferrals}:original
   const folder=mkdtempSync(join(cache,'width-guide-'))
   const state=await workflow(folder,{job})
   assert.equal(state.phase,'review')
@@ -41,3 +44,4 @@ for (const adapter of ['pi','pydantic']) test(adapter+' binds an answer to one d
   await assert.rejects(signoff({guide:s.receipt.digest}),/missing verification/)
   assert.equal((await workflow(folder,{job,action:'status'})).phase,'review')
 })
+}
