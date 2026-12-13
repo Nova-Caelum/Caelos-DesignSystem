@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { generate } from './openeasel-generate.mjs';
@@ -15,6 +16,26 @@ export function outsideVault(path) {
     if (dirname(dir)===dir) break;
   }
   return actual;
+}
+
+// Only explicit named re-exports are supported by the current catalog entry.
+// Check the source and both compiled entries. A syntax-only parse misses aliases.
+function exportNames(source, path, expected = []) {
+  const ts = createRequire(import.meta.url)('typescript');
+  const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true);
+  assert.equal(file.parseDiagnostics.length, 0, 'invalid package entry');
+  const names = new Set();
+  for (const stmt of file.statements) {
+    if (ts.isExpressionStatement(stmt) && ts.isStringLiteral(stmt.expression) && stmt.expression.text === 'use client') continue;
+    assert(ts.isExportDeclaration(stmt) && stmt.exportClause && ts.isNamedExports(stmt.exportClause),
+      'unsupported catalog export form');
+    for (const { name } of stmt.exportClause.elements) {
+      assert(!names.has(name.text), 'duplicate catalog export ' + name.text);
+      names.add(name.text);
+    }
+  }
+  for (const key of expected) assert(names.has(key), 'missing catalog export ' + key);
+  return names;
 }
 
 // Input is a trusted local public catalog checkout and a fresh package shadow.
@@ -47,13 +68,20 @@ function compileLegacy(checkout, shadow, runtime, name, types) {
   if (result.emitSkipped) throw Error(ts.formatDiagnostics(result.diagnostics, {
     getCanonicalFileName: f => f, getCurrentDirectory: () => shadow, getNewLine: () => '\n',
   }));
+  const entry = read(join(runtime, 'index.js'));
+  const existing = exportNames(read(join(rootDir, 'index.ts')), 'index.ts');
+  const required = [...existing, 'default', name];
+  exportNames(entry, 'index.js', required);
+  exportNames(read(join(runtime, 'index.d.ts')), 'index.d.ts', [...required, ...types]);
+  const checked = spawnSync(process.execPath, ['--input-type=module','--check'], { input: entry, timeout: 5000 });
+  assert.equal(checked.status, 0, 'invalid JavaScript package entry');
   assert(styles.size, 'missing legacy component CSS');
   return [...styles].map(read).join('\n');
 }
 
 // Limit values to the scalar forms already validated by lint. Never append
 // to the consumer's global token table or redefine unrelated selectors.
-export function verifyDelivery({ output, request, name }) {
+export function verifyDelivery({ output, request, name }, checkout = resolve(import.meta.dirname, '../..')) {
   assert.equal(typeof name, 'string');
   assert.match(name, /^[A-Z][a-zA-Z0-9_]*$/);
   assert.equal(output.status, 'clean');
@@ -61,6 +89,11 @@ export function verifyDelivery({ output, request, name }) {
   assert.equal(expected.status, 'clean');
   for (const field of ['manifest', 'bindings', 'files']) {
     assert.deepEqual(output[field], expected[field], 'changed generated ' + field);
+  }
+  const occupied = exportNames(read(join(checkout, 'generated/components/index.ts')), 'index.ts');
+  for (const key of ['default', name, ...expected.manifest.types]) {
+    assert(!occupied.has(key), 'duplicate catalog export ' + key);
+    occupied.add(key);
   }
   const declarations = new Set();
   for (const {role, node} of request.ir.styles) {
@@ -80,7 +113,7 @@ export function stagePackage({ checkout, destination, output, request, name }) {
   const shadow = resolve(destination);
   assert.equal(outsideVault(dirname(shadow)), dirname(shadow));
   assert(!shadow.startsWith(checkout + sep), 'use a fresh shadow outside the checkout');
-  const layer = verifyDelivery({output,request,name});
+  const layer = verifyDelivery({output,request,name}, checkout);
   assert.equal(output.output.status, 'clean');
   const manifest = JSON.parse(read(join(checkout, 'package.json')));
   assert.equal(manifest.name, 'caelos-design-system-catalog');

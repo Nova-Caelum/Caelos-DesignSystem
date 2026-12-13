@@ -34,6 +34,30 @@ function sample() {
   return {folder,job,cli,send}
 }
 
+test('a deferral can cover zero places and still blocks approval after restart',async()=>{
+  const {folder,job,send}=sample()
+  const issue={scope:'optional host',reason:'no affected places',occurrences:[]}
+  for (const bad of [null,{scope:' '},{reason:[]},{occurrences:null},{occurrences:[' ']},
+      {occurrences:['foo','foo']},{occurrences:[' x']}]) {
+    job.deferrals=[bad && {...issue,...bad}]
+    await assert.rejects(send('start'),/review scope/)
+  }
+  job.deferrals=[issue]
+  const state=await send('start')
+  assert.equal(state.phase,'held')
+  assert.equal(state.reason.stage,'handoff')
+  assert.deepEqual(state.reason.gaps,[issue])
+  assert.deepEqual(state.handoff.canvas.deferrals,[issue])
+  assert.throws(()=>approvalScope(state.handoff,{}),/unresolved/)
+  const saved=await send('status')
+  assert.deepEqual(saved.reason,state.reason)
+  await assert.rejects(send('signoff',saved.seq),/no candidate/)
+  const {capture}=await import('../atelier-engine/lib/openeasel-improve.mjs')
+  const clusters=capture(folder,[])
+  assert.deepEqual(clusters.map(c=>c.observations),[{deferral:1}])
+  assert.ok(!JSON.stringify(clusters).includes(issue.reason))
+})
+
 test('workflow resumes the exact CLI checkpoint, audits delivery and binds review to all evidence',async()=>{
   const {folder,job,send,cli}=sample()
   const args=['workflow','--job',folder]

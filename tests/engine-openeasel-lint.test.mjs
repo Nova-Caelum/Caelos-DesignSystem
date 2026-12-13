@@ -102,6 +102,19 @@ test('missing purpose is a review even if the caller claims the approved value',
   assert.deepEqual(rules(lint(input)), ['wrong-role']);
 });
 
+test('only the string label at recipe.kind is excluded from style discovery', () => {
+  const input = sample();
+  input.artifact.recipe = { kind: '#abc' };
+  assert.equal(lint(input).status, 'clean');
+  input.artifact.recipe.root = { kind: '#abc' };
+  assert.equal(lint(input).status, 'failed');
+  input.artifact.recipe = { kind: { value: '#abc' } };
+  assert.equal(lint(input).status, 'failed');
+  input.artifact.recipe = { kind: '#abc' };
+  input.bindings.push({...input.bindings[0], pointer:'/recipe/kind'});
+  assert.equal(lint(input).status, 'failed');
+});
+
 test('a repair cannot clear another declaration or IR field violation', () => {
   const input = sample();
   input.artifact.styles.push({ node: 'subtitle', role: '#abc' });

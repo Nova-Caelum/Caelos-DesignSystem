@@ -13,7 +13,7 @@ node --test tests/engine-openeasel-workflow.test.mjs
 node --test tests/guide/investigate.check.mjs
 ```
 
-To use your own job, replace the fixture with a supported JSX region, scoped stylesheet, pinned catalog and approved part bindings. Use a concrete desktop platform, revision, CSS selector, part, state, purpose pointer and property per binding. A job includes run, name, input, environment, additions and deferrals. Pin input.policy.catalogPin using hash from openeasel-lint.mjs. Pin environment.browser to the Chromium version and fonts to browser-default. Supply samples with id, width, height and host values including id, label, name and disabled. The tests show the exact input and expected result. Each deferral needs scope, reason and nonempty occurrences.
+To use your own job, replace the fixture with a supported JSX region, scoped stylesheet, pinned catalog and approved part bindings. Use a concrete desktop platform, revision, CSS selector, part, state, purpose pointer and property per binding. A job includes run, name, input, environment, additions and deferrals. Pin input.policy.catalogPin using hash from openeasel-lint.mjs. Pin environment.browser to the Chromium version and fonts to browser-default. Supply samples with id, width, height and host values including id, label, name and disabled. The tests show the exact input and expected result. Each deferral needs a nonblank scope and reason plus a list of unique occurrence IDs. Use [] when the issue affects zero places. Any deferral holds the draft at handoff and prevents approval.
 
 ```sh
 node atelier-engine/cli.mjs workflow --job "$RUN" < start.json
@@ -31,6 +31,12 @@ Use convert and generate independently on stdin. Feed the handoff palette.reques
 Final review is an Engine-only API. It checks a trusted Ed25519 public key and a signed digest binding the candidate and additions to installed, visual, behavior, accessibility and compatibility evidence. A guided run also requires verification.guide matching the completed decision receipt and a consistent owner. Changed owners require a new candidate. No CLI action grants approval, activates tokens, publishes a package or deploys a consumer. The test signature uses an ephemeral key.
 
 Every candidate requires verification.catalog with status passed, an evidence digest and scope set to hash(handoff.palette.integration) for imported work, or hash(handoff.palette.request.catalog) for a direct job. A self-supplied catalog pin proves identity only.
+
+## Bind one question to one declaration
+
+For a converted job, supply the part and its exact binding pointer from handoff.canvas.ownership. A single binding can omit the pointer. Multiple bindings on the same part require a pointer. The choice is fixed for this guide conversation. A different pointer cannot reuse an answer. A pre-conversion CSS question uses its occurrence as part and omits the pointer. Run node --test tests/guide/width.check.mjs to exercise both adapters offline.
+
+For a width variant keep one base declaration and a separate binding for each override in source order. Carry the same condition array through the rule, binding, approved role and style. A supported condition has one inclusive min-width or max-width in whole CSS pixels. Sample both sides and the exact boundary. Every declaration must win at least once. See tests/fixtures/openeasel-responsive.mjs and tests/engine-openeasel-responsive.test.mjs. The handoff separates inactive rules from losing declarations.
 
 ## Analyze an imported module
 

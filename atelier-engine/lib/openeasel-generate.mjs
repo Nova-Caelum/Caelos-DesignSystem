@@ -2,7 +2,7 @@ import { admit } from './openeasel-admission.mjs';
 import { emitV2, resolveV2 } from './openeasel-portable.mjs';
 import { createHash } from 'node:crypto';
 import { emitReact, resolve } from './openeasel.mjs';
-import { lint, tokenName, hash } from './openeasel-lint.mjs';
+import { media, lint, tokenName, hash } from './openeasel-lint.mjs';
 
 // Explicit review-only projection. No source text or application dependency.
 export function preview({ ir, catalog, bindings = [], policy }) {
@@ -18,7 +18,7 @@ const states = new Map([['default', ''], ['hover', ':hover'], ['focus', ':focus-
 
 function target({ recipe, styles }, bindings, parents) {
   const scope = createHash('sha256').update(JSON.stringify([recipe.id, recipe.version, recipe.platform,
-    bindings.map(({ part, state, property }, i) => [part, state, property, styles[i].role])])).digest('hex').slice(0, 16);
+    bindings.map(({ part, state, property }, i) => [part, state, property, styles[i].role, ...(media(bindings[i]) ? [media(bindings[i])] : [])])])).digest('hex').slice(0, 16);
   const nodes = new Map();
   function visit(node) {
     nodes.set(node.id, node);
@@ -40,10 +40,10 @@ function target({ recipe, styles }, bindings, parents) {
         (state === 'disabled' && !bound('disabled'))) throw Error('unsupported binding ' + i);
     if (!classes.has(part)) classes.set(part, 'oe-' + scope + '-' + (classes.size + 1));
     const selector = '.' + classes.get(part) + states.get(state);
-    const identity = selector + '/' + property;
+    const identity = selector + '/' + property + '/' + media(row);
     if (seen.has(identity)) throw Error('duplicate target ' + identity);
     seen.add(identity);
-    return { ...row, selector };
+    return { ...row, ...(row.selector && {sourceSelector:row.selector}), selector };
   });
   return { classes, emitted, nodes };
 }
@@ -63,7 +63,7 @@ export function generate({ ir, recipe, catalog, bindings, policy, parents: refer
   if (audit.status !== 'clean') return { status: audit.status, audit };
   if (!Array.isArray(ir.styles) || ir.styles.length !== bindings.length) throw Error('unbound styles');
   if (Object.keys(ir).some(key => !['recipe', 'styles', 'gate'].includes(key)) ||
-      ir.styles.some(style => Object.keys(style).some(key => !['node', 'role'].includes(key)))) {
+      ir.styles.some(style => Object.keys(style).some(key => !['node', 'role', 'condition'].includes(key)))) {
     throw Error('unexpected IR field');
   }
   const { classes, emitted, nodes } = target(ir, bindings, parents);
@@ -78,7 +78,9 @@ export function generate({ ir, recipe, catalog, bindings, policy, parents: refer
   }
   const css = emitted.map(({ selector, property }, i) => {
     const variable = tokenName(ir.styles[i].role.slice(1, -1).split('.'));
-    return selector + '{' + property + ':var(' + variable + ')}\n';
+    const rule = selector + '{' + property + ':var(' + variable + ')}';
+    const guard = media(emitted[i]);
+    return (guard ? guard + '{' + rule + '}' : rule) + '\n';
   }).join('');
   const output = lint({ type: 'emitted-css', artifact: css, platform, catalog, bindings: emitted, policy });
   if (output.status !== 'clean') return { status: output.status, output, audit };

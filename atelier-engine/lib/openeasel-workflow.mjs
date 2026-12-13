@@ -4,7 +4,7 @@ import { journal, reconcile } from './guide-store.mjs'
 import { runtime as guideRuntime } from './guide.mjs'
 import { convert } from './openeasel-convert.mjs'
 import { generate } from './openeasel-generate.mjs'
-import { hash, trace, tokenName } from './openeasel-lint.mjs'
+import { hash, media, trace, tokenName } from './openeasel-lint.mjs'
 import { outsideVault, verifyDelivery } from './openeasel-package.mjs'
 import { verifySignoff } from './openeasel-signoff.mjs'
 import { audit } from './openeasel-audit.mjs'
@@ -44,12 +44,18 @@ async function measure(input, conversion, environment) {
   return checkWinners(result,browser,samples,input.bindings,terminals)
 }
 
+function validDeferral(item) {
+  const text = s => typeof s==='string' && s.trim().length>0
+  return text(item?.scope) && text(item.reason) && Array.isArray(item.occurrences) &&
+    Array.from(item.occurrences).every(id=>text(id) && id===id.trim()) &&
+    new Set(item.occurrences).size===item.occurrences.length
+}
+
 function identity(job) {
   if (typeof job.run!=='string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(job.run) ||
       !job.input?.policy?.catalogPin || !job.input.platform || !job.environment ||
       !Array.isArray(job.additions) || !Array.isArray(job.deferrals) ||
-      job.deferrals.some(d=>!d.scope || !d.reason || !Array.isArray(d.occurrences) ||
-        !d.occurrences.length || !d.occurrences.every(id=>typeof id==='string' && id.trim()))) {
+      !Array.from(job.deferrals).every(validDeferral)) {
     throw Error('missing job, platform, catalog pin, environment or review scope')
   }
   return hash({job,runtime:runtime()})
@@ -82,11 +88,15 @@ function steps(job,state) {
       const tokens = verifyDelivery({output,request:request(),name})
       const {manifest,ir,evidence,facts,uses} = state.convert
       const ownership = bindings.map((row,i)=>({
-        ...row,source:uses.filter(u=>u.selector===row.selector && u.property===row.property),
+        ...row,source:uses.filter(u=>u.selector===row.selector && u.property===row.property && media(u)===media(row)),
+        ...(integration && {occurrence:integration.bindings.find(b=>b.pointer===row.pointer).occurrence}),
         role:ir.styles[i].role,resolution:trace(catalog,ir.styles[i].role),
-        target:output.bindings[i],samples:state.measure.rows.filter(r=>r.part===row.part && r.property===row.property)
+        target:output.bindings[i],samples:state.measure.rows.filter(r=>r.file==='source.css' && r.property===row.property &&
+          r.selectors.length===1 && r.selectors[0]===row.selector && media(r)===media(row) &&
+          (r.part===row.part || (r.part===null && r.status==='inactive')))
       }))
       return {version:1,status:deferrals.length?'incomplete':'clean',run,
+        ...(deferrals.length && {gaps:deferrals.map(({scope,reason,occurrences})=>({scope,reason,occurrences}))}),
         input:state.identity,environment,manifest,
         palette:{name,request:request(),output,additions,tokens,...(integration && {integration})},
         canvas:{evidence,facts,ownership,deferrals,comparison:state.measure,
@@ -113,8 +123,9 @@ function checkGuidance(root,state,verification) {
         record.identity!==state.guided || record.receipt.digest!==record.intent?.digest ||
         !reconcile(dir,record.identity,record.intent,()=>true)?.reused) throw Error('unresolved guide')
     const {scope,kind,owner} = record.intent.payload
-    const affected = state.handoff.canvas.ownership.filter(row=>row.part===scope.part)
-    if (!affected.length || !['mapping','role'].includes(kind) || affected.some(row=>row.role!==owner))
+    const affected = state.handoff.canvas.ownership.filter(row=>row.part===scope.part &&
+      scope.impact.length===1 && scope.impact[0]===row.pointer)
+    if (affected.length!==1 || !['mapping','role'].includes(kind) || affected[0].role!==owner)
       throw Error('new candidate required')
     if (verification?.guide!==record.receipt.digest) throw Error('unreviewed guide')
   } finally { log.close() }
@@ -181,7 +192,7 @@ export async function workflow(folder,{job,action='start',seq,until='handoff',re
       state[stage] = output
       state.events.push({stage,input:hash(state.events.at(-1) ?? pin),output:hash(output),status:output.status})
       if (output.status!=='clean') {
-        const owner = {audit:'lint',measure:'convert',handoff:'generate'}[stage] ?? stage
+        const owner = {audit:'lint',measure:'convert'}[stage] ?? stage
         observe(root,owner,stage==='analyze' ? job.analysis ?? job.input : job.input,output)
         state.phase = 'held'
         state.reason = {stage,status:output.status,gaps:output.gaps ?? output.findings ?? []}

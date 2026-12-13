@@ -4,7 +4,7 @@ const tags = new Set(['div', 'nav', 'section', 'header', 'footer', 'aside', 'art
 const inline = ['span', 'small', 'strong', 'em', 'code'];
 const controls = ['disabled', 'activate', 'selected'];
 const primitives = ['string', 'number', 'boolean'];
-const base = ['id', 'version', 'platform'];
+const base = ['id', 'version', 'platform', 'kind'];
 const host = { state: 'controlled', focus: 'native', keyboard: 'native', actions: 'host' };
 
 function check(ok, path) {
@@ -226,6 +226,7 @@ function resolveTree(input, parents) {
   let recipe = plain(input);
   for (;;) {
     stableId(recipe.id, 'recipe.id');
+    if (Object.hasOwn(recipe, 'kind')) check(typeof recipe.kind === 'string', 'recipe.kind');
     check(recipe.version === 2 && recipe.platform === 'desktop', 'version or platform');
     check(!seen.has(recipe.id), 'parent cycle ' + recipe.id);
     seen.add(recipe.id);
@@ -242,6 +243,9 @@ function resolveTree(input, parents) {
   for (const child of chain.reverse()) {
     if ('delta' in child) applyDelta(recipe, child.delta);
     recipe.id = child.id;
+    // A descriptive label belongs to this recipe, independent of its parent.
+    if (Object.hasOwn(child, 'kind')) recipe.kind = child.kind;
+    else delete recipe.kind;
   }
   return { recipe, ids: validateTree(recipe) };
 }

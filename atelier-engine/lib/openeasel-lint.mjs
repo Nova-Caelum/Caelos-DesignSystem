@@ -118,9 +118,22 @@ export function trace(catalog, reference) {
 
 // Enumerate independent obligations before looking up purpose. Unbound leaves
 // and bindings that disappeared from the artifact both prevent a clean result.
+// Exactly one width guard per declaration. An omitted guard is unconditional.
+export function media(row) {
+  if (!row || !Object.hasOwn(row, 'condition')) return '';
+  const { condition } = row;
+  if (!Array.isArray(condition)) return null;
+  if (!condition.length) return '';
+  return condition.length === 1 && typeof condition[0] === 'string' &&
+    /^@media \((min|max)-width: [1-9]\d{0,3}px\)$/.test(condition[0]) ? condition[0] : null;
+}
+
 function irUses(artifact, bindings) {
   const uses = new Map();
   function visit(value, pointer) {
+    if (/^\/styles\/\d+\/condition$/.test(pointer)) return;
+    // A recipe label is never a style. Explicit bindings are checked below.
+    if (pointer === '/recipe/kind' && typeof value === 'string') return;
     if (value && typeof value === 'object') {
       for (const [key, child] of Object.entries(value)) visit(child, pointer + '/' + escape(key));
     } else if (pointer.startsWith('/layers/') || (/^\/styles\//.test(pointer) && !/^\/styles\/\d+\/node$/.test(pointer))
@@ -149,31 +162,34 @@ function cssUses(artifact, catalog, gap) {
   const names = variables(catalog);
   const lineAt = lineIndex(source);
   const { decls } = parseCss(source);
-  // The gate reader is intentionally permissive. Require full consumption of a
-  // flat rule grammar so ignored garbage or incomplete blocks cannot pass.
-  let count = 0;
-  const remainder = source.replace(/([^{};@]+)\{([^{}]*)\}/gy, (_, selector, body) => {
-    if (!selector.trim()) return _;
-    for (const decl of body.split(';').filter(text => text.trim())) {
-      if (!/^\s*[-\w]+\s*:\s*\S/.test(decl)) return _;
-      count++;
+  // Require full consumption including the guard on each authored declaration.
+  const contexts = [];
+  const rule = /\s*(?:(@media [^{};@]+?)\s*\{\s*([^{};@]+)\{([^{}]*)\}\s*\}|([^{};@]+)\{([^{}]*)\})/gy;
+  const remainder = source.replace(rule, (block, guard, inner, body, selector, flat) => {
+    if (!(inner ?? selector).trim() || (guard && !media({ condition: [guard] }))) return block;
+    const declarations = (body ?? flat).split(';').filter(text => text.trim());
+    if (!declarations.length) return block;
+    for (const decl of declarations) {
+      if (!/^\s*[-\w]+\s*:\s*\S/.test(decl)) return block;
+      contexts.push(guard || '');
     }
     return '';
   });
-  if (remainder.trim() || count !== decls.length) gap('unsupported-css', 'Supply complete flat CSS rules.');
-  return decls.map(({ prop, value, selector, idx }) => {
+  if (remainder.trim() || contexts.length !== decls.length) gap('unsupported-css', 'Supply one complete rule per width guard.');
+  return decls.map(({ prop, value, selector, idx }, index) => {
     const variable = /^var\(\s*(--[\w-]+)\s*\)$/.exec(value)?.[1];
     const raw = variable ?? value;
     const offset = source.indexOf(value, source.indexOf(':', idx) + 1) + value.indexOf(raw);
     const column = offset - source.lastIndexOf('\n', offset - 1);
     return {
+      ...(contexts[index] ? { condition: [contexts[index]] } : {}),
       selector, property: prop, raw, variable, reference: variable ? names.get(variable) : undefined,
       location: { line: lineAt(offset), column, endColumn: column + raw.length },
     };
   });
 }
 
-function audit(use, binding, catalog, platform, report) {
+function audit(use, binding, catalog, platform, report, type) {
   const { raw, reference, variable } = use;
   const role = purpose(catalog, binding);
   const { expected } = role;
@@ -192,6 +208,35 @@ function audit(use, binding, catalog, platform, report) {
   }
   if (!binding.part || !binding.state || !alias(expected)) {
     issue('missing-purpose', 'review', 'Bind this part and state to an independent catalog purpose.');
+  }
+  // The purpose pointer is supplied by the caller. It must not authorize a
+  // coordinated role and purpose swap against an explicitly scoped owner.
+  if (binding.purpose && alias(expected)) {
+    const owner = meta(get(catalog, expected.slice(1, -1).split('.')));
+    const selector = type === 'emitted-css' ? binding.sourceSelector ?? binding.selector : binding.selector;
+    const words = text => typeof text === 'string' ? text.replace(/^\./, '') : null;
+    const state = binding.state === 'default' ? [] : [binding.state];
+    const matches = (key, values) => {
+      const declared = owner?.[key];
+      if (declared === undefined) return true;
+      const entries = Array.isArray(declared) ? declared : [declared];
+      if (key === 'state' && declared === 'default') return binding.state === 'default';
+      if (key === 'variant' && !entries.length) return !binding.variant;
+      return Array.isArray(values) && entries.length === values.length && entries.every((v, i) =>
+        typeof v === 'string' && (key === 'state' ? v.replace(/^:/, '') : v) === values[i]);
+    };
+    if (owner && (owner.part !== undefined || owner.property !== undefined ||
+        owner.condition !== undefined || owner.variant !== undefined || owner.state !== undefined)) {
+      evidence.owner = { part: owner.part, property: owner.property, condition: owner.condition,
+        variant: owner.variant, state: owner.state, selector };
+      const partMatches = owner.part === undefined || (typeof owner.part === 'string' &&
+        (words(owner.part) === words(selector) || (!owner.part.startsWith('.') && owner.part === binding.part)));
+      if (!partMatches || (owner.property !== undefined && owner.property !== binding.property) ||
+          !matches('state', state) || !matches('condition', binding.condition ?? []) ||
+          !matches('variant', Array.isArray(binding.variant) ? binding.variant : [binding.variant ?? selector])) {
+        issue('owner-scope', 'error', 'Choose a role declared for this part, property, variant, state and condition.', expected);
+      }
+    }
   }
   if (role.layout) {
     checkPlatform(role.layoutPlatform, role.component + '.' + role.layout);
@@ -266,8 +311,15 @@ export function lint({ type, artifact, catalog, platform, bindings = [], policy 
     gap('catalog-pin-mismatch', 'Reconcile the catalog with the pinned version.', { pin: policy.catalogPin }, 'error');
   }
   if (!platforms.has(platform)) gap('unknown-platform', 'Declare the job platform.');
+  for (const row of bindings) if (media(row) === null) gap('unsupported-condition', 'Use one supported CSS width condition.', row);
   let uses = [];
   if (type === 'ir' && record(artifact)) {
+    if (policy?.requiredParent !== undefined && artifact.recipe?.parent !== policy.requiredParent) {
+      report({ rule: 'whole-recipe-required', severity: 'error', location: { pointer: '/recipe/parent' },
+        part: artifact.recipe?.id ?? null, state: null, actual: artifact.recipe?.parent ?? null,
+        expected: policy.requiredParent, evidence: { requiredParent: policy.requiredParent },
+        remedy: 'Reuse the complete required parent and only its named overrides.' });
+    }
     for (const scope of [artifact.platform, artifact.recipe?.platform]) {
       if (scope && platforms.has(platform) && scope !== platform) {
         gap('platform-mismatch', 'Use an IR for the requested platform.', { platform: scope }, 'error');
@@ -275,6 +327,11 @@ export function lint({ type, artifact, catalog, platform, bindings = [], policy 
     }
     if (Array.isArray(artifact.styles)) {
       artifact.styles.forEach((style, index) => {
+        const pointer = '/styles/' + index + '/role';
+        const owner = bindings.find(row => row.pointer === pointer);
+        if (media(style) === null || media(style) !== media(owner)) {
+          gap('condition-mismatch', 'Preserve the binding condition on the style.', { pointer }, 'error');
+        }
         if (!record(style) || !Object.hasOwn(style, 'role') || (style.role && typeof style.role === 'object')) {
           gap('missing-role', 'Declare the role of this style.', { pointer: '/styles/' + index + '/role' });
         }
@@ -287,12 +344,19 @@ export function lint({ type, artifact, catalog, platform, bindings = [], policy 
   if (!uses.length) gap('missing-coverage', 'Provide an artifact containing auditable style uses.');
 
   const matched = new Set();
-  for (const use of uses) {
+  let outOfOrder;
+  for (const [index, use] of uses.entries()) {
     const owners = bindings.filter(row => type === 'ir' ? row.pointer === use.location.pointer
-      : row.selector === use.selector && row.property === use.property);
+      : row.selector === use.selector && row.property === use.property && media(row) === media(use));
+    if (type === 'emitted-css' && (owners.length !== 1 || owners[0] !== bindings[index])) {
+      outOfOrder ??= use.location;
+    }
     for (const owner of owners) matched.add(owner);
     if (owners.length > 1) gap('ambiguous-binding', 'Provide exactly one purpose per use.', use.location);
-    audit(use, owners.length === 1 ? owners[0] : {}, catalog, platform, report);
+    audit(use, owners.length === 1 ? owners[0] : {}, catalog, platform, report, type);
+  }
+  if (outOfOrder && !entries.size) {
+    gap('emission-order', 'Emit each declaration once in the requested order.', outOfOrder, 'error');
   }
   for (const binding of bindings) {
     if (!matched.has(binding)) gap('missing-binding', 'Restore the required use at this binding.', binding);

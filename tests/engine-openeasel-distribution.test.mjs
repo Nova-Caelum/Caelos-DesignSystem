@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { convert } from '../atelier-engine/lib/openeasel-convert.mjs';
 import { generate } from '../atelier-engine/lib/openeasel-generate.mjs';
+import { audit } from '../atelier-engine/lib/openeasel-audit.mjs';
 import { hash } from '../atelier-engine/lib/openeasel-lint.mjs';
 import { choices, quiet } from './fixtures/openeasel-portable.mjs';
 import { scoped } from './fixtures/openeasel-scoped.mjs';
@@ -69,6 +70,33 @@ test('portable generation traverses parent data and records exact node, event an
   assert.equal(generate({...request,parents:{choices:{...choices,overrides:[]}}}).status,'failed');
   assert.throws(()=>generate({...request,parents:{},ir:{...ir,gate:{...ir.gate,parents:hash({})}}}),/missing parent/);
   assert.equal(generate({...request, catalog:{}}).files,undefined);
+});
+
+test('descriptive kind never selects code or changes the output of a base or child', () => {
+  const {catalog, bindings} = scoped();
+  const input = (recipe, parents) => ({ catalog, bindings, parents, ir: {
+    recipe, styles: [{node:'n2', role:'{ink.shared.title}'}],
+    gate:{catalog:hash(catalog),bindings:hash(bindings),parents:hash(parents),status:'clean'}
+  }});
+  const build = (recipe, parents) => generate(input(recipe, parents));
+  for (const [recipe, parents] of [[choices, {}], [quiet, {choices}]]) {
+    const baseline = build(recipe, parents);
+    assert.equal(baseline.status, 'clean');
+    for (const kind of ['List', 'Other', '12px', '#abc', '{ink.shared.title}']) {
+      const labeled = build({...recipe,kind}, parents);
+      assert.equal(labeled.status, 'clean');
+      const request = input({...recipe,kind}, parents);
+      assert.equal(audit({...request, type:'recipe', platform:'desktop', artifact:request.ir}).status, 'clean');
+      assert.equal(audit({...request, type:'delivery', platform:'desktop', artifact:labeled}).status, 'clean');
+      assert.notEqual(labeled.manifest.recipe, baseline.manifest.recipe);
+      assert.deepEqual(labeled.files, baseline.files);
+      assert.deepEqual(labeled.manifest.trace, baseline.manifest.trace);
+    }
+    assert.throws(()=>build({...recipe,kind:{template:'Button'}}, parents), /recipe.kind/);
+  }
+  const parent = {...choices,kind:'List'};
+  assert.deepEqual(build(quiet, {choices:parent}).files, build(quiet, {choices}).files);
+  assert.throws(()=>build(quiet, {choices:{...parent,kind:3}}), /recipe.kind/);
 });
 
 test('real converted public IR preserves source binding trace through generated package files', () => {
