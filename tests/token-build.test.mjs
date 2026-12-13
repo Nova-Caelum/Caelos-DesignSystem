@@ -151,7 +151,20 @@ test('rebuilding twice is byte-identical', () => {
   const b = real();
   assert.equal(a.status, 0, a.output);
   assert.equal(b.status, 0, b.output);
-  for (const file of ['tokens.css', 'tailwind-theme.css']) {
+  for (const file of ['tokens.css', 'tailwind-theme.css', 'surface-elevation.json']) {
     assert.deepEqual(readFileSync(join(a.dir, file)), readFileSync(join(b.dir, file)));
+  }
+});
+
+test('surface shadow export links the two parts of each raised layer to live catalog variables', () => {
+  const result = real();
+  assert.equal(result.status, 0, result.output);
+  const shadows = JSON.parse(readFileSync(join(result.dir, 'surface-elevation.json'), 'utf8'));
+  assert.deepEqual(shadows.map(entry => entry.layer), ['elevated', 'elevated-2', 'top']);
+  for (const {layer, value} of shadows) {
+    const group = `--primitives-shared-surface-shadow-${layer}`;
+    const parts = ['wide', 'close'].map(part =>
+      `var(--base-space-px-0) var(${group}-${part}-offset-y) var(${group}-${part}-blur) color-mix(in srgb, var(--primitives-shared-surface-shadow-ink) calc(var(${group}-${part}-opacity) * 100%), transparent)`);
+    assert.equal(value, parts.join(', '));
   }
 });

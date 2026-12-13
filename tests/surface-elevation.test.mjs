@@ -48,3 +48,20 @@ test('every Tier 0 value a shadow part names exists with that number', () => {
     }
   }
 });
+
+test('the material recipe selects one two-part shadow per raised layer, independent of texture', async () => {
+  const { materialPreset, materialRecipe } = await import('../src/material-preset.mjs');
+  const dark = materialPreset.globalCss[':root, [data-theme="dark"]'];
+  const light = materialPreset.globalCss['[data-theme="light"]'];
+  for (const layer of ['chrome', 'ground']) assert.equal(materialRecipe.variants.layer[layer].boxShadow, 'none');
+  for (const [layer, parts] of Object.entries(expected)) {
+    const property = `--caelos-material-shadow-${layer}`;
+    assert.equal(materialRecipe.variants.layer[layer].boxShadow, `var(${property})`);
+    assert.equal(light[property], 'none');
+    for (const [offset, blur, strength] of Object.values(parts)) {
+      assert.ok(dark[property].includes(`0px ${offset}px ${blur}px `), layer);
+      assert.ok(dark[property].includes(`calc(${base.opacity[strength].$value} * 100%)`), layer);
+    }
+  }
+  for (const texture of Object.values(materialRecipe.variants.texture)) assert.equal(texture.boxShadow, undefined);
+});

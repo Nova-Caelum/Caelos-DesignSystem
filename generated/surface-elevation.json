@@ -1,0 +1,14 @@
+[
+  {
+    "layer": "elevated",
+    "value": "var(--base-space-px-0) var(--primitives-shared-surface-shadow-elevated-wide-offset-y) var(--primitives-shared-surface-shadow-elevated-wide-blur) color-mix(in srgb, var(--primitives-shared-surface-shadow-ink) calc(var(--primitives-shared-surface-shadow-elevated-wide-opacity) * 100%), transparent), var(--base-space-px-0) var(--primitives-shared-surface-shadow-elevated-close-offset-y) var(--primitives-shared-surface-shadow-elevated-close-blur) color-mix(in srgb, var(--primitives-shared-surface-shadow-ink) calc(var(--primitives-shared-surface-shadow-elevated-close-opacity) * 100%), transparent)"
+  },
+  {
+    "layer": "elevated-2",
+    "value": "var(--base-space-px-0) var(--primitives-shared-surface-shadow-elevated-2-wide-offset-y) var(--primitives-shared-surface-shadow-elevated-2-wide-blur) color-mix(in srgb, var(--primitives-shared-surface-shadow-ink) calc(var(--primitives-shared-surface-shadow-elevated-2-wide-opacity) * 100%), transparent), var(--base-space-px-0) var(--primitives-shared-surface-shadow-elevated-2-close-offset-y) var(--primitives-shared-surface-shadow-elevated-2-close-blur) color-mix(in srgb, var(--primitives-shared-surface-shadow-ink) calc(var(--primitives-shared-surface-shadow-elevated-2-close-opacity) * 100%), transparent)"
+  },
+  {
+    "layer": "top",
+    "value": "var(--base-space-px-0) var(--primitives-shared-surface-shadow-top-wide-offset-y) var(--primitives-shared-surface-shadow-top-wide-blur) color-mix(in srgb, var(--primitives-shared-surface-shadow-ink) calc(var(--primitives-shared-surface-shadow-top-wide-opacity) * 100%), transparent), var(--base-space-px-0) var(--primitives-shared-surface-shadow-top-close-offset-y) var(--primitives-shared-surface-shadow-top-close-blur) color-mix(in srgb, var(--primitives-shared-surface-shadow-ink) calc(var(--primitives-shared-surface-shadow-top-close-opacity) * 100%), transparent)"
+  }
+]
