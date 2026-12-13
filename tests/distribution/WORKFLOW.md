@@ -18,6 +18,8 @@ Use a single class per part. Supported button states include hover, keyboard foc
 
 Run the distribution proof with OPENEASEL_INTERACTIONS=1 and use its result with browser.mjs. This public fixture exercises a state-specific role with the same value as the resting role. A temporary hover variable probe between screenshots verifies that the installed selector uses that role. The public fixture uses browser-default fonts. It does not demonstrate fidelity for external fonts, shared imports, compound selectors or unobserved state combinations.
 
+For each enabled identity the installed comparison checks focus, Space and pointer feedback inside the button bounds. The Space and pointer tests require the prior appearance to return on release. A changed pixel elsewhere in the frame cannot satisfy these checks. Full-frame equality between baseline and installed output remains a separate requirement. A positive count alone cannot establish perceptual quality or design approval.
+
 ## Start with source and an existing catalog
 
 For a supported JSX module and its stylesheet, submit just run, name, analysis and deferrals. Analysis contains source (entry and files), region, platform, revision, environment, catalog, catalogPin and optional policy. Supply all policy restrictions in analysis. Keep the same request across resumes. No target style map, rewritten CSS or generated answers are inputs. The following public example deliberately omits them. Use a fresh existing private directory outside the vault for RUN.
@@ -54,6 +56,8 @@ Start with {job, action:"start", until:"lint"}. Resume with {job, action:"resume
 ## Investigation and independent checks
 
 Use the same directory with `node atelier-engine/cli.mjs investigate --job "$RUN"`. Submit {job, part, question, choices, adapter, caps, command}. Pin two to eight catalog alternatives. The adapter is pydantic or pi. Set explicit zero cost and caps as in investigate.check.mjs. Start once with command {action:"start"}. Use the guide's separate seq on later commands. Supply scripted replies to turn. Inspect first, then request only granted checks. Use the returned scope evidence digest, kind, confidence and owner for ask. Answer by decision id. A matching propose followed by resume writes one draft receipt. It grants no approval. See tests/guide/TRIAL.md for isolated comparisons.
+
+The guide's render check replays the first visible winning sample for the bound declaration, including the recorded host, viewport, renderer and any hover, focus or held press. It checks the generated part's visibility and computed property. Equal values can hide differences in token identity. The interact check also opens a fresh page to test disabled behavior and the Enter callback with duplicate labels. These checks cover a single observation and do not replace installed comparisons or approval.
 
 Use convert and generate independently on stdin. Feed the handoff palette.request plus type "delivery", platform and artifact set to palette.output into lint. Use type "recipe" for the IR. Use cascade for bounded DOM samples. For broader source closures, use extract, match and integrate to produce an inventory and proposed ownership for review. These reports cannot authorize generation. Unsupported syntax, unresolved purposes, missing measurements or changed inputs require review.
 
