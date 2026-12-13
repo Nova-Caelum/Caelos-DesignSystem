@@ -39,7 +39,7 @@ async function measure(input, conversion, environment) {
     return selector+'{'+token+':'+css+'}'
   })
   const files = {'tokens.css':[...new Set(declarations)].join('\n'),'source.css':input.css}
-  const result = await observeCascade({platform:conversion.ir.recipe.platform,files,order:Object.keys(files),
+  const result = await observeCascade({renderer:environment.renderer,platform:conversion.ir.recipe.platform,files,order:Object.keys(files),
     samples:samples.map(({host,...view})=>({...view,root:sampleTree(input,conversion,host)}))})
   return checkWinners(result,browser,samples,input.bindings,terminals)
 }

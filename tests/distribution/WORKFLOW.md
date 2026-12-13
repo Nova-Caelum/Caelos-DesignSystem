@@ -4,6 +4,20 @@
 
 Use the pinned Node environment, Chromium and guide dependencies from unit CI. Run from a code checkout. Store each run in a fresh, private directory outside the Obsidian vault. Requests and responses are JSON. Keep the job and the checkpoint sequence. Never send private transcripts as component metadata.
 
+## Separate observation from catalog matching
+
+Run `survey` with only source, region, platform, revision and environment from the analysis request below. Use one supported JSX module, its single CSS import, browser-default fonts, the exact Chromium revision and up to twelve labeled samples. Each sample supplies id, width, height and host. An optional desktop action targets a part by ID for hover, focus or press. Do not supply a DOM, catalog, policy or expected answer. A complete observation exits 2 with status draft. A missing observation, a rule that never matches or a winner seen only while hidden leaves the survey incomplete.
+
+Record requestPin and draftPin separately. A custodian must check the actual source, environment and observation receipt, isolate the processes, and supply the trusted draftPin and catalogPin independently. Both use SHA-256 of recursively key-sorted compact JSON in UTF-8. File pins use the exact UTF-8 source. Hashes alone establish neither provenance nor authorization.
+
+Send exactly draft, draftPin, catalog, catalogPin and platform to `match`. Send those same five fields plus the returned match object and optional additions to `integrate`. Each phase reads stdin and writes JSON. A review exits 2 and grants no approval. Frame records distinguish an inactive selector from a matched loser and identify the winner by source occurrence. Visible means the sampled element has a visible box. Occlusion, pixel parity and semantic ownership need separate checks. The test in tests/engine-openeasel-survey.test.mjs demonstrates the process handoff and invalid receipts. Use the public data there for practice only.
+
+## Verify button states
+
+Use a single class per part. Supported button states include hover, keyboard focus-visible, active and disabled. Record a separate sample for each winner. Use action types hover, focus and press with the part ID. For disabled, set host.disabled to true. A pointer press can also match hover. Supply the full renderer object in environment for dark high-density measurement, e.g. `{"colorScheme":"dark","deviceScaleFactor":2,"reducedMotion":"reduce"}`. Light and scale 1 remain the defaults. Renderer settings apply to both source and candidate. Other resource loads remain blocked.
+
+Run the distribution proof with OPENEASEL_INTERACTIONS=1 and use its result with browser.mjs. This public fixture exercises a state-specific role with the same value as the resting role. A temporary hover variable probe between screenshots verifies that the installed selector uses that role. The public fixture uses browser-default fonts. It does not demonstrate fidelity for external fonts, shared imports, compound selectors or unobserved state combinations.
+
 ## Start with source and an existing catalog
 
 For a supported JSX module and its stylesheet, submit just run, name, analysis and deferrals. Analysis contains source (entry and files), region, platform, revision, environment, catalog, catalogPin and optional policy. Supply all policy restrictions in analysis. Keep the same request across resumes. No target style map, rewritten CSS or generated answers are inputs. The following public example deliberately omits them. Use a fresh existing private directory outside the vault for RUN.

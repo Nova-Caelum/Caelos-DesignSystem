@@ -186,7 +186,7 @@ try {
     }
     const { folder, model } = runSettings(rest);
     console.log(JSON.stringify(executeStep(name, folder, { model })));
-  } else if (['inventory', 'extract', 'analyze', 'match', 'integrate', 'convert', 'lint', 'generate'].includes(command)) {
+  } else if (['inventory', 'extract', 'survey', 'analyze', 'match', 'integrate', 'convert', 'lint', 'generate'].includes(command)) {
     const job = args[0] === '--job' && args[1] ? args.splice(0, 2)[1] : null;
     const human = command === 'lint' && args.length === 1 && args[0] === '--human';
     if (args.length && !human) throw Object.assign(Error('usage: ae ' + command + ' < request.json'), { exitCode: 2 });

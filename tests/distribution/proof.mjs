@@ -44,7 +44,8 @@ function checkConsumer({cmd, consumer, checkout, output, input, pkg, info, sourc
   const missing = sheet => tokenRefs.filter(name => !new RegExp(name+'\\s*:').test(sheet));
   const missingFromCatalog = missing(tokens);
   const role = imported ? '--paint-desktop-title' : '--ink-shared-title';
-  assert.deepEqual(missingFromCatalog,[role]);
+  const extra = ['hover','focus','pressed','disabled'].map(s=>'--paint-desktop-'+s);
+  assert.deepEqual(missingFromCatalog,input.bindings.length === 5 ? [role,...extra] : [role]);
   assert(css.includes(output.bindings[0].selector + '{' + role + ':#123456}'));
   assert.deepEqual(missing(tokens + css),[]);
   assert.deepEqual(JSON.parse(read(join(installed,'generated/compiled/manifest.json'))), output.manifest);
@@ -117,13 +118,13 @@ console.log(JSON.stringify({nav,legacy,tokens:import.meta.resolve("caelos-design
     nav:before.nav, legacy:before.legacy, fileCount:info.entryCount};
 }
 
-async function connected(checkout, run, imported, sourceOnly) {
+async function connected(checkout, run, imported, sourceOnly, interactive) {
   const load = path => import(pathToFileURL(join(checkout, path)));
   const [fixture, {hash}, {workflow}] = await Promise.all([
-    load(fixtureFile(imported)), load('atelier-engine/lib/openeasel-lint.mjs'),
+    load(fixtureFile(imported,interactive)), load('atelier-engine/lib/openeasel-lint.mjs'),
     load('atelier-engine/lib/openeasel-workflow.mjs')
   ]);
-  const reference = imported ? fixture.practice() : {
+  const reference = interactive ? {...fixture.interactions(),input:fixture.expectedInput()} : imported ? fixture.practice() : {
     input:fixture.scoped(),run:'distribution',environment:{browser:'159.0.8154.6',fonts:'browser-default'},
     additions:[],deferrals:[],name:'Practice'
   };
@@ -132,7 +133,7 @@ async function connected(checkout, run, imported, sourceOnly) {
     input.platform = 'desktop';
     input.policy = {catalogPin:hash(input.catalog)};
   }
-  reference.environment.samples = [
+  if (!interactive) reference.environment.samples = [
     {id:'idle',...idle,host:{id:'one',name:'Choices',label:'One',disabled:false}},
     {id:'disabled',...phone,host:{id:'two',name:'Choices',label:'Two',disabled:true}}
   ];
@@ -147,7 +148,13 @@ async function connected(checkout, run, imported, sourceOnly) {
   const state = await workflow(run,{job,seq:checkpoint.seq,action:'resume'});
   assert.equal(state.restored,true);
   assert.equal(state.phase,'review',JSON.stringify(state.reason));
-  assert.deepEqual(state.measure.rows.filter(row=>row.property==="color").map(row=>row.computed),['rgb(18, 52, 86)','rgb(18, 52, 86)']);
+  if (interactive) {
+    const winners = state.measure.rows.filter(row=>row.property==='color' && row.status==='winner');
+    assert.deepEqual(winners.map(row=>[row.sample,row.computed]),[
+      ['at599','rgb(18, 52, 86)'],['hover','rgb(18, 52, 86)'],['focus','rgb(51, 153, 102)'],
+      ['pressed','rgb(170, 187, 204)'],['disabled','rgb(136, 136, 136)']
+    ]);
+  } else assert.deepEqual(state.measure.rows.filter(row=>row.property==="color").map(row=>row.computed),['rgb(18, 52, 86)','rgb(18, 52, 86)']);
   let catalogProof;
   if (imported) {
     const {integration, output} = state.handoff.palette;
@@ -176,7 +183,8 @@ async function connected(checkout, run, imported, sourceOnly) {
   return {...state.handoff.palette,catalogProof,input,platform:input.platform,candidate:hash(state.handoff)};
 }
 
-export async function prove({checkout, typesRoot, work, imported=false, sourceOnly=false}) {
+export async function prove({checkout, typesRoot, work, imported=false, interactive=false, sourceOnly=false}) {
+  if (interactive) sourceOnly=true;
   if (sourceOnly) imported=true;
   checkout = outsideVault(checkout);
   typesRoot = outsideVault(typesRoot);
@@ -187,20 +195,20 @@ export async function prove({checkout, typesRoot, work, imported=false, sourceOn
   mkdirSync(build);
   prepareTypes(build,typesRoot);
   const source = join(build,'shadow');
-  const {output, input, platform, request, candidate, name:component, catalogProof} = await connected(checkout,run,imported,sourceOnly);
+  const {output, input, platform, request, candidate, name:component, catalogProof} = await connected(checkout,run,imported,sourceOnly,interactive);
   assert.equal(component,imported ? 'Choices' : 'Practice');
   const pkg = stagePackage({checkout,destination:source,output,request,name:component});
   const {info, archive} = pack(cmd,source,run,'archive');
   checkFiles(info,pkg);
   const rebuilt = join(build,'rebuilt');
-  stagePackage({checkout,destination:rebuilt,...await example(checkout,imported),name:component});
+  stagePackage({checkout,destination:rebuilt,...await example(checkout,imported,interactive),name:component});
   const repeat = pack(cmd,rebuilt,run,'repeat');
   assert.equal(digest(archive),digest(repeat.archive));
   const pin = localPin(cmd,source);
   const result = {platform, candidate, node:process.version, npm:cmd(run,'npm','--version'),
     typescript:createRequire(join(checkout,'package.json'))('typescript').version,
     package:info.id, files:info.entryCount, sourceManifest:digest(join(checkout,'package.json')),
-    fixture:digest(join(checkout,fixtureFile(imported))),imported,catalogProof,
+    fixture:digest(join(checkout,fixtureFile(imported,interactive))),interactive,imported,catalogProof,
     sha256:digest(archive), repeatedPackIdentical:true, pin, consumers:{}};
   for (const [kind,spec] of [['tarball','file:'+archive],['pinned',pin]]) {
     const host = join(run,kind);
@@ -220,5 +228,5 @@ export async function prove({checkout, typesRoot, work, imported=false, sourceOn
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [checkout,typesRoot] = process.argv.slice(2);
   console.log(JSON.stringify(await prove({checkout,typesRoot,work:process.cwd(),
-    imported:process.env.OPENEASEL_IMPORTED==='1',sourceOnly:process.env.OPENEASEL_SOURCE_ONLY==='1'}),null,2));
+    interactive:process.env.OPENEASEL_INTERACTIONS==='1',imported:process.env.OPENEASEL_IMPORTED==='1',sourceOnly:process.env.OPENEASEL_SOURCE_ONLY==='1'}),null,2));
 }

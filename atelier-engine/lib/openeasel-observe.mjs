@@ -3,7 +3,7 @@ import {capture,sha} from './openeasel-improve.mjs'
 import {outsideVault} from './openeasel-package.mjs'
 
 const owners = {handoff:'tool', guide:'guide-instructions', analyze:'matching', match:'matching', integrate:'matching', convert:'extraction', inventory:'extraction',
-  extract:'extraction', generate:'generator', lint:'verifier'}
+  survey:'extraction', extract:'extraction', generate:'generator', lint:'verifier'}
 export function observe(folder, command, input, result) {
   const owner = owners[command]
   if (!owner) throw Error('unknown operation')
