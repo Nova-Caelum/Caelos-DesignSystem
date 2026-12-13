@@ -116,8 +116,9 @@ function checkGuidance(root,state,verification) {
         record.identity!==state.guided || record.receipt.digest!==record.intent?.digest ||
         !reconcile(dir,record.identity,record.intent,()=>true)?.reused) throw Error('unresolved guide')
     const {scope,kind,owner} = record.intent.payload
-    const affected = state.handoff.canvas.ownership.filter(row=>row.part===scope.part)
-    if (!affected.length || !['mapping','role'].includes(kind) || affected.some(row=>row.role!==owner))
+    const affected = state.handoff.canvas.ownership.filter(row=>row.part===scope.part &&
+      scope.impact.length===1 && scope.impact[0]===row.pointer)
+    if (affected.length!==1 || !['mapping','role'].includes(kind) || affected[0].role!==owner)
       throw Error('new candidate required')
     if (verification?.guide!==record.receipt.digest) throw Error('unreviewed guide')
   } finally { log.close() }

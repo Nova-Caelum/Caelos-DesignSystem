@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {mkdirSync,mkdtempSync} from 'node:fs'
 import {dirname,join} from 'node:path'
-import {practice} from './fixtures/openeasel-analysis.mjs'
+import {responsive,guard,cutoff,widths} from './fixtures/openeasel-responsive.mjs'
 import {convert} from '../atelier-engine/lib/openeasel-convert.mjs'
 import {generate} from '../atelier-engine/lib/openeasel-generate.mjs'
 import {audit} from '../atelier-engine/lib/openeasel-audit.mjs'
@@ -13,34 +13,6 @@ import {verifyDelivery} from '../atelier-engine/lib/openeasel-package.mjs'
 import {workflow} from '../atelier-engine/lib/openeasel-workflow.mjs'
 
 const require=createRequire(import.meta.url)
-const cutoff=600
-const widths=[cutoff-1,cutoff,cutoff+1]
-const guard=direction=>'@media ('+direction+'-width: '+cutoff+'px)'
-function responsive(direction='min') {
-  const job=practice()
-  const {input,analysis,environment}=job
-  const {catalog,bindings,stylesheet}=input
-  const tone=catalog.sys.desktop.ink
-  const alt=structuredClone(tone)
-  alt.$value=tone.$value.slice(0,1)+tone.$value.slice(1).split('').reverse().join('')
-  catalog.sys.desktop.alt=alt
-  const condition=[guard(direction)]
-  const role=structuredClone(catalog.paint.desktop.title)
-  role.$value=role.$value.replace('.ink}', '.alt}')
-  role.$extensions['app.caelos'].condition=condition
-  catalog.paint.desktop.alt=role
-  catalog.purposes.alt=catalog.purposes.title.replace('.title}', '.alt}')
-  bindings.push({...bindings[0],condition,pointer:'/styles/1/role',purpose:'/purposes/alt'})
-  const rule=css=>condition[0]+'{'+css+'}'
-  const files=analysis.source.files
-  files[stylesheet]+=rule(files[stylesheet].replace(tone.$value,alt.$value))
-  input.css+=rule(input.css.replace('--paint-desktop-title','--paint-desktop-alt'))
-  input.policy.catalogPin=analysis.catalogPin=hash(catalog)
-  analysis.catalog=structuredClone(catalog)
-  job.additions=analysis.additions=[]
-  environment.samples=widths.map(width=>({...environment.samples[0],id:'at'+width,width}))
-  return job
-}
 
 function build(direction) {
   const {input}=responsive(direction)
@@ -51,6 +23,37 @@ function build(direction) {
   assert.equal(output.status,'clean')
   return {request,output}
 }
+
+test('a coordinated purpose and token swap cannot bypass independent catalog scope',()=>{
+  for (const override of [{part:'.different'},{state:['hover']},{property:'border-color'},
+    {variant:['.different']},{condition:[]}]) {
+    const {request,output}=build()
+    const {catalog}=request
+    const copy=structuredClone(catalog.paint.desktop.alt)
+    Object.assign(copy.$extensions['app.caelos'],override)
+    catalog.paint.desktop.wrong=copy
+    catalog.purposes.wrong='{paint.desktop.wrong}'
+    request.policy.catalogPin=hash(catalog)
+    const css=responsive().input.css
+    const source={type:'source-css',artifact:css}
+    assert.equal(lint({...request,...source}).status,'clean')
+    request.bindings[1].purpose='/purposes/wrong'
+    request.ir.styles[1].role=catalog.purposes.wrong
+    request.ir.gate.bindings=hash(request.bindings)
+    request.ir.gate.catalog=hash(catalog)
+    const swap=text=>text.replace('--paint-desktop-alt','--paint-desktop-wrong')
+    output.bindings[1].purpose='/purposes/wrong'
+    for (const subject of [{...source,artifact:swap(css)},{type:'ir',artifact:request.ir},
+        {type:'emitted-css',artifact:swap(output.files['components.css']),bindings:output.bindings}]) {
+      const report=lint({...request,...subject})
+      assert.equal(report.status,'failed')
+      assert.deepEqual(report.findings.map(r=>r.rule),['owner-scope'])
+    }
+    assert.notEqual(generate(request).status,'clean')
+    const bad=responsive().input
+    assert.notEqual(convert({...bad,css:swap(css),bindings:request.bindings,catalog,policy:request.policy}).status,'clean')
+  }
+})
 
 test('guard and emission order cannot be dropped, duplicated or changed',()=>{
   const {request,output}=build()

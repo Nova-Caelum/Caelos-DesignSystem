@@ -205,7 +205,7 @@ function styleTargets({ recipe, styles }, bindings, classes, gap) {
       gap('unsupported-target', 'Supply an ordered style binding with a supported state.', { pointer: row.pointer }, row.part);
     }
     if (!classes.has(row.part)) classes.set(row.part, 'oe-' + scope + '-' + (classes.size + 1));
-    return { ...row, selector: '.' + classes.get(row.part) + states.get(row.state) };
+    return { ...row, ...(row.selector && {sourceSelector:row.selector}), selector: '.' + classes.get(row.part) + states.get(row.state) };
   });
 }
 

@@ -3,7 +3,7 @@ import {guide} from './guide.mjs'
 import {workflow} from './openeasel-workflow.mjs'
 import {observe} from './openeasel-observe.mjs'
 import {outsideVault} from './openeasel-package.mjs'
-import {hash,trace} from './openeasel-lint.mjs'
+import {hash,media,trace} from './openeasel-lint.mjs'
 import {audit} from './openeasel-audit.mjs'
 import {generate} from './openeasel-generate.mjs'
 import {renderCheck} from './openeasel-render-check.mjs'
@@ -17,20 +17,25 @@ export async function investigate(root,request) {
   })
 }
 
-async function turn(folder,{job,part,question,choices,adapter='pydantic',caps,command},state) {
+async function turn(folder,{job,part,pointer,question,choices,adapter='pydantic',caps,command},state) {
   const early=state.phase==='held' && state.reason.stage==='analyze'
   const report=early && state.analyze.report
   const row=report?.integration?.rows?.find(r=>r.occurrence===part && ['ambiguous','unmatched'].includes(r.status))
   if (!['held','review'].includes(state.phase) || (!state.convert?.ir && !row)) throw Error('no reviewable conversion')
   const {catalog,bindings,platform,policy}=early ? job.analysis : job.input
-  const uses=early ? [row] : bindings.filter(b=>b.part===part)
+  if (early && pointer!==undefined) throw Error('invalid investigation scope')
+  const uses=early ? [row] : bindings.filter(b=>b.part===part && (pointer===undefined || b.pointer===pointer))
+  if (!early && uses.length>1) throw Error('specify one binding pointer for this part')
   if (!uses.length || !Array.isArray(choices) || choices.length>8 ||
       !choices.every(c=>typeof c==='string' && /^\{[\w.-]+\}$/.test(c) &&
         trace(catalog,c).value!==undefined)) throw Error('invalid investigation scope')
   const ir=state.convert?.ir
   const facts={part,platform,uses,alternatives:choices.map(c=>trace(catalog,c)),status:state.phase,
     inventory:early ? report.closure.places.filter(r=>r.occurrence===part) : state.convert.evidence.filter(r=>r.node===part),
-    measurements:early ? report.observations.rows.filter(r=>r.occurrence===part) : state.measure?.rows?.filter(r=>r.part===part),
+    measurements:early ? report.observations.rows.filter(r=>r.occurrence===part) :
+      state.phase==='review' ? state.handoff.canvas.ownership.find(r=>r.pointer===uses[0].pointer)?.samples :
+        state.measure?.rows?.filter(r=>r.part===part && r.property===uses[0].property &&
+          r.file==='source.css' && r.selectors?.includes(uses[0].selector) && media(r)===media(uses[0])),
     gaps:early ? row.reason : state.reason}
   const revision=hash([state.identity,state.events,facts])
   const request={catalog,bindings,platform,policy,ir}

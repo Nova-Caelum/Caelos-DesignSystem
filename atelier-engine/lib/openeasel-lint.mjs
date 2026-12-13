@@ -187,7 +187,7 @@ function cssUses(artifact, catalog, gap) {
   });
 }
 
-function audit(use, binding, catalog, platform, report) {
+function audit(use, binding, catalog, platform, report, type) {
   const { raw, reference, variable } = use;
   const role = purpose(catalog, binding);
   const { expected } = role;
@@ -206,6 +206,35 @@ function audit(use, binding, catalog, platform, report) {
   }
   if (!binding.part || !binding.state || !alias(expected)) {
     issue('missing-purpose', 'review', 'Bind this part and state to an independent catalog purpose.');
+  }
+  // The purpose pointer is supplied by the caller. It must not authorize a
+  // coordinated role and purpose swap against an explicitly scoped owner.
+  if (binding.purpose && alias(expected)) {
+    const owner = meta(get(catalog, expected.slice(1, -1).split('.')));
+    const selector = type === 'emitted-css' ? binding.sourceSelector ?? binding.selector : binding.selector;
+    const words = text => typeof text === 'string' ? text.replace(/^\./, '') : null;
+    const state = binding.state === 'default' ? [] : [binding.state];
+    const matches = (key, values) => {
+      const declared = owner?.[key];
+      if (declared === undefined) return true;
+      const entries = Array.isArray(declared) ? declared : [declared];
+      if (key === 'state' && declared === 'default') return binding.state === 'default';
+      if (key === 'variant' && !entries.length) return !binding.variant;
+      return Array.isArray(values) && entries.length === values.length && entries.every((v, i) =>
+        typeof v === 'string' && (key === 'state' ? v.replace(/^:/, '') : v) === values[i]);
+    };
+    if (owner && (owner.part !== undefined || owner.property !== undefined ||
+        owner.condition !== undefined || owner.variant !== undefined || owner.state !== undefined)) {
+      evidence.owner = { part: owner.part, property: owner.property, condition: owner.condition,
+        variant: owner.variant, state: owner.state, selector };
+      const partMatches = owner.part === undefined || (typeof owner.part === 'string' &&
+        (words(owner.part) === words(selector) || (!owner.part.startsWith('.') && owner.part === binding.part)));
+      if (!partMatches || (owner.property !== undefined && owner.property !== binding.property) ||
+          !matches('state', state) || !matches('condition', binding.condition ?? []) ||
+          !matches('variant', Array.isArray(binding.variant) ? binding.variant : [binding.variant ?? selector])) {
+        issue('owner-scope', 'error', 'Choose a role declared for this part, property, variant, state and condition.', expected);
+      }
+    }
   }
   if (role.layout) {
     checkPlatform(role.layoutPlatform, role.component + '.' + role.layout);
@@ -322,7 +351,7 @@ export function lint({ type, artifact, catalog, platform, bindings = [], policy 
     }
     for (const owner of owners) matched.add(owner);
     if (owners.length > 1) gap('ambiguous-binding', 'Provide exactly one purpose per use.', use.location);
-    audit(use, owners.length === 1 ? owners[0] : {}, catalog, platform, report);
+    audit(use, owners.length === 1 ? owners[0] : {}, catalog, platform, report, type);
   }
   if (outOfOrder && !entries.size) {
     gap('emission-order', 'Emit each declaration once in the requested order.', outOfOrder, 'error');

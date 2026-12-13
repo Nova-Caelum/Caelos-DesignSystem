@@ -32,6 +32,12 @@ Final review is an Engine-only API. It checks a trusted Ed25519 public key and a
 
 Every candidate requires verification.catalog with status passed, an evidence digest and scope set to hash(handoff.palette.integration) for imported work, or hash(handoff.palette.request.catalog) for a direct job. A self-supplied catalog pin proves identity only.
 
+## Bind one question to one declaration
+
+For a converted job, supply the part and its exact binding pointer from handoff.canvas.ownership. A single binding can omit the pointer. Multiple bindings on the same part require a pointer. The choice is fixed for this guide conversation. A different pointer cannot reuse an answer. A pre-conversion CSS question uses its occurrence as part and omits the pointer. Run node --test tests/guide/width.check.mjs to exercise both adapters offline.
+
+For a width variant keep one base declaration and a separate binding for each override in source order. Carry the same condition array through the rule, binding, approved role and style. A supported condition has one inclusive min-width or max-width in whole CSS pixels. Sample both sides and the exact boundary. Every declaration must win at least once. See tests/fixtures/openeasel-responsive.mjs and tests/engine-openeasel-responsive.test.mjs. The handoff separates inactive rules from losing declarations.
+
 ## Analyze an imported module
 
 ```sh

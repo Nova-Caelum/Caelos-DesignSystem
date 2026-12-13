@@ -43,7 +43,7 @@ function target({ recipe, styles }, bindings, parents) {
     const identity = selector + '/' + property + '/' + media(row);
     if (seen.has(identity)) throw Error('duplicate target ' + identity);
     seen.add(identity);
-    return { ...row, selector };
+    return { ...row, ...(row.selector && {sourceSelector:row.selector}), selector };
   });
   return { classes, emitted, nodes };
 }
