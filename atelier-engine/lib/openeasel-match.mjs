@@ -59,7 +59,12 @@ function scalar(value, type) {
     const channels = [...value.components]
     if (value.alpha !== undefined && value.alpha !== 1) channels.push(value.alpha)
     if (!channels.every(c => Number.isFinite(c) && c >= 0 && c <= 1 && Number.isInteger(c * 255))) return null
-    return "#" + channels.map(c => (c * 255).toString(16).padStart(2, "0")).join("")
+    const computed = "#" + channels.map(c => (c * 255).toString(16).padStart(2, "0")).join("")
+    if (value.hex !== undefined) {
+      if (typeof value.hex !== "string" || !/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(value.hex) ||
+        scalar(value.hex, type).padEnd(9, "f") !== computed.padEnd(9, "f")) return null
+    }
+    return computed
   }
   if (typeof value === "number" && Number.isFinite(value) && type !== "color") return String(value)
   if (typeof value !== "string" || !value.trim() || /[{}]/.test(value)) return null

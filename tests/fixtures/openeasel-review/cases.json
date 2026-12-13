@@ -1,0 +1,1234 @@
+[
+  {
+    "id": "d2bccacabd29ca",
+    "request": {
+      "type": "ir",
+      "artifact": {
+        "styles": [
+          {
+            "node": "title",
+            "role": "{ink.shared.title}"
+          }
+        ]
+      },
+      "platform": "desktop",
+      "catalog": {
+        "purposes": {
+          "title": "{ink.shared.title}"
+        },
+        "ink": {
+          "shared": {
+            "title": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.76,
+                  0.55,
+                  0.639
+                ],
+                "hex": "#c28Ca3ff"
+              },
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            },
+            "symbol": {
+              "$type": "color",
+              "$value": "#abc",
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            }
+          }
+        }
+      },
+      "bindings": [
+        {
+          "part": "title",
+          "state": "default",
+          "pointer": "/styles/0/role",
+          "selector": ".title",
+          "property": "color",
+          "purpose": "/purposes/title"
+        }
+      ]
+    },
+    "expected": "clean"
+  },
+  {
+    "id": "2c58679f5db4c3",
+    "request": {
+      "type": "ir",
+      "artifact": {
+        "styles": [
+          {
+            "node": "title",
+            "role": "{ink.shared.title}"
+          }
+        ]
+      },
+      "platform": "desktop",
+      "catalog": {
+        "purposes": {
+          "title": "{ink.shared.title}"
+        },
+        "ink": {
+          "shared": {
+            "title": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0,
+                  0.909,
+                  0.219
+                ],
+                "hex": "#00E837ff",
+                "alpha": 1
+              },
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            },
+            "symbol": {
+              "$type": "color",
+              "$value": "#abc",
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            }
+          }
+        }
+      },
+      "bindings": [
+        {
+          "part": "title",
+          "state": "default",
+          "pointer": "/styles/0/role",
+          "selector": ".title",
+          "property": "color",
+          "purpose": "/purposes/title"
+        }
+      ]
+    },
+    "expected": "blocked"
+  },
+  {
+    "id": "8bebe06911df76",
+    "request": {
+      "type": "ir",
+      "artifact": {
+        "styles": [
+          {
+            "node": "title",
+            "role": "{ink.shared.title}"
+          }
+        ]
+      },
+      "platform": "desktop",
+      "catalog": {
+        "purposes": {
+          "title": "{ink.shared.title}"
+        },
+        "ink": {
+          "shared": {
+            "title": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.8,
+                  0.5333,
+                  0.2
+                ],
+                "hex": "#d830",
+                "alpha": 0
+              },
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            },
+            "symbol": {
+              "$type": "color",
+              "$value": "#abc",
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            }
+          }
+        }
+      },
+      "bindings": [
+        {
+          "part": "title",
+          "state": "default",
+          "pointer": "/styles/0/role",
+          "selector": ".title",
+          "property": "color",
+          "purpose": "/purposes/title"
+        }
+      ]
+    },
+    "expected": "blocked"
+  },
+  {
+    "id": "47fcb65ca3f53d",
+    "request": {
+      "type": "ir",
+      "artifact": {
+        "styles": [
+          {
+            "node": "title",
+            "role": "{ink.shared.title}"
+          }
+        ]
+      },
+      "platform": "desktop",
+      "catalog": {
+        "purposes": {
+          "title": "{ink.shared.title}"
+        },
+        "ink": {
+          "shared": {
+            "title": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.105,
+                  0.0029,
+                  0.805
+                ],
+                "hex": "#1b00Cd"
+              },
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            },
+            "symbol": {
+              "$type": "color",
+              "$value": "#abc",
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            }
+          }
+        }
+      },
+      "bindings": [
+        {
+          "part": "title",
+          "state": "default",
+          "pointer": "/styles/0/role",
+          "selector": ".title",
+          "property": "color",
+          "purpose": "/purposes/title"
+        }
+      ]
+    },
+    "expected": "blocked"
+  },
+  {
+    "id": "ca23e902a027ff",
+    "request": {
+      "type": "ir",
+      "artifact": {
+        "styles": [
+          {
+            "node": "title",
+            "role": "{ink.shared.title}"
+          }
+        ]
+      },
+      "platform": "desktop",
+      "catalog": {
+        "purposes": {
+          "title": "{ink.shared.title}"
+        },
+        "ink": {
+          "shared": {
+            "title": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.454,
+                  0.07,
+                  0.174
+                ],
+                "hex": "#74122C50",
+                "alpha": 0.31
+              },
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            },
+            "symbol": {
+              "$type": "color",
+              "$value": "#abc",
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            }
+          }
+        }
+      },
+      "bindings": [
+        {
+          "part": "title",
+          "state": "default",
+          "pointer": "/styles/0/role",
+          "selector": ".title",
+          "property": "color",
+          "purpose": "/purposes/title"
+        }
+      ]
+    },
+    "expected": "blocked"
+  },
+  {
+    "id": "74da5a540f6ab1",
+    "request": {
+      "type": "ir",
+      "artifact": {
+        "styles": [
+          {
+            "node": "title",
+            "role": "{ink.shared.title}"
+          }
+        ]
+      },
+      "platform": "desktop",
+      "catalog": {
+        "purposes": {
+          "title": "{ink.shared.title}"
+        },
+        "ink": {
+          "shared": {
+            "title": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.0667,
+                  0.3333,
+                  0.8667
+                ],
+                "hex": "#15D8",
+                "alpha": 0.6
+              },
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            },
+            "symbol": {
+              "$type": "color",
+              "$value": "#abc",
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            }
+          }
+        }
+      },
+      "bindings": [
+        {
+          "part": "title",
+          "state": "default",
+          "pointer": "/styles/0/role",
+          "selector": ".title",
+          "property": "color",
+          "purpose": "/purposes/title"
+        }
+      ]
+    },
+    "expected": "blocked"
+  },
+  {
+    "id": "1e50a25155d960",
+    "request": {
+      "type": "ir",
+      "artifact": {
+        "styles": [
+          {
+            "node": "title",
+            "role": "{ink.shared.title}"
+          }
+        ]
+      },
+      "platform": "desktop",
+      "catalog": {
+        "purposes": {
+          "title": "{ink.shared.title}"
+        },
+        "ink": {
+          "shared": {
+            "title": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.4,
+                  0,
+                  0.8
+                ],
+                "hex": "#60c",
+                "alpha": 1
+              },
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            },
+            "symbol": {
+              "$type": "color",
+              "$value": "#abc",
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            }
+          }
+        }
+      },
+      "bindings": [
+        {
+          "part": "title",
+          "state": "default",
+          "pointer": "/styles/0/role",
+          "selector": ".title",
+          "property": "color",
+          "purpose": "/purposes/title"
+        }
+      ]
+    },
+    "expected": "clean"
+  },
+  {
+    "id": "a26ac7b5348a9b",
+    "request": {
+      "type": "ir",
+      "artifact": {
+        "styles": [
+          {
+            "node": "title",
+            "role": "{ink.shared.title}"
+          }
+        ]
+      },
+      "platform": "desktop",
+      "catalog": {
+        "purposes": {
+          "title": "{ink.shared.title}"
+        },
+        "ink": {
+          "shared": {
+            "title": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.4,
+                  0,
+                  0.8
+                ],
+                "hex": "#60d",
+                "alpha": 1
+              },
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            },
+            "symbol": {
+              "$type": "color",
+              "$value": "#abc",
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            }
+          }
+        }
+      },
+      "bindings": [
+        {
+          "part": "title",
+          "state": "default",
+          "pointer": "/styles/0/role",
+          "selector": ".title",
+          "property": "color",
+          "purpose": "/purposes/title"
+        }
+      ]
+    },
+    "expected": "blocked"
+  },
+  {
+    "id": "f9af95440a7ad9",
+    "request": {
+      "type": "ir",
+      "artifact": {
+        "styles": [
+          {
+            "node": "title",
+            "role": "{ink.shared.title}"
+          }
+        ]
+      },
+      "platform": "desktop",
+      "catalog": {
+        "purposes": {
+          "title": "{ink.shared.title}"
+        },
+        "ink": {
+          "shared": {
+            "title": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.1333,
+                  0.7333,
+                  1
+                ],
+                "hex": "#2Bf"
+              },
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            },
+            "symbol": {
+              "$type": "color",
+              "$value": "#abc",
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            }
+          }
+        }
+      },
+      "bindings": [
+        {
+          "part": "title",
+          "state": "default",
+          "pointer": "/styles/0/role",
+          "selector": ".title",
+          "property": "color",
+          "purpose": "/purposes/title"
+        }
+      ]
+    },
+    "expected": "clean"
+  },
+  {
+    "id": "963dda72bdc86d",
+    "request": {
+      "type": "ir",
+      "artifact": {
+        "styles": [
+          {
+            "node": "title",
+            "role": "{ink.shared.title}"
+          }
+        ]
+      },
+      "platform": "desktop",
+      "catalog": {
+        "purposes": {
+          "title": "{ink.shared.title}"
+        },
+        "ink": {
+          "shared": {
+            "title": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.1333,
+                  0.7333,
+                  1
+                ],
+                "hex": "#2Af"
+              },
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            },
+            "symbol": {
+              "$type": "color",
+              "$value": "#abc",
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            }
+          }
+        }
+      },
+      "bindings": [
+        {
+          "part": "title",
+          "state": "default",
+          "pointer": "/styles/0/role",
+          "selector": ".title",
+          "property": "color",
+          "purpose": "/purposes/title"
+        }
+      ]
+    },
+    "expected": "blocked"
+  },
+  {
+    "id": "0b7c28a9be4129",
+    "request": {
+      "type": "ir",
+      "artifact": {
+        "styles": [
+          {
+            "node": "title",
+            "role": "{ink.shared.title}"
+          }
+        ]
+      },
+      "platform": "desktop",
+      "catalog": {
+        "purposes": {
+          "title": "{ink.shared.title}"
+        },
+        "ink": {
+          "shared": {
+            "title": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  1,
+                  0.2667,
+                  0
+                ],
+                "hex": "#f40e"
+              },
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            },
+            "symbol": {
+              "$type": "color",
+              "$value": "#abc",
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            }
+          }
+        }
+      },
+      "bindings": [
+        {
+          "part": "title",
+          "state": "default",
+          "pointer": "/styles/0/role",
+          "selector": ".title",
+          "property": "color",
+          "purpose": "/purposes/title"
+        }
+      ]
+    },
+    "expected": "blocked"
+  },
+  {
+    "id": "83cad037b7415c",
+    "request": {
+      "type": "ir",
+      "artifact": {
+        "styles": [
+          {
+            "node": "title",
+            "role": "{ink.shared.title}"
+          }
+        ]
+      },
+      "platform": "desktop",
+      "catalog": {
+        "purposes": {
+          "title": "{ink.shared.title}"
+        },
+        "ink": {
+          "shared": {
+            "title": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.0667,
+                  0.3333,
+                  0.8667
+                ],
+                "hex": "#15D9",
+                "alpha": 0.6
+              },
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            },
+            "symbol": {
+              "$type": "color",
+              "$value": "#abc",
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            }
+          }
+        }
+      },
+      "bindings": [
+        {
+          "part": "title",
+          "state": "default",
+          "pointer": "/styles/0/role",
+          "selector": ".title",
+          "property": "color",
+          "purpose": "/purposes/title"
+        }
+      ]
+    },
+    "expected": "clean"
+  },
+  {
+    "id": "e643b953893ed4",
+    "request": {
+      "type": "ir",
+      "artifact": {
+        "styles": [
+          {
+            "node": "title",
+            "role": "{ink.shared.title}"
+          }
+        ]
+      },
+      "platform": "desktop",
+      "catalog": {
+        "purposes": {
+          "title": "{ink.shared.title}"
+        },
+        "ink": {
+          "shared": {
+            "title": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.76,
+                  0.55,
+                  0.639
+                ],
+                "hex": "#c28Ca300"
+              },
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            },
+            "symbol": {
+              "$type": "color",
+              "$value": "#abc",
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            }
+          }
+        }
+      },
+      "bindings": [
+        {
+          "part": "title",
+          "state": "default",
+          "pointer": "/styles/0/role",
+          "selector": ".title",
+          "property": "color",
+          "purpose": "/purposes/title"
+        }
+      ]
+    },
+    "expected": "blocked"
+  },
+  {
+    "id": "8639027a54add8",
+    "request": {
+      "type": "ir",
+      "artifact": {
+        "styles": [
+          {
+            "node": "title",
+            "role": "{ink.shared.title}"
+          }
+        ]
+      },
+      "platform": "desktop",
+      "catalog": {
+        "purposes": {
+          "title": "{ink.shared.title}"
+        },
+        "ink": {
+          "shared": {
+            "title": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.305,
+                  0.39,
+                  0.624
+                ],
+                "hex": "#4D639f",
+                "alpha": 1
+              },
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            },
+            "symbol": {
+              "$type": "color",
+              "$value": "#abc",
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            }
+          }
+        }
+      },
+      "bindings": [
+        {
+          "part": "title",
+          "state": "default",
+          "pointer": "/styles/0/role",
+          "selector": ".title",
+          "property": "color",
+          "purpose": "/purposes/title"
+        }
+      ]
+    },
+    "expected": "blocked"
+  },
+  {
+    "id": "1ee913adc2c594",
+    "request": {
+      "type": "ir",
+      "artifact": {
+        "styles": [
+          {
+            "node": "title",
+            "role": "{ink.shared.title}"
+          }
+        ]
+      },
+      "platform": "desktop",
+      "catalog": {
+        "purposes": {
+          "title": "{ink.shared.title}"
+        },
+        "ink": {
+          "shared": {
+            "title": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.105,
+                  0.0029,
+                  0.805
+                ],
+                "hex": "#1b01Cd"
+              },
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            },
+            "symbol": {
+              "$type": "color",
+              "$value": "#abc",
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            }
+          }
+        }
+      },
+      "bindings": [
+        {
+          "part": "title",
+          "state": "default",
+          "pointer": "/styles/0/role",
+          "selector": ".title",
+          "property": "color",
+          "purpose": "/purposes/title"
+        }
+      ]
+    },
+    "expected": "clean"
+  },
+  {
+    "id": "109a12cb5e70c9",
+    "request": {
+      "type": "ir",
+      "artifact": {
+        "styles": [
+          {
+            "node": "title",
+            "role": "{ink.shared.title}"
+          }
+        ]
+      },
+      "platform": "desktop",
+      "catalog": {
+        "purposes": {
+          "title": "{ink.shared.title}"
+        },
+        "ink": {
+          "shared": {
+            "title": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.305,
+                  0.39,
+                  0.624
+                ],
+                "hex": "#4E639f",
+                "alpha": 1
+              },
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            },
+            "symbol": {
+              "$type": "color",
+              "$value": "#abc",
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            }
+          }
+        }
+      },
+      "bindings": [
+        {
+          "part": "title",
+          "state": "default",
+          "pointer": "/styles/0/role",
+          "selector": ".title",
+          "property": "color",
+          "purpose": "/purposes/title"
+        }
+      ]
+    },
+    "expected": "clean"
+  },
+  {
+    "id": "1d50bab87a37dd",
+    "request": {
+      "type": "ir",
+      "artifact": {
+        "styles": [
+          {
+            "node": "title",
+            "role": "{ink.shared.title}"
+          }
+        ]
+      },
+      "platform": "desktop",
+      "catalog": {
+        "purposes": {
+          "title": "{ink.shared.title}"
+        },
+        "ink": {
+          "shared": {
+            "title": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0,
+                  0.909,
+                  0.219
+                ],
+                "hex": "#00E838ff",
+                "alpha": 1
+              },
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            },
+            "symbol": {
+              "$type": "color",
+              "$value": "#abc",
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            }
+          }
+        }
+      },
+      "bindings": [
+        {
+          "part": "title",
+          "state": "default",
+          "pointer": "/styles/0/role",
+          "selector": ".title",
+          "property": "color",
+          "purpose": "/purposes/title"
+        }
+      ]
+    },
+    "expected": "clean"
+  },
+  {
+    "id": "8b1e34d7ad383c",
+    "request": {
+      "type": "ir",
+      "artifact": {
+        "styles": [
+          {
+            "node": "title",
+            "role": "{ink.shared.title}"
+          }
+        ]
+      },
+      "platform": "desktop",
+      "catalog": {
+        "purposes": {
+          "title": "{ink.shared.title}"
+        },
+        "ink": {
+          "shared": {
+            "title": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.8,
+                  0.5333,
+                  0.2
+                ],
+                "hex": "#c830",
+                "alpha": 0
+              },
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            },
+            "symbol": {
+              "$type": "color",
+              "$value": "#abc",
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            }
+          }
+        }
+      },
+      "bindings": [
+        {
+          "part": "title",
+          "state": "default",
+          "pointer": "/styles/0/role",
+          "selector": ".title",
+          "property": "color",
+          "purpose": "/purposes/title"
+        }
+      ]
+    },
+    "expected": "clean"
+  },
+  {
+    "id": "2f585264f9ad5b",
+    "request": {
+      "type": "ir",
+      "artifact": {
+        "styles": [
+          {
+            "node": "title",
+            "role": "{ink.shared.title}"
+          }
+        ]
+      },
+      "platform": "desktop",
+      "catalog": {
+        "purposes": {
+          "title": "{ink.shared.title}"
+        },
+        "ink": {
+          "shared": {
+            "title": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.454,
+                  0.07,
+                  0.174
+                ],
+                "hex": "#74122c4F",
+                "alpha": 0.31
+              },
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            },
+            "symbol": {
+              "$type": "color",
+              "$value": "#abc",
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            }
+          }
+        }
+      },
+      "bindings": [
+        {
+          "part": "title",
+          "state": "default",
+          "pointer": "/styles/0/role",
+          "selector": ".title",
+          "property": "color",
+          "purpose": "/purposes/title"
+        }
+      ]
+    },
+    "expected": "clean"
+  },
+  {
+    "id": "59448f78fc1268",
+    "request": {
+      "type": "ir",
+      "artifact": {
+        "styles": [
+          {
+            "node": "title",
+            "role": "{ink.shared.title}"
+          }
+        ]
+      },
+      "platform": "desktop",
+      "catalog": {
+        "purposes": {
+          "title": "{ink.shared.title}"
+        },
+        "ink": {
+          "shared": {
+            "title": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  1,
+                  0.2667,
+                  0
+                ],
+                "hex": "#f40F"
+              },
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            },
+            "symbol": {
+              "$type": "color",
+              "$value": "#abc",
+              "$extensions": {
+                "app.caelos": {
+                  "status": "canon"
+                }
+              }
+            }
+          }
+        }
+      },
+      "bindings": [
+        {
+          "part": "title",
+          "state": "default",
+          "pointer": "/styles/0/role",
+          "selector": ".title",
+          "property": "color",
+          "purpose": "/purposes/title"
+        }
+      ]
+    },
+    "expected": "clean"
+  }
+]

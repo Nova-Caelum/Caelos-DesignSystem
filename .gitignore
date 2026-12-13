@@ -5,3 +5,4 @@ __pycache__/
 !.husky/_/h
 !.husky/_/pre-commit
 viewer/dist/
+.venv/
