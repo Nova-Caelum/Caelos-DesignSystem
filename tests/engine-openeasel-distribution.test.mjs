@@ -71,6 +71,28 @@ test('portable generation traverses parent data and records exact node, event an
   assert.equal(generate({...request, catalog:{}}).files,undefined);
 });
 
+test('descriptive kind never selects code or changes the output of a base or child', () => {
+  const {catalog, bindings} = scoped();
+  const build = (recipe, parents) => generate({ catalog, bindings, parents, ir: {
+    recipe, styles: [{node:'n2', role:'{ink.shared.title}'}],
+    gate:{catalog:hash(catalog),bindings:hash(bindings),parents:hash(parents),status:'clean'}
+  }});
+  for (const [recipe, parents] of [[choices, {}], [quiet, {choices}]]) {
+    const baseline = build(recipe, parents);
+    assert.equal(baseline.status, 'clean');
+    for (const kind of ['List', 'Other']) {
+      const labeled = build({...recipe,kind}, parents);
+      assert.notEqual(labeled.manifest.recipe, baseline.manifest.recipe);
+      assert.deepEqual(labeled.files, baseline.files);
+      assert.deepEqual(labeled.manifest.trace, baseline.manifest.trace);
+    }
+    assert.throws(()=>build({...recipe,kind:{template:'Button'}}, parents), /recipe.kind/);
+  }
+  const parent = {...choices,kind:'List'};
+  assert.deepEqual(build(quiet, {choices:parent}).files, build(quiet, {choices}).files);
+  assert.throws(()=>build(quiet, {choices:{...parent,kind:3}}), /recipe.kind/);
+});
+
 test('real converted public IR preserves source binding trace through generated package files', () => {
   const input = scoped();
   const result = convert(input);
