@@ -2,6 +2,8 @@
 
 Read the supplied screen, harvested material, or brief. Write `wireframe.json` matching the schema.
 
+For a JSX source-screen, ground each need in a distinct element. Derive its id from the element's label, id, data-part, or named handler (omit handle/on), using kebab case. For an unnamed element use its tag. A role suffix is optional. Number repeated instances with -1, -2, etc. A trigger or a phrase in behaviours.json alone never establishes an element.
+
 Describe the arrangement, then inventory every visible or interactive need. Include controls, passive status indicators, tabs, dots, and state indicators as separate needs when their purposes differ. For each need state what it is, what purpose it serves, all relevant states, and what it triggers. Use `none` as the sole trigger when it triggers nothing.
 
 Emit a need for each structurally distinct region, such as the composer, top bar, or message list. Mark it with `region: true` and use the most specific role from `region`, `form`, `toolbar`, `banner`, or `navigation`. Give every other need inside that region `parent: <region need id>`.

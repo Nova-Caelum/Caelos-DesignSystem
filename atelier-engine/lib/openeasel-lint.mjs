@@ -1,0 +1,317 @@
+import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+import { parseCss } from '../../scripts/design-system-enforcer-gate/lib/css.mjs';
+import { lineIndex, stripComments } from '../../scripts/design-system-enforcer-gate/lib/util.mjs';
+
+const dictionaryPath = createRequire(import.meta.url).resolve('style-dictionary');
+const { default: StyleDictionary } = await import(pathToFileURL(dictionaryPath));
+
+export function tokenName(path) {
+  return '--' + StyleDictionary.hooks.transforms['name/kebab'].transform({ path }, {});
+}
+
+const platforms = new Set(['desktop', 'mobile', 'shared']);
+const alias = value => typeof value === 'string' && /^\{[\w-]+(?:\.[\w-]+)*\}$/.test(value);
+const meta = node => node?.$extensions?.['app.caelos'];
+const record = node => node && typeof node === 'object' && !Array.isArray(node);
+const get = (node, path) => path.reduce((parent, key) =>
+  parent && Object.hasOwn(parent, key) ? parent[key] : undefined, node);
+const escape = key => key.replaceAll('~', '~0').replaceAll('/', '~1');
+const at = (root, path) => typeof path === 'string' && /^\/(?:[^~]|~[01])*$/.test(path)
+  ? get(root, path.slice(1).split('/').map(k => k.replaceAll('~1', '/').replaceAll('~0', '~'))) : undefined;
+
+function canonical(value) {
+  return JSON.stringify(value, (_, item) => record(item)
+    ? Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]])) : item);
+}
+
+export function hash(value) {
+  return createHash('sha256').update(typeof value === 'string' ? value : canonical(value ?? null)).digest('hex');
+}
+
+// Only catalog paths confer purpose. Neither raw color equality nor an artifact's own
+// claimed "expected" value authorizes a substitution.
+function purpose(catalog, binding) {
+  const { component, layout, state, field } = binding;
+  if (binding.purpose) {
+    if (component || !/^\/purposes(?:\/[\w-]+)+$/.test(binding.purpose)) return {};
+    return { path: binding.purpose, expected: at(catalog, binding.purpose) };
+  }
+  if (typeof component !== 'string' || !field) return {};
+  const keys = component.split('.');
+  const recipe = meta(get(catalog, keys));
+  const choice = layout ? recipe?.[layout] : null;
+  const variant = layout ? choice?.variant : binding.variant;
+  const paint = recipe?.statePaints?.[variant]?.[state];
+  const path = '/' + keys[0] + '/$extensions/app.caelos/sharedConstruction/paints/' + paint + '/' + field;
+  return {
+    path, expected: paint && at(catalog, path), layoutPlatform: choice?.platform,
+    variant, paint, component, layout, state,
+  };
+}
+
+// Reverse index by the public naming transform. A collision cannot be disambiguated
+// from an expected binding, because that would use the answer to decode the input.
+function variables(catalog) {
+  const index = new Map();
+  function walk(node, path) {
+    if (!record(node)) return;
+    if (Object.hasOwn(node, '$value')) {
+      const name = tokenName(path);
+      index.set(name, index.has(name) ? null : '{' + path.join('.') + '}');
+      return;
+    }
+    for (const [key, child] of Object.entries(node)) {
+      if (!key.startsWith('$')) walk(child, [...path, key]);
+    }
+  }
+  walk(catalog, []);
+  return index;
+}
+
+function scalar(value, type) {
+  if (type === 'color') {
+    const hex = typeof value === 'string' ? value : value?.hex;
+    if (typeof hex !== 'string' || !/^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i.test(hex)) return false;
+    if (typeof value === 'string') return true;
+    const channel = n => Number.isFinite(n) && n >= 0 && n <= 1;
+    return value.colorSpace === 'srgb' && Array.isArray(value.components) &&
+      value.components.length === 3 && value.components.every(channel) &&
+      (value.alpha === undefined || channel(value.alpha)) &&
+      Object.keys(value).every(key => ['colorSpace', 'components', 'alpha', 'hex'].includes(key));
+  }
+  if (type === 'dimension') return record(value) && Number.isFinite(value.value) &&
+    ['px', 'rem'].includes(value.unit) && Object.keys(value).length === 2;
+  return ['number', 'fontWeight'].includes(type) && Number.isFinite(value);
+}
+
+function trace(catalog, reference) {
+  const chain = [];
+  const seen = new Set();
+  while (alias(reference)) {
+    if (seen.has(reference)) return { chain, cycle: reference };
+    seen.add(reference);
+    const keys = reference.slice(1, -1).split('.');
+    const leaf = get(catalog, keys);
+    if (leaf?.$value == null) return { chain, missing: reference };
+    const entry = meta(leaf) ?? {};
+    const namespace = platforms.has(keys[1]) ? keys[1] : null;
+    const scope = Object.hasOwn(entry, 'platform') ? entry.platform : leaf.platform ?? namespace;
+    chain.push({ reference, platform: scope, namespace, status: entry.status, lifecycle: entry.lifecycle, type: leaf.$type,
+      ...(Object.hasOwn(leaf, 'platform') ? { declaration: leaf.platform } : {}) });
+    reference = leaf.$value;
+  }
+  if (chain.length && !scalar(reference, chain.at(-1).type)) {
+    return { chain, unsupported: chain.at(-1).reference };
+  }
+  return { chain, value: reference?.hex ?? reference };
+}
+
+// Enumerate independent obligations before looking up purpose. Unbound leaves
+// and bindings that disappeared from the artifact both prevent a clean result.
+function irUses(artifact, bindings) {
+  const uses = new Map();
+  function visit(value, pointer) {
+    if (value && typeof value === 'object') {
+      for (const [key, child] of Object.entries(value)) visit(child, pointer + '/' + escape(key));
+    } else if (pointer.startsWith('/layers/') || (/^\/styles\//.test(pointer) && !/^\/styles\/\d+\/node$/.test(pointer))
+      || alias(value) || /^(?:#(?:[0-9a-f]{3,8})$|var\(|(?:rgb|hsl)a?\(|-?[\d.]+(?:px|em|rem|ms|%|deg)$)/i.test(value)) {
+      uses.set(pointer, value);
+    }
+  }
+  visit(artifact, '');
+  for (const binding of bindings) {
+    const value = at(artifact, binding.pointer);
+    if (value !== undefined) uses.set(binding.pointer, value);
+  }
+  return [...uses].map(([pointer, raw]) => {
+    const style = /^\/styles\/(\d+)\/role$/.exec(pointer);
+    const node = style ? artifact.styles[style[1]]?.node ?? null : undefined;
+    return { location: { pointer }, node, raw, reference: alias(raw) ? raw : undefined };
+  });
+}
+
+export function cssReferences(source, catalog) {
+  return cssUses(source, catalog, () => {});
+}
+
+function cssUses(artifact, catalog, gap) {
+  const source = stripComments(artifact, { line: false });
+  const names = variables(catalog);
+  const lineAt = lineIndex(source);
+  const { decls } = parseCss(source);
+  // The gate reader is intentionally permissive. Require full consumption of a
+  // flat rule grammar so ignored garbage or incomplete blocks cannot pass.
+  let count = 0;
+  const remainder = source.replace(/([^{};@]+)\{([^{}]*)\}/gy, (_, selector, body) => {
+    if (!selector.trim()) return _;
+    for (const decl of body.split(';').filter(text => text.trim())) {
+      if (!/^\s*[-\w]+\s*:\s*\S/.test(decl)) return _;
+      count++;
+    }
+    return '';
+  });
+  if (remainder.trim() || count !== decls.length) gap('unsupported-css', 'Supply complete flat CSS rules.');
+  return decls.map(({ prop, value, selector, idx }) => {
+    const variable = /^var\(\s*(--[\w-]+)\s*\)$/.exec(value)?.[1];
+    const raw = variable ?? value;
+    const offset = source.indexOf(value, source.indexOf(':', idx) + 1) + value.indexOf(raw);
+    const column = offset - source.lastIndexOf('\n', offset - 1);
+    return {
+      selector, property: prop, raw, variable, reference: variable ? names.get(variable) : undefined,
+      location: { line: lineAt(offset), column, endColumn: column + raw.length },
+    };
+  });
+}
+
+function audit(use, binding, catalog, platform, report) {
+  const { raw, reference, variable } = use;
+  const role = purpose(catalog, binding);
+  const { expected } = role;
+  const actualTrace = trace(catalog, reference);
+  const expectedTrace = expected === reference ? actualTrace : trace(catalog, expected);
+  const evidence = { raw, node: use.node, selector: use.selector, property: use.property, role, actualTrace, expectedTrace };
+  const issue = (rule, severity, remedy, subject) => report({
+    rule, severity, location: use.location, part: binding.part ?? null, state: binding.state ?? null,
+    actual: reference ?? raw, expected: expected ?? null, subject, evidence, remedy,
+  });
+  function checkPlatform(scope, subject) {
+    if (!platforms.has(scope)) issue('unknown-platform', 'incomplete', 'Declare the dependency platform.', subject);
+    else if (platforms.has(platform) && scope !== 'shared' && scope !== platform) {
+      issue('platform-mismatch', 'error', 'Select a dependency for the requested platform.', subject);
+    }
+  }
+  if (!binding.part || !binding.state || !alias(expected)) {
+    issue('missing-purpose', 'review', 'Bind this part and state to an independent catalog purpose.');
+  }
+  if (role.layout) {
+    checkPlatform(role.layoutPlatform, role.component + '.' + role.layout);
+    if (binding.variant && binding.variant !== role.variant) {
+      issue('variant-mismatch', 'error', 'Select the variant declared by the catalog layout.');
+    }
+  }
+  if (use.node !== undefined && binding.part && use.node !== binding.part) {
+    issue('part-mismatch', 'error', 'Apply this role to the bound part.', use.node);
+  }
+  if (raw == null) {
+    issue('missing-role', 'incomplete', 'Provide a resolved role at this location.');
+  } else if (variable && !reference) {
+    if (reference === null) issue('ambiguous-variable', 'incomplete', 'Resolve the CSS token name collision.', variable);
+    else issue('missing-dependency', 'incomplete', 'Supply the catalog defining this variable.', variable);
+  } else if (!reference) {
+    if (typeof raw === 'string' && raw.includes('var(')) {
+      issue('unsupported-expression', 'incomplete', 'Supply a single direct token reference.');
+    } else issue('literal', 'error', 'Replace the literal with a catalog reference for this purpose.');
+  } else if (alias(expected) && reference !== expected && actualTrace.chain.length && expectedTrace.chain.length) {
+    issue('wrong-role', 'error', 'Use ' + expected + ' for this part and state.');
+  }
+  const traces = reference === expected ? [actualTrace] : [actualTrace, expectedTrace];
+  for (const { missing, cycle, chain, unsupported } of traces) {
+    if (unsupported) issue('unsupported-value', 'incomplete', 'Supply a direct alias or a scalar token.', unsupported);
+    if (missing) issue('missing-dependency', 'incomplete', 'Supply the missing catalog dependency.', missing);
+    if (cycle) issue('alias-cycle', 'error', 'Break the circular alias in the catalog.', cycle);
+    const types = new Map([['color', ['color']], ['background-color', ['color']], ['outline-color', ['color']],
+      ['border-color', ['color']], ['gap', ['dimension']], ['padding', ['dimension']],
+      ['font-size', ['dimension']], ['border-radius', ['dimension']], ['font-weight', ['fontWeight', 'number']],
+      ['line-height', ['number', 'dimension']], ['box-shadow', ['shadow']]]);
+    const allowed = types.get(use.property ?? binding.property);
+    for (const token of chain) {
+      if (allowed && token.type && !allowed.includes(token.type)) {
+        issue('property-type', 'error', 'Choose a token type supported by this property.', token.reference);
+      }
+      checkPlatform(token.platform, token.reference);
+      if (Object.hasOwn(token, 'declaration') && token.declaration !== token.platform) {
+        checkPlatform(token.declaration, token.reference);
+        issue('conflicting-platform', 'incomplete', 'Reconcile the platform declarations.', token.reference);
+      }
+      if (token.namespace && token.namespace !== 'shared' && token.namespace !== token.platform) {
+        checkPlatform(token.namespace, token.reference);
+      }
+      if ([token.status, token.lifecycle].includes('draft')) {
+        issue('draft', 'error', 'Use an approved dependency.', token.reference);
+      } else if ((!token.status && !token.lifecycle) || (token.status !== undefined && token.status !== 'canon')
+        || (token.lifecycle !== undefined && token.lifecycle !== 'promoted')) {
+        issue('unverified-status', 'incomplete', 'Establish catalog approval for this token.', token.reference);
+      }
+    }
+  }
+}
+
+export function lint({ type, artifact, catalog, platform, bindings = [], policy = {} }) {
+  const identity = { type, platform: platform ?? null, artifactHash: hash(artifact), catalogPin: hash(catalog) };
+  const entries = new Set();
+  function report(finding) {
+    entries.add(canonical({ ...identity, ...finding }));
+  }
+  function gap(rule, remedy, binding = {}, severity = 'incomplete') {
+    report({ rule, severity, location: { pointer: binding.pointer ?? '' }, part: binding.part ?? null,
+      state: binding.state ?? null, actual: null, expected: null, evidence: binding, remedy });
+  }
+  if (!record(catalog)) gap('missing-catalog', 'Supply a merged catalog for this mode.');
+  if (!Array.isArray(bindings) || !bindings.every(record)) {
+    gap('invalid-bindings', 'Supply a list of part and state bindings.');
+    bindings = [];
+  }
+  if (policy?.catalogPin && policy.catalogPin !== identity.catalogPin) {
+    gap('catalog-pin-mismatch', 'Reconcile the catalog with the pinned version.', { pin: policy.catalogPin }, 'error');
+  }
+  if (!platforms.has(platform)) gap('unknown-platform', 'Declare the job platform.');
+  let uses = [];
+  if (type === 'ir' && record(artifact)) {
+    for (const scope of [artifact.platform, artifact.recipe?.platform]) {
+      if (scope && platforms.has(platform) && scope !== platform) {
+        gap('platform-mismatch', 'Use an IR for the requested platform.', { platform: scope }, 'error');
+      }
+    }
+    if (Array.isArray(artifact.styles)) {
+      artifact.styles.forEach((style, index) => {
+        if (!record(style) || !Object.hasOwn(style, 'role') || (style.role && typeof style.role === 'object')) {
+          gap('missing-role', 'Declare the role of this style.', { pointer: '/styles/' + index + '/role' });
+        }
+      });
+    }
+    uses = irUses(artifact, bindings);
+  } else if (['source-css', 'emitted-css'].includes(type) && typeof artifact === 'string') {
+    uses = cssUses(artifact, catalog, gap);
+  } else gap('unsupported-artifact', 'Supply an IR object or source or emitted CSS text.');
+  if (!uses.length) gap('missing-coverage', 'Provide an artifact containing auditable style uses.');
+
+  const matched = new Set();
+  for (const use of uses) {
+    const owners = bindings.filter(row => type === 'ir' ? row.pointer === use.location.pointer
+      : row.selector === use.selector && row.property === use.property);
+    for (const owner of owners) matched.add(owner);
+    if (owners.length > 1) gap('ambiguous-binding', 'Provide exactly one purpose per use.', use.location);
+    audit(use, owners.length === 1 ? owners[0] : {}, catalog, platform, report);
+  }
+  for (const binding of bindings) {
+    if (!matched.has(binding)) gap('missing-binding', 'Restore the required use at this binding.', binding);
+  }
+  const findings = [...entries].sort().map(item => JSON.parse(item)).sort((a, b) => {
+    const left = a.location;
+    const right = b.location;
+    if (left.pointer !== right.pointer) {
+      if (left.pointer === undefined || right.pointer === undefined) return left.pointer === undefined ? 1 : -1;
+      return left.pointer < right.pointer ? -1 : 1;
+    }
+    return (left.line ?? 0) - (right.line ?? 0) || (left.column ?? 0) - (right.column ?? 0);
+  });
+  const unresolved = findings.filter(item => item.severity !== 'error');
+  const missingChecks = [...new Set(unresolved.map(item => item.rule))].sort();
+  const status = findings.some(item => item.severity === 'error') ? 'failed' : unresolved.length ? 'incomplete' : 'clean';
+  return { ...identity, status, coverage: { uses: uses.length, matched: matched.size, required: bindings.length },
+    findings, missingChecks, unresolved };
+}
+
+export function formatLint(report) {
+  const { status, type, platform, artifactHash, catalogPin, findings, missingChecks } = report;
+  const summary = [type + ' ' + platform + ' ' + status, 'artifact ' + artifactHash, 'catalog ' + catalogPin];
+  if (missingChecks.length) summary.push('Missing checks: ' + missingChecks.join(', '));
+  return [...summary, ...findings.map(item => {
+    const { line, column, endColumn, pointer } = item.location;
+    const where = line ? line + ':[' + column + ',' + endColumn + ')' : pointer || '<artifact>';
+    return [where, item.severity, item.rule, item.part, item.state, item.subject,
+      JSON.stringify(item.actual) + ' -> ' + JSON.stringify(item.expected), item.remedy].filter(Boolean).join(' ');
+  })].join('\n');
+}

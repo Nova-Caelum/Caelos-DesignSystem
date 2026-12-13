@@ -76,7 +76,7 @@ async function prepare(t, id) {
 
   mkdirSync(job);
   writeFileSync(path.join(job, 'job.json'), `${JSON.stringify({ id, chain: 'apply-try', app: { folder: app } }, null, 2)}\n`);
-  writeFileSync(path.join(job, 'source-screen'), 'switch source\n');
+  writeFileSync(path.join(job, 'source-screen'), '<button id="switch-control" role="switch" aria-label="Enable" onClick={handleToggle}>Enable</button>\n');
   writeFileSync(path.join(job, 'behaviours.json'), `${JSON.stringify({
     screen: 'source-screen',
     lines: [{
