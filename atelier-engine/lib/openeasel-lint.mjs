@@ -86,7 +86,7 @@ function scalar(value, type) {
   return ['number', 'fontWeight'].includes(type) && Number.isFinite(value);
 }
 
-function trace(catalog, reference) {
+export function trace(catalog, reference) {
   const chain = [];
   const seen = new Set();
   while (alias(reference)) {

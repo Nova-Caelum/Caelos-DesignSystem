@@ -157,13 +157,14 @@ try {
     }
     const { folder, model } = runSettings(rest);
     console.log(JSON.stringify(executeStep(name, folder, { model })));
-  } else if (['inventory', 'convert', 'lint', 'generate'].includes(command)) {
+  } else if (['inventory', 'extract', 'match', 'convert', 'lint', 'generate'].includes(command)) {
     const human = command === 'lint' && args.length === 1 && args[0] === '--human';
     if (args.length && !human) throw Object.assign(Error('usage: ae ' + command + ' < request.json'), { exitCode: 2 });
     try {
       const input = JSON.parse(readFileSync(0, 'utf8'));
-      const mod = await import('./lib/openeasel-' + command + '.mjs');
+      const mod = await import('./lib/openeasel-' + (command === 'extract' ? 'closure' : command) + '.mjs');
       const result = mod[command](input);
+      if (command === 'extract') result.status = result.gaps.length ? 'incomplete' : 'draft';
       if (command === 'inventory') {
         const replay = mod.verifyInventory(input, result);
         result.status = replay.ok ? 'clean' : 'incomplete';

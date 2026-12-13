@@ -1,0 +1,178 @@
+// Only literal, typed values and whole-token aliases are supported. No substitutions.
+const words = value => typeof value === "string"
+  ? value.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(" ") || ""
+  : ""
+const includesPhrase = (text, phrase) => phrase && (" " + text + " ").includes(" " + phrase + " ")
+const cssProperty = key => key.startsWith("--") ? key : key.replace(/[A-Z]/g, c => "-" + c.toLowerCase())
+const compatible = (p, platform) => p === platform || p === "shared"
+
+function indexCatalog(catalog) {
+  const entries = new Map()
+  function walk(node, path, type, tier) {
+    if (!node || typeof node !== "object" || Array.isArray(node)) return
+    const meta = node.$extensions?.["app.caelos"] ?? {}
+    type = node.$type ?? type
+    tier = meta.tier ?? tier
+    if (Object.hasOwn(node, "$value")) {
+      entries.set(path, {path, type, tier, meta, description: node.$description, value: node.$value})
+      return
+    }
+    for (const key of Object.keys(node).sort()) {
+      if (key === "$root") walk(node[key], path, type, tier)
+      else if (!key.startsWith("$") && !key.includes(".")) {
+        walk(node[key], path ? path + "." + key : key, type, tier)
+      }
+    }
+  }
+  walk(catalog, "")
+  return entries
+}
+
+function resolve(entry, entries, platform) {
+  const seen = new Set()
+  const chain = []
+  let current = entry
+  while (current) {
+    const {path, type, tier, meta, value} = current
+    if (seen.has(path)) return {error: "alias cycle at " + path}
+    if (!compatible(meta.platform, platform)) return {error: "unknown or incompatible platform at " + path}
+    if (typeof type !== "string" || !type.trim() || type !== entry.type) return {error: "missing or inconsistent type at " + path}
+    if ([meta.lifecycle, meta.status].some(s => s != null &&
+        (typeof s !== "string" || ["retired", "deprecated"].includes(words(s))))) {
+      return {error: "inactive token at " + path}
+    }
+    seen.add(path)
+    chain.push({path, type, tier: tier ?? null, platform: meta.platform, value})
+    const alias = typeof value === "string" && /^\{([^{}]+)\}$/.exec(value)
+    if (!alias) return {chain, value, tier}
+    current = entries.get(alias[1])
+    if (!current) return {error: "missing reference " + alias[1]}
+  }
+}
+
+function scalar(value, type) {
+  if (type === "dimension" && Number.isFinite(value?.value) && ["px", "rem"].includes(value.unit)) {
+    return String(value.value) + value.unit
+  }
+  if (type === "color" && value?.colorSpace === "srgb" && Array.isArray(value.components) &&
+      value.components.length === 3) {
+    const channels = [...value.components]
+    if (value.alpha !== undefined && value.alpha !== 1) channels.push(value.alpha)
+    if (!channels.every(c => Number.isFinite(c) && c >= 0 && c <= 1 && Number.isInteger(c * 255))) return null
+    return "#" + channels.map(c => (c * 255).toString(16).padStart(2, "0")).join("")
+  }
+  if (typeof value === "number" && Number.isFinite(value) && type !== "color") return String(value)
+  if (typeof value !== "string" || !value.trim() || /[{}]/.test(value)) return null
+  const text = value.trim()
+  if (type === "color" && /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(text)) {
+    return (text.length <= 5 ? text.replace(/[0-9a-f]/gi, c => c + c) : text).toLowerCase()
+  }
+  return text
+}
+
+function sameQualifier(a, b, key) {
+  const list = x => Array.isArray(x) ? x : [x]
+  const left = list(a)
+  const right = list(b)
+  return left.length === right.length && left.every((item, i) => {
+    if (typeof item !== "string" || !item || typeof right[i] !== "string") return false
+    if (key === "state") return item.replace(/^:/, "") === right[i].replace(/^:/, "")
+    return item === right[i]
+  })
+}
+
+// A type narrows a search for alternatives. It never establishes a property match.
+function plausibleType(property, type) {
+  if (/^(?:color|background-color|.*-color|fill|stroke)$/.test(property)) return type === "color"
+  if (/^(?:(?:min-|max-)?(?:width|height)|gap|font-size|padding.*|margin.*|.*-radius)$/.test(property)) {
+    return type === "dimension"
+  }
+  if (property === "opacity") return type === "number"
+  return true
+}
+
+function evidence(place, entry, role, part, property) {
+  const {path, meta, type, description} = entry
+  if (!plausibleType(property, type)) return
+  if (meta.property != null && (typeof meta.property !== "string" || cssProperty(meta.property) !== property)) return
+  if (meta.part != null && (!part || words(meta.part) !== part)) return
+  if (place.purpose != null && meta.purpose != null && words(meta.purpose) !== role) return
+  const declared = words(meta.purpose) === role ? "purpose"
+    : meta.part != null && place.purpose == null ? "part" : null
+  const hints = {path, inventoryName: meta.inventoryName, purpose: meta.purpose,
+    $description: description, description: meta.description}
+  const field = declared ?? Object.keys(hints).find(key => includesPhrase(words(hints[key]), role))
+  if (!field) return
+  const missing = []
+  if (!declared) missing.push("explicit role")
+  if (meta.property == null) missing.push("property")
+  for (const key of ["state", "variant", "condition"]) {
+    const actual = place[key] ?? []
+    if (typeof actual !== "string" && !Array.isArray(actual)) return
+    if (meta[key] == null) {
+      if (key === "state" || actual.length) missing.push(key)
+    } else if (!sameQualifier(actual, meta[key], key)) return
+  }
+  return {missing, basis: {field, text: declared ? meta[field] : hints[field],
+    property: meta.property ?? null, state: meta.state ?? null,
+    variant: meta.variant ?? null, condition: meta.condition ?? null}}
+}
+
+function matchPlace(place, entries, platform) {
+  const candidates = []
+  const issues = []
+  const result = (status, reason, proposal) => ({
+    ...place, status, reason, proposals: proposal ? [proposal] : [],
+    alternatives: candidates.filter(item => item !== proposal), issues
+  })
+  const role = words(place.purpose ?? place.part)
+  if (!role || typeof place.property !== "string" || !place.property.trim() ||
+      place.state == null || (place.platform != null && !compatible(place.platform, platform))) {
+    return result("unmatched", "Missing role, property or state, or incompatible place platform.")
+  }
+
+  const property = cssProperty(place.property)
+  const part = words(place.part)
+  const source = Object.hasOwn(place, "value") ? place.value : place.raw
+  for (const entry of entries.values()) {
+    const {path, type, meta} = entry
+    if (!compatible(meta.platform, platform)) continue
+    const context = evidence(place, entry, role, part, property)
+    if (!context) continue
+    const resolved = resolve(entry, entries, platform)
+    if (resolved.error) {
+      issues.push({path, reason: resolved.error})
+      continue
+    }
+    const {missing, basis} = context
+    if (resolved.tier !== 0 && words(resolved.tier) !== "foundation") missing.push("foundation tier")
+    const value = scalar(resolved.value, type)
+    const sameValue = value !== null && scalar(source, type) === value
+    const rationale = [
+      (missing.includes("explicit role") ? "Possible role " : "Declared role ") + role + " from " + basis.field,
+      (meta.property ? "Declared property" : "Unconfirmed property") + " " + property,
+      "Chain compatible with " + platform,
+      value === null ? "Unsupported value" : sameValue ? "Equal value" : "Different value"
+    ]
+    candidates.push({path, status: "uncertain", basis, missing, sameValue, rationale, chain: resolved.chain})
+  }
+  const qualified = candidates.filter(a => !a.missing.length)
+  if (qualified.length > 1) return result("ambiguous", "Multiple qualified owners. Value cannot decide ownership.")
+  if (qualified[0]?.sameValue && !issues.length) {
+    return result("review", "One supported candidate. Review required.", qualified[0])
+  }
+  return result("unmatched", issues.length ? "Invalid catalog dependencies." :
+    candidates.length ? "Incomplete context or unequal value." : "No compatible owner.")
+}
+
+export function match({draft, catalog, platform}) {
+  if (!["desktop", "mobile"].includes(platform)) throw new TypeError("Expected desktop or mobile")
+  const entries = indexCatalog(catalog)
+  const rows = draft.places.map(place => matchPlace(place, entries, platform))
+  const gaps = [...(draft.gaps ?? [])]
+  for (const row of rows) {
+    if (row.status !== "review") gaps.push({occurrence: row.occurrence, status: row.status, reason: row.reason})
+  }
+  return {version: draft.version, platform, inventory: draft.inventory, rows, gaps,
+    status: gaps.length || !rows.length ? "blocked" : "review"}
+}
