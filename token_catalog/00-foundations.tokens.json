@@ -46,9 +46,9 @@
             "why": "No product matrix. The brand z-index table and the 44px icon target are brand scope; product adoption is unverified."
           },
           {
-            "item": "elevation, shadows, hover lift",
-            "ref": "G08, D27, D28",
-            "why": "Brand-scope decisions only; product adoption is unverified."
+            "item": "hover lift",
+            "ref": "G08, D28",
+            "why": "Brand-scope decision only; product adoption is unverified. Product elevation shadows were decided by Daniel on 2026-12-09 (primitives.shared.surface.shadow)."
           },
           {
             "item": "control and panel motion",
@@ -1726,6 +1726,42 @@
             "formerPaths": []
           }
         }
+      },
+      "px-1": {
+        "$type": "dimension",
+        "$value": {
+          "value": 1,
+          "unit": "px"
+        },
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "decision": "Daniel — 2026-12-09: elevation shadows for the surface layers, from the earlier Caelos --sys-elev scale rounded to whole px.",
+            "figmaName": "space/px-1",
+            "formerPaths": [],
+            "family": "base.space"
+          }
+        },
+        "$description": "Reusable space value."
+      },
+      "px-11": {
+        "$type": "dimension",
+        "$value": {
+          "value": 11,
+          "unit": "px"
+        },
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "decision": "Daniel — 2026-12-09: elevation shadows for the surface layers, from the earlier Caelos --sys-elev scale rounded to whole px.",
+            "figmaName": "space/px-11",
+            "formerPaths": [],
+            "family": "base.space"
+          }
+        },
+        "$description": "Reusable space value."
       }
     },
     "size": {
@@ -5190,6 +5226,96 @@
           }
         },
         "$description": "Reusable blur value. Original applications and evidence are retained in provenance."
+      },
+      "px-5": {
+        "$type": "dimension",
+        "$value": {
+          "value": 5,
+          "unit": "px"
+        },
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "decision": "Daniel — 2026-12-09: elevation shadows for the surface layers, from the earlier Caelos --sys-elev scale rounded to whole px.",
+            "figmaName": "blur/px-5",
+            "formerPaths": [],
+            "family": "base.blur"
+          }
+        },
+        "$description": "Reusable blur value."
+      },
+      "px-11": {
+        "$type": "dimension",
+        "$value": {
+          "value": 11,
+          "unit": "px"
+        },
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "decision": "Daniel — 2026-12-09: elevation shadows for the surface layers, from the earlier Caelos --sys-elev scale rounded to whole px.",
+            "figmaName": "blur/px-11",
+            "formerPaths": [],
+            "family": "base.blur"
+          }
+        },
+        "$description": "Reusable blur value."
+      },
+      "px-20": {
+        "$type": "dimension",
+        "$value": {
+          "value": 20,
+          "unit": "px"
+        },
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "decision": "Daniel — 2026-12-09: elevation shadows for the surface layers, from the earlier Caelos --sys-elev scale rounded to whole px.",
+            "figmaName": "blur/px-20",
+            "formerPaths": [],
+            "family": "base.blur"
+          }
+        },
+        "$description": "Reusable blur value."
+      },
+      "px-31": {
+        "$type": "dimension",
+        "$value": {
+          "value": 31,
+          "unit": "px"
+        },
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "decision": "Daniel — 2026-12-09: elevation shadows for the surface layers, from the earlier Caelos --sys-elev scale rounded to whole px.",
+            "figmaName": "blur/px-31",
+            "formerPaths": [],
+            "family": "base.blur"
+          }
+        },
+        "$description": "Reusable blur value."
+      },
+      "px-53": {
+        "$type": "dimension",
+        "$value": {
+          "value": 53,
+          "unit": "px"
+        },
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "decision": "Daniel — 2026-12-09: elevation shadows for the surface layers, from the earlier Caelos --sys-elev scale rounded to whole px.",
+            "figmaName": "blur/px-53",
+            "formerPaths": [],
+            "family": "base.blur"
+          }
+        },
+        "$description": "Reusable blur value."
       }
     },
     "opacity": {

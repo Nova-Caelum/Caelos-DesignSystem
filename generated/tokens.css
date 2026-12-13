@@ -40,6 +40,8 @@
   --base-space-px-13: 13px; /** Reusable space value. Original applications and evidence are retained in provenance. */
   --base-space-px-19: 19px; /** Reusable space value. Original applications and evidence are retained in provenance. */
   --base-space-px-16: 16px;
+  --base-space-px-1: 1px; /** Reusable space value. */
+  --base-space-px-11: 11px; /** Reusable space value. */
   --base-size-px-240: 240px; /** Reusable size value. Original applications and evidence are retained in provenance. */
   --base-size-px-60: 60px; /** Reusable size value. Original applications and evidence are retained in provenance. */
   --base-size-px-280: 280px; /** Reusable size value. Original applications and evidence are retained in provenance. */
@@ -137,6 +139,11 @@
   --base-blur-px-19: 19px; /** Reusable blur value. Original applications and evidence are retained in provenance. */
   --base-blur-px-2: 2px; /** Reusable blur value. Original applications and evidence are retained in provenance. */
   --base-blur-px-10: 10px; /** Reusable blur value. Original applications and evidence are retained in provenance. */
+  --base-blur-px-5: 5px; /** Reusable blur value. */
+  --base-blur-px-11: 11px; /** Reusable blur value. */
+  --base-blur-px-20: 20px; /** Reusable blur value. */
+  --base-blur-px-31: 31px; /** Reusable blur value. */
+  --base-blur-px-53: 53px; /** Reusable blur value. */
   --base-opacity-fraction-0-55: 0.55; /** Reusable opacity value. Original applications and evidence are retained in provenance. */
   --base-opacity-fraction-0-15: 0.15; /** Reusable opacity value. Original applications and evidence are retained in provenance. */
   --base-opacity-fraction-0-8: 0.8; /** Reusable opacity value. Original applications and evidence are retained in provenance. */
@@ -185,6 +192,24 @@
   --primitives-shared-scroll-area-opacity-rest: var(--base-opacity-fraction-0-15);
   --primitives-shared-scroll-area-opacity-drag: var(--base-opacity-fraction-0-23);
   --primitives-shared-scroll-area-fill-duration: var(--base-motion-duration-ms-180);
+  --primitives-shared-surface-shadow-elevated-wide-offset-y: var(--base-space-px-3);
+  --primitives-shared-surface-shadow-elevated-wide-blur: var(--base-blur-px-12);
+  --primitives-shared-surface-shadow-elevated-wide-opacity: var(--base-opacity-fraction-36-of-255);
+  --primitives-shared-surface-shadow-elevated-close-offset-y: var(--base-space-px-1);
+  --primitives-shared-surface-shadow-elevated-close-blur: var(--base-blur-px-5);
+  --primitives-shared-surface-shadow-elevated-close-opacity: var(--base-opacity-fraction-36-of-255);
+  --primitives-shared-surface-shadow-elevated-2-wide-offset-y: var(--base-space-px-6);
+  --primitives-shared-surface-shadow-elevated-2-wide-blur: var(--base-blur-px-31);
+  --primitives-shared-surface-shadow-elevated-2-wide-opacity: var(--base-opacity-fraction-36-of-255);
+  --primitives-shared-surface-shadow-elevated-2-close-offset-y: var(--base-space-px-3);
+  --primitives-shared-surface-shadow-elevated-2-close-blur: var(--base-blur-px-11);
+  --primitives-shared-surface-shadow-elevated-2-close-opacity: var(--base-opacity-fraction-0-2);
+  --primitives-shared-surface-shadow-top-wide-offset-y: var(--base-space-px-11);
+  --primitives-shared-surface-shadow-top-wide-blur: var(--base-blur-px-53);
+  --primitives-shared-surface-shadow-top-wide-opacity: var(--base-opacity-fraction-0-2);
+  --primitives-shared-surface-shadow-top-close-offset-y: var(--base-space-px-5);
+  --primitives-shared-surface-shadow-top-close-blur: var(--base-blur-px-20);
+  --primitives-shared-surface-shadow-top-close-opacity: var(--base-opacity-fraction-0-2);
   --primitives-shared-surface-card-radius: var(--base-radius-xl);
   --primitives-shared-surface-button-tint: var(--base-opacity-fraction-0-5);
   --primitives-shared-surface-button-glow-offset: var(--base-space-px-0);
@@ -400,6 +425,7 @@
   --primitives-shared-surface-layer-elevated: var(--sys-color-elevated);
   --primitives-shared-surface-layer-elevated-2: var(--sys-color-elevated-2);
   --primitives-shared-surface-layer-top: var(--sys-color-top);
+  --primitives-shared-surface-shadow-ink: var(--sys-color-chrome);
   --primitives-shared-surface-button-bed: var(--sys-color-ground);
   --primitives-shared-surface-button-default: var(--sys-color-action-blue);
   --primitives-shared-surface-button-hover: var(--sys-color-action-blue-hover);
