@@ -8,6 +8,15 @@ Raw values live only in the bottom tier. Every tier above it uses only tokens an
 
 Copyright 2026 Nova Caelum & Co. All rights reserved. See [LICENSE](LICENSE).
 
+## Component workflow decision · 13 December 2026
+**Daniel reviewed:** no
+
+The [architecture sign-off](https://github.com/Nova-Caelum/Obs_vault/blob/main/workspace/caelos-launch/component-systemization/handoffs/Signoff_ComponentWorkflow_Codex_2026-12-13.md) and [requirements](https://github.com/Nova-Caelum/Obs_vault/blob/main/workspace/caelos-launch/component-systemization/handoffs/PRD_ComponentWorkflow_Codex_2026-12-13.md) describe the next React workflow. The current package still exports `generated/components/index.ts` at `caelos-design-system-catalog/components`. Partial recipes can omit `kind`. Existing active generation and template checks still apply.
+
+On the planned path, `kind` is optional descriptive metadata. A versioned recipe will select complete shared components, typed behavior and styles. The generator must handle new combinations without a template per component. The delivery target is compiled React JavaScript and TypeScript declarations at the existing components export, with `components.css` alongside `tokens.css`. Verify the installed package in a consumer before changing defaults.
+
+The `ae` runner retains execution, checks, budgets and approvals. Each run can use one bounded guide through either Pydantic AI or Pi core. Scripts must work without a model on deterministic cases. A guide can propose a change and request checks. Only reviewed changes may enter the catalog. Keep existing safeguards until the replacement path passes independent conversion, generation, behavior and generality tests. This decision changes no exports, runtime dependencies or application code.
+
 ## Setup
 
 After cloning, run `npm run hooks` once to install the pre-commit hook.
