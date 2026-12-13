@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "platform": "desktop",
+  "nodes": [
+    "nav",
+    "div",
+    "ul",
+    "li",
+    "span",
+    "button"
+  ],
+  "inputs": {
+    "items": "list<{id: unique nonempty string, label: string, disabled: boolean, hint?: string}>",
+    "label": "string",
+    "active": "string",
+    "onSelect": "(id: string) => void"
+  },
+  "bindings": {
+    "repeat": "items",
+    "key": "item.id",
+    "text": "item.label",
+    "disabled": "item.disabled",
+    "activate": "onSelect(item.id)",
+    "title": "item.hint",
+    "name": "label",
+    "current": "active === item.id ? page : absent"
+  },
+  "structure": "ordered children, single non-nested repeat per path, parent references with cycle rejection",
+  "excluded": [
+    "styles",
+    "catalog resolution",
+    "application effects"
+  ]
+}
