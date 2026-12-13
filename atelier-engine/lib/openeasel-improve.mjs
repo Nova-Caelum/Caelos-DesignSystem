@@ -49,13 +49,9 @@ export function capture(folder, events) {
 
 // Never copy an incoming payload into a proposed test. Generate a fresh synthetic pair.
 export function regression() {
-  return ['#0000ff','#ff0000'].map((hex,index) => ({
-    id: index ? 'valid' : 'reproducer', expected: index ? 'clean' : 'blocked',
-    request:{type:'ir',artifact:{styles:[{node:'note',role:'{accent}'}]},platform:'desktop',
-      bindings:[{pointer:'/styles/0/role',purpose:'/purposes/note',part:'note',state:'normal',property:'color'}],
-      catalog:{purposes:{note:'{accent}'},accent:{$type:'color',$value:{colorSpace:'srgb',hex,components:[1,0,0]},
-        $extensions:{'app.caelos':{status:'canon',platform:'shared'}}}}}
-  }))
+  const fixture = new URL('../../tests/fixtures/openeasel-review/synthetic.json', import.meta.url)
+  const cases = JSON.parse(readFileSync(fixture,'utf8'))
+  return cases
 }
 
 function propose(group) {
@@ -75,7 +71,7 @@ export function planted() {
     if (!i) {
       copy.catalog.other = structuredClone(copy.catalog.accent)
       copy.artifact.styles[0].role = '{other}'
-    } else if (i===1) copy.artifact.styles[0].role = '#ff0000'
+    } else if (i===1) copy.artifact.styles[0].role = copy.catalog.accent.$value.hex
     else copy.catalog.accent.$value = '{accent}'
     return {id,request:copy,expected:'blocked'}
   })

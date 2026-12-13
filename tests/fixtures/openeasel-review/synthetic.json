@@ -1,0 +1,98 @@
+[
+  {
+    "id": "reproducer",
+    "expected": "blocked",
+    "request": {
+      "type": "ir",
+      "artifact": {
+        "styles": [
+          {
+            "node": "note",
+            "role": "{accent}"
+          }
+        ]
+      },
+      "platform": "desktop",
+      "bindings": [
+        {
+          "pointer": "/styles/0/role",
+          "purpose": "/purposes/note",
+          "part": "note",
+          "state": "normal",
+          "property": "color"
+        }
+      ],
+      "catalog": {
+        "purposes": {
+          "note": "{accent}"
+        },
+        "accent": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "hex": "#0000ff",
+            "components": [
+              1,
+              0,
+              0
+            ]
+          },
+          "$extensions": {
+            "app.caelos": {
+              "status": "canon",
+              "platform": "shared"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "valid",
+    "expected": "clean",
+    "request": {
+      "type": "ir",
+      "artifact": {
+        "styles": [
+          {
+            "node": "note",
+            "role": "{accent}"
+          }
+        ]
+      },
+      "platform": "desktop",
+      "bindings": [
+        {
+          "pointer": "/styles/0/role",
+          "purpose": "/purposes/note",
+          "part": "note",
+          "state": "normal",
+          "property": "color"
+        }
+      ],
+      "catalog": {
+        "purposes": {
+          "note": "{accent}"
+        },
+        "accent": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "hex": "#ff0000",
+            "components": [
+              1,
+              0,
+              0
+            ]
+          },
+          "$extensions": {
+            "app.caelos": {
+              "status": "canon",
+              "platform": "shared"
+            }
+          }
+        }
+      }
+    }
+  }
+]
