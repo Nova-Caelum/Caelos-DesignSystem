@@ -1,6 +1,6 @@
 {
   "screen": "source-screen",
-  "route": "/",
+  "route": "/preview/screen",
   "lines": [
     {
       "id": "run-primary-action",

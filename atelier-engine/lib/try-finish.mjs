@@ -26,6 +26,30 @@ function repositoryConfig(folder, head, baseCommit) {
   return { folder, repository, base, head, baseCommit, outputs };
 }
 
+// Land enforces the whole-app contract and baseline. Finish also needs zero errors
+// on the actual outputs and a complete Tier 0 trace for the eventual merge.
+export function scopeGateReport(report, outputs, exitCode) {
+  const changed = new Set(outputs.map(output => output.path));
+  const inScope = ({ file }) => file === '(project)' || changed.has(file);
+  const valid = row => typeof row?.file === 'string' && row.file.length > 0;
+  if (!(report.files > 0 && report.tokens > 0)
+    || !Array.isArray(report.findings) || !report.findings.every(valid)
+    || !Array.isArray(report.namesNotReachingTier0) || !report.namesNotReachingTier0.every(valid)
+    || report.findings.filter(row => row.severity === 'error').length !== report.errors
+    || exitCode !== (report.errors ? 1 : 0)) {
+    throw new Error('Incomplete app gate or Tier 0 evidence. See gate-full.json');
+  }
+  const findings = report.findings.filter(inScope);
+  return {
+    scope: 'changed files and project-wide rules',
+    fullReport: 'gate-full.json', fullErrors: report.errors, files: report.files, tokens: report.tokens,
+    errors: findings.filter(row => row.severity === 'error').length, findings,
+    // Evidence checks this list against the actual merged diff, including any additional files.
+    namesNotReachingTier0: report.namesNotReachingTier0,
+    changedTierZeroFailures: report.namesNotReachingTier0.filter(inScope).length,
+  };
+}
+
 export function prepareFinishInputs(jobFolder, worktrees) {
   const jobFile = path.join(jobFolder, 'job.json');
   const job = read(jobFile);
@@ -52,7 +76,14 @@ export function prepareFinishInputs(jobFolder, worktrees) {
   const gate = run(designSystem, process.execPath, [
     'scripts/design-system-enforcer-gate/design-system-enforcer-gate.mjs', '--json', '--config', gateConfig, app,
   ], [0, 1]);
-  const report = JSON.parse(gate.stdout);
+  const raw = JSON.parse(gate.stdout);
+  write(path.join(jobFolder, 'gate-full.json'), raw);
+  const report = scopeGateReport(raw, finish.app.outputs, gate.status);
+  const contract = run(designSystem, process.execPath, [
+    'scripts/check-app.mjs', '--check-contract', '--baseline', 'gate-baseline.json',
+    '--base', finish.app.baseCommit, app,
+  ], [0, 1]);
+  report.contract = { base: finish.app.baseCommit, exitCode: contract.status, summary: contract.stdout.trim() };
   write(path.join(jobFolder, finish.gateResults), report);
 
   const { rebuiltUrl } = read(path.join(jobFolder, 'observe.json'));
@@ -70,7 +101,7 @@ export function prepareFinishInputs(jobFolder, worktrees) {
     copyFileSync(path.join(jobFolder, 'source-screen'), path.join(input, 'source-screen.tsx'));
     write(path.join(input, 'behaviours.json'), { ...list, screen: './source-screen.tsx' });
     const check = run(designSystem, process.execPath, [
-      'scripts/behaviour-check/run-behaviours.mjs', '--app', rebuiltUrl,
+      'scripts/behaviour-check/run-behaviours.mjs', '--app', new URL(rebuiltUrl).origin,
       '--behaviours', input, '--out', results, '--unsteady', path.join(jobFolder, 'unsteady-lines.json'),
     ], [0, 1]);
     if (check.status !== 0) {
@@ -79,9 +110,8 @@ export function prepareFinishInputs(jobFolder, worktrees) {
   }
   const behaviour = read(results);
   if (behaviour.summary?.failed !== 0 || !(behaviour.summary?.total > 0)) problems.push('Behaviour evidence is missing or failed');
-  if (gate.status !== 0 || report.errors !== 0 || !report.files || !report.tokens
-    || !Array.isArray(report.namesNotReachingTier0) || report.namesNotReachingTier0.length)
-    problems.push('App gate failed or Tier 0 evidence is incomplete');
+  if (contract.status !== 0) problems.push('App contract or baseline check failed');
+  if (report.errors || report.changedTierZeroFailures) problems.push('App gate or Tier 0 failed on changed files');
   if (!finish.app.repository || !finish.designSystem.repository) problems.push('GitHub origins are required for finish');
   finish.blockers = problems;
   storeEngineOutputHashes(jobFolder, finish);
@@ -90,8 +120,9 @@ export function prepareFinishInputs(jobFolder, worktrees) {
     `- Design system base ${finish.designSystem.baseCommit}`,
     `- App base ${finish.app.baseCommit}`,
     `- Behaviour failures ${behaviour.summary?.failed ?? 'unverified'}`,
-    `- App gate errors ${report.errors}`,
-    `- Names without Tier 0 ${report.namesNotReachingTier0?.length ?? 'unverified'}`,
+    `- App contract and baseline exit code ${contract.status}`,
+    `- Changed files and project rules, ${report.errors} errors, ${report.changedTierZeroFailures} names without Tier 0`,
+    `- Full app (gate-full.json), ${report.fullErrors} errors, ${report.namesNotReachingTier0.length} names without Tier 0`,
     ...problems.map(problem => `- Blocked. ${problem}`),
     '', 'Promotion and reviewed integration are separate.', '',
   ].join('\n'));

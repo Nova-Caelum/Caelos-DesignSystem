@@ -10,6 +10,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { installAppDependencies } from '../atelier-engine/lib/try.mjs';
 import { finishJob } from '../atelier-engine/lib/finish.mjs';
+import { scopeGateReport } from '../atelier-engine/lib/try-finish.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const fixtures = path.join(repository, 'tests', 'fixtures', 'engine-try');
@@ -223,13 +224,33 @@ test('ae try refuses uncovered handlers at the requested commit before creating 
   assert.equal(existsSync(path.join(context.runsRoot, 'uncovered')), false);
 });
 
+test('finish preserves unrelated app debt and refuses incomplete gate evidence', () => {
+  const old = { file: 'old.tsx', severity: 'error' };
+  const raw = { files: 4, tokens: 200, errors: 1, findings: [old], namesNotReachingTier0: [old] };
+  const outputs = [{ path: 'new.tsx' }];
+  const report = scopeGateReport(raw, outputs, 1);
+  assert.equal(report.errors, 0);
+  assert.equal(report.fullErrors, 1);
+  assert.deepEqual(report.namesNotReachingTier0, [old]);
+  assert.equal(report.changedTierZeroFailures, 0);
+  for (const file of ['new.tsx', '(project)']) {
+    const rows = [old, { ...old, file }];
+    const scoped = scopeGateReport({ ...raw, errors: 2, findings: rows, namesNotReachingTier0: rows }, outputs, 1);
+    assert.equal(scoped.errors, 1);
+    assert.equal(scoped.changedTierZeroFailures, 1);
+  }
+  for (const invalid of [{ namesNotReachingTier0: null }, { findings: [] }, { errors: 2 }, { tokens: 0 }]) {
+    assert.throws(() => scopeGateReport({ ...raw, ...invalid }, outputs, 1), /Incomplete app gate/);
+  }
+});
+
 test('ae try lays out and runs a screen job in isolated worktrees', async (t) => {
   const context = setup(t, { extraPackagePath: true, designOrigin: 'bare' });
   // Push only to the local bare fixture. Finish reads GitHub names from the fetch URLs.
   success('git', ['remote', 'set-url', '--push', 'origin', context.designOrigin], context.designSystem, context.env);
   success('git', ['remote', 'set-url', 'origin', 'https://github.com/fixture/catalog.git'], context.designSystem, context.env);
   success('git', ['remote', 'add', 'origin', 'https://github.com/fixture/app.git'], context.app, context.env);
-  const url = await fixtureServer(t);
+  const url = (await fixtureServer(t)) + '/preview/screen';
   const observeFile = path.join(context.temporary, 'observe.json');
   writeFileSync(observeFile, `${JSON.stringify({
     originalUrl: url,
@@ -260,6 +281,9 @@ test('ae try lays out and runs a screen job in isolated worktrees', async (t) =>
   assert.equal(artifact(finish.behaviourResults).summary.failed, 0, JSON.stringify(summary.finish));
   assert.equal(artifact(finish.behaviourResults).summary.total, 1);
   const gate = artifact(finish.gateResults);
+  assert.equal(gate.contract.exitCode, 0);
+  assert.equal(gate.contract.base, context.appCommit);
+  assert.equal(gate.fullErrors, artifact(gate.fullReport).errors);
   assert.ok(Array.isArray(gate.namesNotReachingTier0));
   assert.ok(gate.tokens > 0 && gate.files > 0);
   assert.ok(artifact('output-hashes.json').app['app/engine-try/page.tsx']);
