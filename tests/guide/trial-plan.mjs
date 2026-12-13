@@ -8,7 +8,7 @@ const fields = (obj, names) => obj?.constructor === Object &&
   isDeepStrictEqual(Object.keys(obj).sort(), names.split(' ').sort());
 const bill = (price, input, output) => price.inputMicros * input + price.outputMicros * output;
 
-const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+export const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 function preflight(plan, injected) {
   const identifier = injected ? s => typeof s === 'string' && /^[a-z0-9][a-z0-9:._/-]*$/i.test(s) &&
     !/qwen_cloud/i.test(s) : fixture;
@@ -133,6 +133,11 @@ async function nativeRequest(request, io, row, planDigest, price, signal, deadli
   check(result.requests === 1 && row.custody === 'settled' &&
     digest(result.input) === row.nativeDigest && result.text === (receipt.text ?? 'failed'));
   return { ...receipt, result: result.text };
+}
+
+export function pinnedDigest(manifest) {
+  preflight(manifest, true);
+  return digest(manifest);
 }
 
 export function compare(manifest, replay, score) {

@@ -1,16 +1,54 @@
 import { createHash } from 'node:crypto';
-import { readRegion } from './openeasel-region.mjs';
+import { isDeepStrictEqual as same } from 'node:util';
+import { extract } from './openeasel-closure.mjs';
+import { checkModule, readRegion } from './openeasel-region.mjs';
 import { cssReferences, lint, hash } from './openeasel-lint.mjs';
 import { inventory, verifyInventory } from './openeasel-inventory.mjs';
 
+export { checkModule };
+
 const digest = value => createHash('sha256').update(value).digest('hex');
 
-export function convert({ source, region, css, catalog, bindings = [], policy, revision, platform: requested }) {
-  const { recipe, evidence, end: regionEnd } = readRegion(source, region);
+// The script host cannot load CSS. Retire its one missing import only when
+// the two-file closure proves the exact edge, spans, hashes and occurrences.
+export function replayModule({ entry, files }, stylesheet, closure) {
+  const source = files[entry];
+  const scripts = { entry, files: { [entry]: source } };
+  const facts = closure.inventory;
+  const replay = verifyInventory(scripts, { ...inventory(scripts), occurrences: facts.occurrences });
+  const [edge] = facts.imports;
+  const [unresolved] = replay.gaps;
+  if (replay.phantom.length || replay.changed.length || replay.missing.length ||
+      replay.gaps.length !== 1 || unresolved.reason !== 'unresolved import' ||
+      facts.imports.length !== 1 || edge.target !== stylesheet || edge.external ||
+      unresolved.file !== entry || edge.file !== entry ||
+      edge.start !== unresolved.start || edge.end !== unresolved.end ||
+      !same(Object.keys(files).sort(), [entry, stylesheet].sort()) ||
+      !same(facts.files, [{ file: entry, sha256: hash(source) }, { file: stylesheet, sha256: hash(files[stylesheet]) }]) ||
+      !same(closure, extract({ entry, files }))) throw Error('source closure mismatch');
+  return { ...replay, ok: !closure.gaps.length, gaps: closure.gaps };
+}
+
+function census({ entry, source, stylesheet, css }, wrapped) {
+  if (!wrapped) {
+    const input = { entry: 'source.jsx', files: { 'source.jsx': source } };
+    const facts = inventory(input);
+    return { facts, replay: verifyInventory(input, facts) };
+  }
+  const input = { entry, files: { [entry]: source, [stylesheet]: css } };
+  const closure = extract(input);
+  return { facts: closure.inventory, replay: replayModule(input, stylesheet, closure),
+    declarations: closure.places.filter(row => row.kind === 'css') };
+}
+
+export function convert(input) {
+  const { source, region, css, catalog, bindings = [], policy, revision, platform: requested } = input;
+  const conversion = readRegion(source, region);
+  const { recipe, evidence, end: regionEnd } = conversion;
   const platform = recipe.platform;
-  const input = { entry: 'source.jsx', files: { 'source.jsx': source } };
-  const facts = inventory(input);
-  const replay = verifyInventory(input, facts);
+  const moduleRequested = input.entry !== undefined || input.stylesheet !== undefined;
+  const wrapped = moduleRequested && checkModule(input, conversion);
+  const { facts, replay, declarations } = census(input, wrapped);
   const span = row => row.start + ':' + row.end;
   const expected = facts.occurrences.filter(row => row.role !== 'class' && row.start >= region.offset &&
     row.end <= regionEnd).map(span).sort();
@@ -26,10 +64,18 @@ export function convert({ source, region, css, catalog, bindings = [], policy, r
     bindings: hash(bindings), inventory: hash(facts) };
   const gaps = [];
   if (!replay.ok) gaps.push('source inventory');
+  if (wrapped && (declarations.length !== uses.length || declarations.some((row, i) =>
+    row.file !== input.stylesheet || row.dynamic || row.state.length || row.condition.length ||
+    !same(row.selectors, [uses[i].selector]) || row.property !== uses[i].property ||
+    !uses[i].variable || /^var\(\s*(--[\w-]+)\s*\)$/.exec(row.value)?.[1] !== uses[i].variable))) {
+    gaps.push('stylesheet inventory');
+  }
   const conflict = [requested, region.platform].some(value => value !== undefined && value !== platform);
   if (conflict) gaps.push('platform mismatch');
-  if (!revision) gaps.push('source revision');
-  if (source.slice(0, region.offset).trim() || source.slice(regionEnd).trim()) gaps.push('outside selected JSX');
+  if (typeof revision !== 'string' || !revision.trim()) gaps.push('source revision');
+  if (!wrapped && (moduleRequested || source.slice(0, region.offset).trim() || source.slice(regionEnd).trim())) {
+    gaps.push('outside selected JSX');
+  }
   const classes = new Map();
   for (const { node, kind, start, end } of evidence) {
     if (kind !== 'unchecked class') continue;

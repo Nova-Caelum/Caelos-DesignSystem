@@ -1,7 +1,9 @@
+import { scoped } from './fixtures/openeasel-scoped.mjs';
 import { notes } from './fixtures/openeasel-views.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { convert } from '../atelier-engine/lib/openeasel-convert.mjs';
+import { extract } from '../atelier-engine/lib/openeasel-closure.mjs';
+import { checkModule, convert, replayModule } from '../atelier-engine/lib/openeasel-convert.mjs';
 import { readRegion } from '../atelier-engine/lib/openeasel-region.mjs';
 import { generate } from '../atelier-engine/lib/openeasel-generate.mjs';
 import { hash } from '../atelier-engine/lib/openeasel-lint.mjs';
@@ -109,5 +111,109 @@ test('reject changes to behavior, scope, conditional meaning or rendered content
     const source = base.replace(from, to);
     assert.notEqual(source, base);
     assert.throws(() => readRegion(source, notes), /unsupported syntax at \d+/, to);
+  }
+});
+
+function moduleInput(edit = value => value) {
+  const input = scoped();
+  const source = edit("import './view.css'; export const View=({label,items,onSelect})=> " + input.source);
+  return { ...input, entry: 'view.jsx', stylesheet: 'view.css', source,
+    region: { ...input.region, offset: source.indexOf('<nav') } };
+}
+
+test('a named module pins both files, replays its import and preserves the selected JSX', () => {
+  const input = moduleInput();
+  const { entry, stylesheet, source, css, region, catalog, bindings } = input;
+  const selected = readRegion(source, region);
+  assert.equal(checkModule(input, selected), true);
+  const result = convert(input);
+  assert.equal(result.status, 'clean', JSON.stringify(result.gaps));
+  assert.deepEqual(result.evidence, selected.evidence);
+  assert.deepEqual(result.ir, convert(scoped()).ir);
+  assert.equal(generate({ ir: result.ir, catalog, bindings }).status, 'clean');
+  assert.equal(result.replay.ok, true);
+  assert.equal(result.facts.entry, entry);
+  assert.deepEqual(result.facts.files, [
+    { file: entry, sha256: hash(source) }, { file: stylesheet, sha256: hash(css) },
+  ]);
+  assert.equal(result.facts.imports.length, 1);
+  assert.equal(result.facts.imports[0].target, stylesheet);
+  assert.equal(result.manifest.inventory, hash(result.facts));
+  assert.equal(result.manifest.source, hash(source));
+  assert.equal(result.manifest.css, hash(css));
+  assert.equal(result.manifest.revision, input.revision);
+  const reformatted = moduleInput(s => s.replace('{label,items,onSelect}', '{items, onSelect, label,}')
+    .replace('=> <nav', '=> (\n<nav') + '\n);');
+  assert.equal(convert(reformatted).status, 'clean');
+  assert.equal(checkModule(reformatted, selected), false);
+  const current = moduleInput(s => s.replace('disabled=', 'aria-current={active === item.id ? "page" : undefined} disabled='));
+  assert.equal(convert(current).status, 'incomplete');
+  assert.equal(convert({ ...current, source: current.source.replace('{label', '{active,label'),
+    region: { ...current.region, offset: current.region.offset + 'active,'.length } }).status, 'clean');
+  assert.throws(() => convert(moduleInput(s => s.replace('onSelect(item.id)', 'onSelect(item.label)'))),
+    /unsupported syntax/);
+});
+
+test('unproven imports, surrounding behavior and incomplete hosts cannot authorize generation', () => {
+  for (const [from, to] of [
+    ["'./view.css'", "'./other.css'"], ["'./view.css'", "'./sub/../view.css'"],
+    ['import', 'import tokens from'], ['import', "import './extra.css'; import"],
+    ['import', '/* @jsx custom */ import'], ['import', 'track(); import'],
+    ['export const', 'const'], ['export const', 'export let'], ['View=', 'View=async '],
+    ['View=', 'View=observe(), Other='], ['View=', 'View=() => '],
+    ['label,items', 'items'], ['label,items', 'label,items,extra'], ['items,', 'items,items,'],
+    ['items,', 'items = fallback(),'], ['items,', 'data: items,'], ['onSelect}', '...onSelect}'],
+    ['=> <nav', '=> shown && <nav'], ['=> <nav', '=> { return <nav'], ['</nav>', '</nav>; track()'],
+  ]) {
+    const input = moduleInput(s => s.replace(from, to) + (to.includes('return') ? ' }' : ''));
+    const selected = readRegion(input.source, input.region);
+    assert.equal(checkModule(input, selected), false, to);
+    const result = convert(input);
+    assert.notEqual(result.status, 'clean', to);
+    assert.equal(generate({ ...input, ir: result.ir }).files, undefined, to);
+  }
+});
+
+test('an explicit module cannot fall back to an unverified fragment or revision', () => {
+  const input = moduleInput();
+  for (const patch of [{ entry: undefined }, { stylesheet: undefined }, { stylesheet: '../view.css' },
+    { entry: '../view.jsx' }, { entry: '/view.jsx' }, { revision: '' }, { revision: '  ' }, { revision: true },
+    { source: scoped().source, region: scoped().region }, { css: input.css + '@import "./unexpected.css";' }]) {
+    const result = convert({ ...input, ...patch });
+    assert.notEqual(result.status, 'clean', JSON.stringify(patch));
+  }
+  assert.throws(() => convert({ ...input, region: { ...input.region, offset: input.source.indexOf('nav') } }),
+    /expected JSX element/);
+});
+
+test('replay rejects altered imports, occurrences, CSS evidence and file digests', () => {
+  const { entry, stylesheet, source, css } = moduleInput();
+  const input = { entry, files: { [entry]: source, [stylesheet]: css } };
+  const original = extract(input);
+  assert.equal(replayModule(input, stylesheet, original).ok, true);
+  for (const edit of [
+    out => { out.inventory.imports[0].start++; },
+    out => { out.inventory.imports[0].target = 'other.css'; },
+    out => { out.inventory.files[1].sha256 = hash(source); },
+    out => { out.inventory.occurrences.pop(); },
+    out => { out.inventory.occurrences[0].raw = ''; },
+    out => { out.inventory.occurrences.push(out.inventory.occurrences[0]); },
+    out => { out.places.find(row => row.kind === 'css').value = 'var(--other)'; },
+  ]) {
+    const altered = structuredClone(original);
+    edit(altered);
+    assert.throws(() => replayModule(input, stylesheet, altered), /source closure mismatch/);
+  }
+});
+
+test('a tokenized stylesheet must match the import, selector and role before generation', () => {
+  const input = moduleInput();
+  for (const patch of [{ stylesheet: 'other.css' }, { css: '.title{color:#123456}' },
+    { css: input.css.replace('shared-title', 'shared-icon') },
+    { css: input.css.replace('.title', '.title:hover') },
+    { css: input.css + '@import "./more.css";' }]) {
+    const result = convert({ ...input, ...patch });
+    assert.notEqual(result.status, 'clean');
+    assert.equal(generate({ ...input, ir: result.ir }).files, undefined);
   }
 });

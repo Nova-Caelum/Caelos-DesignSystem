@@ -4,16 +4,19 @@ import { cpSync, mkdirSync } from 'node:fs';
 import { outsideVault } from '../../atelier-engine/lib/openeasel-package.mjs';
 import assert from 'node:assert/strict';
 
-export async function example(checkout) {
+export const fixtureFile = imported => imported ? 'tests/fixtures/openeasel-analysis.mjs' : 'tests/fixtures/openeasel-scoped.mjs';
+
+export async function example(checkout, imported=false) {
   const load = path => import(pathToFileURL(join(checkout, path)));
-  const [{scoped}, {convert}, {generate}] = await Promise.all([
-    load('tests/fixtures/openeasel-scoped.mjs'), load('atelier-engine/lib/openeasel-convert.mjs'),
+  const [fixture, {convert}, {generate}] = await Promise.all([
+    load(fixtureFile(imported)), load('atelier-engine/lib/openeasel-convert.mjs'),
     load('atelier-engine/lib/openeasel-generate.mjs'),
   ]);
-  const input = scoped();
+  const input = imported ? fixture.practice().input : fixture.scoped();
   const conversion = convert(input);
   assert.equal(conversion.status, 'clean');
   const request = {catalog:input.catalog,bindings:input.bindings,ir:conversion.ir};
+  if (imported) request.policy = input.policy;
   const output = generate(request);
   assert.equal(output.status, 'clean');
   return {input,request,output,platform:conversion.ir.recipe.platform};
