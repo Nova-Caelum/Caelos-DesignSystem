@@ -32,7 +32,9 @@ export function bindAnalysis({input,analysis,environment,additions},report,measu
       report.integration.catalogPin!==analysis.catalogPin || analysis.catalogPin!==hash(analysis.catalog) ||
       report.observations.browser!==environment.browser || report.observations.gaps.length ||
       measurement.browser!==environment.browser || measurement.status!=='clean' || measurement.gaps.length ||
-      !same(analysis.additions,additions) || analysis.revision!==revision || analysis.platform!==platform ||
+      !same(analysis.additions===undefined ? [] : analysis.additions,additions) ||
+      (analysis.policy!==undefined && !same({...analysis.policy,catalogPin:input.policy.catalogPin},input.policy)) ||
+      analysis.revision!==revision || analysis.platform!==platform ||
       !same(analysis.environment,environment) || !same(analysis.region,region) ||
       analysis.source.entry!==entry || analysis.environment.order[0]!==stylesheet ||
       before[entry]!==source || input.policy.catalogPin!==hash(catalog))

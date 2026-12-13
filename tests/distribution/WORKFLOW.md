@@ -4,6 +4,21 @@
 
 Use the pinned Node environment, Chromium and guide dependencies from unit CI. Run from a code checkout. Store each run in a fresh, private directory outside the Obsidian vault. Requests and responses are JSON. Keep the job and the checkpoint sequence. Never send private transcripts as component metadata.
 
+## Start with source and an existing catalog
+
+For a supported JSX module and its stylesheet, submit just run, name, analysis and deferrals. Analysis contains source (entry and files), region, platform, revision, environment, catalog, catalogPin and optional policy. Supply all policy restrictions in analysis. Keep the same request across resumes. No target style map, rewritten CSS or generated answers are inputs. The following public example deliberately omits them. Use a fresh existing private directory outside the vault for RUN.
+
+```sh
+node --input-type=module -e "import {responsive} from './tests/fixtures/openeasel-responsive.mjs'
+const {run,name,analysis,deferrals}=responsive()
+console.log(JSON.stringify({job:{run,name,analysis,deferrals}}))" |
+  node atelier-engine/cli.mjs workflow --job "$RUN"
+```
+
+For independent analysis, send only analysis to the analyze command. A review report can contain preparation.input for convert, or preparation.gaps. Read both before proceeding. A review still exits 2. Each candidate requires an existing qualified role with a single catalog purpose, one visible winning part and distinct observations across samples. A matching value by itself cannot select a role. An unresolved purpose may be investigated by its exact occurrence. No runtime checks or approval are available from that hold. A proposed addition still requires a separately reviewed snapshot via the full imported route below.
+
+The source-only workflow reuses its saved analysis across processes, then performs conversion, lint, browser comparison, integration, generation and delivery checks. The explicit path also checks any declared source policy against the snapshot policy. The snapshot can bind the reviewed catalog revision. It cannot remove policy restrictions. For the public installed example run the distribution proof with OPENEASEL_SOURCE_ONLY=1, then run browser.mjs with the resulting proof directory. See tests/engine-openeasel-prepare.test.mjs and tests/guide/width.check.mjs for regression cases.
+
 ## Reproduce a public conversion
 
 The executable examples build their inputs from tests/fixtures/openeasel-scoped.mjs. Run these from the repository root.

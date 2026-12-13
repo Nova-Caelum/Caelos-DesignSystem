@@ -51,9 +51,23 @@ function validDeferral(item) {
     new Set(item.occurrences).size===item.occurrences.length
 }
 
+// Source-only jobs carry one copy of the environment and catalog. Derive
+// input from the sealed analysis checkpoint, including after interruption.
+function normalize(job) {
+  if (Object.hasOwn(job,'input') || !job.analysis) return job
+  if (Object.keys(job).some(k=>!['run','name','analysis','deferrals'].includes(k)))
+    throw Error('supply source-only controls inside analysis')
+  const {analysis}=job
+  return {...job,environment:analysis.environment,
+    additions:analysis.additions===undefined ? [] : analysis.additions}
+}
+
 function identity(job) {
+  const supplied=Object.hasOwn(job,'input')
+  const pin=supplied ? job.input?.policy?.catalogPin : job.analysis?.catalogPin
+  const platform=supplied ? job.input?.platform : job.analysis?.platform
   if (typeof job.run!=='string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(job.run) ||
-      !job.input?.policy?.catalogPin || !job.input.platform || !job.environment ||
+      !pin || !platform || !job.environment ||
       !Array.isArray(job.additions) || !Array.isArray(job.deferrals) ||
       !Array.from(job.deferrals).every(validDeferral)) {
     throw Error('missing job, platform, catalog pin, environment or review scope')
@@ -62,27 +76,34 @@ function identity(job) {
 }
 
 function steps(job,state) {
-  const {input,environment,run,name,additions,deferrals} = job
-  const {catalog,bindings,policy,platform} = input
-  const request = ()=>({catalog,bindings,policy,ir:state.convert.ir})
+  const {environment,run,name,additions,deferrals} = job
+  const input=()=>job.input ?? state.analyze.report.preparation.input
+  const request = ()=>{
+    const {catalog,bindings,policy}=input()
+    return {catalog,bindings,policy,ir:state.convert.ir}
+  }
   return {
-    ...((input.entry!==undefined || input.stylesheet!==undefined || job.analysis || additions.length) && {
+    ...((job.analysis || job.input.entry!==undefined || job.input.stylesheet!==undefined || additions.length) && {
       analyze:async()=>{
         if (!job.analysis) throw Error('unverified additions or missing imported source analysis')
         const {analyze}=await import('./openeasel-analyze.mjs')
         const report=await analyze(job.analysis)
-        return {report,status:report.status==='review'?'clean':'incomplete',gaps:report.gaps}
+        if (report.status!=='review') return {report,status:'incomplete',gaps:report.gaps}
+        if (!job.input && !report.preparation.input)
+          return {report,status:'incomplete',gaps:report.preparation.gaps}
+        return {report,status:'clean',gaps:[]}
       }
     }),
-    convert:()=>convert(input),
-    lint:()=>audit({...request(),type:'recipe',artifact:state.convert.ir,platform}),
-    measure:()=>measure(input,state.convert,environment),
+    convert:()=>convert(input()),
+    lint:()=>audit({...request(),type:'recipe',artifact:state.convert.ir,platform:input().platform}),
+    measure:()=>measure(input(),state.convert,environment),
     ...(job.analysis && {integrate:()=>({
-      status:'clean',integration:bindAnalysis(job,state.analyze.report,state.measure)
+      status:'clean',integration:bindAnalysis({...job,input:input()},state.analyze.report,state.measure)
     })}),
     generate:()=>generate(request()),
-    audit:()=>audit({...request(),type:'delivery',artifact:state.generate,platform}),
+    audit:()=>audit({...request(),type:'delivery',artifact:state.generate,platform:input().platform}),
     handoff:()=>{
+      const {catalog,bindings}=input()
       const integration=state.integrate?.integration
       const output = state.generate
       const tokens = verifyDelivery({output,request:request(),name})
@@ -132,7 +153,7 @@ function checkGuidance(root,state,verification) {
 }
 
 export async function workflow(folder,{job,action='start',seq,until='handoff',receipt},trust={}) {
-  job=structuredClone(job)
+  job=normalize(structuredClone(job))
   const root = outsideVault(folder)
   const dir = join(root,'workflow')
   const fresh = action==='start'
@@ -193,7 +214,8 @@ export async function workflow(folder,{job,action='start',seq,until='handoff',re
       state.events.push({stage,input:hash(state.events.at(-1) ?? pin),output:hash(output),status:output.status})
       if (output.status!=='clean') {
         const owner = {audit:'lint',measure:'convert'}[stage] ?? stage
-        observe(root,owner,stage==='analyze' ? job.analysis ?? job.input : job.input,output)
+        const input=job.input ?? state.analyze?.report?.preparation?.input
+        observe(root,owner,stage==='analyze' ? job.analysis ?? input : input,output)
         state.phase = 'held'
         state.reason = {stage,status:output.status,gaps:output.gaps ?? output.findings ?? []}
       } else if (stage==='handoff') state.phase = 'review'
