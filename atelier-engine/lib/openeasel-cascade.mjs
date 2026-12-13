@@ -52,7 +52,7 @@ function mount({ root, sheets }) {
   });
 }
 
-async function activate(page, action) {
+export async function activate(page, action) {
   await page.mouse.move(-1, -1);
   if (!action) return;
   const node = await page.evaluateHandle(part => window.parts.get(part), action.part);

@@ -34,6 +34,14 @@ test(adapter+' '+mode+' binds an answer to one declaration even if two share a p
   await assert.rejects(investigate(folder,{...plan,pointer:base.pointer,command:{action:'status'}}),/unbound or duplicate/)
   const turn=(op,phase,args={})=>go('turn',phase,{reply:{op,reason:'test',...args}})
   await turn('inspect','review')
+  await turn('render','review')
+  const report=s.events.at(-1).result
+  assert.equal(report.status,'clean',JSON.stringify(report))
+  assert.equal(report.pointer,other.pointer)
+  assert.equal(report.sample,'at600')
+  assert.deepEqual(report.viewport,[600,350])
+  assert.equal(report.computed,'rgb(101, 67, 33)')
+  assert.deepEqual(report.payloads,[])
   const proposal={owner:other.role,kind:'mapping',confidence:0.6,evidence:s.scope.evidence}
   await turn('ask','waiting',proposal)
   await go('answer','answered',{id:s.decision.id,owner:other.role})

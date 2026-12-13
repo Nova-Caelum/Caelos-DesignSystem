@@ -50,8 +50,8 @@ async function turn(folder,{job,part,pointer,question,choices,adapter='pydantic'
     return {status:hash(result)===hash(state.generate)?'clean':'failed',artifact:hash(result)}
   }
   if (state.phase==='review') {
-    checks.render=timeout=>renderCheck(state.handoff,false,timeout)
-    checks.interact=timeout=>renderCheck(state.handoff,true,timeout)
+    checks.render=timeout=>renderCheck(state.handoff,false,timeout,uses[0].pointer)
+    checks.interact=timeout=>renderCheck(state.handoff,true,timeout,uses[0].pointer)
   }
   const task={run:job.run,revision,question,choices,evidence:[JSON.stringify(facts)],adapter,caps,
     scope:{part,operations:Object.keys(checks),evidence:hash(facts),impact:early ? [part] : uses.map(u=>u.pointer)}}

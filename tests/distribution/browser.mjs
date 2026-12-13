@@ -156,6 +156,32 @@ function comparePNG(PNG, left, right) {
   }
   return count;
 }
+// This fixture uses native buttons with in-box feedback. Reject a change
+// elsewhere in the frame, including removal of focus from another button.
+// Nonzero pixels are necessary here, never a perceptual or approval threshold.
+function controlDelta(PNG,left,right,state,next,index) {
+  const [x,y,width,height]=state.bounds[index+1];
+  assert.deepEqual(state.bounds[index+1],next.bounds[index+1],'button moved');
+  assert.equal(state.order[index],next.order[index],'button identity changed');
+  assert.equal(state.disabled[index],false);
+  assert.equal(state.dpr,next.dpr);
+  const a=PNG.sync.read(left), b=PNG.sync.read(right);
+  assert.deepEqual([a.width,a.height],[b.width,b.height]);
+  const scale=state.dpr;
+  const x0=Math.ceil(x*scale), y0=Math.ceil(y*scale);
+  const x1=Math.floor((x+width)*scale), y1=Math.floor((y+height)*scale);
+  assert(x0>=0 && y0>=0 && x1<=a.width && y1<=a.height && x1>x0 && y1>y0);
+  let count=0;
+  for(let row=y0;row<y1;row++) for(let col=x0;col<x1;col++) {
+    const i=4*(row*a.width+col);
+    if(a.data.readUInt32LE(i)!==b.data.readUInt32LE(i)) count++;
+  }
+  return count;
+}
+function requireFeedback(changed,name) {
+  assert(changed>0,'no button feedback for '+name);
+  return changed;
+}
 function compareCalls(expected, actual) { assert.deepEqual(actual,expected,'callback payload/count mismatch'); }
 function compareFrames(PNG, left, right) {
   const changed = comparePNG(PNG,left,right);
@@ -248,6 +274,8 @@ async function scenario({browser,compiled,folder,mode,baseline,PNG,deadline,inte
       assert(probes.spaceChangedPixels>0,'no visible Space press');
       assert.equal(delta('enter-up','space-up'),0,'Space did not restore idle appearance');
       await key('Tab'); await frame('skip-disabled',{focus:2,focusVisible:2});
+      await page.keyboard.down('Space'); await frame('last-space-down',{focus:2,active:2});
+      await page.keyboard.up('Space'); expected.push('omega'); await frame('last-space-up',{focus:2,active:-1});
       await key('Enter'); expected.push('omega'); await frame('select-last',{focus:2});
       await reorder(true); await frame('reverse',{focus:0});
       await key('Enter'); expected.push('omega'); await frame('select-reversed',{focus:0});
@@ -270,8 +298,8 @@ async function scenario({browser,compiled,folder,mode,baseline,PNG,deadline,inte
         assert.equal(probes.hover,'rgb(51, 153, 102)');
         assert.equal((await inspect()).colors[2],'rgb(18, 52, 86)');
       }
-      await page.mouse.down(); await frame('pointer-down',{focus:2,active:2});
-      await page.mouse.up(); expected.push('alpha'); await frame('pointer-up',{focus:2,active:-1});
+      await page.mouse.down(); await frame('pointer-down',{focus:2,active:2,hover:2});
+      await page.mouse.up(); expected.push('alpha'); await frame('pointer-up',{focus:2,active:-1,hover:2});
       probes.pointerChangedPixels = delta('pointer-down','pointer-up');
       assert(probes.pointerChangedPixels>0,'no visible pointer press');
       await page.mouse.click(...await point(1));
@@ -288,7 +316,30 @@ async function scenario({browser,compiled,folder,mode,baseline,PNG,deadline,inte
       await frame('order-restored',{focus:0,hover:2});
       await key('Tab'); await frame('tab-after-restore',{focus:2});
       await key('Shift+Tab'); await frame('back-tab',{focus:0,focusVisible:0});
+      // Exercise both modalities on each enabled identity. The earlier pointer
+      // probe addressed alpha after reversal, now omega is back in slot two.
+      await page.mouse.move(...await point(2));
+      await frame('last-hover',{hover:2,active:-1});
+      await page.mouse.down(); await frame('last-held',{focus:2,hover:2,active:2});
+      await page.mouse.up(); expected.push('omega'); await frame('last-up',{focus:2,hover:2,active:-1});
+      const local = (a,b,index) => controlDelta(PNG,readFileSync(frames[a]),readFileSync(frames[b]),states[a],states[b],index);
+      probes.buttonPixels={};
+      for (const [name,before,during,index,after] of [
+        ['alpha-focus','idle','tab-first',0],
+        ['omega-focus','idle','skip-disabled',2],
+        ['alpha-space','enter-up','space-down',0,'space-up'],
+        ['omega-space','skip-disabled','last-space-down',2,'last-space-up'],
+        ['alpha-pointer','pointer-hover','pointer-down',2,'pointer-up'],
+        ['omega-pointer','last-hover','last-held',2,'last-up'],
+      ]) {
+        probes.buttonPixels[name]=requireFeedback(local(before,during,index),name);
+        if (after) assert.equal(local(before,after,index),0,name+' failed to restore appearance');
+      }
       if (!baseline) {
+        await key('Shift+Tab');
+        const target = await inspect();
+        assert.equal(items[target.order[target.focus]]?.id,'alpha','mutation target');
+        compareCalls(expected,target.calls);
         for (const mutation of ['wrong-id','double']) {
           await page.evaluate(mode => {window.probe.mode = mode;},mutation);
           const offset = (await inspect()).calls.length;
@@ -306,6 +357,9 @@ async function scenario({browser,compiled,folder,mode,baseline,PNG,deadline,inte
         assert.equal(comparePNG(PNG,original,mutation),1);
         assert.throws(() => compareFrames(PNG,original,mutation),/unexpected changed pixels: 1/);
         probes.singlePixelRejected = true;
+        const outside=controlDelta(PNG,original,mutation,states.idle,states.idle,0);
+        assert.throws(()=>requireFeedback(outside,'outside pixel'),/no button feedback/);
+        probes.outsidePixelRejected=true;
       }
     }
     assert.deepEqual(requests,[]); assert.deepEqual(errors,[]);
