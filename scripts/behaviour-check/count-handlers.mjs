@@ -379,12 +379,21 @@ export function resolveScreen(listFile, list) {
   return path.resolve(path.dirname(path.resolve(listFile)), list.screen);
 }
 
+export function checkSourceCoverage({ source, screen, listSource, listFile }) {
+  const list = parseList(listSource, listFile);
+  return coverageForList(source, screen, list);
+}
+
+function coverageForList(source, screen, list) {
+  const entries = findActionHandlers(source, screen, { componentRoles: list.componentRoles });
+  return { entries, ...compareHandlers(entries, list) };
+}
+
 export async function checkListCoverage({ listFile, list }) {
   validateList(list, listFile);
   const screen = resolveScreen(listFile, list);
   const source = await readRegularFile(screen, "screen source");
-  const entries = findActionHandlers(source, screen, { componentRoles: list.componentRoles });
-  return { entries, ...compareHandlers(entries, list) };
+  return coverageForList(source, screen, list);
 }
 
 export async function checkHandlers({ screen, list }) {
@@ -392,8 +401,7 @@ export async function checkHandlers({ screen, list }) {
   const behaviourList = parseList(listSource, list);
   const screenFile = screen ? path.resolve(screen) : resolveScreen(list, behaviourList);
   const source = await readRegularFile(screenFile, "screen source");
-  const entries = findActionHandlers(source, screenFile, { componentRoles: behaviourList.componentRoles });
-  return { entries, ...compareHandlers(entries, behaviourList) };
+  return coverageForList(source, screenFile, behaviourList);
 }
 
 function coverageDescription(entry) {

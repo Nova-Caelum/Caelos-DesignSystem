@@ -7,7 +7,9 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { checkSourceCoverage, formatCoverageRefusal } from '../../scripts/behaviour-check/count-handlers.mjs';
 import { readEvents } from './events.mjs';
+import { prepareFinishInputs } from './try-finish.mjs';
 import {
   checkEnvironment, ensureHookShims, formatEnvironmentProblems, modelStepsForEnvironment,
 } from './preflight.mjs';
@@ -40,16 +42,16 @@ function gitConfig(repository, key) {
   return result.stdout.trim();
 }
 
-function originalUrlResult(url) {
+function appUrlResult(url) {
   const result = processResult('curl', [
     '--silent', '--show-error', '--output', '/dev/null', '--write-out', '%{http_code}',
-    '--connect-timeout', '5', '--max-time', '10', url,
+    '--connect-timeout', '5', '--max-time', '10', '--globoff', '--proto', '=http,https', '--url', url,
   ], repositoryRoot);
-  if (result.status !== 0) throw new Error(output(result) || `curl exited ${result.status}`);
+  if (result.status !== 0) throw new Error(`${url}: ${result.error?.message || output(result) || `curl exited ${result.status}`}`);
   return { url, status: Number(result.stdout.trim()) };
 }
 
-function environmentRunners(originalUrl = null) {
+function environmentRunners(observeConfig) {
   return {
     home: homedir(),
     gitConfig,
@@ -57,7 +59,10 @@ function environmentRunners(originalUrl = null) {
     assertCodexAvailable: () => assertCodexAvailable({
       command: process.env.CAELOS_CODEX_COMMAND || 'codex',
     }),
-    ...(originalUrl === null ? {} : { checkOriginalUrl: () => originalUrlResult(originalUrl) }),
+    ...(observeConfig ? {
+      checkOriginalUrl: () => appUrlResult(observeConfig.originalUrl),
+      checkRebuiltUrl: () => appUrlResult(observeConfig.rebuiltUrl),
+    } : {}),
   };
 }
 
@@ -78,7 +83,7 @@ function chainSteps(chain, jobFolder = null) {
 
 function requireEnvironment({
   appRepository, chain, designRepository = repositoryRoot, jobFolder = null, jobsRoot, lockFile,
-  options, originalUrl = null,
+  options, observeConfig,
 }) {
   const problems = checkEnvironment({
     repositoryRoot: designRepository,
@@ -86,7 +91,7 @@ function requireEnvironment({
     jobsRoot,
     modelSteps: modelStepsForEnvironment(chainSteps(chain, jobFolder), selectedModel(options)),
     lockFile: lockFile ?? path.join(homedir(), '.caelos-local', 'vault-guard', 'vault-flood.lock'),
-    runners: environmentRunners(originalUrl),
+    runners: environmentRunners(observeConfig),
   });
   if (problems.length > 0) throw new Error(formatEnvironmentProblems(problems));
 }
@@ -334,8 +339,16 @@ function preflight(options) {
 
   let behaviours = null;
   if (options.behaviours !== undefined) {
-    behaviours = path.resolve(options.behaviours);
-    requireFile(behaviours, 'behaviours file', 'fix --behaviours and try again');
+    const listFile = path.resolve(options.behaviours);
+    requireFile(listFile, 'behaviours file', 'fix --behaviours and try again');
+    // Keep the exact list checked against the pinned source for the job.
+    behaviours = readFileSync(listFile, 'utf8');
+    if (hasScreen) {
+      const coverage = checkSourceCoverage({ source: screenSource, screen, listSource: behaviours, listFile });
+      if (coverage.missing.length || coverage.problems.length) {
+        throw new Error(`Handler check refused for ${screen}: ${formatCoverageRefusal(coverage)}. Fix --behaviours and try again.`);
+      }
+    }
   }
   let reference = null;
   if (options.reference !== undefined) {
@@ -352,7 +365,7 @@ function preflight(options) {
     jobsRoot,
     lockFile: options.lockFile,
     options,
-    originalUrl: observeConfig?.originalUrl ?? null,
+    observeConfig,
   });
   return {
     appCommit,
@@ -414,6 +427,9 @@ function resumePreflight(options) {
     designRepository,
     jobFolder,
     jobsRoot,
+    observeConfig: job.chain === 'apply-try'
+      ? JSON.parse(readFileSync(path.join(jobFolder, 'observe.json'), 'utf8'))
+      : null,
     lockFile: options.lockFile,
     options,
   });
@@ -465,6 +481,7 @@ function prepareFreshJob(prepared, options, worktrees, copyMethods, runner) {
     behaviourVerified,
     kindAnswers: path.join(prepared.jobsRoot, 'kind-answers.json'),
     appRepository: prepared.appRepository,
+    tryBase: { designSystem: prepared.designCommit, app: prepared.appCommit },
     app: { folder: worktrees.app },
   }, null, 2)}\n`);
   if (prepared.screenSource !== null) writeFileSync(path.join(prepared.jobFolder, 'source-screen'), prepared.screenSource);
@@ -472,7 +489,7 @@ function prepareFreshJob(prepared, options, worktrees, copyMethods, runner) {
   if (prepared.observeConfig !== null) {
     writeFileSync(path.join(prepared.jobFolder, 'observe.json'), `${JSON.stringify(prepared.observeConfig, null, 2)}\n`);
   }
-  if (prepared.behaviours) copyFileSync(prepared.behaviours, path.join(prepared.jobFolder, 'behaviours.json'));
+  if (prepared.behaviours !== null) writeFileSync(path.join(prepared.jobFolder, 'behaviours.json'), prepared.behaviours);
   else writeFileSync(path.join(prepared.jobFolder, 'behaviours.json'), `${JSON.stringify({ screen: 'source-screen', lines: [] }, null, 2)}\n`);
   if (prepared.reference) cpSync(prepared.reference, path.join(prepared.jobFolder, 'reference'), { recursive: true });
   else {
@@ -574,8 +591,12 @@ export function tryJob(options) {
   const packageFilesSync = syncPackageFiles(worktrees.app, worktrees.designSystem);
   packageFilesSync.finish({ keep: true });
   copyMethods.packageFiles = packageFilesSync.entries;
+  const finish = prepared.chain === 'apply-try' && readJobRecord(prepared.jobFolder).tryBase
+    ? prepareFinishInputs(prepared.jobFolder, worktrees)
+    : null;
   return {
     ...baseSummary(prepared, worktrees, copyMethods, behaviourVerified, designSystemPush),
+    ...(finish ? { finish } : {}),
     status: 'ok',
   };
 }
