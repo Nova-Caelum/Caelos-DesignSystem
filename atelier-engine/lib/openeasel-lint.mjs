@@ -132,6 +132,8 @@ function irUses(artifact, bindings) {
   const uses = new Map();
   function visit(value, pointer) {
     if (/^\/styles\/\d+\/condition$/.test(pointer)) return;
+    // A recipe label is never a style. Explicit bindings are checked below.
+    if (pointer === '/recipe/kind' && typeof value === 'string') return;
     if (value && typeof value === 'object') {
       for (const [key, child] of Object.entries(value)) visit(child, pointer + '/' + escape(key));
     } else if (pointer.startsWith('/layers/') || (/^\/styles\//.test(pointer) && !/^\/styles\/\d+\/node$/.test(pointer))
