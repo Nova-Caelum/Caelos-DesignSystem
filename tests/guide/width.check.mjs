@@ -4,7 +4,7 @@ import {approvalScope} from '../../atelier-engine/lib/openeasel-signoff.mjs'
 import {hash} from '../../atelier-engine/lib/openeasel-lint.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdirSync,mkdtempSync} from 'node:fs'
+import {copyFileSync,mkdirSync,mkdtempSync} from 'node:fs'
 import {dirname,join} from 'node:path'
 import {createRequire} from 'node:module'
 import {responsive} from '../fixtures/openeasel-responsive.mjs'
@@ -126,3 +126,38 @@ test('signed review after a render fault: '+fault,async t=>{
   }
 })
 }
+
+test('status reconciles a missed observation from a closed guide exactly once',async t=>{
+  const folder=mkdtempSync(join(cache,'recover-observation-'))
+  const job=responsive()
+  const state=await workflow(folder,{job})
+  const [base,other]=state.handoff.canvas.ownership
+  const plan={job,part:base.part,pointer:base.pointer,question:'Role?',choices:[base.role,other.role],
+    adapter:'pi',caps:{...caps,requests:2}}
+  const run=command=>investigate(folder,{...plan,command})
+  const start=await run({action:'start'})
+  const inspect=await run({action:'turn',seq:start.seq,reply:{op:'inspect',reason:'test'}})
+  const db=join(folder,'improvement','private.sqlite')
+  const before=join(folder,'before.sqlite')
+  copyFileSync(db,before)
+  const {chromium}=createRequire(import.meta.url)('playwright')
+  const launch=t.mock.method(chromium,'launch',async()=>{throw Error('unavailable')})
+  const render=await run({action:'turn',seq:inspect.seq,reply:{op:'render',reason:'test'}})
+  assert.equal(render.events.at(-1).result.status,'incomplete')
+  const closed=await run({action:'turn',seq:render.seq,reply:{op:'render',reason:'test'}})
+  assert.equal(closed.phase,'exhausted')
+  // Recreate a restored checkpoint with an older local observation index.
+  const groups=()=>capture(folder,[]).sort((a,b)=>a.owner.localeCompare(b.owner))
+  const expected=groups()
+  assert.deepEqual(expected.map(g=>g.owner).sort(),['guide-instructions','tool'])
+  copyFileSync(before,db)
+  assert.deepEqual(capture(folder,[]),[])
+  for (let i=0;i<2;i++) {
+    const restored=await run({action:'status'})
+    assert.equal(restored.seq,closed.seq)
+    assert.equal(restored.phase,'exhausted')
+    assert.equal(restored.remaining.requests,0)
+    assert.deepEqual(groups(),expected)
+    assert.equal(launch.mock.callCount(),1)
+  }
+})

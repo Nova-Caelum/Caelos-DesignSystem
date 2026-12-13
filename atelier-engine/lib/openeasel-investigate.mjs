@@ -64,6 +64,8 @@ async function turn(folder,{job,part,pointer,question,choices,adapter='pydantic'
   if (existsSync(dir) && !lstatSync(dir).isDirectory()) throw Error('unsafe guide directory')
   const result=await guide(dir,task,command,()=>{},checks)
   if (recovering && (result.seq!==1 || result.phase!=='inspect')) throw Error(result.reason || 'unexpected prior guide activity')
-  if(command.action!=='status') observe(folder,'guide',{job:task},result)
+  // A checkpoint can commit just before a crash in local observation capture.
+  // Reconcile trusted history even for a closed guide, without replaying tools.
+  if (command.action!=='status' || result.restored) observe(folder,'guide',{job:task},result)
   return {identity,start,result:{...result,scope:task.scope}}
 }
