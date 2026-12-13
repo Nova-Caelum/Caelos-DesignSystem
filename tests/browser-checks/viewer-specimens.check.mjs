@@ -27,7 +27,8 @@ function visit(node, segments, file) {
   if ('$value' in node) tokens.push({ path: segments.join('.'), type: node.$type, raw: node.$value, file });
   else for (const [key, child] of Object.entries(node)) if (!key.startsWith('$')) visit(child, [...segments, key], file);
 }
-for (const file of (await readdir(path.join(root, 'token_catalog'))).filter((f) => /^0.*\.tokens\.json$/u.test(f)).sort()) {
+const tierFiles = (await readdir(path.join(root, 'token_catalog'))).filter((f) => /^0.*\.tokens\.json$/u.test(f)).sort();
+for (const file of tierFiles) {
   visit(JSON.parse(await readFile(path.join(root, 'token_catalog', file), 'utf8')), [], file);
 }
 function resolved(token) {
@@ -210,7 +211,9 @@ test('FC-1d (d) cloud underlay stack square reads its own variable and matches i
 test('FC-1d (e) every specimen stays inside its card on every visible tier', async (t) => {
   const page = await open(t);
   const tabs = await page.locator('[role="tab"]').evaluateAll((nodes) => nodes.map((node) => ({ id: node.id, panel: node.getAttribute('aria-controls') })));
-  assert.equal(tabs.length, new Set(tokens.map((token) => token.file)).size + 1, 'includes the tier without tokens');
+  const tokenFiles = new Set(tokens.map((token) => token.file));
+  assert.deepEqual(tierFiles.filter((file) => !tokenFiles.has(file)), ['04-patterns.tokens.json', '06-regions.tokens.json']);
+  assert.equal(tabs.length, tierFiles.length, 'includes every tier without tokens');
   for (const tab of tabs) {
     await page.locator(`#${tab.id}`).click();
     const specimens = page.locator(`#${tab.panel} [data-specimen]`);

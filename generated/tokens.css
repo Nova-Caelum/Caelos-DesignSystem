@@ -18,6 +18,7 @@
   --base-color-ready: #8e96cc; /** Ready Lavender (palette role ready) */
   --base-color-light-ground: #f2e8d9; /** Dawn light ground (palette role light-ground) */
   --base-color-structural-violet: #3f3d6c; /** Structural Violet (palette role structural-violet) */
+  --base-color-peach-gold-ink: #f1d3ad; /** Peach Gold Ink (palette role peach-gold-ink) */
   --base-space-px-0: 0px; /** Reusable space value. Original applications and evidence are retained in provenance. */
   --base-space-px-3: 3px; /** Reusable space value. Original applications and evidence are retained in provenance. */
   --base-space-px-6: 6px; /** Reusable space value. Original applications and evidence are retained in provenance. */
@@ -60,6 +61,7 @@
   --base-size-px-40: 40px; /** Reusable size value. Original applications and evidence are retained in provenance. */
   --base-size-px-32: 32px; /** Reusable size value. Original applications and evidence are retained in provenance. */
   --base-size-px-16: 16px; /** Reusable size value. Original applications and evidence are retained in provenance. */
+  --base-size-px-36: 36px;
   --base-ratio-fraction-0-45: 0.45; /** Reusable ratio value. Original applications and evidence are retained in provenance. */
   --base-ratio-fraction-0-56: 0.56; /** Reusable ratio value. Original applications and evidence are retained in provenance. */
   --base-ratio-fraction-0-1: 0.1; /** Reusable ratio value. Original applications and evidence are retained in provenance. */
@@ -87,13 +89,20 @@
   --base-type-size-px-9: 9px; /** Reusable type size value. Original applications and evidence are retained in provenance. */
   --base-type-size-px-18: 18px; /** Reusable type size value. Original applications and evidence are retained in provenance. */
   --base-type-size-px-20: 20px; /** Reusable type size value. Original applications and evidence are retained in provenance. */
+  --base-type-size-px-13: 13px;
+  --base-type-size-px-15: 15px;
+  --base-type-size-px-11: 11px;
   --base-type-line-px-20: 20px; /** Reusable type line value. Original applications and evidence are retained in provenance. */
   --base-type-line-px-24: 24px; /** Reusable type line value. Original applications and evidence are retained in provenance. */
   --base-type-line-px-36: 36px; /** Reusable type line value. Original applications and evidence are retained in provenance. */
   --base-type-line-px-19: 19px; /** Reusable type line value. Original applications and evidence are retained in provenance. */
+  --base-type-line-px-19-5: 19.5px;
+  --base-type-line-ratio-1-45: 1.45;
+  --base-type-line-ratio-1-5: 1.5;
   --base-type-weight-regular: 400; /** Reusable type weight value. Original applications and evidence are retained in provenance. */
   --base-type-weight-medium: 500; /** Reusable type weight value. Original applications and evidence are retained in provenance. */
   --base-type-weight-semibold: 600; /** Reusable type weight value. Original applications and evidence are retained in provenance. */
+  --base-type-weight-medium-plus: 550;
   --base-type-tracking-ui: 0.019; /** Reusable type tracking value. Original applications and evidence are retained in provenance. */
   --base-type-tracking-none: 0;
   --base-type-word-spacing-ui: 0.055; /** Reusable type word-spacing value. Original applications and evidence are retained in provenance. */
@@ -144,6 +153,7 @@
   --base-blur-px-20: 20px; /** Reusable blur value. */
   --base-blur-px-31: 31px; /** Reusable blur value. */
   --base-blur-px-53: 53px; /** Reusable blur value. */
+  --base-blur-px-18: 18px;
   --base-opacity-fraction-0-55: 0.55; /** Reusable opacity value. Original applications and evidence are retained in provenance. */
   --base-opacity-fraction-0-15: 0.15; /** Reusable opacity value. Original applications and evidence are retained in provenance. */
   --base-opacity-fraction-0-8: 0.8; /** Reusable opacity value. Original applications and evidence are retained in provenance. */
@@ -161,6 +171,8 @@
   --base-opacity-fraction-36-of-255: 0.1411764705882353;
   --base-opacity-fraction-0-9: 0.9;
   --base-opacity-fraction-0-91: 0.91;
+  --base-opacity-fraction-0-05: 0.05;
+  --base-opacity-fraction-0-7: 0.7;
   --base-saturation-factor-1: 1; /** Reusable saturation value. Original applications and evidence are retained in provenance. */
   --base-saturation-factor-1-25: 1.25; /** Reusable saturation value. Original applications and evidence are retained in provenance. */
   --base-position-fraction-0-72: 0.72; /** Reusable position value. Original applications and evidence are retained in provenance. */
@@ -171,6 +183,7 @@
   --base-coverage-covered: 1; /** Reusable coverage value. Original applications and evidence are retained in provenance. */
   --base-angle-degrees-135: 135; /** Reusable angle value. Original applications and evidence are retained in provenance. */
   --base-angle-degrees-100: 100;
+  --base-angle-degrees-125: 125;
   --base-stack-below: -1; /** Reusable stack value. Original applications and evidence are retained in provenance. */
   --primitives-shared-typography-size-label: var(--base-type-size-px-14);
   --primitives-shared-typography-size-body: var(--base-type-size-px-16);
@@ -179,12 +192,15 @@
   --primitives-shared-typography-size-caption: var(--base-type-size-px-12);
   --primitives-shared-typography-size-lead: var(--base-type-size-px-18);
   --primitives-shared-typography-size-subheading: var(--base-type-size-px-20);
+  --primitives-shared-typography-size-code: var(--base-type-size-px-12);
   --primitives-shared-typography-line-label: var(--base-type-line-px-20);
   --primitives-shared-typography-line-body: var(--base-type-line-px-24);
   --primitives-shared-typography-line-title: var(--base-type-line-px-36);
   --primitives-shared-typography-family-ui: var(--base-type-family-ui);
   --primitives-shared-typography-family-mono: var(--base-type-family-mono);
   --primitives-shared-typography-family-display: var(--base-type-family-display);
+  --primitives-shared-typography-weight-reading: var(--base-type-weight-medium);
+  --primitives-shared-typography-on-attention-alpha: var(--base-opacity-fraction-0-9);
   --primitives-shared-foundation-separator-thickness: var(--base-border-px-1);
   --primitives-shared-scroll-area-thumb: var(--base-size-px-6);
   --primitives-shared-scroll-area-track: var(--base-size-px-22);
@@ -229,6 +245,10 @@
   --primitives-shared-surface-button-halo-rest-outer-alpha: var(--base-opacity-fraction-0-55);
   --primitives-shared-surface-button-halo-engaged-inner-alpha: var(--base-opacity-fraction-1);
   --primitives-shared-surface-button-halo-engaged-outer-alpha: var(--base-opacity-fraction-0-76);
+  --primitives-shared-surface-hairline-alpha: var(--base-opacity-fraction-0-07);
+  --primitives-shared-surface-attention-glow-alpha: var(--base-opacity-fraction-59-of-255);
+  --primitives-shared-surface-command-fill-alpha: var(--base-opacity-fraction-0-55);
+  --primitives-shared-surface-command-radius: var(--base-radius-sm);
   --primitives-shared-icon-size: var(--base-size-px-20);
   --primitives-shared-icon-stroke-weight-default: var(--base-border-px-1-667);
   --primitives-shared-icon-stroke-weight-comfortable: var(--base-border-px-2);
@@ -301,6 +321,24 @@
   --overlays-shared-alert-icon-size: var(--base-size-px-16);
   --overlays-shared-alert-icon-gap: var(--base-space-px-9);
   --overlays-shared-alert-edge-width: var(--base-border-px-1);
+  --overlays-shared-alert-padding-top: var(--base-space-px-15);
+  --overlays-shared-alert-compact-gap: var(--base-space-px-6);
+  --overlays-shared-alert-fine-gap: var(--base-space-px-3);
+  --overlays-shared-alert-body-size: var(--base-type-size-px-13);
+  --overlays-shared-alert-title-size: var(--base-type-size-px-15);
+  --overlays-shared-alert-title-weight: var(--base-type-weight-medium-plus);
+  --overlays-shared-alert-wash-angle: var(--base-angle-degrees-125);
+  --overlays-shared-alert-wash-end: var(--base-position-fraction-0-72);
+  --overlays-shared-alert-bed-alpha: var(--base-opacity-fraction-0-05);
+  --overlays-shared-alert-glow-blur: var(--base-blur-px-18);
+  --overlays-shared-alert-question-tracking: var(--base-type-tracking-ui);
+  --overlays-shared-alert-question-word-spacing: var(--base-type-word-spacing-ui);
+  --overlays-shared-alert-collapsed-axis: var(--base-space-px-0);
+  --overlays-shared-alert-title-line: var(--base-type-line-ratio-1-45);
+  --overlays-shared-alert-hint-size: var(--base-type-size-px-11);
+  --overlays-shared-alert-kicker-line: var(--base-type-line-ratio-1-5);
+  --overlays-shared-alert-shortcut-alpha: var(--base-opacity-fraction-0-7);
+  --overlays-shared-alert-question-line: var(--base-type-line-px-19-5);
   --overlays-shared-context-menu-open-ms: var(--base-motion-duration-ms-260);
   --overlays-shared-context-menu-close-ms: var(--base-motion-duration-ms-160);
   --overlays-shared-context-menu-open-curve: var(--base-motion-easing-curve-0-16-1-0-3-1);
@@ -366,6 +404,7 @@
   --sys-color-danger-hover: var(--base-color-danger-hover); /** Destructive action hover or focus */
   --sys-color-ready: var(--base-color-ready); /** Ready state and calm category accents */
   --sys-color-structural-violet: var(--base-color-structural-violet); /** Scrollbar thumb in both themes, rules and connectors */
+  --sys-color-peach-gold-ink: var(--base-color-peach-gold-ink); /** Progress text on a tonal attention surface. */
   --sys-space-field-interior: var(--base-space-px-8);
   --sys-space-field-group-compact: var(--base-space-px-18);
   --sys-space-field-group-default: var(--base-space-px-21);
@@ -436,6 +475,7 @@
   --primitives-shared-surface-button-wash-end: var(--sys-color-success);
   --primitives-shared-surface-button-lens-ink: var(--sys-color-elevated-2);
   --primitives-shared-surface-button-halo-ink: var(--sys-color-elevated-2);
+  --primitives-shared-surface-hairline-color: var(--sys-color-ready);
   --primitives-shared-icon-ink: var(--sys-color-text-primary);
   --primitives-shared-recipes-focus-foreground: var(--sys-color-action-blue-hover); /** Focused text and icon ink on the owning surface. */
   --primitives-shared-recipes-focus-glow-ink: var(--sys-color-action-blue-hover);
@@ -515,6 +555,8 @@
   --controls-shared-tab-trigger-type-line: var(--primitives-shared-typography-line-label);
   --controls-shared-tab-trigger-type-family: var(--primitives-shared-typography-family-ui);
   --controls-shared-nova-horizonloader-ink: var(--sys-color-text-primary);
+  --overlays-shared-alert-progress-color: var(--sys-color-peach-gold);
+  --overlays-shared-alert-kicker-color: var(--sys-color-peach-gold-ink);
   --overlays-shared-tooltip-fill: var(--sys-color-success);
   --overlays-shared-tooltip-text: var(--sys-color-text-primary);
   --units-chat-composer-root-fill: var(--sys-color-elevated);

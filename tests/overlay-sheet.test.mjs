@@ -10,10 +10,13 @@ module = runpy.run_path('scripts/overlay-sheet.py')
 catalog = json.loads(Path('token_catalog/03-overlays.tokens.json').read_text())
 manifest = module['manifest'](catalog)
 assert manifest['inventoryCount'] == 49
-assert manifest['tokenCount'] == 21
+assert manifest['tokenCount'] == 41
 assert len(manifest['categories']) == 7
 assert manifest['familyCount'] == 12
 families = {f['key']: f for f in manifest['families']}
+alert_paths = {a['path'] for a in families['alert']['aliases'] if a['path'].startswith('overlays.shared.alert.')}
+assert len(alert_paths) == 25
+assert alert_paths == {p for p, _ in module['leaves'](catalog) if p.startswith('overlays.shared.alert.')}
 assert set(['action-menu', 'context-menu', 'select-menu']) <= families.keys()
 assert all(i['name'] and i['collection'] for f in families.values() for i in f['ingredients'])
 assert next(i for i in families['tooltip']['ingredients'] if i['path'] == 'base.radius.px-11')['value'] == {'value':11,'unit':'px'}

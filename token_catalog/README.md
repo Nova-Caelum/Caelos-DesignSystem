@@ -7,6 +7,7 @@ The source of truth for every Caelos design token, one file per tier, in the Des
 | `00-foundations.tokens.json` | `base` | Every raw value in the system |
 | `00-semantic.dark.tokens.json`, `00-semantic.light.tokens.json` | `sys` | Roles, one file per mode, with the same paths |
 | `01-primitives` … `05-product-units` | `primitives`, `controls`, `overlays`, `patterns`, `units` | Recipes per tier, grouped by surface: `shared`, `chat`, `task-graph`, `dashboard` |
+| `06-regions` | `regions` | The viewer lists the desktop chat host `regions.chat.alertStage` in the open inventory. It contains no token values. |
 
 ## Rules
 
@@ -48,7 +49,7 @@ Tiers were assigned from source folders and names, and are unverified. 54 produc
 
 ## Not here yet
 
-- Tiers 6 (regions) and 7 (screens).
+- Tier 6 host implementation and Tier 7 screens.
 - The build that turns this catalog into the package Caelos apps install.
 
 ## Recovered chat patterns awaiting review
