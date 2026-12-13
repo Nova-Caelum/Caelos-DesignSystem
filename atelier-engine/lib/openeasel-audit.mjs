@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
+import { checkContract } from './openeasel-contract.mjs';
 import { isDeepStrictEqual } from 'node:util';
-import { hash, lint } from './openeasel-lint.mjs';
+import { hash, media, lint } from './openeasel-lint.mjs';
 import { resolve } from './openeasel.mjs';
 import { resolveV2 } from './openeasel-portable.mjs';
 
@@ -197,7 +198,7 @@ function inspectModule(source, recipe, classes, compare) {
 }
 
 function styleTargets({ recipe, styles }, bindings, classes, gap) {
-  const rows = bindings.map(({ part, state, property }, i) => [part, state, property, styles[i]?.role]);
+  const rows = bindings.map(({ part, state, property }, i) => [part, state, property, styles[i]?.role, ...(media(bindings[i]) ? [media(bindings[i])] : [])]);
   const scope = hash([recipe.id, recipe.version, recipe.platform, rows]).slice(0, 16);
   return bindings.map((row, i) => {
     if (!states.has(row.state) || typeof row.property !== 'string' || !row.property || row.pointer !== '/styles/' + i + '/role') {
@@ -237,10 +238,6 @@ export function audit({ type, artifact, ir, catalog, bindings, platform, parents
     roles('ir', ir, bindings);
     const recipe = ir?.recipe;
     if (!recipe || ![1, 2].includes(recipe.version)) return gap('unsupported-recipe', 'Supply a V1 or V2 recipe.');
-    if (policy?.requiredParent !== undefined && recipe.parent !== policy.requiredParent) {
-      issue('whole-recipe-required', 'error', recipe.parent, policy.requiredParent, { pointer: '/recipe/parent' }, recipe.id,
-        'Reuse the complete required parent and only its named overrides.');
-    }
     const registry = new Map(Object.entries(parents));
     let resolved;
     try {
@@ -286,6 +283,7 @@ export function audit({ type, artifact, ir, catalog, bindings, platform, parents
         index++;
       }
     }
+    checkContract({artifact,ir,bindings,catalog,parents,resolved},compare,gap);
     roles('emitted-css', files?.[cssFile], targets);
     if (!files?.[jsFile] || typeof files[jsFile] !== 'string') {
       return gap('missing-js', 'Supply the emitted component module.', { file: jsFile });

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { isDeepStrictEqual as same } from 'node:util';
 import { extract } from './openeasel-closure.mjs';
 import { checkModule, readRegion } from './openeasel-region.mjs';
-import { cssReferences, lint, hash } from './openeasel-lint.mjs';
+import { cssReferences, media, lint, hash } from './openeasel-lint.mjs';
 import { inventory, verifyInventory } from './openeasel-inventory.mjs';
 
 export { checkModule };
@@ -56,16 +56,17 @@ export function convert(input) {
   if (hash(expected) !== hash(observed)) throw Error('source inventory mismatch');
   const sourceAudit = lint({ type: 'source-css', artifact: css, platform, catalog, bindings, policy });
   const uses = cssReferences(css, catalog);
-  const styles = bindings.map(({ part, selector, property }) => {
-    const matches = uses.filter(row => row.selector === selector && row.property === property);
-    return { node: part, role: matches.length === 1 ? matches[0].reference ?? null : null };
+  const styles = bindings.map(binding => {
+    const { part, selector, property } = binding;
+    const matches = uses.filter(row => row.selector === selector && row.property === property && media(row) === media(binding));
+    return { node: part, ...(media(binding) ? { condition: [...binding.condition] } : {}), role: matches.length === 1 ? matches[0].reference ?? null : null };
   });
   const manifest = { revision, source: digest(source), css: digest(css), catalog: sourceAudit.catalogPin,
     bindings: hash(bindings), inventory: hash(facts) };
   const gaps = [];
   if (!replay.ok) gaps.push('source inventory');
   if (wrapped && (declarations.length !== uses.length || declarations.some((row, i) =>
-    row.file !== input.stylesheet || row.dynamic || row.state.length || row.condition.length ||
+    row.file !== input.stylesheet || row.dynamic || row.state.length || !same(row.condition, uses[i].condition ?? []) ||
     !same(row.selectors, [uses[i].selector]) || row.property !== uses[i].property ||
     !uses[i].variable || /^var\(\s*(--[\w-]+)\s*\)$/.exec(row.value)?.[1] !== uses[i].variable))) {
     gaps.push('stylesheet inventory');
@@ -85,6 +86,8 @@ export function convert(input) {
   }
   if (uses.length !== bindings.length || bindings.some(row => row.state !== 'default' || classes.get(row.selector) !== row.part) ||
       [...classes.keys()].some(name => !bindings.some(row => row.selector === name))) gaps.push('styles');
+  if (bindings.some((row, i) => media(row) !== media(uses[i]) ||
+      row.selector !== uses[i]?.selector || row.property !== uses[i]?.property)) gaps.push('declaration order');
   if (sourceAudit.status !== 'clean') gaps.push('semantic ownership');
   const gate = { catalog: manifest.catalog, bindings: manifest.bindings, structure: hash(recipe.root),
     status: conflict || sourceAudit.status === 'failed' ? 'failed' : gaps.length ? 'incomplete' : 'clean' };

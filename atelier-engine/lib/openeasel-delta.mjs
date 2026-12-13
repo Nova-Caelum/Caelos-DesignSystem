@@ -1,5 +1,5 @@
 import {isDeepStrictEqual as same} from 'node:util'
-import {hash,tokenName,trace} from './openeasel-lint.mjs'
+import {hash,media,tokenName,trace} from './openeasel-lint.mjs'
 
 // Only a caller-supplied snapshot can contain reviewed roles. Reconstruct the
 // baseline by subtracting the exact allowed delta. Never activate an addition.
@@ -42,7 +42,7 @@ export function bindAnalysis({input,analysis,environment,additions},report,measu
   const mapped=[],seen=new Set()
   for (const row of rows) {
     const matches=bindings.filter(b=>row.selectors.length===1 && row.selectors[0]===b.selector &&
-      row.property===b.property && b.state==='default' && !row.state.length && !row.condition.length)
+      row.property===b.property && b.state==='default' && !row.state.length && media(row)===media(b) && media(b)!==null)
     const [binding]=matches
     if (matches.length!==1 || seen.has(binding)) throw Error('missing distinct binding '+row.occurrence)
     seen.add(binding)
@@ -50,14 +50,20 @@ export function bindAnalysis({input,analysis,environment,additions},report,measu
     const terminal=typeof value==='object' ? value.value+value.unit : String(value)
     const variable='var('+tokenName(row.owner.split('.'))+')'
     for (const {id} of environment.samples) {
-      const winners=report.observations.rows.filter(r=>r.sample===id && r.occurrence===row.occurrence &&
-        r.part===binding.part && r.status==='winner' && r.winner===row.occurrence && r.visible)
-      const after=measurement.rows.filter(r=>r.sample===id && r.part===binding.part && r.property===binding.property &&
-        r.status==='winner' && r.visible && r.file==='source.css')
-      if (winners.length!==1 || after.length!==1 || !after[0].occurrence || after[0].winner!==after[0].occurrence ||
-          !same(after[0].selectors,row.selectors) || after[0].resolved!==terminal ||
-          after[0].value.replace(/\s/g,'')!==variable || after[0].computed!==winners[0].computed ||
-          !same(after[0].box,winners[0].box)) throw Error('source and candidate diverge '+row.occurrence)
+      const original=report.observations.rows.filter(r=>r.sample===id && r.occurrence===row.occurrence)
+      const after=measurement.rows.filter(r=>r.sample===id && r.property===binding.property &&
+        same(r.selectors,row.selectors) && media(r)===media(binding) && r.file==='source.css')
+      const [a]=original,[b]=after
+      if (original.length!==1 || after.length!==1 || !b.occurrence || b.value.replace(/\s/g,'')!==variable ||
+          !same(a.selectors,b.selectors) || a.property!==b.property || media(a)!==media(b) ||
+          a.status!==b.status || a.part!==b.part || a.visible!==b.visible || a.computed!==b.computed ||
+          !same(a.box,b.box) || (a.status==='inactive' ? a.winner!==null || a.part!==null :
+            !a.visible || a.part!==binding.part || (a.status==='winner' ?
+              a.winner!==a.occurrence || b.winner!==b.occurrence || b.resolved!==terminal :
+              a.status!=='loser' || !rows.some(w=>w.occurrence===a.winner && measurement.rows.some(r=>
+                r.sample===id && r.occurrence===b.winner && r.status==='winner' &&
+                r.property===w.property && same(r.selectors,w.selectors) && media(r)===media(w))))))
+        throw Error('source and candidate diverge '+row.occurrence)
     }
     mapped.push({...binding,owner:row.owner,occurrence:row.occurrence})
   }
