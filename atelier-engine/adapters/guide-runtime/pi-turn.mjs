@@ -17,8 +17,8 @@ function declaration(name) {
   };
 }
 
-// One offline provider, one scripted text response, no global provider registration.
-export async function turn({ history, prompt, instructions, tools, reply, limit, inputLimit }) {
+// One isolated provider, one text response, no global provider registration.
+export async function turn({ history, prompt, instructions, tools, reply, respond, limit, inputLimit, timeout = 30_000 }) {
   // Agent.prompt also accepts arrays of native messages. Only the checkpoint may supply these.
   if (typeof prompt !== 'string' || typeof instructions !== 'string' ||
       !Array.isArray(tools) || tools.some(name => typeof name !== 'string')) {
@@ -27,15 +27,28 @@ export async function turn({ history, prompt, instructions, tools, reply, limit,
   if (!Array.isArray(history) || (history.length && history.at(-1)?.role !== 'assistant')) {
     throw new Error('missing or incomplete Pi history');
   }
-  if (typeof reply !== 'string' || !Number.isSafeInteger(limit) || limit <= 0 || Buffer.byteLength(reply) > limit) {
+  const valid = text => typeof text === 'string' && Buffer.byteLength(text) <= limit;
+  if (!Number.isSafeInteger(limit) || limit <= 0 || (respond === undefined ? !valid(reply) :
+    reply !== undefined || typeof respond !== 'function' || !Number.isSafeInteger(inputLimit) || inputLimit <= 0 ||
+    !Number.isSafeInteger(timeout) || timeout <= 0)) {
     throw new Error('invalid Pi reply or output limit exceeded');
   }
 
   const provider = createFauxCore({ api: 'scripted', provider: 'openeasel' });
   let input;
-  provider.setResponses([context => {
+  provider.setResponses([async context => {
     input = structuredClone(context);
     if (Buffer.byteLength(JSON.stringify(input)) > inputLimit) throw Error('native input exceeds reservation');
+    if (respond) {
+      let timer;
+      try {
+        const expiry = new Promise((_, reject) => {
+          timer = setTimeout(() => reject(Error('Pi callback expired')), Math.min(timeout, 30_000));
+        });
+        reply = await Promise.race([respond(structuredClone(input)), expiry]);
+        if (!valid(reply)) throw Error('invalid Pi response');
+      } finally { clearTimeout(timer); }
+    }
     return fauxAssistantMessage(reply);
   }]);
   const agent = new Agent({

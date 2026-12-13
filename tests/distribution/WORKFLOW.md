@@ -1,0 +1,31 @@
+# OpenEasel draft workflow
+
+**Daniel reviewed:** no
+
+Use the pinned Node environment, Chromium and guide dependencies from unit CI. Run from a code checkout. Store each run in a fresh, private directory outside the Obsidian vault. Requests and responses are JSON. Keep the job and the checkpoint sequence. Never send private transcripts as component metadata.
+
+## Reproduce a public conversion
+
+The executable examples build their inputs from tests/fixtures/openeasel-scoped.mjs. Run these from the repository root.
+
+```sh
+node --test tests/engine-openeasel-workflow.test.mjs
+node --test tests/guide/investigate.check.mjs
+```
+
+To use your own job, replace the fixture with a supported JSX region, scoped stylesheet, pinned catalog and approved part bindings. Use a concrete desktop platform, revision, CSS selector, part, state, purpose pointer and property per binding. A job includes run, name, input, environment, additions and deferrals. Pin input.policy.catalogPin using hash from openeasel-lint.mjs. Pin environment.browser to the Chromium version and fonts to browser-default. Supply samples with id, width, height and host values including id, label, name and disabled. The tests show the exact input and expected result. Each deferral needs scope, reason and nonempty occurrences.
+
+```sh
+node atelier-engine/cli.mjs workflow --job "$RUN" < start.json
+node atelier-engine/cli.mjs workflow --job "$RUN" < resume.json
+```
+
+Start with {job, action:"start", until:"lint"}. Resume with {job, action:"resume", seq:3} using the returned seq. Other checkpoints are convert, measure, generate, audit and handoff. Query with {job, action:"status"} after a crash. Pass the last seq to cancel. A held run retains its gaps. Correct changed inputs in a new job. A clean handoff is a draft for review. The Canvas section lists observations and unresolved work, Palette carries the request and output for packaging, and Engine retains check and event metadata.
+
+## Investigation and independent checks
+
+Use the same directory with `node atelier-engine/cli.mjs investigate --job "$RUN"`. Submit {job, part, question, choices, adapter, caps, command}. Pin two to eight catalog alternatives. The adapter is pydantic or pi. Set explicit zero cost and caps as in investigate.check.mjs. Start once with command {action:"start"}. Use the guide's separate seq on later commands. Supply scripted replies to turn. Inspect first, then request only granted checks. Use the returned scope evidence digest, kind, confidence and owner for ask. Answer by decision id. A matching propose followed by resume writes one draft receipt. It grants no approval. See tests/guide/TRIAL.md for isolated comparisons.
+
+Use convert and generate independently on stdin. Feed the handoff palette.request plus type "delivery", platform and artifact set to palette.output into lint. Use type "recipe" for the IR. Use cascade for bounded DOM samples. For broader source closures, use extract, match and integrate to produce an inventory and proposed ownership for review. These reports cannot authorize generation. Unsupported syntax, unresolved purposes, missing measurements or changed inputs require review.
+
+Final review is an Engine-only API. It checks a trusted Ed25519 public key and a signed digest binding the candidate and additions to installed, visual, behavior, accessibility and compatibility evidence. A guided run also requires verification.guide matching the completed decision receipt and a consistent owner. Changed owners require a new candidate. No CLI action grants approval, activates tokens, publishes a package or deploys a consumer. The test signature uses an ephemeral key.

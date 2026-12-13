@@ -687,6 +687,7 @@ test('unit.yml: the tests run on pull_request with no secret and no environment'
     '- run: npm run check:generated', '- run: node --test',
     '- run: npm ci --ignore-scripts',
     '- run: npm ci --ignore-scripts --prefix atelier-engine/adapters/guide-runtime',
+    '- run: npx playwright install --with-deps chromium',
     '- run: python3 -m venv .venv',
     '- run: .venv/bin/python -m pip install -r atelier-engine/adapters/guide-runtime/requirements.txt',
     '- run: node --test tests/guide/*.check.mjs',

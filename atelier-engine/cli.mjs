@@ -129,6 +129,26 @@ try {
     const { capture } = await import('./lib/openeasel-improve.mjs');
     const { outsideVault } = await import('./lib/openeasel-package.mjs');
     console.log(JSON.stringify(capture(outsideVault(args[1]), JSON.parse(readFileSync(0, 'utf8')))));
+  } else if (command === 'investigate') {
+    if (args.length !== 2 || args[0] !== '--job') throw Error('usage: ae investigate --job <folder> < request.json');
+    const { investigate } = await import('./lib/openeasel-investigate.mjs');
+    const result = await investigate(args[1], JSON.parse(readFileSync(0,'utf8')));
+    console.log(JSON.stringify(result));
+    if (['held','blocked','exhausted'].includes(result.phase)) process.exitCode = 1;
+  } else if (command === 'workflow') {
+    if (args.length !== 2 || args[0] !== '--job') throw Error('usage: ae workflow --job <folder> < request.json');
+    const { workflow } = await import('./lib/openeasel-workflow.mjs');
+    const input = JSON.parse(readFileSync(0, 'utf8'));
+    if (!['start','resume','status','cancel'].includes(input.action ?? 'start')) throw Error('invalid workflow action');
+    const state = await workflow(args[1], input);
+    console.log(JSON.stringify(state));
+    process.exitCode = ['held','cancelled'].includes(state.phase) ? 2 : 0;
+  } else if (command === 'cascade') {
+    if (args.length) throw Error('usage: ae cascade < request.json');
+    const { observeCascade } = await import('./lib/openeasel-cascade.mjs');
+    const result = await observeCascade(JSON.parse(readFileSync(0, 'utf8')));
+    console.log(JSON.stringify(result));
+    process.exitCode = result.gaps.length ? 2 : 0;
   } else if (command === 'guide') {
     if (args.length !== 2 || args[0] !== '--job') throw Error('usage: ae guide --job <folder> < request.json');
     const { guide } = await import('./lib/guide.mjs');
@@ -166,14 +186,15 @@ try {
     }
     const { folder, model } = runSettings(rest);
     console.log(JSON.stringify(executeStep(name, folder, { model })));
-  } else if (['inventory', 'extract', 'match', 'convert', 'lint', 'generate'].includes(command)) {
+  } else if (['inventory', 'extract', 'match', 'integrate', 'convert', 'lint', 'generate'].includes(command)) {
     const job = args[0] === '--job' && args[1] ? args.splice(0, 2)[1] : null;
     const human = command === 'lint' && args.length === 1 && args[0] === '--human';
     if (args.length && !human) throw Object.assign(Error('usage: ae ' + command + ' < request.json'), { exitCode: 2 });
     try {
       const input = JSON.parse(readFileSync(0, 'utf8'));
       const mod = await import('./lib/openeasel-' + (command === 'extract' ? 'closure' : command) + '.mjs');
-      const result = mod[command](input);
+      const result = command === 'lint' && ['delivery','recipe'].includes(input.type)
+        ? (await import('./lib/openeasel-audit.mjs')).audit(input) : mod[command](input);
       if (command === 'extract') result.status = result.gaps.length ? 'incomplete' : 'draft';
       if (command === 'inventory') {
         const replay = mod.verifyInventory(input, result);

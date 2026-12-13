@@ -40,7 +40,7 @@ export function convert({ source, region, css, catalog, bindings = [], policy, r
   if (uses.length !== bindings.length || bindings.some(row => row.state !== 'default' || classes.get(row.selector) !== row.part) ||
       [...classes.keys()].some(name => !bindings.some(row => row.selector === name))) gaps.push('styles');
   if (sourceAudit.status !== 'clean') gaps.push('semantic ownership');
-  const gate = { catalog: manifest.catalog, bindings: manifest.bindings,
+  const gate = { catalog: manifest.catalog, bindings: manifest.bindings, structure: hash(recipe.root),
     status: conflict || sourceAudit.status === 'failed' ? 'failed' : gaps.length ? 'incomplete' : 'clean' };
   const ir = { recipe, styles, gate };
   const irAudit = lint({ type: 'ir', artifact: ir, platform, catalog, bindings, policy });

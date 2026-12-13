@@ -1,3 +1,4 @@
+import { idle, phone } from '../fixtures/openeasel-views.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -112,6 +113,30 @@ console.log(JSON.stringify({nav,legacy,tokens:import.meta.resolve("caelos-design
     nav:before.nav, legacy:before.legacy, fileCount:info.entryCount};
 }
 
+async function connected(checkout, run) {
+  const load = path => import(pathToFileURL(join(checkout, path)));
+  const [{scoped}, {hash}, {workflow}] = await Promise.all([
+    load('tests/fixtures/openeasel-scoped.mjs'), load('atelier-engine/lib/openeasel-lint.mjs'),
+    load('atelier-engine/lib/openeasel-workflow.mjs')
+  ]);
+  const input = scoped();
+  input.platform = 'desktop';
+  input.policy = {catalogPin:hash(input.catalog)};
+  const environment = {browser:'159.0.8154.6',fonts:'browser-default',samples:[
+    {id:'idle',...idle,host:{id:'one',name:'Choices',label:'One',disabled:false}},
+    {id:'disabled',...phone,host:{id:'two',name:'Choices',label:'Two',disabled:true}}
+  ]};
+  const job = {input,run:'distribution',environment,additions:[],deferrals:[],name:'Practice'};
+  writeJson(join(run,'request.json'),{job,until:'lint'});
+  const checkpoint = await workflow(run,{job,until:'lint'});
+  assert.equal(checkpoint.phase,'running');
+  const state = await workflow(run,{job,seq:checkpoint.seq,action:'resume'});
+  assert.equal(state.phase,'review',JSON.stringify(state.reason));
+  assert.deepEqual(state.measure.rows.filter(row=>row.property==="color").map(row=>row.computed),['rgb(18, 52, 86)','rgb(18, 52, 86)']);
+  writeJson(join(run,'handoff.json'),state.handoff);
+  return {...state.handoff.palette,input,platform:input.platform,candidate:hash(state.handoff)};
+}
+
 export async function prove({checkout, typesRoot, work}) {
   checkout = outsideVault(checkout);
   typesRoot = outsideVault(typesRoot);
@@ -122,7 +147,7 @@ export async function prove({checkout, typesRoot, work}) {
   mkdirSync(build);
   prepareTypes(build,typesRoot);
   const source = join(build,'shadow');
-  const {output, input, platform, request} = await example(checkout);
+  const {output, input, platform, request, candidate} = await connected(checkout,run);
   const pkg = stagePackage({checkout,destination:source,output,request,name:'Practice'});
   const {info, archive} = pack(cmd,source,run,'archive');
   checkFiles(info,pkg);
@@ -131,7 +156,7 @@ export async function prove({checkout, typesRoot, work}) {
   const repeat = pack(cmd,rebuilt,run,'repeat');
   assert.equal(digest(archive),digest(repeat.archive));
   const pin = localPin(cmd,source);
-  const result = {platform, node:process.version, npm:cmd(run,'npm','--version'),
+  const result = {platform, candidate, node:process.version, npm:cmd(run,'npm','--version'),
     typescript:createRequire(join(checkout,'package.json'))('typescript').version,
     package:info.id, files:info.entryCount, sourceManifest:digest(join(checkout,'package.json')),
     fixture:digest(join(checkout,'tests/fixtures/openeasel-scoped.mjs')),
