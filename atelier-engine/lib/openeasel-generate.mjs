@@ -1,3 +1,5 @@
+import { admit } from './openeasel-admission.mjs';
+import { emitV2, resolveV2 } from './openeasel-portable.mjs';
 import { createHash } from 'node:crypto';
 import { emitReact, resolve } from './openeasel.mjs';
 import { lint, tokenName, hash } from './openeasel-lint.mjs';
@@ -12,26 +14,30 @@ export function preview({ ir, catalog, bindings = [], policy }) {
 const properties = new Set(['color', 'background-color', 'border-color', 'outline-color', 'gap',
   'padding', 'border-radius', 'font-size', 'font-weight', 'line-height', 'box-shadow']);
 const states = new Map([['default', ''], ['hover', ':hover'], ['focus', ':focus-visible'],
-  ['pressed', ':active'], ['disabled', ':disabled'], ['current', '[aria-current]']]);
+  ['pressed', ':active'], ['disabled', ':disabled'], ['current', '[aria-current]'], ['selected', '[aria-pressed=true]']]);
 
-function target({ recipe, styles }, bindings) {
+function target({ recipe, styles }, bindings, parents) {
   const scope = createHash('sha256').update(JSON.stringify([recipe.id, recipe.version, recipe.platform,
     bindings.map(({ part, state, property }, i) => [part, state, property, styles[i].role])])).digest('hex').slice(0, 16);
   const nodes = new Map();
   function visit(node) {
     nodes.set(node.id, node);
-    for (const child of node.children) visit(child);
+    for (const child of node.children ?? []) visit(child);
   }
-  visit(resolve(recipe));
+  const modern = recipe.version === 2;
+  visit(modern ? resolveV2(recipe, parents).root : resolve(recipe));
   const classes = new Map();
   const seen = new Set();
   const emitted = bindings.map((row, i) => {
     const { part, state, property, pointer } = row;
     const node = nodes.get(part);
+    const bound = key => modern ? Object.hasOwn(node, key) : node.bindings.includes(key);
     if (!node || !properties.has(property) || !states.has(state) ||
         pointer !== '/styles/' + i + '/role' ||
-        (state === 'current' && !node.bindings.includes('current')) ||
-        (state === 'disabled' && !node.bindings.includes('disabled'))) throw Error('unsupported binding ' + i);
+        (state === 'selected' && !bound('selected')) ||
+        (['pressed', 'focus'].includes(state) && node.tag !== 'button') ||
+        (state === 'current' && !bound('current')) ||
+        (state === 'disabled' && !bound('disabled'))) throw Error('unsupported binding ' + i);
     if (!classes.has(part)) classes.set(part, 'oe-' + scope + '-' + (classes.size + 1));
     const selector = '.' + classes.get(part) + states.get(state);
     const identity = selector + '/' + property;
@@ -39,10 +45,19 @@ function target({ recipe, styles }, bindings) {
     seen.add(identity);
     return { ...row, selector };
   });
-  return { classes, emitted };
+  return { classes, emitted, nodes };
 }
 
-export function generate({ ir, catalog, bindings, policy }) {
+// Admission of a catalog declaration never infers missing host behavior.
+// The registry and caller supply parents separately from portable intent.
+export function generate({ ir, recipe, catalog, bindings, policy, parents: references = {} }) {
+  const refusal = admit(ir?.recipe ?? recipe);
+  if (refusal) return { ...refusal, input: hash(ir ?? recipe) };
+  if (!ir) return { status: 'incomplete', gaps: ['missing style bindings and validation record'] };
+  const parents = new Map(Object.entries(references));
+  if ((ir.recipe.parent || Object.keys(references).length) && ir.gate?.parents !== hash(references)) {
+    return { status: 'failed', gaps: ['stale or missing parent closure pin'] };
+  }
   const platform = ir.recipe.platform;
   const audit = lint({ type: 'ir', artifact: ir, platform, catalog, bindings, policy });
   if (audit.status !== 'clean') return { status: audit.status, audit };
@@ -51,7 +66,7 @@ export function generate({ ir, catalog, bindings, policy }) {
       ir.styles.some(style => Object.keys(style).some(key => !['node', 'role'].includes(key)))) {
     throw Error('unexpected IR field');
   }
-  const { classes, emitted } = target(ir, bindings);
+  const { classes, emitted, nodes } = target(ir, bindings, parents);
   if (ir.gate?.status !== 'clean') return {
     status: ir.gate?.status === 'failed' ? 'failed' : 'incomplete', audit, gaps: ['source validation'] };
   if (ir.gate.catalog !== audit.catalogPin || ir.gate.bindings !== hash(bindings)) {
@@ -63,14 +78,24 @@ export function generate({ ir, catalog, bindings, policy }) {
   }).join('');
   const output = lint({ type: 'emitted-css', artifact: css, platform, catalog, bindings: emitted, policy });
   if (output.status !== 'clean') return { status: output.status, output, audit };
-  const js = emitReact(ir.recipe, undefined, { standalone: true, classes });
-  const types = [
+  const portable = ir.recipe.version === 2 ? emitV2(ir.recipe, parents, { classes }) : null;
+  const js = portable?.js ?? emitReact(ir.recipe, undefined, { standalone: true, classes });
+  const types = portable?.types ?? [
     'import type { ReactElement } from "react";',
     'export interface Item { id: string; label: string; hint?: string; disabled: boolean }',
     'export interface Props { items: readonly Item[]; active: string; label: string; onSelect(id: string): void }',
     'export default function Practice(props: Props): ReactElement;',
     '',
   ].join('\n');
-  return { status: 'clean', distribution: 'draft', audit, output, bindings: emitted,
-    files: { 'components.js': js, 'components.d.ts': types, 'components.css': css } };
+  const files = { 'components.js': js, 'components.d.ts': types, 'components.css': css };
+  const trace = [...nodes.values()].map(node => ({
+    id: node.id, tag: node.tag, className: classes.get(node.id) ?? null,
+    action: node.activate ?? (node.bindings?.includes('activate') ? { action: 'onSelect', args: ['item.id'] } : null),
+    key: node.key ?? null, bindings: emitted.filter(row => row.part === node.id).map(row => row.pointer),
+  }));
+  const manifest = { version: 1, target: 'react', platform, recipe: hash(ir.recipe), parents: hash(references),
+    types: portable ? ['Props'] : ['Props', 'Item'],
+    catalog: audit.catalogPin, bindings: hash(bindings), ir: hash(ir),
+    files: Object.fromEntries(Object.entries(files).map(([path, content]) => [path, hash(content)])), trace };
+  return { status: 'clean', distribution: 'draft', audit, output, bindings: emitted, files, manifest };
 }
