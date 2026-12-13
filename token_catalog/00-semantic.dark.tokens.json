@@ -248,6 +248,20 @@
           }
         },
         "$description": "Scrollbar thumb in both themes, rules and connectors"
+      },
+      "peach-gold-ink": {
+        "$type": "color",
+        "$value": "{base.color.peach-gold-ink}",
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "draft",
+            "status": "canon",
+            "decision": "Daniel · 2026-12-09 · approved gold ink in full-picks proof · CLS-180",
+            "figmaName": "color/peach-gold-ink",
+            "platform": "desktop"
+          }
+        },
+        "$description": "Progress text on a tonal attention surface."
       }
     },
     "space": {

@@ -33,7 +33,8 @@ function FigmaSize({ hooks, variable }: { hooks: Record<string, string>; variabl
   return (
     <div className="figma-size" {...hooks}>
       <div className="specimen-viewport" ref={viewport} data-clipped={clipped || undefined}><div className="figma-mark figma-mark--size" data-specimen-mark="" style={{ width: variable }} /></div>
-      {clipped && <small>clipped</small>}
+      {/* Keep the mark aligned when the same row includes both clipped and fitting sizes. */}
+      <small aria-hidden={!clipped}>{clipped ? 'clipped' : '\u00a0'}</small>
     </div>
   );
 }

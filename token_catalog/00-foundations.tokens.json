@@ -927,6 +927,34 @@
             "displayName": "Structural Violet — structural accents"
           }
         }
+      },
+      "peach-gold-ink": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.9451,
+            0.8275,
+            0.6784
+          ],
+          "alpha": 1,
+          "hex": "#F1D3AD"
+        },
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "draft",
+            "status": "canon",
+            "decision": "Daniel · 2026-12-09 · approved gold ink in full-picks proof · CLS-180",
+            "figmaName": "color/peach-gold-ink",
+            "family": "base.color",
+            "paletteRole": "peach-gold-ink",
+            "displayName": "Peach Gold Ink — text on attention",
+            "afterColor": "base.color.peach-gold",
+            "platform": "desktop",
+            "formerPaths": []
+          }
+        },
+        "$description": "Peach Gold Ink (palette role peach-gold-ink)"
       }
     },
     "space": {
@@ -2404,6 +2432,24 @@
           }
         },
         "$description": "Reusable size value. Original applications and evidence are retained in provenance."
+      },
+      "px-36": {
+        "$type": "dimension",
+        "$value": {
+          "value": 36,
+          "unit": "px"
+        },
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "draft",
+            "status": "canon",
+            "platform": "desktop",
+            "decision": "Daniel · CLS-180 · 2026-12-12 · shared tonal answer with automatic height and 36px minimum",
+            "family": "base.size",
+            "figmaName": "size/px-36",
+            "formerPaths": []
+          }
+        }
       }
     },
     "ratio": {
@@ -3351,6 +3397,60 @@
             }
           },
           "$description": "Reusable type size value. Original applications and evidence are retained in provenance."
+        },
+        "px-13": {
+          "$type": "dimension",
+          "$value": {
+            "value": 13,
+            "unit": "px"
+          },
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
+              "family": "base.type.size",
+              "figmaName": "type/size/px-13",
+              "formerPaths": []
+            }
+          }
+        },
+        "px-15": {
+          "$type": "dimension",
+          "$value": {
+            "value": 15,
+            "unit": "px"
+          },
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
+              "family": "base.type.size",
+              "figmaName": "type/size/px-15",
+              "formerPaths": []
+            }
+          }
+        },
+        "px-11": {
+          "$type": "dimension",
+          "$value": {
+            "value": 11,
+            "unit": "px"
+          },
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
+              "family": "base.type.size",
+              "figmaName": "type/size/px-11",
+              "formerPaths": []
+            }
+          }
         }
       },
       "line": {
@@ -3520,6 +3620,54 @@
             }
           },
           "$description": "Reusable type line value. Original applications and evidence are retained in provenance."
+        },
+        "px-19-5": {
+          "$type": "dimension",
+          "$value": {
+            "value": 19.5,
+            "unit": "px"
+          },
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
+              "family": "base.type.line",
+              "figmaName": "type/line/px-19-5",
+              "formerPaths": []
+            }
+          }
+        },
+        "ratio-1-45": {
+          "$type": "number",
+          "$value": 1.45,
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
+              "family": "base.type.line",
+              "figmaName": "type/line/ratio-1-45",
+              "formerPaths": []
+            }
+          }
+        },
+        "ratio-1-5": {
+          "$type": "number",
+          "$value": 1.5,
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
+              "family": "base.type.line",
+              "figmaName": "type/line/ratio-1-5",
+              "formerPaths": []
+            }
+          }
         }
       },
       "weight": {
@@ -3624,6 +3772,21 @@
             }
           },
           "$description": "Reusable type weight value. Original applications and evidence are retained in provenance."
+        },
+        "medium-plus": {
+          "$type": "fontWeight",
+          "$value": 550,
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
+              "family": "base.type.weight",
+              "figmaName": "type/weight/medium-plus",
+              "formerPaths": []
+            }
+          }
         }
       },
       "tracking": {
@@ -5316,6 +5479,24 @@
           }
         },
         "$description": "Reusable blur value."
+      },
+      "px-18": {
+        "$type": "dimension",
+        "$value": {
+          "value": 18,
+          "unit": "px"
+        },
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "draft",
+            "status": "canon",
+            "platform": "desktop",
+            "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
+            "family": "base.blur",
+            "figmaName": "blur/px-18",
+            "formerPaths": []
+          }
+        }
       }
     },
     "opacity": {
@@ -5906,6 +6087,36 @@
             "formerPaths": []
           }
         }
+      },
+      "fraction-0-05": {
+        "$type": "number",
+        "$value": 0.05,
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "draft",
+            "status": "canon",
+            "platform": "desktop",
+            "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
+            "family": "base.opacity",
+            "figmaName": "opacity/fraction-0-05",
+            "formerPaths": []
+          }
+        }
+      },
+      "fraction-0-7": {
+        "$type": "number",
+        "$value": 0.7,
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "draft",
+            "status": "canon",
+            "platform": "desktop",
+            "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
+            "family": "base.opacity",
+            "figmaName": "opacity/fraction-0-7",
+            "formerPaths": []
+          }
+        }
       }
     },
     "saturation": {
@@ -6174,6 +6385,21 @@
             "decision": "Approved shared menu feather",
             "family": "base.angle",
             "figmaName": "angle/degrees-100",
+            "formerPaths": []
+          }
+        }
+      },
+      "degrees-125": {
+        "$type": "number",
+        "$value": 125,
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "draft",
+            "status": "canon",
+            "platform": "desktop",
+            "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
+            "family": "base.angle",
+            "figmaName": "angle/degrees-125",
             "formerPaths": []
           }
         }

@@ -26,8 +26,8 @@
    "card": "base.opacity.fraction-0-55",
    "block": "used-by",
    "figma": null,
-   "viewer": "Used by\nprimitives.shared.surface.button.halo-rest-outer-alpha",
-   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+   "viewer": "Used by\nprimitives.shared.surface.button.halo-rest-outer-alpha\nprimitives.shared.surface.command.fill-alpha",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20). CLS-180 adds the following catalog references after the Figma clean page was drawn. primitives.shared.surface.command.fill-alpha."
   },
   {
    "card": "base.opacity.fraction-0-76",
@@ -89,8 +89,8 @@
    "card": "base.space.px-15",
    "block": "used-by",
    "figma": "Used by\nsys.space.alert.padding-top\nsys.space.header.vertical-inset\nsys.space.section-intro.default",
-   "viewer": "Used by\ncontrols.shared.tabTrigger.pad-x\nsys.space.alert.padding-top\nsys.space.header.vertical-inset\nsys.space.section-intro.default",
-   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+   "viewer": "Used by\ncontrols.shared.tabTrigger.pad-x\noverlays.shared.alert.padding-top\nsys.space.alert.padding-top\nsys.space.header.vertical-inset\nsys.space.section-intro.default",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20). CLS-180 adds the following catalog references after the Figma clean page was drawn. overlays.shared.alert.padding-top."
   },
   {
    "card": "base.space.px-24",
@@ -159,15 +159,15 @@
    "card": "base.type.weight.medium",
    "block": "used-by",
    "figma": "Used by\ncontrols.shared.input.text-weight\nunits.chat.composer-root.weight",
-   "viewer": "Used by\ncontrols.shared.input.text-weight\ncontrols.shared.tabTrigger.type-weight\nunits.chat.composer-root.weight",
-   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+   "viewer": "Used by\ncontrols.shared.input.text-weight\ncontrols.shared.tabTrigger.type-weight\nprimitives.shared.typography.weight.reading\nunits.chat.composer-root.weight",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20). CLS-180 adds the following catalog references after the Figma clean page was drawn. primitives.shared.typography.weight.reading."
   },
   {
    "card": "base.radius.sm",
    "block": "used-by",
    "figma": null,
-   "viewer": "Used by\ncontrols.shared.avatar.square-radius.sm",
-   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+   "viewer": "Used by\ncontrols.shared.avatar.square-radius.sm\nprimitives.shared.surface.command.radius",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20). CLS-180 adds the following catalog references after the Figma clean page was drawn. primitives.shared.surface.command.radius."
   },
   {
    "card": "base.radius.md",
@@ -698,8 +698,8 @@
    "card": "base.opacity.fraction-0-07",
    "block": "used-by",
    "figma": "Used by\nprimitives.shared.graph.opacity",
-   "viewer": "Used by\nprimitives.shared.graph.opacity\nprimitives.shared.surface.shadow.elevated-2.close-opacity\nprimitives.shared.surface.shadow.elevated.close-opacity\nprimitives.shared.surface.shadow.top.close-opacity",
-   "reason": "The Figma snapshot predates the approved CLS-184 elevation shadows. The catalog supplies the current references (SR#20)."
+   "viewer": "Used by\nprimitives.shared.graph.opacity\nprimitives.shared.surface.hairline.alpha\nprimitives.shared.surface.shadow.elevated-2.close-opacity\nprimitives.shared.surface.shadow.elevated.close-opacity\nprimitives.shared.surface.shadow.top.close-opacity",
+   "reason": "The Figma snapshot predates the approved CLS-184 elevation shadows. The catalog supplies the current references (SR#20). CLS-180 adds the following catalog references after the Figma clean page was drawn. primitives.shared.surface.hairline.alpha."
   },
   {
    "card": "base.opacity.fraction-0-2",
@@ -712,8 +712,8 @@
    "card": "base.space.px-3",
    "block": "used-by",
    "figma": "Used by\nsys.space.dock.viewport-floor\nunits.chat.composer-root.dock-floor",
-   "viewer": "Used by\nprimitives.shared.surface.shadow.elevated-2.close-offset-y\nprimitives.shared.surface.shadow.elevated.wide-offset-y\nsys.space.dock.viewport-floor\nunits.chat.composer-root.dock-floor",
-   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (Daniel 2026-12-09: surface elevation shadows added primitives.shared.surface.shadow parts). The catalog is the source of truth (SR#20)."
+   "viewer": "Used by\noverlays.shared.alert.fine-gap\nprimitives.shared.surface.shadow.elevated-2.close-offset-y\nprimitives.shared.surface.shadow.elevated.wide-offset-y\nsys.space.dock.viewport-floor\nunits.chat.composer-root.dock-floor",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (Daniel 2026-12-09: surface elevation shadows added primitives.shared.surface.shadow parts). The catalog is the source of truth (SR#20). CLS-180 adds the following catalog references after the Figma clean page was drawn. overlays.shared.alert.fine-gap."
   },
   {
    "card": "base.space.px-5",
@@ -726,8 +726,43 @@
    "card": "base.space.px-6",
    "block": "used-by",
    "figma": "Used by\nsys.space.title-description\nunits.chat.composer-root.context-gap",
-   "viewer": "Used by\nprimitives.shared.surface.shadow.elevated-2.wide-offset-y\nsys.space.title-description\nunits.chat.composer-root.context-gap",
-   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (Daniel 2026-12-09: surface elevation shadows added primitives.shared.surface.shadow parts). The catalog is the source of truth (SR#20)."
+   "viewer": "Used by\noverlays.shared.alert.compact-gap\nprimitives.shared.surface.shadow.elevated-2.wide-offset-y\nsys.space.title-description\nunits.chat.composer-root.context-gap",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (Daniel 2026-12-09: surface elevation shadows added primitives.shared.surface.shadow parts). The catalog is the source of truth (SR#20). CLS-180 adds the following catalog references after the Figma clean page was drawn. overlays.shared.alert.compact-gap."
+  },
+  {
+   "card": "base.space.px-0",
+   "block": "used-by",
+   "figma": "Used by\nprimitives.shared.cloud.inset\nprimitives.shared.surface.button.glow-offset",
+   "viewer": "Used by\noverlays.shared.alert.collapsed-axis\nprimitives.shared.cloud.inset\nprimitives.shared.surface.button.glow-offset",
+   "reason": "CLS-180 adds the following catalog references after the Figma clean page was drawn. overlays.shared.alert.collapsed-axis."
+  },
+  {
+   "card": "base.type.size.px-12",
+   "block": "used-by",
+   "figma": "Used by\nprimitives.shared.typography.size.caption\nunits.chat.composer-root.model-size\nunits.chat.composer-root.reply-size",
+   "viewer": "Used by\nprimitives.shared.typography.size.caption\nprimitives.shared.typography.size.code\nunits.chat.composer-root.model-size\nunits.chat.composer-root.reply-size",
+   "reason": "CLS-180 adds the following catalog references after the Figma clean page was drawn. primitives.shared.typography.size.code."
+  },
+  {
+   "card": "base.type.tracking.ui",
+   "block": "used-by",
+   "figma": null,
+   "viewer": "Used by\noverlays.shared.alert.question-tracking",
+   "reason": "CLS-180 adds the following catalog references after the Figma clean page was drawn. overlays.shared.alert.question-tracking."
+  },
+  {
+   "card": "base.type.word-spacing.ui",
+   "block": "used-by",
+   "figma": null,
+   "viewer": "Used by\noverlays.shared.alert.question-word-spacing",
+   "reason": "CLS-180 adds the following catalog references after the Figma clean page was drawn. overlays.shared.alert.question-word-spacing."
+  },
+  {
+   "card": "base.position.fraction-0-72",
+   "block": "used-by",
+   "figma": "Used by\nprimitives.shared.glass.falloff-at",
+   "viewer": "Used by\noverlays.shared.alert.wash-end\nprimitives.shared.glass.falloff-at",
+   "reason": "CLS-180 adds the following catalog references after the Figma clean page was drawn. overlays.shared.alert.wash-end."
   }
  ]
 }

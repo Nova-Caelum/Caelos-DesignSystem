@@ -181,6 +181,18 @@
                 "statusRuling": "Daniel 2026-12-04"
               }
             }
+          },
+          "code": {
+            "$type": "dimension",
+            "$value": "{base.type.size.px-12}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "canon",
+                "platform": "desktop",
+                "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity"
+              }
+            }
           }
         },
         "line": {
@@ -292,6 +304,32 @@
                 "lifecycle": "promoted",
                 "status": "canon"
               }
+            }
+          }
+        },
+        "weight": {
+          "reading": {
+            "$type": "fontWeight",
+            "$value": "{base.type.weight.medium}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "canon",
+                "platform": "desktop",
+                "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity"
+              }
+            }
+          }
+        },
+        "on-attention-alpha": {
+          "$type": "number",
+          "$value": "{base.opacity.fraction-0-9}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "Daniel · 2026-12-09 · progress kicker ink"
             }
           }
         }
@@ -1290,6 +1328,75 @@
                 "lifecycle": "promoted",
                 "status": "canon",
                 "decision": "D85"
+              }
+            }
+          }
+        },
+        "hairline": {
+          "$description": "Neutral system edge shared by tonal and glass surfaces. The tone never supplies this edge.",
+          "color": {
+            "$type": "color",
+            "$value": "{sys.color.ready}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "canon",
+                "platform": "desktop",
+                "decision": "Daniel · 2026-12-09 · Alert colour and material picks"
+              }
+            }
+          },
+          "alpha": {
+            "$type": "number",
+            "$value": "{base.opacity.fraction-0-07}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "canon",
+                "platform": "desktop",
+                "decision": "Daniel · 2026-12-09 · Alert colour and material picks"
+              }
+            }
+          }
+        },
+        "attention": {
+          "$description": "Resting attention glow. Its strength is independent of engaged button and menu feather states.",
+          "glow-alpha": {
+            "$type": "number",
+            "$value": "{base.opacity.fraction-59-of-255}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "canon",
+                "platform": "desktop",
+                "decision": "Daniel · 2026-12-09 · Alert colour and material picks"
+              }
+            }
+          }
+        },
+        "command": {
+          "$description": "Chrome backing for a command chip. The corner follows the small radius scale.",
+          "fill-alpha": {
+            "$type": "number",
+            "$value": "{base.opacity.fraction-0-55}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "provisional",
+                "platform": "desktop",
+                "decision": "AlertCount_Designer_2026-12-09.csv · rows 31–32 · command chip"
+              }
+            }
+          },
+          "radius": {
+            "$type": "dimension",
+            "$value": "{base.radius.sm}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "provisional",
+                "platform": "desktop",
+                "decision": "AlertCount_Designer_2026-12-09.csv · rows 31–32 · command chip"
               }
             }
           }

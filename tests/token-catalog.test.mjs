@@ -42,8 +42,18 @@ test('the catalog has the expected files', () => {
   assert.deepEqual(files, [
     '00-foundations.tokens.json', '00-semantic.dark.tokens.json', '00-semantic.light.tokens.json',
     '01-primitives.tokens.json', '02-controls.tokens.json', '03-overlays.tokens.json',
-    '04-patterns.tokens.json', '05-product-units.tokens.json',
+    '04-patterns.tokens.json', '05-product-units.tokens.json', '06-regions.tokens.json',
   ]);
+});
+
+test('the chat column reserves AlertStage in Tier 6 without introducing design values', () => {
+  const file = '06-regions.tokens.json';
+  const { regions } = load(file);
+  assert.equal(regions.$extensions[EXT].tier, 6);
+  const stage = regions.chat.alertStage;
+  assert.equal(stage.$extensions[EXT].lifecycle, 'placeholder');
+  assert.equal(stage.$extensions[EXT].inventoryName, 'AlertStage');
+  assert.equal(tokens(stage, 'regions.chat.alertStage', new Map(), file).size, 0);
 });
 
 test('each file has one root group, unique except the two semantic modes', () => {

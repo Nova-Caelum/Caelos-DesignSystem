@@ -652,7 +652,22 @@
               "actionMenu": "Every row has a leading icon and text. A selection check represents selection, not command execution."
             },
             "statusBefore": "partial",
-            "statusRuling": "Daniel 2026-12-04"
+            "statusRuling": "Daniel 2026-12-04",
+            "answerLayout": {
+              "platform": "desktop",
+              "decision": "Daniel · CLS-180 · 2026-12-12 · shared tonal answer with automatic height and 36px minimum",
+              "variant": "tonal",
+              "construction": "Reuse the complete tonal button with a wrapping start-aligned label and optional selected check. Preserve all shared button interaction and disabled states.",
+              "geometry": {
+                "minimumHeight": "{base.size.px-36}",
+                "height": "auto",
+                "paddingBlock": "{base.space.px-8}",
+                "paddingInlineStart": "{base.space.px-24}",
+                "gap": "{base.space.px-15}",
+                "wrap": "normal"
+              },
+              "selectedInk": "{primitives.shared.typography.tone.default}"
+            }
           }
         },
         "foreground": {

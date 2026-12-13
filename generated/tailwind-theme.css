@@ -38,6 +38,9 @@
   --text-px-9: var(--base-type-size-px-9);
   --text-px-18: var(--base-type-size-px-18);
   --text-px-20: var(--base-type-size-px-20);
+  --text-px-13: var(--base-type-size-px-13);
+  --text-px-15: var(--base-type-size-px-15);
+  --text-px-11: var(--base-type-size-px-11);
   --color-chrome: var(--sys-color-chrome);
   --color-ground: var(--sys-color-ground);
   --color-elevated: var(--sys-color-elevated);
@@ -56,4 +59,5 @@
   --color-danger-hover: var(--sys-color-danger-hover);
   --color-ready: var(--sys-color-ready);
   --color-structural-violet: var(--sys-color-structural-violet);
+  --color-peach-gold-ink: var(--sys-color-peach-gold-ink);
 }

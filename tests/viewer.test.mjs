@@ -173,7 +173,7 @@ function catalogTokens(node, prefix = []) {
 }
 
 const liveDocuments = readdirSync(path.join(root, 'token_catalog'))
-  .filter((file) => /^0[0-5]-.*\.tokens\.json$/u.test(file)).sort()
+  .filter((file) => /^0[0-6]-.*\.tokens\.json$/u.test(file)).sort()
   .map((file) => ({ file, document: JSON.parse(readFileSync(path.join(root, 'token_catalog', file), 'utf8')) }));
 const tierOneManifest = await readManifest('tier-1');
 const tierTwoManifest = await readManifest('tier-2');
@@ -526,7 +526,7 @@ test('every fixture token and card source line resolves to its full JSON path', 
 test('the repository live catalog builds in temporary folders with resolved source lines', () => {
   assert.equal(liveResult.status, 0, liveResult.stderr || liveResult.stdout);
   assert.equal(existsSync(path.join(root, 'live-generated')), false);
-  const expected = readdirSync(path.join(root, 'token_catalog')).filter((file) => /^0[0-5]-.*\.tokens\.json$/u.test(file));
+  const expected = readdirSync(path.join(root, 'token_catalog')).filter((file) => /^0[0-6]-.*\.tokens\.json$/u.test(file));
   const tiers = [...liveHtml.matchAll(/data-tier-file="([^"]+)"/gu)];
   assert.equal(tiers.length, expected.length);
   const catalog = path.join(root, 'token_catalog');
@@ -760,6 +760,13 @@ test('FC-1a (a) foundations group by the Figma manifest with one card per token'
     const ordered = figmaOrder.map((key) => members.find(({ path }) => path === key));
     const extras = members.filter(({ path }) => !figmaOrder.includes(path)).sort((left, right) => numeric(left) - numeric(right));
     for (const token of extras) {
+      if (token.path === 'base.color.peach-gold-ink') {
+        assert.equal(token.node.$extensions['app.caelos'].afterColor, 'base.color.peach-gold');
+        const swatch = ordered.findIndex(({ path }) => path === 'base.color.peach-gold');
+        assert.notEqual(swatch, -1);
+        ordered.splice(swatch + 1, 0, token);
+        continue;
+      }
       const before = ordered.findIndex((candidate) => numeric(candidate) > numeric(token));
       ordered.splice(before < 0 ? ordered.length : before, 0, token);
     }
@@ -1111,7 +1118,7 @@ test('FC-1d (a) live value tiles are limited to unresolved kinds, currently none
     .map(({ token }) => token.path), []);
 });
 
-test('FC-1d (b) all 22 unmatched aliases draw the kind of their resolved foundation', async () => {
+test('FC-1d (b) all 25 unmatched aliases draw the kind of their resolved foundation', async () => {
   const kind = await kindFunction();
   const specimens = liveSpecimens();
   const foundations = new Map(specimens.filter(({ file }) => file === '00-foundations.tokens.json')
@@ -1120,7 +1127,10 @@ test('FC-1d (b) all 22 unmatched aliases draw the kind of their resolved foundat
     && kind({ path: token.path, type: token.node.$type }, family) === 'value');
   // All 34 controls.shared.button tokens appear on the board, adding tint, rest-mix,
   // engaged-mix, lens-radius-x and lens-radius-y to the unmatched foundation aliases.
-  assert.equal(aliases.length, 22);
+  assert.deepEqual(aliases.map(({ token }) => token.path).filter((key) => key.startsWith('overlays.shared.alert.')).sort(), [
+    'overlays.shared.alert.kicker-line', 'overlays.shared.alert.title-line', 'overlays.shared.alert.wash-end',
+  ]);
+  assert.equal(aliases.length, 25);
   assert.deepEqual(aliases.map(({ token, base, kind: actual }) => {
     const foundation = foundations.get(base.path);
     assert.ok(foundation, base.path);

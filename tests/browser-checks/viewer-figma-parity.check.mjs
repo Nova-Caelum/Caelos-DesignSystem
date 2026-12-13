@@ -173,6 +173,12 @@ test('Tier 0 matches the Figma clean page in membership, order and text', async 
         for (const [position, key] of order.entries()) {
           if (figma.includes(key)) continue;
           figmaOnly.push(key);
+          if (key === 'base.color.peach-gold-ink') {
+            assert.equal(tokens.get(key).$type, 'color');
+            assert.ok(figma.includes('base.color.peach-gold'));
+            assert.equal(order[position - 1], 'base.color.peach-gold', 'the ink follows its swatch');
+            continue;
+          }
           const value = numeric(tokens.get(key));
           assert.ok(Number.isFinite(value), `${key}: catalog-only entry without a numeric value has no slot rule`);
           const before = order.slice(0, position).filter((entry) => figma.includes(entry)).at(-1);
@@ -219,7 +225,8 @@ test('Tier 0 matches the Figma clean page in membership, order and text', async 
 const laterTiers = [
   {
     tier: 'tier-1', file: '01-primitives.tokens.json', hash: '#tier-01-primitives-tokens-json',
-    catalogOnlyFamilies: new Map([['Surfaces', ['canvas']], ['Materials', ['menuFeather']], ['Icons', ['Text-only actions', 'Status references']]]),
+    catalogOnlyFamilies: new Map([['Typography', ['typography / weight and ink']], ['Surfaces', ['canvas']],
+      ['Materials', ['menuFeather']], ['Icons', ['Text-only actions', 'Status references']]]),
     // New glyphs join the existing glyph family; words and statuses have separate families.
     glossaryIds: (document) => {
       const { glossary } = document.primitives.shared.icon.$extensions['app.caelos'];
@@ -519,7 +526,9 @@ for (const config of laterTiers) test(`${config.tier.replace('-', ' ').replace('
       for (const [extraIndex, familyName] of extraFamilies.entries()) {
         const shown = shownCategory.families[category.families.length + extraIndex];
         const prefix = `${catalogRoot}.shared.${familyName}`;
-        const expected = [...tokens.keys(), ...records].filter((id) => id === prefix || id.startsWith(`${prefix}.`));
+        const expected = familyName === 'typography / weight and ink'
+          ? ['primitives.shared.typography.weight.reading', 'primitives.shared.typography.on-attention-alpha']
+          : [...tokens.keys(), ...records].filter((id) => id === prefix || id.startsWith(`${prefix}.`));
         const order = shown.items.flatMap((item) => item.kind === 'line' ? item.cards.map((card) => card.id) : item.kind === 'card' ? [item.id] : []);
         assert.equal(shown.kind, 'standard', `${category.name}/${familyName}: catalog-only family kind`);
         const glossary = (config.glossaryIds?.(document) ?? []).filter((id) => id.startsWith(`${familyName} / `));

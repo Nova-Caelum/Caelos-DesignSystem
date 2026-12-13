@@ -262,6 +262,7 @@ function tokensIn(node, prefix, tier, file, pathLines, sourceUrl) {
         lifecycle: lifecycle ?? 'not-recorded',
         ...(extension?.family ? { family: extension.family } : {}),
         ...(extension?.displayName ? { displayName: extension.displayName } : {}),
+        ...(extension?.afterColor ? { afterColor: extension.afterColor } : {}),
         ...(extension?.status ? { status: extension.status } : {}),
         ...(extension?.decision ? { decision: extension.decision } : {}),
         ...(extension?.evidence ? { evidence: extension.evidence } : {}),
@@ -446,6 +447,15 @@ async function figmaTierZero(file, tokens, tokenIndex, usedBy) {
       const extras = members.filter((token) => !figmaOrder.includes(token.path))
         .sort((left, right) => numericTokenValue(left) - numericTokenValue(right));
       for (const token of extras) {
+        // A palette ink belongs beside its named swatch on the clean page.
+        if (familyPath === 'base.color' && token.type === 'color' && token.afterColor) {
+          const sibling = ordered.findIndex(({ path }) => path === token.afterColor);
+          if (!figmaOrder.includes(token.afterColor) || token.path !== `${token.afterColor}-ink`) {
+            throw new Error(`${token.path}: missing matching Figma color ${token.afterColor}`);
+          }
+          ordered.splice(sibling + 1, 0, token);
+          continue;
+        }
         const numeric = numericTokenValue(token);
         if (!Number.isFinite(numeric)) throw new Error(`${token.path}: catalog-only entry without a numeric value has no slot rule`);
         const before = ordered.findIndex((candidate) => numericTokenValue(candidate) > numeric);
@@ -641,6 +651,8 @@ const laterTierConfigs = {
     supportedVariantsGaps: [12, 28],
     excludedExtraPrefixes: ['primitives.shared.canvas.', 'primitives.shared.menuFeather.'],
     catalogOnlyFamilies: [
+      { category: 'Typography', name: 'typography / weight and ink', prefix: 'primitives.shared.typography',
+        paths: ['primitives.shared.typography.weight.reading', 'primitives.shared.typography.on-attention-alpha'] },
       { category: 'Surfaces', name: 'canvas', prefix: 'primitives.shared.canvas' },
       { category: 'Materials', name: 'menuFeather', prefix: 'primitives.shared.menuFeather' },
     ],
@@ -912,8 +924,8 @@ async function figmaLaterTier(tierData, tokens, tokenIndex, usedBy, config, cata
         variantsGap: variantsGap === 28 ? 'spacious' : 'standard' },
     };
   }
-  function catalogOnlyFamily(name, prefix) {
-    const members = tokens.filter((token) => token.path.startsWith(`${prefix}.`));
+  function catalogOnlyFamily({ name, prefix, paths }) {
+    const members = tokens.filter((token) => token.path.startsWith(`${prefix}.`) && (!paths || paths.includes(token.path)));
     members.forEach((token) => claimedExtras.add(token.path));
     const record = records.get(prefix);
     const recordMembers = record && record.card.tokens.length === 0 ? [record] : [];
@@ -949,7 +961,7 @@ async function figmaLaterTier(tierData, tokens, tokenIndex, usedBy, config, cata
       figma: { name: generic.title, kind: 'standard', identityName: generic.title, identityLines: `${entries.length} variants\nCatalog-only family`, items: appendCards([], entries) } };
   }
   for (const family of config.catalogOnlyFamilies) {
-    categories.find(({ name }) => name === family.category).families.push(catalogOnlyFamily(family.name, family.prefix));
+    categories.find(({ name }) => name === family.category).families.push(catalogOnlyFamily(family));
   }
   for (const family of config.glossaryFamilies) {
     categories.find(({ name }) => name === family.category).families.push(glossaryFamily(family.path));
@@ -1313,7 +1325,7 @@ try {
   } else if (options.firstCommit) {
     process.stdout.write("build:viewer: skipped for a repository's first commit (--base none: there is no commit for source links to point at)\n");
   } else {
-    const files = (await readdir(options.catalog)).filter((file) => /^0[0-5]-.*\.tokens\.json$/u.test(file)).sort();
+    const files = (await readdir(options.catalog)).filter((file) => /^0[0-6]-.*\.tokens\.json$/u.test(file)).sort();
     if (files.length === 0) throw new Error(`catalog folder has no tier files: ${options.catalog}`);
     const generation = await generatorResult(options);
     const catalog = await catalogData(options, generation, files);

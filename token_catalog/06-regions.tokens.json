@@ -1,0 +1,23 @@
+{
+  "regions": {
+    "$description": "Regions reserve host layouts that sit above product units.",
+    "$extensions": {
+      "app.caelos": {
+        "tier": 6
+      }
+    },
+    "chat": {
+      "alertStage": {
+        "$description": "AlertStage is the chat column above the composer. Placed here in advance to keep host layout out of lower tiers. Placement, stacking and inherited typography belong to the chat host. The host implements the region in code.",
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "placeholder",
+            "status": "open",
+            "platform": "desktop",
+            "inventoryName": "AlertStage"
+          }
+        }
+      }
+    }
+  }
+}

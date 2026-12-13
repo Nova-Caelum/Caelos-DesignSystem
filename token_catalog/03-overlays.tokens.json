@@ -769,13 +769,38 @@
               "base.radius.xl",
               "base.size.px-16",
               "base.space.px-10",
-              "base.space.px-9"
+              "base.space.px-9",
+              "primitives.shared.surface",
+              "primitives.shared.glass",
+              "primitives.shared.typography",
+              "primitives.shared.icon",
+              "primitives.shared.spacing",
+              "controls.shared.button",
+              "base.space.px-15",
+              "base.space.px-6",
+              "base.space.px-3",
+              "base.type.size.px-13",
+              "sys.color.peach-gold",
+              "base.type.size.px-15",
+              "base.type.weight.medium-plus",
+              "base.angle.degrees-125",
+              "base.position.fraction-0-72",
+              "base.opacity.fraction-0-05",
+              "base.blur.px-18",
+              "base.type.tracking.ui",
+              "base.type.word-spacing.ui",
+              "base.space.px-0",
+              "base.type.line.ratio-1-45",
+              "base.type.size.px-11",
+              "base.type.line.ratio-1-5",
+              "base.opacity.fraction-0-7",
+              "base.type.line.px-19-5",
+              "sys.color.peach-gold-ink"
             ],
             "status": "partial",
             "inventoryName": "alert",
             "recipeInStaging": true,
             "slots": [
-              "stage",
               "root",
               "head",
               "icon",
@@ -821,16 +846,197 @@
               "open"
             ],
             "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
+              "dark"
             ],
             "decisions": [
               "D62",
-              "D26"
+              "D26",
+              "D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
+              "Daniel · 2026-12-09 · Alert colour and material picks",
+              "Daniel · 2026-12-09 · surface textures and elevation shadows",
+              "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
+              "Daniel · CLS-180 · 2026-12-12 · shared tonal answer with automatic height and 36px minimum",
+              "Daniel · CLS-180 · 2026-12-12 · Elevated for both members and host-owned 12rem title flex basis",
+              "Daniel · 2026-12-09 · approved gold ink in full-picks proof · CLS-180"
             ],
-            "note": "Padding is decided as 15 / 18 / 18px, but which side takes which value was not recorded (D62)."
+            "note": "Only permission and question are approved. Other variants are historical inventory. The chat host owns stacking and inherited type. The existing stack-gap is retained for compatibility and is unused by these members.",
+            "platform": "desktop",
+            "scope": "Approved dark desktop members only.",
+            "evidence": {
+              "spec": "AlertLockedSpec_DaVinci_2026-09-20.md",
+              "source": "AlertCount_Designer_2026-12-09.csv",
+              "sha256": "6e28d1f30f97bf812d895a74ea38ffc4c9f90a7d4c5c041bd4f8819e8f17d5f2",
+              "picks": "daniel-picks.json#alert_true_recipe_rulings_2026-12-09",
+              "sourceCommit": "ca15f04",
+              "superseded": {
+                "toneEdge": [
+                  74,
+                  81
+                ],
+                "cardDefaults": [
+                  109,
+                  110,
+                  112,
+                  119,
+                  120
+                ]
+              },
+              "reactivated": {
+                "answerHeight": 17,
+                "selectedAnswerInk": 25
+              },
+              "hostLayout": {
+                "row": 99,
+                "property": "title flex basis",
+                "owner": "chat host"
+              },
+              "goldInk": {
+                "source": "compare-full.mjs · full-picks · permission kicker",
+                "rows": [
+                  52,
+                  75
+                ],
+                "palette": "The peach-gold-ink role in product-palette.json must match the peach-gold-ink color export in src/tokens.ts and base.color.peach-gold-ink in token_catalog/00-foundations.tokens.json."
+              }
+            },
+            "contents": {
+              "common": {
+                "root": {
+                  "padding": {
+                    "top": "overlays.shared.alert.padding-top",
+                    "inline": "primitives.shared.spacing.inset.compact",
+                    "bottom": "primitives.shared.spacing.inset.compact"
+                  },
+                  "radius": "overlays.shared.alert.radius",
+                  "edge": {
+                    "style": "solid",
+                    "width": "overlays.shared.alert.edge-width",
+                    "color": "primitives.shared.surface.hairline.color",
+                    "alpha": "primitives.shared.surface.hairline.alpha"
+                  }
+                },
+                "head": {
+                  "layout": "wrap",
+                  "gap": "overlays.shared.alert.icon-gap",
+                  "iconSize": "overlays.shared.alert.icon-size"
+                },
+                "axis": {
+                  "wide": {
+                    "sum": [
+                      "overlays.shared.alert.icon-size",
+                      "overlays.shared.alert.icon-gap"
+                    ]
+                  },
+                  "narrow": "overlays.shared.alert.collapsed-axis"
+                },
+                "title": {
+                  "size": "overlays.shared.alert.title-size",
+                  "weight": "overlays.shared.alert.title-weight",
+                  "lineHeight": "overlays.shared.alert.title-line"
+                },
+                "body": {
+                  "paddingInlineStart": "axis"
+                },
+                "buttons": "controls.shared.button",
+                "kicker": {
+                  "size": "overlays.shared.alert.hint-size",
+                  "lineHeight": "overlays.shared.alert.kicker-line"
+                }
+              },
+              "permission": {
+                "material": "tonal",
+                "tone": "progress",
+                "layer": "elevated",
+                "shadow": "primitives.shared.surface.shadow.elevated",
+                "fill": {
+                  "bed": "primitives.shared.surface.layer.elevated",
+                  "color": "overlays.shared.alert.progress-color",
+                  "mixAlpha": "overlays.shared.alert.bed-alpha",
+                  "washAlpha": "primitives.shared.surface.button.wash-rest-alpha",
+                  "angle": "overlays.shared.alert.wash-angle",
+                  "transparentAt": "overlays.shared.alert.wash-end"
+                },
+                "glow": {
+                  "color": "overlays.shared.alert.progress-color",
+                  "alpha": "primitives.shared.surface.attention.glow-alpha",
+                  "blur": "overlays.shared.alert.glow-blur",
+                  "offset": "center"
+                },
+                "icon": "overlays.shared.alert.progress-color",
+                "lede": {
+                  "size": "overlays.shared.alert.body-size",
+                  "ink": "primitives.shared.typography.tone.muted",
+                  "marginTop": "overlays.shared.alert.fine-gap"
+                },
+                "command": {
+                  "family": "primitives.shared.typography.family.mono",
+                  "ink": "primitives.shared.typography.tone.muted",
+                  "background": "primitives.shared.surface.layer.chrome",
+                  "alpha": "primitives.shared.surface.command.fill-alpha",
+                  "radius": "primitives.shared.surface.command.radius",
+                  "paddingBlock": "overlays.shared.alert.compact-gap",
+                  "paddingInline": "base.space.px-9",
+                  "marginTop": "base.space.px-9",
+                  "wrap": "anywhere",
+                  "size": "primitives.shared.typography.size.code"
+                },
+                "actions": {
+                  "gap": "primitives.shared.spacing.inline-cluster",
+                  "marginTop": "base.space.px-15",
+                  "wide": "commit-end",
+                  "narrow": "equal-columns",
+                  "narrowPaddingInline": "base.space.px-9",
+                  "roles": [
+                    "deny",
+                    "clarify",
+                    "allow"
+                  ]
+                },
+                "shortcut": {
+                  "marginInlineStart": "overlays.shared.alert.fine-gap",
+                  "narrow": "hidden",
+                  "size": "overlays.shared.alert.hint-size",
+                  "opacity": "overlays.shared.alert.shortcut-alpha"
+                },
+                "kicker": {
+                  "alpha": "primitives.shared.typography.on-attention-alpha",
+                  "ink": "overlays.shared.alert.kicker-color"
+                }
+              },
+              "question": {
+                "material": "glass",
+                "tone": "none",
+                "texture": "primitives.shared.glass",
+                "icon": "primitives.shared.icon.ink",
+                "text": {
+                  "family": "primitives.shared.typography.family.ui",
+                  "size": "overlays.shared.alert.body-size",
+                  "ink": "primitives.shared.typography.tone.default",
+                  "tracking": "overlays.shared.alert.question-tracking",
+                  "wordSpacing": "overlays.shared.alert.question-word-spacing",
+                  "lineHeight": "overlays.shared.alert.question-line",
+                  "weight": "primitives.shared.typography.weight.reading"
+                },
+                "pager": {
+                  "gap": "overlays.shared.alert.fine-gap",
+                  "kickerGap": "overlays.shared.alert.compact-gap",
+                  "kickerInk": "primitives.shared.typography.tone.muted"
+                },
+                "choices": {
+                  "layout": "stack",
+                  "gap": "overlays.shared.alert.compact-gap",
+                  "marginTop": "primitives.shared.spacing.stack",
+                  "outdent": "axis",
+                  "variant": "tonal",
+                  "answer": {
+                    "owner": "controls.shared.button",
+                    "layout": "answerLayout"
+                  }
+                },
+                "layer": "elevated",
+                "shadow": "primitives.shared.surface.shadow.elevated"
+              }
+            }
           }
         },
         "stack-gap": {
@@ -885,6 +1091,246 @@
               "lifecycle": "promoted",
               "status": "canon",
               "decision": "D26"
+            }
+          }
+        },
+        "padding-top": {
+          "$type": "dimension",
+          "$value": "{base.space.px-15}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md"
+            }
+          }
+        },
+        "compact-gap": {
+          "$type": "dimension",
+          "$value": "{base.space.px-6}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "provisional",
+              "platform": "desktop",
+              "decision": "AlertCount_Designer_2026-12-09.csv · rows 28, 40, 55"
+            }
+          }
+        },
+        "fine-gap": {
+          "$type": "dimension",
+          "$value": "{base.space.px-3}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "provisional",
+              "platform": "desktop",
+              "decision": "AlertCount_Designer_2026-12-09.csv · rows 60, 63, 69"
+            }
+          }
+        },
+        "body-size": {
+          "$type": "dimension",
+          "$value": "{base.type.size.px-13}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md"
+            }
+          }
+        },
+        "progress-color": {
+          "$type": "color",
+          "$value": "{sys.color.peach-gold}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "Daniel · 2026-12-09 · Alert colour and material picks"
+            }
+          }
+        },
+        "title-size": {
+          "$type": "dimension",
+          "$value": "{base.type.size.px-15}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md"
+            }
+          }
+        },
+        "title-weight": {
+          "$type": "fontWeight",
+          "$value": "{base.type.weight.medium-plus}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md"
+            }
+          }
+        },
+        "wash-angle": {
+          "$type": "number",
+          "$value": "{base.angle.degrees-125}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md"
+            }
+          }
+        },
+        "wash-end": {
+          "$type": "number",
+          "$value": "{base.position.fraction-0-72}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md"
+            }
+          }
+        },
+        "bed-alpha": {
+          "$type": "number",
+          "$value": "{base.opacity.fraction-0-05}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md"
+            }
+          }
+        },
+        "glow-blur": {
+          "$type": "dimension",
+          "$value": "{base.blur.px-18}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md"
+            }
+          }
+        },
+        "question-tracking": {
+          "$type": "number",
+          "$value": "{base.type.tracking.ui}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "AlertCount_Designer_2026-12-09.csv · row 117"
+            }
+          }
+        },
+        "question-word-spacing": {
+          "$type": "number",
+          "$value": "{base.type.word-spacing.ui}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "AlertCount_Designer_2026-12-09.csv · row 121"
+            }
+          }
+        },
+        "collapsed-axis": {
+          "$type": "dimension",
+          "$value": "{base.space.px-0}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "provisional",
+              "platform": "desktop",
+              "decision": "AlertCount_Designer_2026-12-09.csv · row 13"
+            }
+          }
+        },
+        "title-line": {
+          "$type": "number",
+          "$value": "{base.type.line.ratio-1-45}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity"
+            }
+          }
+        },
+        "hint-size": {
+          "$type": "dimension",
+          "$value": "{base.type.size.px-11}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity"
+            }
+          }
+        },
+        "kicker-line": {
+          "$type": "number",
+          "$value": "{base.type.line.ratio-1-5}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity"
+            }
+          }
+        },
+        "shortcut-alpha": {
+          "$type": "number",
+          "$value": "{base.opacity.fraction-0-7}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity"
+            }
+          }
+        },
+        "question-line": {
+          "$type": "dimension",
+          "$value": "{base.type.line.px-19-5}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity"
+            }
+          }
+        },
+        "kicker-color": {
+          "$type": "color",
+          "$value": "{sys.color.peach-gold-ink}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "canon",
+              "decision": "Daniel · 2026-12-09 · approved gold ink in full-picks proof · CLS-180",
+              "platform": "desktop"
             }
           }
         }

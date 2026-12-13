@@ -18,6 +18,7 @@ export const color = {
   'success': '#8BB5A8',
   'golden-sand': '#C4AC7C',
   'peach-gold': '#E8B67A',
+  'peach-gold-ink': '#F1D3AD',
   'danger': '#C25B62',
   'danger-hover': '#C98589',
   'ready': '#8E96CC',
