@@ -20,18 +20,20 @@ function invokeMerge(args, env = {}) {
   });
 }
 
-test('(criterion 1) the required runner passes four local cases and records the merge case as not-run', async () => {
+test('(criterion 1) the required runner passes six local cases and records the merge case as not-run', async () => {
   const output = path.join(mkdtempSync(path.join(tmpdir(), 'caelos-proof-evidence-')), 'cases.json');
   const result = await runProofCases({ casesFolder, evidenceOutput: output, projectRoot: root });
-  assert.equal(result.cases.length, 5);
+  assert.equal(result.cases.length, 7);
   assert.deepEqual(result.cases.map((entry) => entry.name).sort(), [
     'empty-required-value',
     'non-token-merge',
+    'owned-paint',
     'raw-value-equal-to-token',
     'rebuilt-component',
     'reused-component',
+    'unowned-paint',
   ]);
-  assert.equal(result.cases.filter((entry) => entry.status === 'passed').length, 4);
+  assert.equal(result.cases.filter((entry) => entry.status === 'passed').length, 6);
   assert.deepEqual(
     result.cases.find((entry) => entry.name === 'non-token-merge'),
     { name: 'non-token-merge', kind: 'non-token-merge', status: 'not-run', mode: 'on-demand' },

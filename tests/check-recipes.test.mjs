@@ -148,7 +148,7 @@ test('check:catalog template reading accepts single-quoted requiredFields', (t) 
 test('A1 reads tier data from an explicit candidate outside the trusted root', (t) => {
   const { entry, run } = fixture(t);
   entry({ kind: 'notice', madeOf: ['primitives.shared.ink'] }, undefined, true);
-  refused(run(), 'paint enters only at tiers 0 to 2');
+  refused(run(), 'sys.*theme role');
 });
 
 test('A2 reads trusted templates statically and never executes candidate or trusted modules', (t) => {
@@ -317,7 +317,7 @@ test('A2 uses the trusted paint families when candidate rules try to redefine pa
     neutral: { tokenTypes: [], pathFamilies: ['neutral'] },
   });
   entry({}, undefined, true);
-  refused(runNone(), 'paint enters only at tiers 0 to 2');
+  refused(runNone(), 'sys.*theme role');
 });
 
 test('A2 uses the trusted schema when the candidate schema omits recipe rules', (t) => {
@@ -372,12 +372,96 @@ test('C refuses tier 4 madeOf that names tier 0 paint', (t) => {
   refused(run(), 'madeOf names base.shared.ink.*list a tier 1 or 2 entry instead');
 });
 
-test('C permits tier 0 paint in madeOf only for an exact excepted token reference', (t) => {
+test('C preserves exact exception references in madeOf', (t) => {
   const { entry, run, write } = fixture(t);
   entry({ kind: 'notice', madeOf: ['base.shared.ink'] }, undefined, true);
   write(`${catalog}/tier-line.exceptions.json`, [`${pattern}.ink`]);
   const result = run();
   assert.equal(result.status, 0, result.stderr);
+});
+
+function paintFixture(t) {
+  const { write, run, tierFile } = fixture(t);
+  const $extensions = { 'app.caelos': { lifecycle: 'promoted' } };
+  const paintNode = ($type, $value) => ({ $type, $value, $extensions });
+  const ref = (type, name) => paintNode(type, '{' + name + '}');
+  write(`${catalog}/00-paint.tokens.json`, {
+    base: {
+      radius: { md: paintNode('dimension', '12px') },
+      type: { size: { md: paintNode('dimension', '12px') } },
+      opacity: { faint: paintNode('number', 0.07) },
+    },
+    sys: { color: { ink: ref('color', 'base.shared.ink'), text: ref('color', 'base.shared.ink') } },
+  });
+  write(`${catalog}/00-paint.light.tokens.json`, { sys: { color: { ink: ref('color', 'base.shared.ink') } } });
+  const recipe = (kind) => ({ 'app.caelos': { lifecycle: 'promoted', kind } });
+  const graph = { $extensions: recipe('graph'), opacity: ref('number', 'base.opacity.faint') };
+  const typography = { $extensions: recipe('typography'), tone: { muted: ref('color', 'sys.color.text') } };
+  const primitives = (other = {}) => write(`${catalog}/01-primitives.tokens.json`, {
+    primitives: { shared: { graph, typography, ...other } },
+  });
+  primitives();
+  write(`${catalog}/02-controls.tokens.json`, {
+    controls: { shared: { label: { $extensions: recipe('label'), text: ref('color', 'primitives.shared.typography.tone.muted') } } },
+  });
+  function check(name, value, madeOf) {
+    write(tierFile, { patterns: { shared: { notice: {
+      $extensions: { 'app.caelos': { lifecycle: 'draft', kind: 'notice', madeOf } },
+      [name]: value,
+    } } } });
+    return run();
+  }
+  return { check, primitives, ref, paintNode, recipe };
+}
+
+test('theme roles stay distinct even with equal rendered colors and multiple modes', (t) => {
+  const { check, ref } = paintFixture(t);
+  const result = check('ink', ref('color', 'sys.color.ink'), ['sys.color.ink']);
+  assert.equal(result.status, 0, result.stderr);
+  refused(check('ink', ref('color', 'sys.color.ink'), ['primitives.shared.graph']), 'list the direct reference');
+});
+
+test('refuses literals, missing references and direct foundation colours', (t) => {
+  const { check, ref, paintNode } = paintFixture(t);
+  const madeOf = ['primitives.shared.typography'];
+  refused(check('ink', paintNode('color', black), madeOf), 'single resolved paint reference');
+  refused(check('ink', ref('color', 'sys.color.missing'), madeOf), 'single resolved paint reference');
+  refused(check('ink', ref('color', 'base.shared.ink'), ['base.shared.ink']), 'sys.*theme role');
+});
+
+test('equal numbers do not let a font size stand in for a radius or vice versa', (t) => {
+  const { check, ref } = paintFixture(t);
+  const size = 'base.type.size.md';
+  const radius = 'base.radius.md';
+  const result = check('radius', ref('dimension', radius), [radius]);
+  assert.equal(result.status, 0, result.stderr);
+  refused(check('radius', ref('dimension', size), [size]), 'wrong paint property');
+  refused(check('font-size', ref('dimension', radius), [radius]), 'wrong paint property');
+});
+
+test('lists every owner through aliases and refuses direct rebuilds even with madeOf', (t) => {
+  const { check, ref } = paintFixture(t);
+  const role = 'sys.color.text';
+  const typography = 'primitives.shared.typography';
+  const result = check('ink', ref('color', role), [role, typography]);
+  refused(result, 'controls.shared.label.text.*primitives.shared.typography.tone.muted');
+  assert.match(result.stderr, /madeOf.*different job.*Tier 1.*Review ambiguous/);
+  const muted = ref('color', typography + '.tone.muted');
+  refused(check('tone-muted', muted, ['controls.shared.label']), 'list the owner');
+  const reuse = check('tone-muted', muted, [typography]);
+  assert.equal(reuse.status, 0, reuse.stderr);
+});
+
+test('a grid opacity is not an edge strength. A distinct named Tier 1 role can share the value', (t) => {
+  const { check, primitives, ref, recipe } = paintFixture(t);
+  const opacity = ref('number', 'base.opacity.faint');
+  refused(check('edge-strength', opacity, ['base.opacity.faint']), 'primitives.shared.graph.opacity');
+  const grid = ref('number', 'primitives.shared.graph.opacity');
+  refused(check('edge-strength', grid, ['primitives.shared.graph']), 'wrong-purpose');
+  refused(check('opacity', grid, ['primitives.shared.graph']), 'review ambiguous');
+  primitives({ edge: { $extensions: recipe('edge'), strength: opacity } });
+  const reuse = check('edge-strength', ref('number', 'primitives.shared.edge.strength'), ['primitives.shared.edge']);
+  assert.equal(reuse.status, 0, reuse.stderr);
 });
 
 test('D1 refuses a stale paint exception', (t) => {
@@ -513,7 +597,7 @@ for (const name of ['fill-opacity', 'backdrop-blur', 'shell-radius']) {
         $extensions: { 'app.caelos': { lifecycle: 'promoted' } },
       },
     } } } });
-    refused(run(), 'paint enters only at tiers 0 to 2');
+    refused(run(), 'single resolved paint reference');
   });
 }
 

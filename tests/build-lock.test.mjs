@@ -197,6 +197,28 @@ test('(d) schema-marked annotations do not change fingerprints', (t) => {
   assert.deepEqual(fingerprints(lock(work)), before);
 });
 
+test('T7 lists a Tier 3 direct consumer after its sys color role changes, without a madeOf shortcut', (t) => {
+  const work = workspace(t);
+  const role = 'sys.color.ink';
+  const setRole = (name) => updateJson(path.join(work.catalog, '00-foundations.tokens.json'), (data) => {
+    data.sys = { color: { ink: { $type: 'color', $value: '{base.color.' + name + '}' } } };
+  });
+  setRole('primary');
+  updateJson(path.join(work.catalog, '03-overlays.tokens.json'), (data) => {
+    data.overlays.shared.panel.ink = { $type: 'color', $value: '{sys.color.ink}' };
+  });
+  assert.equal(build(work).status, 0);
+  const before = fingerprints(lock(work));
+  setRole('same-a');
+  assert.equal(build(work).status, 0);
+  const after = fingerprints(lock(work));
+  assert.notEqual(after.get('overlays.shared.panel'), before.get('overlays.shared.panel'));
+  assert.equal(after.get('controls.shared.button'), before.get('controls.shared.button'));
+  const result = build(work, ['--dependents', role]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(result.stdout.trim().split('\n'), ['overlays.shared.panel', 'overlays.shared.panel.ink', role]);
+});
+
 test('(e) dependents walk references, including madeOf, without value-based false positives', (t) => {
   const work = workspace(t);
   const primary = build(work, ['--dependents', 'base.color.primary']);

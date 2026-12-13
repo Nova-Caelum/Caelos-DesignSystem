@@ -398,13 +398,97 @@ function paintIndex(catalog, families) {
     const words = segments.flatMap((segment) => segment.toLowerCase().split(/[-_]+/).filter(Boolean));
     let result = families.types.has(token.node.$type) || words.some((word) => families.paths.has(word));
     if (!result) {
-      const target = typeof token.node.$value === 'string' && /^\{([^{}]+)\}$/.exec(token.node.$value)?.[1];
-      result = (byName.get(target) ?? []).some((candidate) => isPaint(candidate, next));
+      result = (byName.get(alias(token)) ?? []).some((candidate) => isPaint(candidate, next));
     }
     memo.set(token, result);
     return result;
   }
-  return { byName, isPaint };
+  // Stop at the first Tier 0 name. A theme role has one identity even if its
+  // dark and light definitions point at different foundation colours.
+  const owners = new Map();
+  function resolve(token, seen = new Set()) {
+    if (token.tier === 0) return token;
+    if (seen.has(token)) return;
+    seen.add(token);
+    const definitions = byName.get(alias(token));
+    if (!definitions?.length) return;
+    const [first] = definitions;
+    if (definitions.length > 1 && !definitions.every((candidate) =>
+      candidate.tier === 0 && candidate.node.$type === first.node.$type)) return;
+    return resolve(first, seen);
+  }
+  for (const slot of catalog.tokens) {
+    if (slot.tier !== 1 && slot.tier !== 2) continue;
+    const root = resolve(slot);
+    if (!root || !isPaint(root)) continue;
+    if (!owners.has(root.name)) owners.set(root.name, []);
+    owners.get(root.name).push(slot);
+  }
+  return { byName, isPaint, owners, resolve, families };
+}
+
+function alias(token) {
+  const value = token.node.$value;
+  return typeof value === 'string' ? /^\{([^{}]+)\}$/.exec(value)?.[1] : undefined;
+}
+
+// A dimension alone cannot distinguish a radius from a font size. Use explicit
+// property words where present. Never compare the rendered number or colour.
+function wrongProperty(token, root) {
+  if (token.node.$type && token.node.$type !== root.node.$type) return true;
+  const name = token.segments.slice(3).join('-').toLowerCase().replaceAll('_', '-');
+  const property = name.split('-').at(-1);
+  const family = root.segments[1];
+  if (['color', 'colour'].includes(property)) return root.node.$type !== 'color';
+  if (['opacity', 'alpha'].includes(property)) return family !== 'opacity';
+  if (['radius', 'blur'].includes(property)) return property !== family;
+  if (name.endsWith('border-width') || name.endsWith('edge-width')) return family !== 'border';
+  if (name.endsWith('line-height')) return family !== 'type' || root.segments[2] !== 'line';
+  if (['size', 'line', 'weight', 'family', 'tracking'].includes(property)) {
+    return family !== 'type' || property !== root.segments[2];
+  }
+  return false;
+}
+
+function paintError(token, paint, madeOf) {
+  const target = alias(token);
+  const slot = paint.byName.get(target)?.[0];
+  const root = paint.resolve(token);
+  if (!root || !paint.isPaint(root) || slot.tier > 2) {
+    return 'use a single resolved paint reference to Tier 0 or its Tier 1 or 2 owner';
+  }
+  const colour = root.node.$type === 'color' || root.segments[1] === 'color';
+  if (colour && (!root.name.startsWith('sys.') || root.node.$type !== 'color')) {
+    return 'use a sys.* theme role for color';
+  }
+  if (!colour && !root.name.startsWith('base.')) return 'use a base.* foundation for non-color paint';
+  if (wrongProperty(token, root)) return 'wrong paint property for ' + root.name + '; review the intended job';
+  const owners = paint.owners.get(root.name) ?? [];
+  if (slot.tier === 0) {
+    if (owners.length) {
+      const names = owners.map((owner) => owner.name).sort().join(', ');
+      return root.name + ' already has lower-tier owners: ' + names +
+        '. Reuse the same job via its recipe in madeOf. For a different job name a Tier 1 role. Review ambiguous matches.';
+    }
+    if (!madeOf.includes(target)) return 'list the direct reference ' + target + ' in madeOf';
+    return;
+  }
+  if (slot.segments[1] !== 'shared' && slot.segments[1] !== token.segments[1]) {
+    return 'review cross-scope reuse of ' + slot.name + '; choose a shared or matching owner';
+  }
+  if (!madeOf.includes(slot.recipe)) return 'list the owner ' + slot.recipe + ' in madeOf';
+  // Reuse through madeOf needs no local paint slot. If a recipe exposes one,
+  // keep its named job. A generic property such as opacity is not evidence
+  // that a graph and an alert edge have the same purpose.
+  const local = token.segments.slice(3).join('-');
+  const job = slot.segments.slice(3).join('-');
+  const qualified = slot.segments.slice(2).join('-');
+  const ambiguous = paint.families.paths.has(job) || !job || owners.some((owner) =>
+    owner !== slot && owner.segments.slice(3).join('-') === job);
+  if (local !== qualified && (local !== job || ambiguous)) {
+    return 'review ambiguous or wrong-purpose reuse of ' + slot.name +
+      '; reuse its named job or name a different Tier 1 role';
+  }
 }
 
 function materialRecord(node, ignored) {
@@ -567,6 +651,7 @@ async function checkRecipes(values) {
   const templates = templateFields();
   const exceptions = exceptionNames(readCandidateJson(exceptionsFile, context), exceptionsFile);
   const paint = paintIndex(current, families);
+  const recipes = new Map(current.entries.filter((entry) => entry.group).map((entry) => [entry.name, entry.node]));
   const previousTokens = new Map(previous.tokens.map((token) => [token.name, token]));
   const errors = [];
 
@@ -610,10 +695,10 @@ async function checkRecipes(values) {
         }
         if (tier >= 3 && tierByName.get(dependency) === 0 &&
             (paint.byName.get(dependency) ?? []).some((token) => paint.isPaint(token))) {
-          const allowance = current.tokens.some((token) => token.recipe === name && exceptions.has(token.name) &&
+          const allowance = current.tokens.some((token) => token.recipe === name &&
             token.node.$value === `{${dependency}}`);
           if (!allowance) {
-            say(`madeOf names ${dependency}, which is paint; list a tier 1 or 2 entry instead`);
+            say(`madeOf names ${dependency}, which is paint; use an exact unowned reference or list a tier 1 or 2 entry instead`);
           }
         }
       }
@@ -642,7 +727,9 @@ async function checkRecipes(values) {
   }
   for (const token of current.tokens.filter((candidate) => candidate.tier > 2 && paint.isPaint(candidate))) {
     if (exceptions.has(token.name)) continue;
-    errors.push(`tier ${token.tier} entry ${token.recipe} declares paint token ${token.name}; paint enters only at tiers 0 to 2; move it into a tier 1 or 2 entry and list that entry in madeOf`);
+    const madeOf = recipes.get(token.recipe)?.$extensions?.[extension]?.madeOf;
+    const reason = paintError(token, paint, Array.isArray(madeOf) ? madeOf : []);
+    if (reason) errors.push(`tier ${token.tier} entry ${token.recipe} declares paint token ${token.name}; ${reason}`);
   }
   if (errors.length) throw new Error(errors.join('\n'));
   console.log('Recipe schema and paint line passed.');
