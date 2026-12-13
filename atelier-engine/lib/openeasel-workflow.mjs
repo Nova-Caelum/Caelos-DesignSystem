@@ -4,7 +4,7 @@ import { journal, reconcile } from './guide-store.mjs'
 import { runtime as guideRuntime } from './guide.mjs'
 import { convert } from './openeasel-convert.mjs'
 import { generate } from './openeasel-generate.mjs'
-import { hash, trace, tokenName } from './openeasel-lint.mjs'
+import { hash, media, trace, tokenName } from './openeasel-lint.mjs'
 import { outsideVault, verifyDelivery } from './openeasel-package.mjs'
 import { verifySignoff } from './openeasel-signoff.mjs'
 import { audit } from './openeasel-audit.mjs'
@@ -82,9 +82,12 @@ function steps(job,state) {
       const tokens = verifyDelivery({output,request:request(),name})
       const {manifest,ir,evidence,facts,uses} = state.convert
       const ownership = bindings.map((row,i)=>({
-        ...row,source:uses.filter(u=>u.selector===row.selector && u.property===row.property),
+        ...row,source:uses.filter(u=>u.selector===row.selector && u.property===row.property && media(u)===media(row)),
+        ...(integration && {occurrence:integration.bindings.find(b=>b.pointer===row.pointer).occurrence}),
         role:ir.styles[i].role,resolution:trace(catalog,ir.styles[i].role),
-        target:output.bindings[i],samples:state.measure.rows.filter(r=>r.part===row.part && r.property===row.property)
+        target:output.bindings[i],samples:state.measure.rows.filter(r=>r.file==='source.css' && r.property===row.property &&
+          r.selectors.length===1 && r.selectors[0]===row.selector && media(r)===media(row) &&
+          (r.part===row.part || (r.part===null && r.status==='inactive')))
       }))
       return {version:1,status:deferrals.length?'incomplete':'clean',run,
         input:state.identity,environment,manifest,

@@ -110,6 +110,16 @@ test('imported widths retain inactive, losing and winning observations through i
     const result=await workflow(mkdtempSync(join(base,'width-')),{job})
     if (full==='both') {
       assert.equal(result.phase,'review',JSON.stringify(result.reason))
+      const {ownership}=result.handoff.canvas
+      assert.equal(ownership.length,2)
+      assert.equal(new Set(ownership.map(row=>row.occurrence)).size,2)
+      for(const [i,row] of ownership.entries()) {
+        assert.equal(row.source.length,1)
+        assert.deepEqual(row.source[0].condition??[],row.condition??[])
+        assert.deepEqual(row.samples.map(s=>s.status),i?['inactive','winner','winner']:['winner','loser','loser'])
+        assert.ok(row.samples.every(s=>JSON.stringify(s.condition)===JSON.stringify(row.condition??[])))
+        assert.equal(row.occurrence,result.analyze.report.integration.rows[i].occurrence)
+      }
       const rows=result.measure.rows.filter(row=>row.file==='source.css')
       assert.deepEqual(rows.map(r=>r.status).sort(),['inactive','loser','loser','winner','winner','winner'])
     } else {
