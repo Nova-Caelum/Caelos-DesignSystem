@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "name": "unowned-paint",
+  "kind": "unowned-paint",
+  "expected": "accepted",
+  "plants": [
+    {
+      "surface": "catalog",
+      "check": "recipes",
+      "file": "token_catalog/03-overlays.tokens.json",
+      "source": "sys.color.peach-gold",
+      "target": "overlays.shared.proofDirect"
+    }
+  ]
+}

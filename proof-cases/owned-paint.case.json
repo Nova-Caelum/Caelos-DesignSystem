@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "name": "owned-paint",
+  "kind": "owned-paint",
+  "expected": "refused",
+  "plants": [
+    {
+      "surface": "catalog",
+      "check": "recipes",
+      "expect": "overlays\\.shared\\.proofDirect\\.ink; sys\\.color\\.text-supporting already has lower-tier owners: [^\\n]*primitives\\.shared\\.typography\\.tone\\.muted",
+      "file": "token_catalog/03-overlays.tokens.json",
+      "source": "sys.color.text-supporting",
+      "target": "overlays.shared.proofDirect"
+    }
+  ]
+}

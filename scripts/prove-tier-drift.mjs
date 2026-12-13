@@ -101,6 +101,8 @@ function command(bin, args, cwd=scratch) {
 const CASE_KINDS = new Set([
   'rebuilt-component',
   'reused-component',
+  'owned-paint',
+  'unowned-paint',
   'raw-value-equal-to-token',
   'empty-required-value',
   'non-token-merge',
@@ -148,7 +150,7 @@ export function validateProofCase(rawCase, filename = '<case>') {
     assert.equal(rawCase.schemaVersion, 1, 'schemaVersion must be 1');
     assert.ok(typeof rawCase.name === 'string' && CASE_NAME.test(rawCase.name), 'name is invalid');
     assert.ok(CASE_KINDS.has(rawCase.kind), `unknown kind ${rawCase.kind}`);
-    const accepted = rawCase.kind === 'reused-component';
+    const accepted = rawCase.kind === 'reused-component' || rawCase.kind === 'unowned-paint';
     assert.equal(rawCase.expected, accepted ? 'accepted' : 'refused', `${rawCase.kind} has the wrong expectation`);
     if (rawCase.kind === 'non-token-merge') {
       assertSafeRelative(rawCase.file, `${rawCase.name} file`);
@@ -162,6 +164,16 @@ export function validateProofCase(rawCase, filename = '<case>') {
     }
     assert.ok(Array.isArray(rawCase.plants), `${rawCase.name} plants must be an array`);
     const plants = rawCase.plants.map((entry, index) => validatePlant(entry, rawCase.name, index));
+    if (rawCase.kind === 'owned-paint' || rawCase.kind === 'unowned-paint') {
+      assert.equal(plants.length, 1, `${rawCase.name} must have one catalog plant`);
+      const [plant] = plants;
+      assert.equal(plant.surface, 'catalog');
+      assert.equal(plant.check, 'recipes');
+      for (const field of ['file', 'source', 'target']) assert.ok(plant[field], `${rawCase.name} needs ${field}`);
+      if (accepted) assert.equal(plant.expect, undefined);
+      else assertRefusalPattern(plant.expect, `${rawCase.name} expect`);
+      return rawCase;
+    }
     assert.equal(plants.length, 2, `${rawCase.name} must have two plants`);
     assert.deepEqual(new Set(plants.map((entry) => entry.surface)), new Set(['catalog', 'app']), `${rawCase.name} must plant catalog and app surfaces`);
     const [catalogPlant] = plants.filter((entry) => entry.surface === 'catalog');
@@ -257,6 +269,15 @@ export function applyCatalogCase(root, caseDefinition, plant = caseDefinition) {
     const source = getAt(document, plant.source);
     assert.ok(source, `cannot find ${plant.source}`);
     setAt(document, plant.target, structuredClone(source));
+  } else if (caseDefinition.kind === 'owned-paint' || caseDefinition.kind === 'unowned-paint') {
+    assert.equal(getAt(document, plant.target), undefined, 'paint proof must plant a new recipe');
+    setAt(document, plant.target, {
+      $extensions: { 'app.caelos': { lifecycle: 'draft', kind: 'notice', madeOf: [plant.source] } },
+      ink: {
+        $type: 'color', $value: '{' + plant.source + '}',
+        $extensions: { 'app.caelos': { lifecycle: 'draft' } },
+      },
+    });
   } else if (caseDefinition.kind === 'reused-component') {
     setAt(document, plant.target, {
       '$description': 'Visible proof recipe composed from an existing lower tier.',
@@ -331,7 +352,7 @@ function initializeCatalogWorkspace(projectRoot) {
     ['config', 'user.email', 'planted-proof@example.invalid'],
     ['config', 'user.name', 'Planted proof'],
     ['add', '.'],
-    ['-c', 'core.hooksPath=/dev/null', 'commit', '--quiet', '-m', 'baseline'],
+    ['commit', '--quiet', '-m', 'baseline'],
   ]) {
     const result = invoke('git', args);
     assert.equal(result.status, 0, result.stderr + result.stdout);
