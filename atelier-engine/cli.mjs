@@ -124,7 +124,14 @@ function evidenceFolders(args) {
 
 try {
   const [command, ...args] = process.argv.slice(2);
-  if (command === 'run') {
+  if (command === 'guide') {
+    if (args.length !== 2 || args[0] !== '--job') throw Error('usage: ae guide --job <folder> < request.json');
+    const { guide } = await import('./lib/guide.mjs');
+    const { job, command: action } = JSON.parse(readFileSync(0, 'utf8'));
+    const result = await guide(path.join(path.resolve(args[1]), 'guide'), job, action);
+    console.log(JSON.stringify(result));
+    if (['held', 'blocked', 'exhausted'].includes(result.phase)) process.exitCode = 1;
+  } else if (command === 'run') {
     const { folder, model } = runSettings(args);
     const result = runJob(folder, { model });
     const confirmation = path.join(path.resolve(folder), 'kind-confirm.md');
