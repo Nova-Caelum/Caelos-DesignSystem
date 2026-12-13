@@ -67,6 +67,10 @@ export function generate({ ir, recipe, catalog, bindings, policy, parents: refer
     throw Error('unexpected IR field');
   }
   const { classes, emitted, nodes } = target(ir, bindings, parents);
+  if ((ir.gate?.structure !== undefined || (ir.recipe.version === 1 && ir.recipe.root && ir.gate?.status === 'clean')) &&
+      ir.gate.structure !== hash(ir.recipe.root)) {
+    return { status: 'failed', audit, gaps: ['converted structure changed'] };
+  }
   if (ir.gate?.status !== 'clean') return {
     status: ir.gate?.status === 'failed' ? 'failed' : 'incomplete', audit, gaps: ['source validation'] };
   if (ir.gate.catalog !== audit.catalogPin || ir.gate.bindings !== hash(bindings)) {

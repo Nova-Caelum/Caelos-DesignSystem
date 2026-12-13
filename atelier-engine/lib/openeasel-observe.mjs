@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs'
 import {capture,sha} from './openeasel-improve.mjs'
 import {outsideVault} from './openeasel-package.mjs'
 
-const owners = {guide:'guide-instructions', match:'matching', convert:'extraction', inventory:'extraction',
+const owners = {guide:'guide-instructions', match:'matching', integrate:'matching', convert:'extraction', inventory:'extraction',
   extract:'extraction', generate:'generator', lint:'verifier'}
 export function observe(folder, command, input, result) {
   const owner = owners[command]

@@ -32,7 +32,14 @@ def turn(request):
         encoded = json.dumps(captured[-1], ensure_ascii=False, separators=(",", ":")).encode()
         if "inputLimit" in request and len(encoded) > request["inputLimit"]:
             raise ValueError("native input exceeds reservation")
-        return ModelResponse(parts=[TextPart(request["reply"])])
+        if "reply" in request:
+            text = request["reply"]
+        else:
+            if len(captured) != 1:
+                raise ValueError("unexpected second request")
+            print(encoded.decode(), flush=True)
+            text = json.loads(sys.stdin.readline())
+        return ModelResponse(parts=[TextPart(text)])
 
     tools = [
         ToolDefinition(name=name, description=f"Propose {name} to the controller as JSON text.")
@@ -61,4 +68,4 @@ def turn(request):
 
 
 if __name__ == "__main__":
-    json.dump(turn(json.load(sys.stdin)), sys.stdout)
+    json.dump(turn(json.loads(sys.stdin.readline())), sys.stdout)

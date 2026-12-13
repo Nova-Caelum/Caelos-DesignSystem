@@ -15,7 +15,7 @@ const bytes = value => Buffer.byteLength(JSON.stringify(value, (key, data) =>
   metadata.has(key) ? ' '.repeat(Math.max(64, Buffer.byteLength(JSON.stringify(data) ?? ''))) : data));
 const scriptDigest = path => digest(readFileSync(new URL(path, import.meta.url), 'utf8'));
 
-function runtime(adapter) {
+export function runtime(adapter) {
   const files = adapter === 'pi'
     ? ['guide-pi.mjs', 'guide-runtime/pi-turn.mjs', 'guide-runtime/package-lock.json']
     : ['guide-pydantic.mjs', 'guide-runtime/pydantic_turn.py', 'guide-runtime/requirements.txt'];
@@ -27,10 +27,15 @@ const nonblank = x => typeof x === 'string' && x.trim().length > 0;
 const only = (o, keys) => o && typeof o === 'object' && !Array.isArray(o) &&
   Object.keys(o).every(key => keys.includes(key));
 
+function allowed(job,phase) {
+  if (job.scope && phase==='review') return [...grants.review,...job.scope.operations]
+  return grants[phase] ?? []
+}
+
 function initialize(job) {
   const { run, revision, question, evidence, choices, caps, adapter = 'pydantic' } = job;
   if (![run, revision, question].every(nonblank) || !['pi', 'pydantic'].includes(adapter) ||
-      !only(job, ['run', 'revision', 'question', 'evidence', 'choices', 'caps', 'adapter']) ||
+      !only(job, ['run', 'revision', 'question', 'evidence', 'choices', 'caps', 'adapter','scope']) ||
       !Array.isArray(choices) || choices.length < 2 || !choices.every(nonblank) || new Set(choices).size !== choices.length ||
       !Array.isArray(evidence) || !evidence.length || !evidence.every(nonblank)) throw Error('invalid job');
   const keys = ['requests', 'tools', 'retries', 'context', 'tokens', 'output', 'wallMs', 'cost'];
@@ -46,12 +51,17 @@ function status(state, restored) {
     wallMs: Math.max(0, state.started + remaining.wallMs - Date.now()) }, grants, receipt, reason, decision, events };
 }
 
-function apply(state, job, raw, id) {
+async function apply(state, job, raw, id, checks) {
   const { phase, remaining } = state;
   let proposal;
   try { proposal = JSON.parse(raw); } catch { /* malformed responses are rejected below */ }
   const { op, reason, owner, request } = proposal ?? {};
-  if (!only(proposal, ['op', 'request', 'reason', 'owner']) || !grants[phase].includes(op) ||
+  const detail = job.scope && ['ask','propose'].includes(op)
+  const {confidence,evidence,kind} = proposal ?? {}
+  if (!only(proposal, ['op', 'request', 'reason', 'owner', ...(detail?['confidence','evidence','kind']:[])]) ||
+      (detail && (evidence!==job.scope.evidence || !Number.isFinite(confidence) || confidence<0 || confidence>1 ||
+        !['mapping','role','draft-delta','missing-capability'].includes(kind) ||
+        (op==='propose' && kind!==state.decision.kind))) || !state.grants.includes(op) ||
       request !== id || !nonblank(reason) ||
       (['ask', 'propose'].includes(op) ? !job.choices.includes(owner) : owner !== undefined) ||
       (op === 'propose' && owner !== state.answer)) {
@@ -67,16 +77,31 @@ function apply(state, job, raw, id) {
   }
   state.events.push({ kind: op, request, reason, owner });
   state.previousRejection = null;
+  if (checks && Object.hasOwn(checks,op)) {
+    const timeout=Math.min(state.started+remaining.wallMs-Date.now(),15000)
+    if (timeout<=0) {state.phase='exhausted';state.reason='wall time';return}
+    let report
+    try {report=await checks[op](timeout)}
+    catch {report={status:'incomplete',gaps:['controller check unavailable']}}
+    const fingerprint=digest([op,report])
+    state.events.at(-1).result={...report,digest:fingerprint}
+    if (state.results?.[op]?.digest===fingerprint) {
+      state.phase='blocked'
+      state.reason='no new evidence'
+    }
+    state.results={...state.results,[op]:state.events.at(-1).result}
+  }
   if (op === 'block') { state.phase = 'blocked'; state.reason = reason; }
   if (phase === 'inspect' && op === 'inspect') state.phase = 'review';
   if (op === 'ask') {
     state.phase = 'waiting';
     state.decision = { id, question: job.question, alternatives: job.choices, recommendation: owner,
-      evidence: job.evidence, reason };
+      evidence: job.evidence, reason, ...(detail && {confidence,kind,scope:job.scope,results:state.results}) };
   }
   if (op === 'propose') {
     const payload = { run: job.run, revision: job.revision, question: job.question, owner, reason,
-      evidence: job.evidence, status: 'draft' };
+      evidence: job.evidence, status: 'draft', ...(detail && {confidence,kind,scope:job.scope,
+        alternatives:job.choices,results:state.results,decision:state.decision.id}) };
     state.intent = { id, digest: digest(payload), payload };
     state.phase = 'writing';
   }
@@ -84,7 +109,8 @@ function apply(state, job, raw, id) {
 
 // A single ae operation per call. The caller supplies a scripted provider reply, never a tool implementation.
 // No remote inference, automatic approval or direct catalog writes are available on this transport.
-export async function guide(folder, job, command, observe = () => {}) {
+export async function guide(folder, job, command, observe = () => {}, checks) {
+  if (job.scope && (!checks || digest(Object.keys(checks))!==digest(job.scope.operations))) throw Error('missing scoped controller')
   const fresh = command.action === 'start';
   if (fresh) {
     const state = initialize(job);
@@ -108,7 +134,7 @@ export async function guide(folder, job, command, observe = () => {}) {
     if (command.seq !== state.seq) throw Error('stale or replayed command');
     if (terminal.has(phase)) throw Error('conversation closed');
     const save = event => {
-      state.grants = grants[state.phase] ?? [];
+      state.grants = allowed(job,state.phase);
       log.save(event, state);
       return status(state, true);
     };
@@ -144,13 +170,16 @@ export async function guide(folder, job, command, observe = () => {}) {
     const { wallMs: wallLimitMs, ...allowances } = remaining;
     const prompt = JSON.stringify({ run: job.run, revision: job.revision, request: id, checkpoint: state.seq, stage: phase,
       question: job.question, grants: state.grants, remaining: allowances, wallLimitMs,
+      ...(job.scope && {scope:job.scope,results:state.results,proposalSchema:{
+        kind:['mapping','role','draft-delta','missing-capability'],confidence:'0..1',evidence:job.scope.evidence,
+        owner:'one alternative',reason:'required',request:id}, decisionKind:state.decision?.kind}),
       ...(phase !== 'inspect' && { evidence: job.evidence, choices: job.choices }),
       ...(state.answer && { answer: state.answer }), ...(state.previousRejection && { rejected: true }) });
     const reply = JSON.stringify({ request: id, ...command.reply });
     // Conservative byte ceilings for offline scripts. Never infer a live model's usage from this proxy.
     // Allow room for the pinned SDK envelope and tool schemas. Both transports also
     // verify the assembled native input against this allowance before replying.
-    const envelope = 2048;
+    const envelope = job.scope ? 6144 : 2048;
     const inputLimit = Math.ceil(bytes([instructions, state.history, prompt, state.grants]) / 1024) * 1024 + envelope;
     const reserve = inputLimit + remaining.output;
     if (reserve > remaining.context || reserve > remaining.tokens || Buffer.byteLength(reply) > remaining.output)
@@ -166,7 +195,7 @@ export async function guide(folder, job, command, observe = () => {}) {
     // Another writer can observe this reservation, but cannot replay an uncertain request.
     log.lock();
     if (log.read().seq !== state.seq) throw Error('concurrent continuation');
-    const result = await turn({ history: state.history, prompt, instructions, tools: grants[phase],
+    const result = await turn({ history: state.history, prompt, instructions, tools: allowed(job,phase),
       reply, inputLimit, limit: remaining.output, timeout: Math.max(1, state.started + remaining.wallMs - Date.now()) });
     observe('provider', result.input);
     if (result.requests !== 1 || !Array.isArray(result.history) || result.history.length <= state.history.length)
@@ -174,8 +203,10 @@ export async function guide(folder, job, command, observe = () => {}) {
     state.history = result.history;
     delete state.pending;
     state.phase = phase;
+    state.grants = allowed(job,phase);
     if (expired()) return exhaust('wall time');
-    apply(state, job, result.text, id);
+    await apply(state, job, result.text, id,checks);
+    if (expired() && state.phase!=='writing') return exhaust('wall time')
     return save('response');
   } catch (error) {
     return { phase: 'held', reason: error.message, restored: false };
