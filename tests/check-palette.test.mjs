@@ -680,5 +680,15 @@ test('unit.yml: the tests run on pull_request with no secret and no environment'
   assert.match(text, /^on:\n {2}pull_request:$/m);
   assert.doesNotMatch(text, /pull_request_target|secrets|environment|push:/);
   assert.match(text, /^ {2}unit:\n {4}name: unit$/m);
-  assert.deepEqual(text.match(/^ +- run: .*$/gm).map((r) => r.trim()), ['- run: npm ci --ignore-scripts', '- run: npx playwright install --with-deps chromium', '- run: npm run check:generated', '- run: node --test']);
+  assert.match(text, /^permissions:\n  contents: read\njobs:/m);
+  assert.match(text, /^  guide:\n    name: Offline guide recovery$/m);
+  assert.deepEqual(text.match(/^ +- run: .*$/gm).map((r) => r.trim()), [
+    '- run: npm ci --ignore-scripts', '- run: npx playwright install --with-deps chromium',
+    '- run: npm run check:generated', '- run: node --test',
+    '- run: npm ci --ignore-scripts',
+    '- run: npm ci --ignore-scripts --prefix atelier-engine/adapters/guide-runtime',
+    '- run: python3 -m venv .venv',
+    '- run: .venv/bin/python -m pip install -r atelier-engine/adapters/guide-runtime/requirements.txt',
+    '- run: node --test tests/guide/*.check.mjs',
+  ]);
 });
