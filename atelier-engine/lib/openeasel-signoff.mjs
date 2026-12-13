@@ -4,11 +4,17 @@ import {hash} from './openeasel-lint.mjs'
 // Engine custody only. The job, the guide and the request cannot supply the
 // trusted public key. No signing key or publication path lives here.
 export function approvalScope(candidate, verification) {
+  const {additions,integration,request}=candidate.palette
   if (candidate.status !== 'clean' || candidate.canvas.deferrals.length ||
-      !Array.isArray(candidate.palette.additions) || candidate.palette.additions.length ||
+      !Array.isArray(additions) || (additions.length && !integration) ||
+      (integration && (integration.requests!==hash(additions) || integration.report.status!=='review' ||
+        integration.snapshot!==hash(request.catalog) || integration.baseline!==integration.report.integration.catalogPin ||
+        integration.report.integration.additions.length!==additions.length)) ||
       candidate.palette.output.distribution !== 'draft') throw Error('unresolved candidate')
   const required = ['installed','visual','behavior','accessibility','compatibility']
+  required.push('catalog')
   if (verification?.candidate !== hash(candidate) ||
+      verification.catalog?.scope!==(integration ? hash(integration) : hash(request.catalog)) ||
       !required.every(k=>verification[k]?.status==='passed' &&
         typeof verification[k].evidence==='string' &&
         /^[a-f0-9]{64}$/.test(verification[k].evidence))) throw Error('missing verification')

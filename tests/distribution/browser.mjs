@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
+import { fixtureFile } from './inputs.mjs';
+import { hash as pin } from '../../atelier-engine/lib/openeasel-lint.mjs';
 import { pathToFileURL } from 'node:url';
 import { outsideVault } from '../../atelier-engine/lib/openeasel-package.mjs';
 
@@ -73,13 +75,26 @@ function host(React, hydrateRoot, flushSync, Component, initial) {
   };
 }
 
-async function compile({app, baseline, fixture, esbuild, directory}) {
+async function compile({app, baseline, fixture, imported, esbuild, directory}) {
   const dep = createRequire(join(app,'package.json'));
   const React = dep('react');
   const {renderToString} = dep('react-dom/server');
-  const source = 'function Component({label,items,onSelect}) { return ('+fixture.source+'); }';
-  let Component;
-  if (baseline) {
+  const component = imported ? 'Choices' : 'Practice';
+  let Component, source;
+  if (baseline && imported) {
+    // Only the fixed public fixture is executable. The handoff supplies no code or paths.
+    const folder = mkdtempSync(join(app,'baseline-'));
+    for (const file of ['view.jsx','view.css']) {
+      writeFileSync(join(folder,file),fixture[file],{flag:'wx'});
+    }
+    const entry = './'+relative(app,join(folder,'view.jsx'));
+    const outdir = join(folder,'ssr');
+    esbuild.buildSync({absWorkingDir:app,entryPoints:[entry],outdir,bundle:true,packages:'external',
+      jsx:'automatic',format:'esm',platform:'node'});
+    Component = (await import(pathToFileURL(join(outdir,'view.js')))).View;
+    source = 'import {View as Component} from '+JSON.stringify(entry)+';';
+  } else if (baseline) {
+    source = 'function Component({label,items,onSelect}) { return ('+fixture.source+'); }';
     const module = esbuild.transformSync('export default function factory(React) {'+source+'return Component;}', {
       loader:'jsx', format:'esm', jsx:'transform',
     });
@@ -87,7 +102,8 @@ async function compile({app, baseline, fixture, esbuild, directory}) {
   } else {
     const entry = realpathSync(dep.resolve('caelos-design-system-catalog/components'));
     assert.equal(entry,join(app,'node_modules/caelos-design-system-catalog/generated/compiled/index.js'));
-    Component = (await import(pathToFileURL(entry))).Practice;
+    Component = (await import(pathToFileURL(entry)))[component];
+    source = 'import {'+component+' as Component} from "caelos-design-system-catalog/components";';
   }
   const ssr = renderToString(React.createElement(Component,{...props,onSelect(){}}));
   assert.match(ssr,baseline ? /class="title"/ : /class="oe-[a-f0-9]+-1"/);
@@ -95,21 +111,34 @@ async function compile({app, baseline, fixture, esbuild, directory}) {
     'import React from "react";',
     'import {hydrateRoot} from "react-dom/client";',
     'import {flushSync} from "react-dom";',
-    'import "caelos-design-system-catalog/tokens.css";',
-    baseline ? 'import "./fixture-tokens.css";' : '',
-    baseline ? source : 'import {Practice as Component} from "caelos-design-system-catalog/components";',
+    baseline && imported ? '' : 'import "caelos-design-system-catalog/tokens.css";',
+    baseline && !imported ? 'import "./fixture-tokens.css";' : '',
+    source,
     '('+host.toString()+')(React,hydrateRoot,flushSync,Component,'+JSON.stringify(props)+');',
   ].join('\n');
   const build = esbuild.buildSync({absWorkingDir:app,stdin:{loader:'jsx',resolveDir:app,contents:imports},
-    write:false, bundle:true, platform:'browser', outdir:'bundle', metafile:true, format:'iife',
+    jsx:imported ? 'automatic' : 'transform', write:false, bundle:true, platform:'browser', outdir:'bundle', metafile:true, format:'iife',
     define:{'process.env.NODE_ENV':'"development"'}});
   const inputs = Object.keys(build.metafile.inputs);
   assert.equal(inputs.some(name => name.endsWith('/compiled/scoped/components.js')), !baseline);
   assert.equal(inputs.some(name => name.endsWith('/generated/components.css')), !baseline);
   assert(!inputs.some(name => name.startsWith('../') || name.startsWith('/')));
   const js = build.outputFiles.find(file => file.path.endsWith('.js')).text;
-  const css = build.outputFiles.find(file => file.path.endsWith('.css')).text + (baseline ? '\n'+fixture.css : '');
-  assert.equal(css.match(/--ink-shared-title:\s*([^;\s}]+)/)?.[1], fixture.catalog.ink.shared.title.$value);
+  const css = build.outputFiles.find(file => file.path.endsWith('.css')).text + (baseline && !imported ? '\n'+fixture.css : '');
+  if (imported) {
+    for (const file of ['view.jsx','view.css']) {
+      assert.equal(inputs.some(path => path.endsWith('/'+file)), baseline);
+    }
+    if (baseline) {
+      assert.match(css,/\.title\s*\{\s*color:\s*#123456;?\s*\}/);
+      assert(!css.includes('--paint-desktop-title'));
+    } else {
+      assert.match(css,/--paint-desktop-title:\s*#123456;/);
+      assert(css.includes('var(--paint-desktop-title)'));
+    }
+  } else {
+    assert.equal(css.match(/--ink-shared-title:\s*([^;\s}]+)/)?.[1], fixture.catalog.ink.shared.title.$value);
+  }
   writeFileSync(join(directory,'ssr.html'),ssr);
   writeFileSync(join(directory,'bundle.css'),css);
   json(join(directory,'bundle-inputs.json'),{inputs,js:hash(js),css:hash(css),ssr:hash(ssr)});
@@ -264,17 +293,19 @@ export async function proveInstalled({checkout,run}) {
   const evidence = mkdtempSync(join(run,'browser-'));
   const deadline = Date.now()+limits.deadlineMs;
   console.log('Installed browser evidence',evidence);
-  const fixturePath = join(checkout,'tests/fixtures/openeasel-scoped.mjs');
+  const imported = installed.imported === true;
+  const fixturePath = join(checkout,fixtureFile(imported));
   assert.equal(hash(readFileSync(fixturePath)),installed.fixture,'different public fixture');
-  const {scoped} = await import(pathToFileURL(fixturePath));
-  const fixture = scoped();
+  const fixtures = await import(pathToFileURL(fixturePath));
+  const fixture = imported ? fixtures.practice().analysis.source.files : fixtures.scoped();
+  if (imported) assert.equal(pin(fixture),installed.catalogProof.sourcePin,'different trusted module or stylesheet');
   const dep = createRequire(join(checkout,'package.json'));
   const oldTemp = process.env.TMPDIR;
   process.env.TMPDIR = evidence;
   const {chromium} = dep('playwright');
   const {PNG} = dep('playwright-core/lib/utilsBundle');
   const esbuild = dep('esbuild');
-  const report = {evidence,limits,platform:installed.platform,subjects:{},fixture:installed.fixture,
+  const report = {evidence,limits,imported,catalogProof:installed.catalogProof,platform:installed.platform,subjects:{},fixture:installed.fixture,
     archive:installed.sha256,pin:installed.pin};
   let browser;
   try {
@@ -292,7 +323,7 @@ export async function proveInstalled({checkout,run}) {
       for (const name of ['source','installed']) {
         const directory = join(subject,name);
         mkdirSync(directory);
-        builds[name] = await compile({app,baseline:name==='source',fixture,esbuild,directory});
+        builds[name] = await compile({app,baseline:name==='source',fixture,imported,esbuild,directory});
       }
       report.subjects[kind] = {};
       for (const mode of modes) {

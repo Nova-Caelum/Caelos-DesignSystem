@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs'
 import {capture,sha} from './openeasel-improve.mjs'
 import {outsideVault} from './openeasel-package.mjs'
 
-const owners = {guide:'guide-instructions', match:'matching', integrate:'matching', convert:'extraction', inventory:'extraction',
+const owners = {guide:'guide-instructions', analyze:'matching', match:'matching', integrate:'matching', convert:'extraction', inventory:'extraction',
   extract:'extraction', generate:'generator', lint:'verifier'}
 export function observe(folder, command, input, result) {
   const owner = owners[command]
@@ -28,7 +28,8 @@ export function observe(folder, command, input, result) {
   } else {
     if (['failed','incomplete','blocked'].includes(result.status))
       add('failure',result.findings?.some(f=>f.rule==='color-conflict')?'srgb-disagreement':'unsupported',{input,result})
-    for (const row of result.rows??[]) {
+    const report = result.report ?? result
+    for (const row of report.integration?.rows ?? report.rows ?? report.match?.rows ?? []) {
       if (row.status==='ambiguous') add('ambiguous','identity',row)
       if (row.status==='unmatched') add('deferral','missing-evidence',row)
     }

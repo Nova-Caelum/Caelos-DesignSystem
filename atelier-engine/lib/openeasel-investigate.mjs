@@ -18,19 +18,25 @@ export async function investigate(root,request) {
 }
 
 async function turn(folder,{job,part,question,choices,adapter='pydantic',caps,command},state) {
-  if (!['held','review'].includes(state.phase) || !state.convert?.ir) throw Error('no reviewable conversion')
-  const {catalog,bindings,platform,policy}=job.input
-  const uses=bindings.filter(b=>b.part===part)
+  const early=state.phase==='held' && state.reason.stage==='analyze'
+  const report=early && state.analyze.report
+  const row=report?.integration?.rows?.find(r=>r.occurrence===part && ['ambiguous','unmatched'].includes(r.status))
+  if (!['held','review'].includes(state.phase) || (!state.convert?.ir && !row)) throw Error('no reviewable conversion')
+  const {catalog,bindings,platform,policy}=early ? job.analysis : job.input
+  const uses=early ? [row] : bindings.filter(b=>b.part===part)
   if (!uses.length || !Array.isArray(choices) || choices.length>8 ||
       !choices.every(c=>typeof c==='string' && /^\{[\w.-]+\}$/.test(c) &&
         trace(catalog,c).value!==undefined)) throw Error('invalid investigation scope')
-  const ir=state.convert.ir
-  const facts={part,platform,uses,inventory:state.convert.evidence.filter(r=>r.node===part),
-    alternatives:choices.map(c=>trace(catalog,c)),measurements:state.measure?.rows?.filter(r=>r.part===part),
-    status:state.phase,gaps:state.reason}
+  const ir=state.convert?.ir
+  const facts={part,platform,uses,alternatives:choices.map(c=>trace(catalog,c)),status:state.phase,
+    inventory:early ? report.closure.places.filter(r=>r.occurrence===part) : state.convert.evidence.filter(r=>r.node===part),
+    measurements:early ? report.observations.rows.filter(r=>r.occurrence===part) : state.measure?.rows?.filter(r=>r.part===part),
+    gaps:early ? row.reason : state.reason}
   const revision=hash([state.identity,state.events,facts])
   const request={catalog,bindings,platform,policy,ir}
-  const checks={
+  // A held source has no conversion to validate or preview. Grant only
+  // the base inspect, ask, propose and block operations.
+  const checks=early ? {} : {
     validate:()=>audit({...request,type:'recipe',artifact:ir})
   }
   if (state.phase==='review') checks.regenerate=()=>{
@@ -42,7 +48,7 @@ async function turn(folder,{job,part,question,choices,adapter='pydantic',caps,co
     checks.interact=timeout=>renderCheck(state.handoff,true,timeout)
   }
   const task={run:job.run,revision,question,choices,evidence:[JSON.stringify(facts)],adapter,caps,
-    scope:{part,operations:Object.keys(checks),evidence:hash(facts),impact:uses.map(u=>u.pointer)}}
+    scope:{part,operations:Object.keys(checks),evidence:hash(facts),impact:early ? [part] : uses.map(u=>u.pointer)}}
   const identity=digest(task)
   const dir=join(folder,'guide')
   // Recover only a committed first guide checkpoint from an interrupted start.

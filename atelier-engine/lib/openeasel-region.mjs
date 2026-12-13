@@ -1,4 +1,5 @@
 import { createRequire } from 'node:module';
+import { isDeepStrictEqual } from 'node:util';
 import { resolve } from './openeasel.mjs';
 const ts = createRequire(import.meta.url)('typescript');
 
@@ -45,8 +46,12 @@ function bindingFor(name, expr) {
   }
 }
 
-export function readRegion(source, { id, offset, collection = 'items' }) {
+export function readRegion(source, region) {
   const file = ts.createSourceFile('practice.jsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JSX);
+  return extractRegion(file, region);
+}
+
+function extractRegion(file, { id, offset, collection = 'items' }) {
   if (file.parseDiagnostics.length) throw new Error('malformed JSX');
   if (!/^[a-zA-Z][a-zA-Z0-9]*$/.test(collection) || collection === 'item') throw new Error('collection');
   let region;
@@ -122,4 +127,40 @@ export function readRegion(source, { id, offset, collection = 'items' }) {
   const recipe = { id, version: 1, platform: 'desktop', root: element(region) };
   resolve(recipe);
   return { recipe, evidence, gaps, end: region.end };
+}
+
+const hostProps = new Map([['name', 'label'], ['repeat', 'items'], ['activate', 'onSelect'], ['current', 'active']]);
+
+// The module may only import its sibling stylesheet and export the exact
+// selected JSX. Do not infer executable behavior from a matching inner span.
+export function checkModule({ entry, stylesheet, source, region }, conversion) {
+  if (typeof entry !== 'string' || !/^[\w-]+\.jsx$/.test(entry) ||
+      typeof stylesheet !== 'string' || !/^[\w-]+\.css$/.test(stylesheet) ||
+      (region.collection !== undefined && region.collection !== 'items') ||
+      /^#!|@jsx|^\s*\/\/\//im.test(source)) return false;
+  const file = ts.createSourceFile(entry, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JSX);
+  if (file.parseDiagnostics.length || file.statements.length !== 2) return false;
+  const [sheet, view] = file.statements;
+  if (!ts.isImportDeclaration(sheet) || sheet.importClause || sheet.attributes || sheet.modifiers ||
+      !literal(sheet.moduleSpecifier, './' + stylesheet) || !ts.isVariableStatement(view) ||
+      view.modifiers?.length !== 1 || view.modifiers[0].kind !== ts.SyntaxKind.ExportKeyword) return false;
+  const { declarations, flags } = view.declarationList;
+  if (declarations.length !== 1 || (flags & ts.NodeFlags.BlockScoped) !== ts.NodeFlags.Const) return false;
+  const [decl] = declarations;
+  if (!ts.isIdentifier(decl.name) || !/^[A-Z]\w*$/.test(decl.name.text) ||
+      decl.type || decl.exclamationToken || !decl.initializer) return false;
+  const fn = ungroup(decl.initializer);
+  if (!arrow(fn, 1)) return false;
+  const [param] = fn.parameters;
+  if (!ts.isObjectBindingPattern(param.name) || param.initializer || param.dotDotDotToken ||
+      param.questionToken || param.type || param.modifiers) return false;
+  const body = ungroup(fn.body);
+  if (!ts.isJsxElement(body) || body.getStart(file) !== region.offset || body.end !== conversion.end ||
+      !isDeepStrictEqual(extractRegion(file, region), conversion)) return false;
+  const required = new Set(conversion.evidence.map(row => hostProps.get(row.kind)).filter(Boolean));
+  for (const prop of param.name.elements) {
+    if (!ts.isIdentifier(prop.name) || prop.propertyName || prop.initializer || prop.dotDotDotToken ||
+        !required.delete(prop.name.text)) return false;
+  }
+  return required.size === 0;
 }

@@ -29,3 +29,15 @@ Use the same directory with `node atelier-engine/cli.mjs investigate --job "$RUN
 Use convert and generate independently on stdin. Feed the handoff palette.request plus type "delivery", platform and artifact set to palette.output into lint. Use type "recipe" for the IR. Use cascade for bounded DOM samples. For broader source closures, use extract, match and integrate to produce an inventory and proposed ownership for review. These reports cannot authorize generation. Unsupported syntax, unresolved purposes, missing measurements or changed inputs require review.
 
 Final review is an Engine-only API. It checks a trusted Ed25519 public key and a signed digest binding the candidate and additions to installed, visual, behavior, accessibility and compatibility evidence. A guided run also requires verification.guide matching the completed decision receipt and a consistent owner. Changed owners require a new candidate. No CLI action grants approval, activates tokens, publishes a package or deploys a consumer. The test signature uses an ephemeral key.
+
+Every candidate requires verification.catalog with status passed, an evidence digest and scope set to hash(handoff.palette.integration) for imported work, or hash(handoff.palette.request.catalog) for a direct job. A self-supplied catalog pin proves identity only.
+
+## Analyze an imported module
+
+```sh
+node --input-type=module -e "import {practice} from './tests/fixtures/openeasel-analysis.mjs';console.log(JSON.stringify(practice().analysis))" | node atelier-engine/cli.mjs analyze
+```
+
+Expect exit 2 for review. Inspect the recipe draft, structure, host context, exact source spans, observed styles, matching, draft additions and rewritten CSS. Supported here is a two-file JSX module with one literal CSS import, a named arrow export wrapping the scoped region and static class names. Unresolved evidence holds the job.
+
+Pass the full practice() job to workflow for the imported route. The analyze checkpoint precedes convert. After measure, integrate binds the supplied snapshot, exact proposed roles and browser observations before generation. Always read seq from the last checkpoint. For an unmatched or ambiguous analysis hold, use the exact CSS occurrence as investigate part and choices from the baseline catalog. Inspection, questions and proposals remain available. Validation, generation and browser checks require a conversion. Start a fresh job with corrected inputs. To compare the installed output to the original module, run the distribution proof with OPENEASEL_IMPORTED=1 and use its returned folder with browser.mjs.

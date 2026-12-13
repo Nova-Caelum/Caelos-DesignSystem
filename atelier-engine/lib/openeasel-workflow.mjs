@@ -9,6 +9,7 @@ import { outsideVault, verifyDelivery } from './openeasel-package.mjs'
 import { verifySignoff } from './openeasel-signoff.mjs'
 import { audit } from './openeasel-audit.mjs'
 import { observe } from './openeasel-observe.mjs'
+import { bindAnalysis } from './openeasel-delta.mjs'
 
 // Immutable input, one writer, one checkpoint per successful operation. Store
 // native guide history in its own directory. Nothing here publishes a package.
@@ -20,24 +21,8 @@ function runtime() {
     ...names.map(n=>[n,hash(readFileSync(new URL(n,dir),'utf8'))])])
 }
 
-function sampleTree(input, conversion, host) {
-  if (![host.id,host.label].every(s=>typeof s==='string' && s.trim()) ||
-      typeof host.disabled !== 'boolean') throw Error('invalid observation inputs')
-  const classes = new Map()
-  for (const row of conversion.evidence.filter(r=>r.kind==='unchecked class')) {
-    classes.set(row.node, input.source.slice(row.start,row.end).slice(11,-1))
-  }
-  function visit({tag,id,bindings,text,children}) {
-    const attrs = {}
-    if (classes.has(id)) attrs.class = classes.get(id)
-    if (bindings.includes('disabled') && host.disabled) attrs.disabled = ''
-    if (bindings.includes('current') && host.current) attrs['aria-current'] = 'page'
-    if (bindings.includes('name')) attrs['aria-label'] = host.name
-    if (bindings.includes('title') && host.hint) attrs.title = host.hint
-    return {tag,part:id,attrs,text:text ? host.label : '',children:children.map(visit)}
-  }
-  return visit(conversion.ir.recipe.root)
-}
+import { sampleTree } from './openeasel-samples.mjs'
+import { checkWinners } from './openeasel-winners.mjs'
 
 async function measure(input, conversion, environment) {
   const {observeCascade} = await import('./openeasel-cascade.mjs')
@@ -56,21 +41,7 @@ async function measure(input, conversion, environment) {
   const files = {'tokens.css':[...new Set(declarations)].join('\n'),'source.css':input.css}
   const result = await observeCascade({platform:conversion.ir.recipe.platform,files,order:Object.keys(files),
     samples:samples.map(({host,...view})=>({...view,root:sampleTree(input,conversion,host)}))})
-  if (result.browser!==browser) result.gaps.push({reason:'browser revision mismatch'})
-  for (const {id} of samples) {
-    const seen = new Set()
-    for (const [i,{part,property,selector,state}] of input.bindings.entries()) {
-      const {token,css}=terminals[i]
-      const matches = result.rows.filter(r=>r.sample===id && r.part===part && r.property===property &&
-        r.file==='source.css' && r.status==='winner' && r.winner===r.occurrence && r.visible &&
-        state==='default' && !r.state.length && !r.condition.length && r.selectors.length===1 &&
-        r.selectors[0]===selector && r.value.replace(/\s/g,'')==='var('+token+')' && r.resolved===css)
-      if (matches.length!==1 || seen.has(matches[0].occurrence))
-        result.gaps.push({part,property,id,reason:'missing distinct visible declaration or terminal mismatch'})
-      else seen.add(matches[0].occurrence)
-    }
-  }
-  return {...result,status:result.gaps.length?'incomplete':'clean'}
+  return checkWinners(result,browser,samples,input.bindings,terminals)
 }
 
 function identity(job) {
@@ -89,13 +60,24 @@ function steps(job,state) {
   const {catalog,bindings,policy,platform} = input
   const request = ()=>({catalog,bindings,policy,ir:state.convert.ir})
   return {
+    ...((input.entry!==undefined || input.stylesheet!==undefined || job.analysis || additions.length) && {
+      analyze:async()=>{
+        if (!job.analysis) throw Error('unverified additions or missing imported source analysis')
+        const {analyze}=await import('./openeasel-analyze.mjs')
+        const report=await analyze(job.analysis)
+        return {report,status:report.status==='review'?'clean':'incomplete',gaps:report.gaps}
+      }
+    }),
     convert:()=>convert(input),
     lint:()=>audit({...request(),type:'recipe',artifact:state.convert.ir,platform}),
     measure:()=>measure(input,state.convert,environment),
+    ...(job.analysis && {integrate:()=>({
+      status:'clean',integration:bindAnalysis(job,state.analyze.report,state.measure)
+    })}),
     generate:()=>generate(request()),
     audit:()=>audit({...request(),type:'delivery',artifact:state.generate,platform}),
     handoff:()=>{
-      if (additions.length) throw Error('unverified additions require separate integration and review')
+      const integration=state.integrate?.integration
       const output = state.generate
       const tokens = verifyDelivery({output,request:request(),name})
       const {manifest,ir,evidence,facts,uses} = state.convert
@@ -106,7 +88,7 @@ function steps(job,state) {
       }))
       return {version:1,status:deferrals.length?'incomplete':'clean',run,
         input:state.identity,environment,manifest,
-        palette:{name,request:request(),output,additions,tokens},
+        palette:{name,request:request(),output,additions,tokens,...(integration && {integration})},
         canvas:{evidence,facts,ownership,deferrals,comparison:state.measure,
           findings:[state.lint,state.audit],interactions:'installed verification required'},
         engine:{events:output.manifest.trace.filter(n=>n.action),checks:state.events.slice(),
@@ -139,6 +121,7 @@ function checkGuidance(root,state,verification) {
 }
 
 export async function workflow(folder,{job,action='start',seq,until='handoff',receipt},trust={}) {
+  job=structuredClone(job)
   const root = outsideVault(folder)
   const dir = join(root,'workflow')
   const fresh = action==='start'
@@ -199,7 +182,7 @@ export async function workflow(folder,{job,action='start',seq,until='handoff',re
       state.events.push({stage,input:hash(state.events.at(-1) ?? pin),output:hash(output),status:output.status})
       if (output.status!=='clean') {
         const owner = {audit:'lint',measure:'convert',handoff:'generate'}[stage] ?? stage
-        observe(root,owner,job.input,output)
+        observe(root,owner,stage==='analyze' ? job.analysis ?? job.input : job.input,output)
         state.phase = 'held'
         state.reason = {stage,status:output.status,gaps:output.gaps ?? output.findings ?? []}
       } else if (stage==='handoff') state.phase = 'review'

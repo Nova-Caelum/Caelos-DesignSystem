@@ -63,6 +63,8 @@ test('workflow resumes the exact CLI checkpoint, audits delivery and binds revie
   const verification={candidate:hash(handoff)}
   for (const k of ['installed','visual','behavior','accessibility','compatibility'])
     verification[k]={status:'passed',evidence:hash(['simulated',k])}
+  assert.throws(()=>approvalScope(handoff,verification),/missing verification/)
+  verification.catalog={scope:hash(job.input.catalog),evidence:hash('simulated baseline'),status:'passed'}
   const scope=hash(approvalScope(handoff,verification))
   const receipt={scope,signature:sign(null,Buffer.from(scope),privateKey).toString('base64')}
   const approve=trust=>workflow(folder,{job,action:'signoff',seq,receipt},trust)
@@ -82,7 +84,8 @@ test('cancel freezes a checkpoint and incomplete input never reaches emission',a
   unreviewed.job.additions=[null]
   const unresolved=await unreviewed.send('start')
   assert.equal(unresolved.phase,'held')
-  assert.equal(unresolved.reason.stage,'handoff')
+  assert.equal(unresolved.reason.stage,'analyze')
+  assert.equal(unresolved.generate,undefined)
   assert.match(unresolved.reason.gaps[0],/unverified additions/)
   const {send}=sample()
   const {seq}=await send('start',undefined,{until:'convert'})

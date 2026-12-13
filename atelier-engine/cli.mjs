@@ -186,7 +186,7 @@ try {
     }
     const { folder, model } = runSettings(rest);
     console.log(JSON.stringify(executeStep(name, folder, { model })));
-  } else if (['inventory', 'extract', 'match', 'integrate', 'convert', 'lint', 'generate'].includes(command)) {
+  } else if (['inventory', 'extract', 'analyze', 'match', 'integrate', 'convert', 'lint', 'generate'].includes(command)) {
     const job = args[0] === '--job' && args[1] ? args.splice(0, 2)[1] : null;
     const human = command === 'lint' && args.length === 1 && args[0] === '--human';
     if (args.length && !human) throw Object.assign(Error('usage: ae ' + command + ' < request.json'), { exitCode: 2 });
@@ -194,7 +194,7 @@ try {
       const input = JSON.parse(readFileSync(0, 'utf8'));
       const mod = await import('./lib/openeasel-' + (command === 'extract' ? 'closure' : command) + '.mjs');
       const result = command === 'lint' && ['delivery','recipe'].includes(input.type)
-        ? (await import('./lib/openeasel-audit.mjs')).audit(input) : mod[command](input);
+        ? (await import('./lib/openeasel-audit.mjs')).audit(input) : await mod[command](input);
       if (command === 'extract') result.status = result.gaps.length ? 'incomplete' : 'draft';
       if (command === 'inventory') {
         const replay = mod.verifyInventory(input, result);
