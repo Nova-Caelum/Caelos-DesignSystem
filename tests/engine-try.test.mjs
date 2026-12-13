@@ -9,6 +9,8 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { installAppDependencies } from '../atelier-engine/lib/try.mjs';
+import { finishJob } from '../atelier-engine/lib/finish.mjs';
+import { scopeGateReport } from '../atelier-engine/lib/try-finish.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const fixtures = path.join(repository, 'tests', 'fixtures', 'engine-try');
@@ -201,9 +203,54 @@ test('app dependency installation uses an injectable npm ci runner', (t) => {
   assert.equal(lstatSync(path.join(appWorktree, 'node_modules')).isSymbolicLink(), false);
 });
 
+test('ae try refuses uncovered handlers at the requested commit before creating a job', (t) => {
+  const context = setup(t);
+  const screen = 'app/start/page.tsx';
+  // Neither the dirty working copy nor the list's screen path is authoritative.
+  writeFileSync(path.join(context.app, screen), 'export default () => null;');
+  const list = path.join(context.temporary, 'incomplete.json');
+  writeFileSync(list, JSON.stringify({ screen: 'source-screen', lines: [] }));
+  const observe = path.join(context.temporary, 'observe.json');
+  const url = 'http://127.0.0.1:1';
+  writeFileSync(observe, JSON.stringify({
+    originalUrl: url, rebuiltUrl: url, pageStates: [{ name: 'rest', before: [] }],
+  }));
+  const result = tryCommand(context, 'uncovered', ['--screen', screen], {
+    args: ['--observe', observe, '--behaviours', list],
+  });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /onClick at 5:18.*handlePrimaryAction/u);
+  assert.equal(existsSync(path.join(context.jobsRoot, 'uncovered')), false);
+  assert.equal(existsSync(path.join(context.runsRoot, 'uncovered')), false);
+});
+
+test('finish preserves unrelated app debt and refuses incomplete gate evidence', () => {
+  const old = { file: 'old.tsx', severity: 'error' };
+  const raw = { files: 4, tokens: 200, errors: 1, findings: [old], namesNotReachingTier0: [old] };
+  const outputs = [{ path: 'new.tsx' }];
+  const report = scopeGateReport(raw, outputs, 1);
+  assert.equal(report.errors, 0);
+  assert.equal(report.fullErrors, 1);
+  assert.deepEqual(report.namesNotReachingTier0, [old]);
+  assert.equal(report.changedTierZeroFailures, 0);
+  for (const file of ['new.tsx', '(project)']) {
+    const rows = [old, { ...old, file }];
+    const scoped = scopeGateReport({ ...raw, errors: 2, findings: rows, namesNotReachingTier0: rows }, outputs, 1);
+    assert.equal(scoped.errors, 1);
+    assert.equal(scoped.changedTierZeroFailures, 1);
+  }
+  for (const invalid of [{ namesNotReachingTier0: null }, { findings: [] }, { errors: 2 }, { tokens: 0 }]) {
+    assert.throws(() => scopeGateReport({ ...raw, ...invalid }, outputs, 1), /Incomplete app gate/);
+  }
+});
+
 test('ae try lays out and runs a screen job in isolated worktrees', async (t) => {
-  const context = setup(t, { extraPackagePath: true });
-  const url = await fixtureServer(t);
+  const context = setup(t, { extraPackagePath: true, designOrigin: 'bare' });
+  // Push only to the local bare fixture. Finish reads GitHub names from the fetch URLs.
+  success('git', ['remote', 'set-url', '--push', 'origin', context.designOrigin], context.designSystem, context.env);
+  success('git', ['remote', 'set-url', 'origin', 'https://github.com/fixture/catalog.git'], context.designSystem, context.env);
+  success('git', ['remote', 'add', 'origin', 'https://github.com/fixture/app.git'], context.app, context.env);
+  const url = (await fixtureServer(t)) + '/preview/screen';
   const observeFile = path.join(context.temporary, 'observe.json');
   writeFileSync(observeFile, `${JSON.stringify({
     originalUrl: url,
@@ -224,6 +271,37 @@ test('ae try lays out and runs a screen job in isolated worktrees', async (t) =>
   assert.equal(summary.designSystemWorktree, path.join(context.runsRoot, 'screen-job', 'ds'));
   assert.equal(summary.appWorktree, path.join(context.runsRoot, 'screen-job', 'app'));
   assert.equal(summary.behaviourVerified, true);
+  const artifact = name => JSON.parse(readFileSync(path.join(summary.jobFolder, name), 'utf8'));
+  const { finish } = artifact('job.json');
+  assert.equal(finish.app.baseCommit, context.appCommit);
+  assert.equal(finish.designSystem.baseCommit, context.designCommit);
+  assert.equal(finish.app.head, 'run/screen-job');
+  assert.equal(finish.app.folder, summary.appWorktree);
+  assert.equal(finish.designSystem.folder, summary.designSystemWorktree);
+  assert.equal(artifact(finish.behaviourResults).summary.failed, 0, JSON.stringify(summary.finish));
+  assert.equal(artifact(finish.behaviourResults).summary.total, 1);
+  const gate = artifact(finish.gateResults);
+  assert.equal(gate.contract.exitCode, 0);
+  assert.equal(gate.contract.base, context.appCommit);
+  assert.equal(gate.fullErrors, artifact(gate.fullReport).errors);
+  assert.ok(Array.isArray(gate.namesNotReachingTier0));
+  assert.ok(gate.tokens > 0 && gate.files > 0);
+  assert.ok(artifact('output-hashes.json').app['app/engine-try/page.tsx']);
+  assert.match(readFileSync(path.join(summary.jobFolder, 'run-summary.md'), 'utf8'), /Behaviour failures 0/u);
+  await assert.rejects(finishJob({ jobFolder: summary.jobFolder }), /promote record/u);
+  assert.deepEqual(finish.blockers, []);
+  assert.equal(finish.app.repository, 'fixture/app');
+  assert.equal(finish.app.dependency, '@caelos/design-system');
+  writeFileSync(path.join(summary.jobFolder, 'signoff.json'), JSON.stringify({ status: 'promoted' }));
+  const started = await finishJob({
+    jobFolder: summary.jobFolder,
+    git: { push: async ({ head }) => assert.equal(head, 'run/screen-job') },
+    github: { openPullRequest: async ({ repository }) => {
+      assert.equal(repository, 'fixture/catalog');
+      return { number: 23 };
+    } },
+  });
+  assert.equal(started.status, 'waiting-design-system-merge');
   assert.equal(summary.previewCommand, `npm run dev --prefix ${summary.appWorktree}`);
   assert.match(summary.copyMethods.designSystemNodeModules, /^cp -R(?:c)?$/u);
   assert.equal(summary.copyMethods.appNodeModules, 'npm ci');
@@ -433,13 +511,32 @@ test('ae try refuses invalid or missing prerequisites before creating job or run
   }
 });
 
+test('ae try refuses a missing rebuilt app before creating a screen job', async (t) => {
+  const context = setup(t);
+  const originalUrl = await fixtureServer(t);
+  const rebuiltUrl = 'http://127.0.0.1:0/missing';
+  const observe = path.join(context.temporary, 'observe.json');
+  writeFileSync(observe, JSON.stringify({
+    originalUrl, rebuiltUrl, pageStates: [{ name: 'rest', before: [] }],
+  }));
+  const result = tryCommand(context, 'missing-rebuild', ['--screen', 'app/start/page.tsx'], {
+    args: ['--observe', observe],
+  });
+  assert.notEqual(result.status, 0);
+  assert.ok(result.stderr.includes(rebuiltUrl), result.stderr);
+  assert.match(result.stderr, /start the rebuilt app server/u);
+  assert.equal(existsSync(path.join(context.jobsRoot, 'missing-rebuild')), false);
+  assert.equal(existsSync(path.join(context.runsRoot, 'missing-rebuild')), false);
+});
+
 test('ae try copies --observe config with the original commit', async (t) => {
   const context = setup(t);
   const url = await fixtureServer(t);
+  const rebuiltUrl = await fixtureServer(t);
   const observeFile = path.join(context.temporary, 'observe-input.json');
   writeFileSync(observeFile, `${JSON.stringify({
     originalUrl: url,
-    rebuiltUrl: 'http://127.0.0.1:3046',
+    rebuiltUrl,
     pageStates: [{ name: 'rest', before: [] }],
   }, null, 2)}\n`);
   const result = tryCommand(context, 'observe-copy', ['--screen', 'app/start/page.tsx'], {
@@ -449,7 +546,7 @@ test('ae try copies --observe config with the original commit', async (t) => {
   assert.notEqual(result.status, 0);
   assert.deepEqual(JSON.parse(readFileSync(path.join(context.jobsRoot, 'observe-copy', 'observe.json'), 'utf8')), {
     originalUrl: url,
-    rebuiltUrl: 'http://127.0.0.1:3046',
+    rebuiltUrl,
     commit: context.appCommit,
     pageStates: [{ name: 'rest', before: [] }],
   });

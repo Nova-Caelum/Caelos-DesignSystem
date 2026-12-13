@@ -7,7 +7,6 @@ import { jobFoldersUnder, recomputeCrossJobEvidence } from './lib/evidence.mjs';
 import { readEvents } from './lib/events.mjs';
 import { executeStep, rewindJob, runJob } from './lib/run.mjs';
 import { confirmKindAnswers } from './steps/kind-gate.mjs';
-import { tryJob } from './lib/try.mjs';
 
 function usage() {
   return 'usage: ae run --job <folder> [--model <id> | --model replay:<job folder>] | ae rewind --job <folder> --to <step> | ae confirm --job <folder> <n>=<answer> ... | ae try (--screen <app-relative path> --observe <file> | --brief <file>) --id <job id> --jobs-root <folder> --app-repo <folder> --app-commit <sha> [--behaviours <file>] [--reference <folder>] [--model <id>] [--runs-root <folder>] | ae try --resume --id <job id> --jobs-root <folder> [--runs-root <folder>] [--model <id>] | ae step <name> --job <folder> [--model <id> | --model replay:<job folder>] | ae evidence (--job <folder> ... | --jobs-root <folder>) --evidence <folder>';
@@ -140,6 +139,7 @@ try {
     const { folder, assignments } = confirmSettings(args);
     process.stdout.write(confirmKindAnswers(folder, assignments));
   } else if (command === 'try') {
+    const { tryJob } = await import('./lib/try.mjs');
     console.log(JSON.stringify(tryJob(trySettings(args))));
   } else if (command === 'step') {
     const [name, ...rest] = args;

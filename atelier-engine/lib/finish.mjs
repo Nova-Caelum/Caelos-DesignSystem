@@ -120,6 +120,7 @@ export async function finishJob({
   const job = json(path.join(jobFolder, 'job.json'), 'job.json');
   if (!job.finish || !job.finish.designSystem) throw new Error('job.json must contain finish.designSystem configuration');
   requirePromoteRecord(jobFolder);
+  if (job.finish.blockers?.length) throw new Error(`finish refused: ${job.finish.blockers.join('; ')}`);
   const evidence = evidenceFolder || job.finish.evidenceFolder;
   if (!evidence) throw new Error('finish requires an evidence folder argument or job.finish.evidenceFolder');
   const outputHashes = readEngineOutputHashes(jobFolder);

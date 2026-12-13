@@ -83,21 +83,23 @@ export function checkEnvironment({
     ));
   }
 
-  if (typeof runners.checkOriginalUrl === 'function') {
+  for (const [name, checkUrl] of [['original', runners.checkOriginalUrl], ['rebuilt', runners.checkRebuiltUrl]]) {
+    if (typeof checkUrl !== 'function') continue;
+    const fix = `start the ${name} app server`;
     try {
-      const result = runners.checkOriginalUrl();
+      const result = checkUrl();
       if (result.status !== 200) {
         problems.push(problem(
           'Observe URL',
-          `original URL ${result.url} answered HTTP ${result.status}`,
-          'start the original app server',
+          `${name} URL ${result.url} answered HTTP ${result.status}`,
+          fix,
         ));
       }
     } catch (error) {
       problems.push(problem(
         'Observe URL',
-        `the original URL could not be reached: ${error.message}`,
-        'start the original app server',
+        `the ${name} URL could not be reached: ${error.message}`,
+        fix,
       ));
     }
   }

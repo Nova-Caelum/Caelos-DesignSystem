@@ -1,5 +1,6 @@
 {
   "screen": "source-screen",
+  "route": "/preview/screen",
   "lines": [
     {
       "id": "run-primary-action",
@@ -10,7 +11,7 @@
       ],
       "steps": [
         { "do": "click", "role": "button", "name": "Run" },
-        { "do": "expect", "role": "button", "name": "Run", "expect": "visible" }
+        { "do": "expect", "role": "button", "name": "Done", "expect": "visible" }
       ]
     }
   ]
