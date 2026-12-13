@@ -101,7 +101,7 @@ async function apply(state, job, raw, id, checks) {
   if (op === 'propose') {
     const payload = { run: job.run, revision: job.revision, question: job.question, owner, reason,
       evidence: job.evidence, status: 'draft', ...(detail && {confidence,kind,scope:job.scope,
-        alternatives:job.choices,results:state.results,decision:state.decision.id}) };
+        alternatives:job.choices,results:state.results,decision:state.decision.id,events:digest(state.events)}) };
     state.intent = { id, digest: digest(payload), payload };
     state.phase = 'writing';
   }

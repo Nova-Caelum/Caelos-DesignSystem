@@ -1,6 +1,10 @@
+import {generateKeyPairSync,sign} from 'node:crypto'
+import {capture} from '../../atelier-engine/lib/openeasel-improve.mjs'
+import {approvalScope} from '../../atelier-engine/lib/openeasel-signoff.mjs'
+import {hash} from '../../atelier-engine/lib/openeasel-lint.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdirSync,mkdtempSync} from 'node:fs'
+import {copyFileSync,mkdirSync,mkdtempSync} from 'node:fs'
 import {dirname,join} from 'node:path'
 import {createRequire} from 'node:module'
 import {responsive} from '../fixtures/openeasel-responsive.mjs'
@@ -53,3 +57,107 @@ test(adapter+' '+mode+' binds an answer to one declaration even if two share a p
   assert.equal((await workflow(folder,{job,action:'status'})).phase,'review')
 })
 }
+
+// Disposable trust exercises the real review boundary without a catalog write.
+function review(folder,job,{handoff,seq},guide){
+  const verification={candidate:hash(handoff),guide}
+  for (const key of ['installed','visual','behavior','accessibility','compatibility','catalog'])
+    verification[key]={status:'passed',evidence:hash(['test',key])}
+  verification.catalog.scope=hash(handoff.palette.integration)
+  const {privateKey,publicKey}=generateKeyPairSync('ed25519')
+  const scope=hash(approvalScope(handoff,verification))
+  const receipt={scope,signature:sign(null,Buffer.from(scope),privateKey).toString('base64')}
+  return workflow(folder,{job,action:'signoff',seq:seq+1,receipt},{verification,publicKey})
+}
+
+for (const fault of ['unresolved','retry','mismatch']) {
+test('signed review after a render fault: '+fault,async t=>{
+  const folder=mkdtempSync(join(cache,'review-guide-'))
+  const job=responsive()
+  const state=await workflow(folder,{job})
+  const [base,other]=state.handoff.canvas.ownership
+  const plan={job,part:base.part,pointer:base.pointer,question:'Role?',choices:[base.role,other.role],
+    adapter:fault==='retry'?'pydantic':'pi',caps}
+  let s
+  async function go(action,phase,extra={}){
+    s=await investigate(folder,{...plan,command:{action,seq:s?.seq,...extra}})
+    assert.equal(s.phase,phase,s.reason)
+  }
+  const turn=(op,phase='review',args={})=>go('turn',phase,{reply:{op,reason:'test',...args}})
+  await go('start','inspect')
+  await turn('inspect')
+  const {chromium}=createRequire(import.meta.url)('playwright')
+  const launch=chromium.launch.bind(chromium)
+  t.mock.method(chromium,'launch',async options=>{
+    if (fault!=='mismatch') throw Error('browser unavailable')
+    const browser=await launch(options)
+    const open=browser.newPage.bind(browser)
+    t.mock.method(browser,'newPage',async settings=>{
+      const page=await open(settings)
+      const style=page.addStyleTag.bind(page)
+      t.mock.method(page,'addStyleTag',input=>style({content:input.content+'\n*{color:transparent!important}'}))
+      return page
+    })
+    return browser
+  })
+  try {await turn('render')} finally {t.mock.restoreAll()}
+  assert.equal(s.events.at(-1).result.status,fault==='mismatch'?'failed':'incomplete')
+  function captured(){
+    const groups=capture(folder,[]).filter(g=>g.observations.failure)
+    assert.equal(groups.length,1)
+    assert.equal(groups[0].observations.failure,1)
+    assert.equal(groups[0].owner,fault==='mismatch'?'verifier':'tool')
+    assert.doesNotMatch(JSON.stringify(groups),/browser unavailable|computed|request|pointer/)
+  }
+  captured()
+  await turn(fault==='unresolved'?'regenerate':'render')
+  assert.equal(s.events.at(-1).result.status,'clean')
+  const proposal={owner:base.role,kind:'role',confidence:0.9,evidence:s.scope.evidence}
+  await turn('ask','waiting',proposal)
+  await go('answer','answered',{id:s.decision.id,owner:base.role})
+  await turn('propose','writing',proposal)
+  await go('resume','complete')
+  captured()
+  const attempt=review(folder,job,state,s.receipt.digest)
+  if (fault==='retry') assert.equal((await attempt).phase,'signed')
+  else {
+    await assert.rejects(attempt,fault==='mismatch'?/failed guide check: render/:/incomplete guide check: render/)
+    assert.equal((await workflow(folder,{job,action:'status'})).phase,'review')
+  }
+})
+}
+
+test('status reconciles a missed observation from a closed guide exactly once',async t=>{
+  const folder=mkdtempSync(join(cache,'recover-observation-'))
+  const job=responsive()
+  const state=await workflow(folder,{job})
+  const [base,other]=state.handoff.canvas.ownership
+  const plan={job,part:base.part,pointer:base.pointer,question:'Role?',choices:[base.role,other.role],
+    adapter:'pi',caps:{...caps,requests:2}}
+  const run=command=>investigate(folder,{...plan,command})
+  const start=await run({action:'start'})
+  const inspect=await run({action:'turn',seq:start.seq,reply:{op:'inspect',reason:'test'}})
+  const db=join(folder,'improvement','private.sqlite')
+  const before=join(folder,'before.sqlite')
+  copyFileSync(db,before)
+  const {chromium}=createRequire(import.meta.url)('playwright')
+  const launch=t.mock.method(chromium,'launch',async()=>{throw Error('unavailable')})
+  const render=await run({action:'turn',seq:inspect.seq,reply:{op:'render',reason:'test'}})
+  assert.equal(render.events.at(-1).result.status,'incomplete')
+  const closed=await run({action:'turn',seq:render.seq,reply:{op:'render',reason:'test'}})
+  assert.equal(closed.phase,'exhausted')
+  // Recreate a restored checkpoint with an older local observation index.
+  const groups=()=>capture(folder,[]).sort((a,b)=>a.owner.localeCompare(b.owner))
+  const expected=groups()
+  assert.deepEqual(expected.map(g=>g.owner).sort(),['guide-instructions','tool'])
+  copyFileSync(before,db)
+  assert.deepEqual(capture(folder,[]),[])
+  for (let i=0;i<2;i++) {
+    const restored=await run({action:'status'})
+    assert.equal(restored.seq,closed.seq)
+    assert.equal(restored.phase,'exhausted')
+    assert.equal(restored.remaining.requests,0)
+    assert.deepEqual(groups(),expected)
+    assert.equal(launch.mock.callCount(),1)
+  }
+})

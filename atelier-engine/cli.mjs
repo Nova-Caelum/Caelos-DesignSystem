@@ -157,7 +157,7 @@ try {
     const { observe } = await import('./lib/openeasel-observe.mjs');
     const folder = outsideVault(args[1]);
     const result = await guide(path.join(folder, 'guide'), job, action);
-    if (action.action !== 'status') observe(folder, command, { job }, result);
+    if (action.action !== 'status' || result.restored) observe(folder, command, { job }, result);
     console.log(JSON.stringify(result));
     if (['held', 'blocked', 'exhausted'].includes(result.phase)) process.exitCode = 1;
   } else if (command === 'run') {
