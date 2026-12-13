@@ -67,10 +67,11 @@ function host(React, hydrateRoot, flushSync, Component, initial) {
       order:nodes.map(node => initialNodes.indexOf(node)),
       focus:nodes.indexOf(document.activeElement), panelFocus:document.activeElement === panel,
       panelVisible:!panel.hidden, active:nodes.findIndex(node => node.matches(':active')),
+      hover:nodes.findIndex(node => node.matches(':hover')),
       focusVisible:nodes.findIndex(node => node.matches(':focus-visible')),
       bounds:[mount.firstChild,...nodes,panel].map(rect),
       disabled:nodes.map(node => node.disabled), colors:nodes.map(node => getComputedStyle(node).color),
-      calls:[...api.calls],errors:[...api.errors], dpr:devicePixelRatio,
+      calls:[...api.calls],errors:[...api.errors], dpr:devicePixelRatio,dark:matchMedia('(prefers-color-scheme: dark)').matches,
     };
   };
 }
@@ -161,12 +162,12 @@ function compareFrames(PNG, left, right) {
   assert.equal(changed,0,'unexpected changed pixels: '+changed);
 }
 
-async function scenario({browser,compiled,folder,mode,baseline,PNG,deadline}) {
+async function scenario({browser,compiled,folder,mode,baseline,PNG,deadline,interactive}) {
   mkdirSync(folder);
   const {width} = mode;
   const context = await browser.newContext({
     viewport:{width,height},deviceScaleFactor:2,hasTouch:mode.touch,isMobile:mode.touch,
-    offline:true, serviceWorkers:'block', reducedMotion:'reduce',colorScheme:'light',locale:'en-US',
+    offline:true, serviceWorkers:'block', reducedMotion:'reduce',colorScheme:interactive?'dark':'light',locale:'en-US',
   });
   const requests = [], errors = [], frames = {}, probes = {};
   await context.route('**/*',route => { requests.push(route.request().resourceType()); return route.abort(); });
@@ -185,9 +186,18 @@ async function scenario({browser,compiled,folder,mode,baseline,PNG,deadline}) {
     assert.equal(state.navRetained,true,'hydration replaced SSR content');
     assert.deepEqual(state.errors,[]);
     assert.deepEqual(state.order,order,'item identity changed');
-    assert.deepEqual(state.colors,items.map(()=>'rgb(18, 52, 86)'));
+    const colors = items.map((item,i) => {
+      if (interactive) {
+        if (item.disabled) return 'rgb(136, 136, 136)';
+        if (state.active===i) return 'rgb(170, 187, 204)';
+        if (state.focusVisible===i) return 'rgb(51, 153, 102)';
+      }
+      return 'rgb(18, 52, 86)';
+    });
+    assert.deepEqual(state.colors,colors,name+' state colors');
     assert.deepEqual(state.disabled,[false,true,false]);
     assert.equal(state.dpr,2);
+    assert.equal(state.dark,interactive);
     compareCalls(expected,state.calls);
     for (const [key,value] of Object.entries(checks)) assert.deepEqual(state[key],value,name+' '+key);
     const file = join(folder,name+'.png');
@@ -241,7 +251,25 @@ async function scenario({browser,compiled,folder,mode,baseline,PNG,deadline}) {
       await key('Enter'); expected.push('omega'); await frame('select-last',{focus:2});
       await reorder(true); await frame('reverse',{focus:0});
       await key('Enter'); expected.push('omega'); await frame('select-reversed',{focus:0});
-      await page.mouse.move(...await point(2)); await frame('pointer-hover',{active:-1});
+      await page.mouse.move(...await point(2)); await frame('pointer-hover',{active:-1,hover:2});
+      if (interactive && !baseline) {
+        // Equal rest and hover colors cannot prove which variable was used.
+        // Probe only between frames, without altering the installed CSS.
+        probes.hover = await locate(2).evaluate(node => {
+          const name = '--paint-desktop-hover';
+          const before = node.getAttribute('style');
+          try {
+            const focus = getComputedStyle(node).getPropertyValue('--paint-desktop-focus');
+            node.style.setProperty(name,focus);
+            return getComputedStyle(node).color;
+          } finally {
+            if (before === null) node.removeAttribute('style');
+            else node.setAttribute('style',before);
+          }
+        });
+        assert.equal(probes.hover,'rgb(51, 153, 102)');
+        assert.equal((await inspect()).colors[2],'rgb(18, 52, 86)');
+      }
       await page.mouse.down(); await frame('pointer-down',{focus:2,active:2});
       await page.mouse.up(); expected.push('alpha'); await frame('pointer-up',{focus:2,active:-1});
       probes.pointerChangedPixels = delta('pointer-down','pointer-up');
@@ -294,10 +322,11 @@ export async function proveInstalled({checkout,run}) {
   const deadline = Date.now()+limits.deadlineMs;
   console.log('Installed browser evidence',evidence);
   const imported = installed.imported === true;
-  const fixturePath = join(checkout,fixtureFile(imported));
+  const interactive = installed.interactive === true;
+  const fixturePath = join(checkout,fixtureFile(imported,interactive));
   assert.equal(hash(readFileSync(fixturePath)),installed.fixture,'different public fixture');
   const fixtures = await import(pathToFileURL(fixturePath));
-  const fixture = imported ? fixtures.practice().analysis.source.files : fixtures.scoped();
+  const fixture = interactive ? fixtures.interactions().analysis.source.files : imported ? fixtures.practice().analysis.source.files : fixtures.scoped();
   if (imported) assert.equal(pin(fixture),installed.catalogProof.sourcePin,'different trusted module or stylesheet');
   const dep = createRequire(join(checkout,'package.json'));
   const oldTemp = process.env.TMPDIR;
@@ -305,7 +334,7 @@ export async function proveInstalled({checkout,run}) {
   const {chromium} = dep('playwright');
   const {PNG} = dep('playwright-core/lib/utilsBundle');
   const esbuild = dep('esbuild');
-  const report = {evidence,limits,imported,catalogProof:installed.catalogProof,platform:installed.platform,subjects:{},fixture:installed.fixture,
+  const report = {evidence,limits,imported,interactive,catalogProof:installed.catalogProof,platform:installed.platform,subjects:{},fixture:installed.fixture,
     archive:installed.sha256,pin:installed.pin};
   let browser;
   try {
@@ -328,7 +357,7 @@ export async function proveInstalled({checkout,run}) {
       report.subjects[kind] = {};
       for (const mode of modes) {
         const execute = name => scenario({browser,compiled:builds[name],folder:join(subject,name,mode.name),
-          mode,baseline:name==='source',PNG,deadline});
+          mode,baseline:name==='source',PNG,deadline,interactive});
         const baseline = await execute('source');
         const candidate = await execute('installed');
         assert.deepEqual(Object.keys(candidate.frames),Object.keys(baseline.frames));

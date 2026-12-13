@@ -1,3 +1,4 @@
+import {rawSelector,applies} from './openeasel-states.mjs'
 import { media } from './openeasel-lint.mjs'
 
 function active(binding,width) {
@@ -7,27 +8,31 @@ function active(binding,width) {
   return direction==='min' ? width>=Number(limit) : width<=Number(limit)
 }
 
-// For a single class in the default state, the last active declaration wins.
+// Qualified rules outrank a bare class. Break ties in source order.
 // A condition cannot be justified by an inactive observation alone.
 export function checkWinners(result, browser, samples, bindings, terminals) {
   const gaps = [...result.gaps]
   if (result.browser !== browser) gaps.push({reason:'browser revision mismatch'})
   const witnessed = new Set(), identities = new Map()
-  for (const {id,width} of samples) {
+  for (const sample of samples) {
+    const {id,width}=sample
+    const enabledAt=b=>active(b,width) && applies(b,sample)
     const seen = new Set()
     const rows = bindings.map((binding,i)=>{
       const {selector,property}=binding
       const matches = result.rows.filter(r=>r.sample===id && r.property===property && r.file==='source.css' &&
-        r.occurrence && !r.state.length && media(r)===media(binding) && r.selectors.length===1 &&
+        r.occurrence && rawSelector(r)?.state===binding.state && media(r)===media(binding) && r.selectors.length===1 &&
         r.selectors[0]===selector && r.value.replace(/\s/g,'')==='var('+terminals[i].token+')')
       return matches.length===1 ? matches[0] : null
     })
     for (const [i,binding] of bindings.entries()) {
-      const {part,property,state}=binding, row=rows[i]
-      const winner=bindings.findLastIndex(b=>b.part===part && b.property===property && active(b,width))
-      const enabled=active(binding,width)
+      const {part,property}=binding, row=rows[i]
+      const eligible=b=>b.part===part && b.property===property && enabledAt(b)
+      const qualified=bindings.findLastIndex(b=>b.state!=='default' && eligible(b))
+      const winner=qualified===-1 ? bindings.findLastIndex(eligible) : qualified
+      const enabled=enabledAt(binding)
       if (winner===i) witnessed.add(i)
-      if (media(binding)===null || state!=='default' || !row || seen.has(row.occurrence) ||
+      if (media(binding)===null || !row || seen.has(row.occurrence) ||
           (identities.has(i) && identities.get(i)!==row.occurrence) ||
           (enabled ? row.part!==part || !row.visible || !rows[winner] || row.winner!==rows[winner].occurrence ||
             (winner===i ? row.status!=='winner' || row.resolved!==terminals[i].css : row.status!=='loser')

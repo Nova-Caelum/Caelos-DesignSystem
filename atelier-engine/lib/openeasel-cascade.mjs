@@ -1,4 +1,5 @@
 import { createRequire } from 'node:module';
+import {validRenderer} from './openeasel-receipt.mjs'
 import { draft } from './openeasel-draft.mjs';
 import { hash } from './openeasel-lint.mjs';
 
@@ -8,7 +9,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 // can win on one side and lose on another. Logical aliases can share a slot.
 const longhand = /^(?:color|background-color|display|visibility|opacity|width|height|min-width|max-width|min-height|max-height|font-size|font-weight|line-height|letter-spacing|box-shadow|row-gap|column-gap|(?:margin|padding)-(?:top|right|bottom|left)|--[\w-]+)$/;
 const name = value => typeof value === 'string' && /^[\w-]{1,64}$/.test(value);
-const renderer = { deviceScaleFactor: 1, colorScheme: 'light', reducedMotion: 'reduce' };
+const defaultRenderer = { deviceScaleFactor: 1, colorScheme: 'light', reducedMotion: 'reduce' };
 const dimension = n => Number.isInteger(n) && n >= 1 && n <= 4096;
 const record = v => v && typeof v === 'object' && !Array.isArray(v);
 
@@ -21,6 +22,7 @@ function validateSample({ id, width, height, root, action }, platform) {
         text.length > 1024 || !record(attrs) || !Array.isArray(children)) throw Error('Invalid fixture part');
     parts.add(part);
     for (const [key, value] of Object.entries(attrs)) {
+      if (key === 'type' && tag === 'button' && value === 'button') continue;
       if (!/^(?:id|class|title|role|disabled|hidden|tabindex|(?:aria|data)-[\w-]+)$/.test(key) ||
           typeof value !== 'string' || value.length > 256) throw Error('Invalid fixture attribute');
     }
@@ -143,7 +145,7 @@ function measure(sheets) {
   return { rows };
 }
 
-async function observe(browser, platform, { width, height, root, action }, sheets) {
+async function observe(browser, platform, { width, height, root, action }, sheets, renderer) {
   const mobile = platform === 'mobile';
   const page = await browser.newPage({ offline: true, serviceWorkers: 'block', viewport: { width, height },
     isMobile: mobile, hasTouch: mobile, ...renderer });
@@ -160,7 +162,9 @@ async function observe(browser, platform, { width, height, root, action }, sheet
 
 // Author declarations on named parts only. Visibility is CSS visibility with a
 // nonempty box, not pixel coverage, occlusion, or proof of semantic ownership.
-export async function observeCascade({ platform, files, order, samples }) {
+export async function observeCascade({ platform, files, order, samples, renderer = defaultRenderer }) {
+  renderer = structuredClone(renderer);
+  if (!validRenderer(renderer)) throw Error('Invalid observation renderer');
   if (!['desktop', 'mobile'].includes(platform) || !record(files) ||
       !Array.isArray(order) || !order.length || order.length > 8 ||
       new Set(order).size !== order.length || Object.keys(files).length !== order.length ||
@@ -210,7 +214,7 @@ export async function observeCascade({ platform, files, order, samples }) {
   const seen = new Set();
   try {
     for (const sample of samples) {
-      const observation = await observe(browser, platform, sample, sheets).catch(() => ({
+      const observation = await observe(browser, platform, sample, sheets, renderer).catch(() => ({
         reason: browser.isConnected() ? 'Sample could not be observed' : 'Browser closed or time limit exceeded',
       }));
       if (observation.reason) {

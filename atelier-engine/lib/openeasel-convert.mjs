@@ -1,3 +1,4 @@
+import {selectorState,rawSelector} from './openeasel-states.mjs'
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual as same } from 'node:util';
 import { extract } from './openeasel-closure.mjs';
@@ -66,7 +67,7 @@ export function convert(input) {
   const gaps = [];
   if (!replay.ok) gaps.push('source inventory');
   if (wrapped && (declarations.length !== uses.length || declarations.some((row, i) =>
-    row.file !== input.stylesheet || row.dynamic || row.state.length || !same(row.condition, uses[i].condition ?? []) ||
+    row.file !== input.stylesheet || row.dynamic || !rawSelector(row) || !same(row.condition, uses[i].condition ?? []) ||
     !same(row.selectors, [uses[i].selector]) || row.property !== uses[i].property ||
     !uses[i].variable || /^var\(\s*(--[\w-]+)\s*\)$/.exec(row.value)?.[1] !== uses[i].variable))) {
     gaps.push('stylesheet inventory');
@@ -84,8 +85,21 @@ export function convert(input) {
     if (!value || classes.has('.' + value)) gaps.push('unresolved class at ' + start);
     else classes.set('.' + value, node);
   }
-  if (uses.length !== bindings.length || bindings.some(row => row.state !== 'default' || classes.get(row.selector) !== row.part) ||
-      [...classes.keys()].some(name => !bindings.some(row => row.selector === name))) gaps.push('styles');
+  const nodes = new Map();
+  function visit(node) {
+    nodes.set(node.id, node);
+    node.children.forEach(visit);
+  }
+  visit(recipe.root);
+  function supported(row) {
+    const parsed = selectorState(row.selector);
+    const node = nodes.get(row.part);
+    return parsed && node && parsed.state === row.state && classes.get(parsed.base) === row.part &&
+      (row.state === 'default' || (node.tag === 'button' &&
+        (row.state !== 'disabled' || node.bindings.includes('disabled'))));
+  }
+  if (uses.length !== bindings.length || !bindings.every(supported) ||
+      [...classes.keys()].some(name => !bindings.some(row => selectorState(row.selector)?.base === name))) gaps.push('styles');
   if (bindings.some((row, i) => media(row) !== media(uses[i]) ||
       row.selector !== uses[i]?.selector || row.property !== uses[i]?.property)) gaps.push('declaration order');
   if (sourceAudit.status !== 'clean') gaps.push('semantic ownership');

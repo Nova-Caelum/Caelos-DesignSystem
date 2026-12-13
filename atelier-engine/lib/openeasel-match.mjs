@@ -1,3 +1,6 @@
+import {validSurvey} from './openeasel-receipt.mjs'
+import {hash} from "./openeasel-hash.mjs"
+
 // Only literal, typed values and whole-token aliases are supported. No substitutions.
 const words = value => typeof value === "string"
   ? value.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(" ") || ""
@@ -170,7 +173,22 @@ function matchPlace(place, entries, platform) {
     candidates.length ? "Incomplete context or unequal value." : "No compatible owner.")
 }
 
-export function match({draft, catalog, platform}) {
+// Pins are supplied by the custodian, outside the draft. They establish
+// continuity, never approval. Legacy static drafts carry no survey receipt.
+export function match(input) {
+  const {draft, catalog, platform, draftPin, catalogPin} = input
+  const measured = ['kind','requestPin','renderer','samples','recipe'].some(k => Object.hasOwn(draft,k)) ||
+    draft.places.some(p => Object.hasOwn(p,'frames') || Object.hasOwn(p,'coverage'))
+  if (measured) {
+    if (!validSurvey(draft,platform) || !catalog || typeof catalog !== 'object' || Array.isArray(catalog) ||
+        draftPin !== hash(draft) || catalogPin !== hash(catalog) ||
+        Object.keys(input).some(k => !['draft','catalog','platform','draftPin','catalogPin'].includes(k))) {
+      throw Error('invalid survey or stale exchange pins')
+    }
+  } else if ((draftPin !== undefined && draftPin !== hash(draft)) ||
+             (catalogPin !== undefined && catalogPin !== hash(catalog))) {
+    throw Error('stale static exchange pins')
+  }
   if (!["desktop", "mobile"].includes(platform)) throw new TypeError("Expected desktop or mobile")
   const entries = indexCatalog(catalog)
   const rows = draft.places.map(place => matchPlace(place, entries, platform))
@@ -178,6 +196,6 @@ export function match({draft, catalog, platform}) {
   for (const row of rows) {
     if (row.status !== "review") gaps.push({occurrence: row.occurrence, status: row.status, reason: row.reason})
   }
-  return {version: draft.version, platform, inventory: draft.inventory, rows, gaps,
+  return {version: draft.version, platform, ...(measured ? {draftPin,catalogPin} : {inventory:draft.inventory}), rows, gaps,
     status: gaps.length || !rows.length ? "blocked" : "review"}
 }

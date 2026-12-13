@@ -31,6 +31,8 @@ export function bindAnalysis({input,analysis,environment,additions},report,measu
       report.integration.status!=='review' || report.integration.gaps.length ||
       report.integration.catalogPin!==analysis.catalogPin || analysis.catalogPin!==hash(analysis.catalog) ||
       report.observations.browser!==environment.browser || report.observations.gaps.length ||
+      !same(report.observations.renderer,measurement.renderer) ||
+      (environment.renderer!==undefined && !same(environment.renderer,measurement.renderer)) ||
       measurement.browser!==environment.browser || measurement.status!=='clean' || measurement.gaps.length ||
       !same(analysis.additions===undefined ? [] : analysis.additions,additions) ||
       (analysis.policy!==undefined && !same({...analysis.policy,catalogPin:input.policy.catalogPin},input.policy)) ||
@@ -44,7 +46,7 @@ export function bindAnalysis({input,analysis,environment,additions},report,measu
   const mapped=[],seen=new Set()
   for (const row of rows) {
     const matches=bindings.filter(b=>row.selectors.length===1 && row.selectors[0]===b.selector &&
-      row.property===b.property && b.state==='default' && !row.state.length && media(row)===media(b) && media(b)!==null)
+      row.property===b.property && row.state.length<=1 && b.state===(row.state[0] ?? 'default') && media(row)===media(b) && media(b)!==null)
     const [binding]=matches
     if (matches.length!==1 || seen.has(binding)) throw Error('missing distinct binding '+row.occurrence)
     seen.add(binding)

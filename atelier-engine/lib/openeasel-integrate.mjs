@@ -116,6 +116,8 @@ export function integrate(input) {
   const { draft, catalog, platform, match: supplied, additions = [], catalogPin, draftPin } = input ?? {};
   const pins = { version: 1, platform, draftPin: hash(draft), catalogPin: hash(catalog), matchPin: hash(supplied) };
   const refuse = reason => ({ ...pins, status: 'failed', gaps: [{ reason }], rows: [], additions: [], impact: [] });
+  if (draft?.kind === 'survey' && Object.keys(input).some(k =>
+    !['draft','catalog','platform','match','additions','catalogPin','draftPin'].includes(k))) return refuse('unexpected survey field');
   if (!record(catalog) || !Array.isArray(draft?.places) || !Array.isArray(additions) ||
       !['mobile', 'desktop'].includes(platform) || !record(supplied)) return refuse('invalid integration input');
   if ((catalogPin !== undefined && catalogPin !== pins.catalogPin) || (draftPin !== undefined && draftPin !== pins.draftPin)) {
@@ -123,7 +125,9 @@ export function integrate(input) {
   }
 
   try {
-    const original = match({ draft, catalog, platform });
+    const replay = snapshot => match({draft, catalog:snapshot, platform, ...(draft.kind === 'survey' &&
+      {draftPin, catalogPin:snapshot === catalog ? catalogPin : hash(snapshot)})});
+    const original = replay(catalog);
     if (hash(original) !== pins.matchPin) return refuse('match changed');
     const overlay = structuredClone(catalog);
     const index = indexCatalog(overlay, platform);
@@ -149,7 +153,7 @@ export function integrate(input) {
     });
     const paths = new Set(proposed.map(item => item.path));
     const roles = new Map(proposed.map(item => [roleKey(byId.get(item.occurrence)), item.path]));
-    const after = proposed.length ? match({ draft, catalog: overlay, platform }) : original;
+    const after = proposed.length ? replay(overlay) : original;
     const gaps = [...(draft.gaps ?? [])];
     const uses = new Map();
     for (const [i, row] of rows.entries()) {
