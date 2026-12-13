@@ -124,11 +124,20 @@ function evidenceFolders(args) {
 
 try {
   const [command, ...args] = process.argv.slice(2);
-  if (command === 'guide') {
+  if (command === 'improve') {
+    if (args.length !== 2 || args[0] !== '--job') throw Error('usage: ae improve --job <folder> < events.json');
+    const { capture } = await import('./lib/openeasel-improve.mjs');
+    const { outsideVault } = await import('./lib/openeasel-package.mjs');
+    console.log(JSON.stringify(capture(outsideVault(args[1]), JSON.parse(readFileSync(0, 'utf8')))));
+  } else if (command === 'guide') {
     if (args.length !== 2 || args[0] !== '--job') throw Error('usage: ae guide --job <folder> < request.json');
     const { guide } = await import('./lib/guide.mjs');
     const { job, command: action } = JSON.parse(readFileSync(0, 'utf8'));
-    const result = await guide(path.join(path.resolve(args[1]), 'guide'), job, action);
+    const { outsideVault } = await import('./lib/openeasel-package.mjs');
+    const { observe } = await import('./lib/openeasel-observe.mjs');
+    const folder = outsideVault(args[1]);
+    const result = await guide(path.join(folder, 'guide'), job, action);
+    if (action.action !== 'status') observe(folder, command, { job }, result);
     console.log(JSON.stringify(result));
     if (['held', 'blocked', 'exhausted'].includes(result.phase)) process.exitCode = 1;
   } else if (command === 'run') {
@@ -158,6 +167,7 @@ try {
     const { folder, model } = runSettings(rest);
     console.log(JSON.stringify(executeStep(name, folder, { model })));
   } else if (['inventory', 'extract', 'match', 'convert', 'lint', 'generate'].includes(command)) {
+    const job = args[0] === '--job' && args[1] ? args.splice(0, 2)[1] : null;
     const human = command === 'lint' && args.length === 1 && args[0] === '--human';
     if (args.length && !human) throw Object.assign(Error('usage: ae ' + command + ' < request.json'), { exitCode: 2 });
     try {
@@ -169,6 +179,10 @@ try {
         const replay = mod.verifyInventory(input, result);
         result.status = replay.ok ? 'clean' : 'incomplete';
         result.replay = replay;
+      }
+      if (job) {
+        const { observe } = await import('./lib/openeasel-observe.mjs');
+        observe(job, command, input, result);
       }
       console.log(human ? mod.formatLint(result) : JSON.stringify(result));
       process.exitCode = { clean: 0, failed: 1, incomplete: 2 }[result.status] ?? 2;

@@ -1,0 +1,37 @@
+import {readFileSync} from 'node:fs'
+import {capture,sha} from './openeasel-improve.mjs'
+import {outsideVault} from './openeasel-package.mjs'
+
+const owners = {guide:'guide-instructions', match:'matching', convert:'extraction', inventory:'extraction',
+  extract:'extraction', generate:'generator', lint:'verifier'}
+export function observe(folder, command, input, result) {
+  const owner = owners[command]
+  if (!owner) throw Error('unknown operation')
+  const file = command==='guide' ? 'guide' : 'openeasel-'+(command==='extract' ? 'closure' : command)
+  const version = sha(readFileSync(new URL('./'+file+'.mjs',import.meta.url)))
+  const events=[]
+  const add=(kind,cause,evidence)=>events.push({owner,version,kind,cause,evidence})
+  if (command==='guide') {
+    const {phase,events:log=[],run,seq,reason,decision,remaining} = result
+    const evidence={run,seq,phase,reason}
+    if (['held','blocked','exhausted'].includes(phase))
+      add('failure',phase==='exhausted'?'budget':'interruption',evidence)
+    if (phase==='waiting') add('deferral','missing-evidence',{...evidence,decision})
+    const answer=log.find(e=>e.kind==='answer')
+    if (answer && answer.owner!==decision?.recommendation) add('correction','identity',{run,answer,decision})
+    const rejected=log.filter(e=>e.kind==='rejected')
+    if (rejected.length) add('excess-retries','unsupported',{run,rejected})
+    if (phase==='complete') {
+      const {tokens}=input.job.caps
+      if (tokens && remaining.tokens<=0.2*tokens) add('expensive-success','budget',{...evidence,tokens,left:remaining.tokens})
+    }
+  } else {
+    if (['failed','incomplete','blocked'].includes(result.status))
+      add('failure',result.findings?.some(f=>f.rule==='color-conflict')?'srgb-disagreement':'unsupported',{input,result})
+    for (const row of result.rows??[]) {
+      if (row.status==='ambiguous') add('ambiguous','identity',row)
+      if (row.status==='unmatched') add('deferral','missing-evidence',row)
+    }
+  }
+  return capture(outsideVault(folder),events)
+}

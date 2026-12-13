@@ -105,6 +105,14 @@ export function trace(catalog, reference) {
   if (chain.length && !scalar(reference, chain.at(-1).type)) {
     return { chain, unsupported: chain.at(-1).reference };
   }
+  if (chain.at(-1)?.type === 'color' && record(reference)) {
+    const hex = reference.hex.slice(1).toLowerCase();
+    const expanded = hex.length <= 4 ? hex.replace(/./g, c => c + c) : hex;
+    const declared = expanded.padEnd(8, 'f');
+    const computed = [...reference.components, reference.alpha ?? 1]
+      .map(c => Math.round(c * 255).toString(16).padStart(2, '0')).join('');
+    if (declared !== computed) return { chain, conflict: chain.at(-1).reference, declared, computed };
+  }
   return { chain, value: reference?.hex ?? reference };
 }
 
@@ -207,7 +215,8 @@ function audit(use, binding, catalog, platform, report) {
     issue('wrong-role', 'error', 'Use ' + expected + ' for this part and state.');
   }
   const traces = reference === expected ? [actualTrace] : [actualTrace, expectedTrace];
-  for (const { missing, cycle, chain, unsupported } of traces) {
+  for (const { missing, cycle, chain, unsupported, conflict } of traces) {
+    if (conflict) issue('color-conflict', 'error', 'Reconcile sRGB channels and hexadecimal RGBA bytes.', conflict);
     if (unsupported) issue('unsupported-value', 'incomplete', 'Supply a direct alias or a scalar token.', unsupported);
     if (missing) issue('missing-dependency', 'incomplete', 'Supply the missing catalog dependency.', missing);
     if (cycle) issue('alias-cycle', 'error', 'Break the circular alias in the catalog.', cycle);
