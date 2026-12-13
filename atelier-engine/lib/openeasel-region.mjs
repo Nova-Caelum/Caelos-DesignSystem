@@ -83,5 +83,5 @@ export function readRegion(source, { id, offset, collection = 'items' }) {
   }
   const recipe = { id, version: 1, platform: 'desktop', root: element(region) };
   resolve(recipe);
-  return { recipe, evidence, gaps };
+  return { recipe, evidence, gaps, end: region.end };
 }

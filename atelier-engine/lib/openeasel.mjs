@@ -21,7 +21,8 @@ function fields(object, allowed, path) {
 export function resolve(recipe, parents = new Map()) {
   const seen = new Set();
   while (recipe) {
-    fields(recipe, ['id', 'version', 'platform', 'parent', 'root'], 'recipe');
+    fields(recipe, ['id', 'version', 'platform', 'parent', 'root', 'kind'], 'recipe');
+    if (Object.hasOwn(recipe, 'kind')) check(typeof recipe.kind === 'string', 'invalid label');
     check(typeof recipe.id === 'string' && recipe.id.trim(), 'recipe.id');
     check(recipe.version === 1 && recipe.platform === 'desktop', 'unsupported version or platform');
     check(!seen.has(recipe.id), 'parent cycle: ' + [...seen, recipe.id].join(' -> '));
@@ -91,11 +92,16 @@ export function expand(recipe, items, parents) {
 }
 
 // Emit only validated constants. Neither source strings nor recipe IDs enter the program.
-export function emitReact(recipe, parents) {
+export function emitReact(recipe, parents, { standalone = false, classes = new Map() } = {}) {
   const root = resolve(recipe, parents);
   const required = new Set();
   function emit(node) {
     const props = [];
+    const name = classes.get(node.id);
+    if (name !== undefined) {
+      check(/^oe-[a-z0-9-]+$/.test(name), 'invalid class');
+      props.push('className: ' + JSON.stringify(name));
+    }
     if (node.bindings.includes('activate')) required.add('typeof onSelect === "function"');
     if (node.bindings.includes('name')) required.add('typeof label === "string"');
     if (node.bindings.includes('current')) required.add('typeof active === "string"');
@@ -110,7 +116,8 @@ export function emitReact(recipe, parents) {
   const body = emit(root);
   return [
     'import { createElement as h } from "react";',
-    'import { validateItems } from "./openeasel.mjs";',
+    ...(standalone ? [check.toString(), validateItems.toString()] :
+      ['import { validateItems } from "./openeasel.mjs";']),
     'export default function Practice({ items, active, label, onSelect }) {',
     '  validateItems(items);',
     ...[...required].map(test => '  if (!(' + test + ')) throw new Error("invalid host binding");'),

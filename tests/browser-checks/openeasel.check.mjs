@@ -4,6 +4,10 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { emitReact, expand } from '../../atelier-engine/lib/openeasel.mjs';
 import { baseline, list, observe, pinned, practice } from '../fixtures/openeasel.mjs';
+import { scoped } from '../fixtures/openeasel-scoped.mjs';
+import { convert } from '../../atelier-engine/lib/openeasel-convert.mjs';
+import { generate } from '../../atelier-engine/lib/openeasel-generate.mjs';
+import { lint } from '../../atelier-engine/lib/openeasel-lint.mjs';
 
 const expected = baseline.result.frames;
 const hash = data => createHash('sha256').update(data).digest('hex');
@@ -52,4 +56,34 @@ test('generated controls retain identity after reorder and keep disabled control
 test('same emitter produces a read-only list', async () => {
   const result = await observe(consumer(labels), '', true);
   assert.deepEqual(result.frames, [['A', 'B', 'C'], ['B', 'A', 'C']]);
+});
+
+test('scoped source and generated styles agree in the browser while equal pixels can hide a wrong role', async () => {
+  const request = scoped();
+  const { source, css, catalog, bindings } = request;
+  const variables = ':root{--ink-shared-title:' + catalog.ink.shared.title.$value +
+    ';--ink-shared-icon:' + catalog.ink.shared.icon.$value + '}';
+  const render = (js, style) => observe(js, variables + style, false, true);
+  const reference = await render('function Subject({items,onSelect,label}){return ' + source + ';}', css);
+  for (const frame of reference.frames) {
+    assert.deepEqual(frame.colors, Array(3).fill('rgb(18, 52, 86)'));
+    assert.deepEqual(frame.click, ['b']);
+    assert.deepEqual(frame.disabledClick, []);
+  }
+  const result = convert(request);
+  assert.equal(result.status, 'clean');
+  const output = generate({ ir: JSON.parse(JSON.stringify(result.ir)), bindings, catalog });
+  assert.equal(output.status, 'clean');
+  const js = output.files['components.js'] + '\nconst Subject = Practice;';
+  const style = output.files['components.css'];
+  const actual = await render(js, style);
+  assert.deepEqual(actual, reference);
+  const wrong = style.replace('shared-title', 'shared-icon');
+  const audit = lint({ type: 'emitted-css', artifact: wrong, bindings: output.bindings, platform: 'desktop', catalog });
+  assert.ok(audit.findings.some(row => row.rule === 'wrong-role' && row.severity === 'error'));
+  assert.deepEqual(await render(js, wrong), reference);
+  const doubled = await render(js.replace('onSelect(item.id)', '(onSelect(item.id), onSelect(item.id))'), style);
+  assert.deepEqual(doubled.frames[1].click, ['b', 'b']);
+  assert.notDeepEqual(doubled, reference);
+  if (input) console.log(JSON.stringify({ reference, actual, doubled, audit, manifest: result.manifest, output: hash(JSON.stringify(output.files)) }));
 });

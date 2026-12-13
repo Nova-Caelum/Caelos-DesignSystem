@@ -157,6 +157,24 @@ try {
     }
     const { folder, model } = runSettings(rest);
     console.log(JSON.stringify(executeStep(name, folder, { model })));
+  } else if (['inventory', 'convert', 'lint', 'generate'].includes(command)) {
+    const human = command === 'lint' && args.length === 1 && args[0] === '--human';
+    if (args.length && !human) throw Object.assign(Error('usage: ae ' + command + ' < request.json'), { exitCode: 2 });
+    try {
+      const input = JSON.parse(readFileSync(0, 'utf8'));
+      const mod = await import('./lib/openeasel-' + command + '.mjs');
+      const result = mod[command](input);
+      if (command === 'inventory') {
+        const replay = mod.verifyInventory(input, result);
+        result.status = replay.ok ? 'clean' : 'incomplete';
+        result.replay = replay;
+      }
+      console.log(human ? mod.formatLint(result) : JSON.stringify(result));
+      process.exitCode = { clean: 0, failed: 1, incomplete: 2 }[result.status] ?? 2;
+    } catch (error) {
+      console.log(JSON.stringify({ status: 'incomplete', command, error: error.message }));
+      process.exitCode = 2;
+    }
   } else if (command === 'evidence') {
     console.log(JSON.stringify(await recomputeCrossJobEvidence(evidenceFolders(args))));
   } else {

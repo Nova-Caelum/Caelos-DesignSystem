@@ -467,8 +467,21 @@ test('round 2: an undeclared tier catalog draft from this job fails finish', asy
   assert.deepEqual(report.draft_catalog_entries, [{ file: undeclared, id: 'patterns.menu' }]);
 });
 
+// A simulated Craft success still needs real, mutually consistent source evidence.
+function seedCraft(work) {
+  const fixture = path.join(repository, 'tests', 'fixtures', 'engine-try');
+  cpSync(path.join(fixture, 'app-screen.tsx'), path.join(work.jobFolder, 'source-screen'));
+  cpSync(path.join(fixture, 'behaviours.json'), path.join(work.jobFolder, 'behaviours.json'));
+  writeFileSync(path.join(work.jobFolder, 'wireframe.json'), JSON.stringify({
+    container: 'plain', arrangement: [{ region: 'main', needs: ['run'] }],
+    needs: [{ id: 'run', role: 'button', what: 'Run button', purpose: 'Run action',
+      states: [], parts: [], triggers: ['run-primary-action'] }],
+  }));
+}
+
 test('E4: the runner stores output hashes immediately before entering finish', async (t) => {
   const work = makeWork(t);
+  seedCraft(work);
   const runnerRepository = path.join(work.root, 'runner-repository');
   cpSync(path.join(repository, 'atelier-engine'), path.join(runnerRepository, 'atelier-engine'), { recursive: true });
   symlinkSync(path.join(repository, 'node_modules'), path.join(runnerRepository, 'node_modules'), 'dir');
@@ -937,6 +950,7 @@ test('runner refuses a model chain with no run setting before writing events', (
 
 test('runner uses CAELOS_STEP_MODEL when the CLI run setting is absent', async (t) => {
   const work = makeWork(t);
+  seedCraft(work);
   const runner = await makeRunnerRepository(work.root);
   rmSync(path.join(work.jobFolder, 'events.jsonl'));
   const previous = process.env.CAELOS_STEP_MODEL;

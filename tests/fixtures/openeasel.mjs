@@ -33,7 +33,7 @@ export function practice(first = actions, second = labels) {
   ];
 }
 
-export async function observe(source, css = '', readOnly = false) {
+export async function observe(source, css = '', readOnly = false, colors = false) {
   const { chromium } = require('playwright')
   const { buildSync } = require('esbuild')
   const build = buildSync({
@@ -82,7 +82,9 @@ export async function observe(source, css = '', readOnly = false) {
       })) throw new Error('disabled button is obscured')
       await page.mouse.click(x + width / 2, y + height / 2)
       const disabledClick = await page.evaluate(() => window.events.splice(0))
-      frames.push({ order, controls, click, disabledClick })
+      const frame = { order, controls, click, disabledClick }
+      if (colors) frame.colors = await buttons.evaluateAll(nodes => nodes.map(n => getComputedStyle(n).color))
+      frames.push(frame)
     }
     if (errors.length) throw errors[0]
     return { chromium: browser.version(), frames }

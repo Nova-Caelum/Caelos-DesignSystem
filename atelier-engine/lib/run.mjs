@@ -6,6 +6,7 @@ import {
   materializeChain, readChainSnapshot, readJob, repositoryRoot, resolveScript,
 } from './chain.mjs';
 import { createEventWriter, finishedSteps, readEvents } from './events.mjs';
+import { checkCraftAnchors } from './craft-anchors.mjs';
 import { assertCodexAvailable, runCodexStep } from '../adapters/codex.mjs';
 import { isRefusedModel, storeEngineOutputHashes } from './evidence.mjs';
 
@@ -94,7 +95,8 @@ export function executeStep(name, folder, options = {}) {
     ...(snapshotRow.schema ? { schema: currentSnapshotPath(snapshotRow.schema) } : {}),
   };
   const previous = readEvents(jobFolder);
-  if (finishedSteps(previous).has(name)) return { skipped: true };
+  const finished = finishedSteps(previous);
+  if (finished.has(name)) return { skipped: true };
 
   for (const input of row.inputs) {
     if (!existsSync(jobFile(jobFolder, input))) {
@@ -102,6 +104,11 @@ export function executeStep(name, folder, options = {}) {
     }
   }
   if (row.kind === 'model') {
+    // A standalone or resumed Match may see a different wireframe from the original Craft.
+    if (name === 'match') {
+      const craft = finished.has('craft') && previous.findLast(e => e.kind === 'node.exit' && e.node === 'craft');
+      checkCraftAnchors(chain.chain, jobFolder, craft?.craft_anchors);
+    }
     const requestedModel = requireAllowedModel(selectedModel(options.model));
     if (isReplayModel(requestedModel)) {
       const sourceFolder = replaySourceFolder(requestedModel);
@@ -274,9 +281,12 @@ export function runJob(folder, options = {}) {
     } : {});
     try {
       const stepResult = stepRunner({ jobFolder, row, model });
+      const anchors = row.step === 'craft' && checkCraftAnchors(chain.chain, jobFolder);
       catalogCheck({ jobFolder, row });
-      events.emit('node.exit', row.step, stepResult?.jobIdRewrites
-        ? { replay_job_id_rewrites: stepResult.jobIdRewrites } : {});
+      events.emit('node.exit', row.step, {
+        ...(anchors && { craft_anchors: anchors }),
+        ...(stepResult?.jobIdRewrites && { replay_job_id_rewrites: stepResult.jobIdRewrites }),
+      });
     } catch (error) {
       if (error.exitCode === 75) {
         events.emit('run.pause', null, { step: row.step, status: 'waiting' });

@@ -6,7 +6,7 @@ export default function SourceScreen() {
       <form aria-label="Message composer">
         <textarea aria-label="Message" />
         <button type="button" aria-label="Open commands" onClick={openCommands}>⌘</button>
-        <button type="button">Sonnet 5</button>
+        <button id="model-control" type="button">Sonnet 5</button>
         <button type="button" disabled>Live</button>
         <button type="button" aria-label="Send">↑</button>
         <div role="menu" aria-label="Commands">
