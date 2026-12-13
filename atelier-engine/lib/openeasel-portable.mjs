@@ -1,7 +1,8 @@
 // Closed desktop recipe grammar. Source, raw attributes and styling are never evaluated.
 const tags = new Set(['div', 'nav', 'section', 'header', 'footer', 'aside', 'article',
-  'h1', 'h2', 'h3', 'p', 'ol', 'ul', 'li', 'span', 'small', 'strong', 'em', 'code', 'button']);
-const inline = ['span', 'small', 'strong', 'em', 'code'];
+  'h1', 'h2', 'h3', 'h4', 'kbd', 'p', 'ol', 'ul', 'li', 'span', 'small', 'strong', 'em', 'code', 'button']);
+const defaultSlotTags = ['span', 'small', 'strong', 'em', 'code'];
+const inline = [...defaultSlotTags, 'kbd'];
 const controls = ['disabled', 'activate', 'selected'];
 const primitives = ['string', 'number', 'boolean'];
 const base = ['id', 'version', 'platform', 'kind'];
@@ -70,7 +71,7 @@ function validateProp(spec, path, nested = false) {
     fields(spec, ['type', 'min', 'max', 'tags'], path);
     check(Number.isSafeInteger(spec.min) && Number.isSafeInteger(spec.max) &&
       spec.min >= 0 && spec.max >= 1 && spec.min <= spec.max, path + '.cardinality');
-    spec.tags ??= inline.slice();
+    spec.tags ??= defaultSlotTags.slice();
     unique(spec.tags, path + '.tags');
     check(spec.tags.length && spec.tags.every(tag => inline.includes(tag)), path + '.tags');
   } else {
@@ -163,7 +164,7 @@ function validateTree({ props, actions, root }) {
 
   function visit(node, item, parent, insideButton) {
     fields(node, ['id', 'tag', 'repeat', 'key', 'children', 'when', 'slot', 'text',
-      'title', 'name', 'current', ...controls], 'node');
+      'title', 'name', 'current', 'role', 'decorative', ...controls], 'node');
     const { id, tag, repeat, key, activate } = node;
     stableId(id, 'node.id');
     check(!ids.has(id), 'duplicate node ' + id);
@@ -171,7 +172,7 @@ function validateTree({ props, actions, root }) {
     check(tags.has(tag), id + '.tag');
     const list = ['ul', 'ol'].includes(tag);
     check((tag === 'li') === ['ul', 'ol'].includes(parent), id + ': list structure');
-    if ([...inline, 'button', 'p', 'h1', 'h2', 'h3'].includes(parent)) {
+    if ([...inline, 'button', 'p', 'h1', 'h2', 'h3', 'h4'].includes(parent)) {
       check(inline.includes(tag) || tag === 'button', id + ': invalid child');
     }
     if (repeat !== undefined) {
@@ -189,6 +190,13 @@ function validateTree({ props, actions, root }) {
     if ('when' in node) check(parent && kind(node.when, 'when') === 'boolean', id + '.when');
     if ('title' in node) check(kind(node.title, 'title', true) === 'string', id + '.title');
     if ('name' in node) accessible(node.name, 'name');
+    if ('role' in node) check(tag === 'div' && node.role === 'group' && 'name' in node, id + '.role');
+    // Only a static, noninteractive leaf may disappear from the accessibility tree.
+    if ('decorative' in node) {
+      fields(node, ['id', 'tag', 'text', 'decorative', 'children'], id);
+      check(tag === 'span' && node.decorative === true && typeof node.text?.literal === 'string' &&
+        node.text.literal.trim() && (!('children' in node) || node.children?.length === 0), id + '.decorative');
+    }
     if (tag === 'nav') check('name' in node, id + ': nav name');
     if ('current' in node) check(kind(node.current, 'current') === 'boolean', id + '.current');
     if (tag === 'button') {
@@ -211,7 +219,13 @@ function validateTree({ props, actions, root }) {
         !slots.has(node.slot), id + '.slot');
       slots.add(node.slot);
     }
-    for (const child of node.children) visit(child, item, tag, insideButton || tag === 'button');
+    let exposed = 'slot' in node || ('text' in node &&
+      (typeof node.text?.literal !== 'string' || Boolean(node.text.literal.trim())));
+    for (const child of node.children) {
+      if (visit(child, item, tag, insideButton || tag === 'button')) exposed = true;
+    }
+    if (/^h[1-4]$/.test(tag)) check('name' in node || exposed, id + ': heading name');
+    return !node.decorative && (exposed || (tag === 'button' && 'name' in node));
   }
   visit(root, undefined, undefined, false);
   for (const [key, value] of Object.entries(props)) {
@@ -327,6 +341,8 @@ function elementCode(node, classes, variant) {
   if (variant) attr('data-variant', quote(variant));
   if (classes.has(id)) attr('className', quote(classes.get(id)));
   if (node.repeat) attr('key', expressionCode(node.key));
+  if (node.role) attr('role', quote(node.role));
+  if (node.decorative) attr('aria-hidden', 'true');
   if (node.name) attr('aria-label', 'label(' + expressionCode(node.name) + ', ' + quote(id) + ')');
   if (node.title) attr('title', expressionCode(node.title));
   if (node.current) attr('aria-current', expressionCode(node.current) + ' ? "page" : undefined');

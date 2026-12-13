@@ -82,6 +82,8 @@ function expectedProps(node, modern, variant, className) {
   if (node.key) result.set('key', node.key);
   if (node.tag === 'button') result.set('type', { literal: 'button' });
   if (modern) {
+    if (node.role) result.set('role', { literal: node.role });
+    if (node.decorative) result.set('aria-hidden', { literal: true });
     if (node.name) result.set('aria-label', { label: node.name, part: node.id });
     if (node.title) result.set('title', node.title);
     if (node.current) result.set('aria-current', { current: node.current });

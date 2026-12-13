@@ -281,7 +281,11 @@ async function scenario({browser,compiled,folder,mode,baseline,PNG,deadline,inte
       await page.mouse.click(...await point(2)); expected.push('alpha');
       await frame('host-open',{panelFocus:true,panelVisible:true});
       await key('Escape'); await frame('host-restored',{focus:2,panelVisible:false});
-      await reorder(false); await frame('order-restored',{focus:0});
+      // React has committed the new order before Chromium necessarily updates
+      // :hover. The stationary pointer must resolve to the last slot again.
+      await reorder(false);
+      await page.waitForFunction(() => document.querySelectorAll('nav button')[2].matches(':hover'));
+      await frame('order-restored',{focus:0,hover:2});
       await key('Tab'); await frame('tab-after-restore',{focus:2});
       await key('Shift+Tab'); await frame('back-tab',{focus:0,focusVisible:0});
       if (!baseline) {
