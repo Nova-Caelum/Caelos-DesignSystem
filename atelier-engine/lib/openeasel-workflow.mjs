@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, lstatSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { journal, reconcile } from './guide-store.mjs'
+import { digest, journal, reconcile } from './guide-store.mjs'
 import { runtime as guideRuntime } from './guide.mjs'
 import { convert } from './openeasel-convert.mjs'
 import { generate } from './openeasel-generate.mjs'
@@ -128,6 +128,24 @@ function steps(job,state) {
   }
 }
 
+// Only requested checks count. Retry a tool gap within the same scope, but
+// never erase a demonstrated mismatch by overwriting its latest result.
+function checkReports({events,intent:{payload}}) {
+  if (digest(events)!==payload.events) throw Error('changed guide checks')
+  const latest={}
+  for (const {kind,result} of events) {
+    if (!payload.scope.operations.includes(kind)) continue
+    const {digest:pin,...report}=result ?? {}
+    if (!['clean','incomplete','failed'].includes(report.status) || pin!==digest([kind,report]))
+      throw Error('invalid guide check: '+kind)
+    if (report.status==='failed') throw Error('failed guide check: '+kind)
+    latest[kind]=result
+  }
+  if (digest(latest)!==digest(payload.results ?? {})) throw Error('inconsistent guide checks')
+  for (const [kind,report] of Object.entries(latest))
+    if (report.status!=='clean') throw Error('incomplete guide check: '+kind)
+}
+
 function checkGuidance(root,state,verification) {
   const dir = join(root,'guide')
   if (!state.guided && !existsSync(dir)) {
@@ -143,6 +161,7 @@ function checkGuidance(root,state,verification) {
         record.runtime!==guideRuntime(record.adapter) || record.intent?.id!==record.receipt.id ||
         record.identity!==state.guided || record.receipt.digest!==record.intent?.digest ||
         !reconcile(dir,record.identity,record.intent,()=>true)?.reused) throw Error('unresolved guide')
+    checkReports(record)
     const {scope,kind,owner} = record.intent.payload
     const affected = state.handoff.canvas.ownership.filter(row=>row.part===scope.part &&
       scope.impact.length===1 && scope.impact[0]===row.pointer)
