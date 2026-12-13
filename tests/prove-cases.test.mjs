@@ -59,12 +59,23 @@ test('(reviewer repro) stack traces and non-refusal exit codes are crashes, not 
   }
 });
 
-test('(reviewer repro) changing empty-required-value to slots refuses for the wrong reason', async () => {
+test('(reviewer repro) changing empty-required-value to slots cannot satisfy the proof', async () => {
   const definitions = await loadProofCases(casesFolder);
   const emptyRequired = structuredClone(
     definitions.find((entry) => entry.name === 'empty-required-value'),
   );
-  emptyRequired.plants.find((entry) => entry.surface === 'catalog').field = 'slots';
+  const plant = emptyRequired.plants.find((entry) => entry.surface === 'catalog');
+  plant.field = 'slots';
+  // Menu is a continuing partial. No kind is required, so this mutation must
+  // fail the proof as an acceptance rather than an unrelated kind refusal.
+  await assert.rejects(
+    runProofCases({ cases: [emptyRequired], projectRoot: root }),
+    /empty-required-value was wrongly accepted on catalog/iu,
+  );
+  // Editing an open recipe still requires a kind. Preserve the wrong-reason
+  // control on a record where that refusal is required.
+  plant.record = 'overlays.shared.notification';
+  plant.expect = plant.expect.replace('menu', 'notification');
   await assert.rejects(
     runProofCases({ cases: [emptyRequired], projectRoot: root }),
     /empty-required-value.*catalog.*wrong reason.*requires kind/isu,

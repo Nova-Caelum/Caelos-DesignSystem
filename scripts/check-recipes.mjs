@@ -664,11 +664,23 @@ async function checkRecipes(values) {
       continue;
     }
     const old = entriesAtBase.get(`${file}:${name}`);
-    const active = matches.has(name) || (hasBase && (!old || !isDeepStrictEqual(materialRecord(old, ignored), materialRecord(node, ignored))));
+    const prior = old?.$extensions?.[extension];
+    const paired = matches.has(name);
+    // A status-only edit cannot grant or carry forward the partial exception.
+    const crossesPartial = prior && !Object.hasOwn(record, 'kind') &&
+      (prior.status === 'partial') !== (record.status === 'partial');
+    const active = paired || crossesPartial ||
+      (hasBase && (!old || !isDeepStrictEqual(materialRecord(old, ignored), materialRecord(node, ignored))));
+    // Only an existing unpaired partial can retain a missing kind. Neither downgrading
+    // a recipe nor dropping its declared template qualifies for this exception.
+    const continuingPartial = !paired && prior?.status === 'partial' && record.status === 'partial' &&
+      !Object.hasOwn(prior, 'kind');
     const required = new Set(schema.required);
     for (const [key, rule] of Object.entries(schema.properties)) {
       const recipeTier = rule['x-caelos-recipe-tier'];
-      if (active && group && (rule['x-caelos-required-on-active-recipe'] === true || tier >= rule['x-caelos-required-from-tier'])) {
+      const requiredOnActive = rule['x-caelos-required-on-active-recipe'] === true &&
+        !(key === 'kind' && continuingPartial);
+      if (active && group && (requiredOnActive || tier >= rule['x-caelos-required-from-tier'])) {
         required.add(key);
       }
       if (!Object.hasOwn(record, key)) continue;

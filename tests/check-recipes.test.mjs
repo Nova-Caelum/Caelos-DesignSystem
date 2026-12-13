@@ -656,6 +656,52 @@ test('F4 requires kind on an active recipe', (t) => {
   refused(run(), 'requires kind');
 });
 
+test('an unpaired partial recipe may keep its missing kind while its contents change', (t) => {
+  const partial = { status: 'partial', madeOf: ['primitives.shared.ink'] };
+  const { entry, run, write } = fixture(t, { baseFields: partial, tier: 3 });
+  const name = 'overlays.shared.notice';
+  entry({ ...partial, contents: { slot: 'body' } });
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+  write('match.json', [name]);
+  refused(run('--paired', 'match.json'), 'requires kind', name);
+  entry({ ...partial, kind: '123' });
+  refused(run(), 'kind violates its schema', name);
+  entry({ status: 'partial' }, 'changed');
+  refused(run(), 'requires madeOf', name);
+  entry({ ...partial, madeOf: ['primitives.shared.missing'] });
+  refused(run(), 'not a lower-tier entry', name);
+});
+
+test('changing status alone cannot activate a kindless partial recipe', (t) => {
+  const madeOf = ['primitives.shared.ink'];
+  const { entry, run } = fixture(t, { baseFields: { status: 'partial', madeOf } });
+  entry({ status: 'canon', madeOf });
+  refused(run(), 'requires kind');
+  entry({ madeOf });
+  refused(run(), 'requires kind');
+});
+
+test('partial status cannot grant a new exception to a kindless recipe', (t) => {
+  const madeOf = ['primitives.shared.ink'];
+  const { entry, run, write, tierFile } = fixture(t, { baseFields: { status: 'canon', madeOf } });
+  entry({ status: 'partial', madeOf });
+  refused(run(), 'requires kind');
+  write(tierFile, { patterns: { shared: { added: {
+    $extensions: { 'app.caelos': { lifecycle: 'promoted', status: 'partial', madeOf } },
+  } } } });
+  refused(run(), 'requires kind', 'patterns.shared.added');
+});
+
+test('claiming partial cannot remove a kind or exempt a previously active recipe', (t) => {
+  const madeOf = ['primitives.shared.ink'];
+  for (const baseFields of [{ status: 'partial', kind: 'notice' }, { status: 'canon' }, {}]) {
+    const { entry, run } = fixture(t, { baseFields: { ...baseFields, madeOf } });
+    entry({ status: 'partial', madeOf }, 'changed');
+    refused(run(), 'requires kind');
+  }
+});
+
 test('refuses a madeOf name that is not a lower-tier entry', (t) => {
   const { entry, run } = fixture(t);
   entry({ kind: 'notice', madeOf: ['primitives.shared.missing'] }, 'changed');
