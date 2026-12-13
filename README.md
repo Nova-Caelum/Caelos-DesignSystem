@@ -19,6 +19,14 @@ On the planned path, `kind` is optional descriptive metadata. A versioned recipe
 
 The `ae` runner retains execution, checks, budgets and approvals. Each guided run uses one Atelier Agent conversation through either Pydantic AI or Pi core. Scripts must work without a model on deterministic cases. A guide can propose a change and request checks. Only reviewed changes may enter the catalog. Keep existing safeguards until the replacement path passes independent conversion, generation, behavior and generality tests. This decision changes no exports, runtime dependencies or application code.
 
+### When a design-system gap is resolved
+
+Expect an evolving catalog. Check approved design evidence, the catalog and the actual shared control before proposing a new value. An existing design can be missing from the inventory or from the implementation. Repair the omission at its owner. Keep unrelated work moving and flag what still depends on the gap.
+
+**Available today.** OpenEasel can identify a gap and validate proposed additions in a review copy. The Engine can write recipe drafts. The [draft workflow](tests/distribution/WORKFLOW.md) explains the boundary of each result.
+
+**Required for V1.** Connect those capabilities through the Engine’s authorized writer. Save the exact approved draft in the project catalog, read it back, regenerate and install its library, compare behavior and appearance with independent evidence, then reuse the same draft from a clean job. Preserve the last verified pair and the released version. The guide can recommend a repair. Only the Engine can authorize and record effects. The [Integrate requirements](https://github.com/Nova-Caelum/Obs_vault/blob/main/workspace/caelos-launch/component-systemization/Atelier_Integrate_Intent_2026-12-13.md) and [current build order](https://github.com/Nova-Caelum/Obs_vault/blob/main/workspace/caelos-launch/component-systemization/handoffs/Resume_OpenEasel_Codex_2026-12-13.md) govern this work. The connected proof remains open.
+
 ## Setup
 
 After cloning, run `npm run hooks` once to install the pre-commit hook.
