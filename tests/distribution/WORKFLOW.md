@@ -12,6 +12,12 @@ Record requestPin and draftPin separately. A custodian must check the actual sou
 
 Send exactly draft, draftPin, catalog, catalogPin and platform to `match`. Send those same five fields plus the returned match object and optional additions to `integrate`. Each phase reads stdin and writes JSON. A review exits 2 and grants no approval. Frame records distinguish an inactive selector from a matched loser and identify the winner by source occurrence. Visible means the sampled element has a visible box. Occlusion, pixel parity and semantic ownership need separate checks. The test in tests/engine-openeasel-survey.test.mjs demonstrates the process handoff and invalid receipts. Use the public data there for practice only.
 
+## What an Integrate result proves
+
+The current `integrate` review can reconcile a proposed change in an isolated snapshot. It cannot establish that a later job will discover a saved repair. Survey, Match and review have no permission to publish or edit a user's active catalog.
+
+For the [V1 persistence proof](https://github.com/Nova-Caelum/Obs_vault/blob/main/workspace/caelos-launch/component-systemization/Atelier_Integrate_Intent_2026-12-13.md#evidence-required-before-v1-acceptance), start from an independently checked public reference. Work on a disposable copy. Distinguish a missing role from an existing role whose interaction binding was dropped. Only the former needs a catalog addition. Check the saved draft, the installed library and reuse in a new job without the original transcript or outputs. Test interrupted saves, concurrent edits, rejection and release isolation. A proposed delta or a passing comparison in the original job alone leaves the proof open.
+
 ## Verify button states
 
 Use a single class per part. Supported button states include hover, keyboard focus-visible, active and disabled. Record a separate sample for each winner. Use action types hover, focus and press with the part ID. For disabled, set host.disabled to true. A pointer press can also match hover. Supply the full renderer object in environment for dark high-density measurement, e.g. `{"colorScheme":"dark","deviceScaleFactor":2,"reducedMotion":"reduce"}`. Light and scale 1 remain the defaults. Renderer settings apply to both source and candidate. Other resource loads remain blocked.
