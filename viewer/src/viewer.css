@@ -681,6 +681,8 @@ h1 {
 .tier-page--figma .live-component > .specimen > code { flex: none; }
 .tier-page--figma .figma-relationship { display: flex; }
 .tier-page--figma .live-component > .assembled-ground { padding-block: var(--base-space-px-0); }
+/* Keep the measured Figma bed, but let the material recipe cast its shadow beyond it. */
+.tier-page--figma .live-component:has(> .assembled-ground > .assembled-material) { overflow: visible; }
 .tier-page--figma .status-reference { font-size: var(--primitives-shared-typography-size-caption); line-height: var(--base-space-px-16); }
 .tier-page--figma .status-reference > p { margin: var(--base-space-px-0); }
 .tier-page--figma .figma-relationship > span { color: var(--sys-color-text-primary); display: block; font-size: var(--base-space-px-14); line-height: var(--base-space-px-20); }

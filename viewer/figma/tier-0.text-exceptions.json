@@ -12,8 +12,8 @@
    "card": "base.opacity.fraction-0-23",
    "block": "used-by",
    "figma": "Used by\nprimitives.shared.cloud.wash-hover\nprimitives.shared.cloud.wash-start-alpha\nprimitives.shared.recipes-focus.glow-opacity\nprimitives.shared.scrollArea.opacity-drag\nsys.material.menu.base-alpha\nsys.material.menu.tint\nsys.material.panel.base-alpha\nsys.material.panel.tint",
-   "viewer": "Used by\nprimitives.shared.cloud.wash-hover\nprimitives.shared.cloud.wash-start-alpha\nprimitives.shared.recipes-focus.glow-opacity\nprimitives.shared.scrollArea.opacity-drag\nprimitives.shared.surface.button.lens-rest-alpha\nsys.material.glass.base-alpha\nsys.material.glass.tint",
-   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+   "viewer": "Used by\nprimitives.shared.cloud.wash-hover\nprimitives.shared.cloud.wash-start-alpha\nprimitives.shared.recipes-focus.glow-opacity\nprimitives.shared.scrollArea.opacity-drag\nprimitives.shared.surface.button.lens-rest-alpha\nprimitives.shared.surface.shadow.top.wide-opacity\nsys.material.glass.base-alpha\nsys.material.glass.tint",
+   "reason": "The shared glass recipe replaces separate menu and panel aliases. The Figma snapshot predates the approved CLS-184 elevation shadows. The catalog supplies the current references (SR#20)."
   },
   {
    "card": "base.opacity.fraction-0-396078431372549",
@@ -222,8 +222,8 @@
    "card": "base.blur.px-19",
    "block": "used-by",
    "figma": "Used by\nsys.material.glass-blur\nsys.material.menu.blur\nsys.material.panel.blur",
-   "viewer": "Used by\nsys.material.glass.blur",
-   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+   "viewer": "Used by\nprimitives.shared.surface.shadow.elevated-2.close-blur\nsys.material.glass.blur",
+   "reason": "The shared glass recipe replaces separate menu and panel aliases. The Figma snapshot predates the approved CLS-184 elevation shadows. The catalog supplies the current references (SR#20)."
   },
   {
    "card": "base.saturation.factor-1-25",
@@ -695,18 +695,18 @@
    "reason": "Figma is stale: Daniel's 2026-12-04 status ruling (docs/status-ruling-2026-12-04.md) made this entry canon after the clean page was drawn. The catalog is the source of truth (SR#20). Remove when the Figma clean page shows CANON."
   },
   {
-   "card": "base.blur.px-12",
+   "card": "base.opacity.fraction-0-07",
    "block": "used-by",
-   "figma": null,
-   "viewer": "Used by\nprimitives.shared.surface.shadow.elevated.wide-blur",
-   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (Daniel 2026-12-09: surface elevation shadows added primitives.shared.surface.shadow parts). The catalog is the source of truth (SR#20)."
+   "figma": "Used by\nprimitives.shared.graph.opacity",
+   "viewer": "Used by\nprimitives.shared.graph.opacity\nprimitives.shared.surface.shadow.elevated-2.close-opacity\nprimitives.shared.surface.shadow.elevated.close-opacity\nprimitives.shared.surface.shadow.top.close-opacity",
+   "reason": "The Figma snapshot predates the approved CLS-184 elevation shadows. The catalog supplies the current references (SR#20)."
   },
   {
    "card": "base.opacity.fraction-0-2",
    "block": "used-by",
    "figma": "Used by\nprimitives.shared.glass.falloff-strength",
-   "viewer": "Used by\nprimitives.shared.glass.falloff-strength\nprimitives.shared.surface.shadow.elevated-2.close-opacity\nprimitives.shared.surface.shadow.top.close-opacity\nprimitives.shared.surface.shadow.top.wide-opacity",
-   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (Daniel 2026-12-09: surface elevation shadows added primitives.shared.surface.shadow parts). The catalog is the source of truth (SR#20)."
+   "viewer": "Used by\nprimitives.shared.glass.falloff-strength\nprimitives.shared.surface.shadow.elevated-2.wide-opacity",
+   "reason": "The Figma snapshot predates the approved CLS-184 elevation shadows. The catalog supplies the current references (SR#20)."
   },
   {
    "card": "base.space.px-3",
