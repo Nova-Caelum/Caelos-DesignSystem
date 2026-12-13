@@ -1,0 +1,73 @@
+{
+  "run": "oe-01-source",
+  "repo": "MediAssistRover-CapstoneProject/FE_WEB_MAR",
+  "path": "src/shared/ui/WorkspaceTabs.jsx",
+  "revision": "da55b5cd5ff4790381080da5da79a6887a4a492e",
+  "blob": "9fb9c3e3644aa3f718a6a1642efefa29547f6a16",
+  "cssBlob": "c3a45a924ccc796ea08aa4d13c93d54879605d83",
+  "platform": "desktop",
+  "viewport": [
+    800,
+    600
+  ],
+  "react": "19.3.1",
+  "reactDom": "19.3.1",
+  "esbuild": "0.28.2",
+  "playwright": "1.65.1",
+  "result": {
+    "chromium": "159.0.8154.6",
+    "frames": [
+      {
+        "order": [
+          "a",
+          "b",
+          "c"
+        ],
+        "controls": [
+          [
+            "A",
+            false
+          ],
+          [
+            "B",
+            false
+          ],
+          [
+            "C",
+            true
+          ]
+        ],
+        "click": [
+          "b"
+        ],
+        "disabledClick": []
+      },
+      {
+        "order": [
+          "b",
+          "a",
+          "c"
+        ],
+        "controls": [
+          [
+            "B",
+            false
+          ],
+          [
+            "A",
+            false
+          ],
+          [
+            "C",
+            true
+          ]
+        ],
+        "click": [
+          "b"
+        ],
+        "disabledClick": []
+      }
+    ]
+  },
+  "ms": 2722
+}
