@@ -104,7 +104,9 @@ function expectedProps(node, modern, variant, className) {
 function inspectTree(ast, recipe, classes, compare) {
   const modern = recipe.version === 2;
   const required = new Set();
-  function visit(expr, node) {
+  function visit(expr, node, heading = false, fields) {
+    if (modern && node.repeat) fields = recipe.props[node.repeat].fields;
+    if (modern && ['h1','h2','h3','h4'].includes(node.tag)) heading = !node.name;
     const check = (name, actual, expected, location = expr) =>
       compare('output-' + name, actual, expected, at(location), node.id);
     let list, key, when;
@@ -156,11 +158,15 @@ function inspectTree(ast, recipe, classes, compare) {
     }
     if (node.text || node.slot) {
       check('child-count', children.length, 1);
-      const text = modern && node.tag === 'button' && !node.name ? { label: node.text, part: node.id } : node.text ?? node.slot;
+      const spec = heading && typeof node.text === 'string'
+        ? (node.text.startsWith('item.') ? fields[node.text.slice(5)] : recipe.props[node.text]) : null;
+      const named = spec && spec.type !== 'number' && (!spec.optional || 'default' in spec);
+      const guarded = named || (modern && node.tag === 'button' && !node.name);
+      const text = guarded ? { label: node.text, part: node.id } : node.text ?? node.slot;
       if (children.length) check('content', readValue(children[0], modern), text, children[0]);
     } else {
       check('child-count', children.length, node.children.length);
-      for (let i = 0; i < Math.min(children.length, node.children.length); i++) visit(children[i], node.children[i]);
+      for (let i = 0; i < Math.min(children.length, node.children.length); i++) visit(children[i], node.children[i], heading, fields);
     }
   }
   visit(ast, recipe.root);

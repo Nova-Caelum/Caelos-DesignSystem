@@ -68,8 +68,33 @@ test('group, heading, keyboard hint and decorative text survive generation and i
   } finally { await browser.close(); }
 });
 
+test('delivery audit detects a removed nested heading name guard', () => {
+  const request = example();
+  const heading = request.ir.recipe.root.children[0];
+  delete heading.text;
+  heading.children = [{tag:'span',id:'word',text:'label'}];
+  const artifact = generate(request);
+  const inspect = () => audit({...request,type:'delivery',platform:'desktop',artifact});
+  assert.equal(inspect().status,'clean');
+  const js = artifact.files['components.js'];
+  const changed = js.replace('label(p["label"], "word")','p["label"]');
+  assert.notEqual(changed,js);
+  artifact.files['components.js'] = changed;
+  artifact.manifest.files['components.js'] = hash(changed);
+  assert.ok(inspect().findings.some(f=>f.rule==='output-content'));
+});
+
 test('group needs a name and decorative markers cannot mask controls or content trees', () => {
   for (const mutate of [
+    ...[
+      {text:{literal:'Never'},when:{literal:false}},
+      {text:{literal:'Maybe'},repeat:'items',key:'item.id'},
+      {text:'active'},
+    ].map(optional=>root=>{
+      const heading=root.children[0];
+      delete heading.text;
+      heading.children=[root.children.splice(2,1)[0],{tag:'span',id:'maybe',...optional}];
+    }),
     ...['h1','h2','h3','h4'].map(tag=>root=>{
       const heading = root.children[0];
       delete heading.text;

@@ -219,13 +219,17 @@ function validateTree({ props, actions, root }) {
         !slots.has(node.slot), id + '.slot');
       slots.add(node.slot);
     }
-    let exposed = 'slot' in node || ('text' in node &&
-      (typeof node.text?.literal !== 'string' || Boolean(node.text.literal.trim())));
+    // Only count content that must exist whenever its parent renders.
+    // Slots can be empty. A repeated list may have no members.
+    let exposed = typeof node.text === 'string'
+      ? !absent(node.text.startsWith('item.') ? item[node.text.slice(5)] : props[node.text])
+      : Number.isFinite(node.text?.literal) || Boolean(node.text?.literal?.trim());
     for (const child of node.children) {
       if (visit(child, item, tag, insideButton || tag === 'button')) exposed = true;
     }
     if (/^h[1-4]$/.test(tag)) check('name' in node || exposed, id + ': heading name');
-    return !node.decorative && (exposed || (tag === 'button' && 'name' in node));
+    return !node.decorative && !node.repeat && (!node.when || node.when.literal === true) &&
+      (exposed || (tag === 'button' && 'name' in node));
   }
   visit(root, undefined, undefined, false);
   for (const [key, value] of Object.entries(props)) {
@@ -334,7 +338,9 @@ function expressionCode(expr) {
   return '(' + expr.eq.map(expressionCode).join(' === ') + ')';
 }
 
-function elementCode(node, classes, variant) {
+function elementCode(node, classes, props, variant, heading = false, item) {
+  if (node.repeat) item = props[node.repeat].fields;
+  if (/^h[1-4]$/.test(node.tag)) heading = !node.name;
   const { id, tag, activate, children } = node;
   const attrs = [];
   function attr(name, code) { attrs.push(quote(name) + ': ' + code); }
@@ -357,9 +363,12 @@ function elementCode(node, classes, variant) {
   const args = [quote(tag), '{' + attrs.join(', ') + '}'];
   if (node.text) {
     const text = expressionCode(node.text);
-    args.push(tag === 'button' && !node.name ? 'label(' + text + ', ' + quote(id) + ')' : text);
+    const field = heading && typeof node.text === 'string'
+      ? (node.text.startsWith('item.') ? item[node.text.slice(5)] : props[node.text]) : undefined;
+    const guard = field && !absent(field) && typeOf(field) === 'string';
+    args.push(guard || (tag === 'button' && !node.name) ? 'label(' + text + ', ' + quote(id) + ')' : text);
   } else if (node.slot) args.push(expressionCode(node.slot));
-  else for (const child of children) args.push(elementCode(child, classes));
+  else for (const child of children) args.push(elementCode(child, classes, props, undefined, heading, item));
   let result = 'h(' + args.join(', ') + ')';
   if (node.when) result = '(' + expressionCode(node.when) + ' ? ' + result + ' : null)';
   if (node.repeat) result = 'keyed(' + expressionCode(node.repeat) + ', ' + quote(node.key.slice(5)) +
@@ -392,7 +401,7 @@ export function emitV2(input, parents = new Map(), { classes = new Map() } = {})
     'const actions = ' + quote(actions) + ';',
     'export default function Component(input) {',
     '  const p = normalize(input, props, actions);',
-    '  return ' + elementCode(root, classes, variant) + ';',
+    '  return ' + elementCode(root, classes, props, variant) + ';',
     '}', '',
   ].join('\n');
   const types = [

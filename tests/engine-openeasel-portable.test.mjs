@@ -37,6 +37,15 @@ const render = (component, props) => renderToStaticMarkup(React.createElement(co
 const compile = (recipe, classes) => load(emitV2(recipe, parents, { classes }).js);
 const slot = (key, name = 'strong', extra = {}) => React.createElement(name, { key, ...extra }, 'New');
 
+test('dynamic heading text cannot be whitespace, even inside a wrapper', async () => {
+  const heading = structuredClone(notice);
+  heading.root.children[0] = {tag:'h4',id:'topic',children:[{tag:'span',id:'text',text:'caption'}]};
+  heading.props.caption = {type:'string'};
+  const Component = await compile(heading);
+  assert.throws(()=>render(Component,{...message,caption:'  '}), /empty accessible name/);
+  assert.match(render(Component,{...message,caption:'Next'}), /<h4><span>Next<\/span><\/h4>/);
+});
+
 test('keyed native controls, host-owned actions and optional values', async () => {
   const Component = await compile(choices, new Map([['n2', 'oe-test-1']]));
   const args = [];
