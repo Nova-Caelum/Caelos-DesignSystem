@@ -2,12 +2,13 @@ import {readFileSync} from 'node:fs'
 import {capture,sha} from './openeasel-improve.mjs'
 import {outsideVault} from './openeasel-package.mjs'
 
-const owners = {guide:'guide-instructions', analyze:'matching', match:'matching', integrate:'matching', convert:'extraction', inventory:'extraction',
+const owners = {handoff:'tool', guide:'guide-instructions', analyze:'matching', match:'matching', integrate:'matching', convert:'extraction', inventory:'extraction',
   extract:'extraction', generate:'generator', lint:'verifier'}
 export function observe(folder, command, input, result) {
   const owner = owners[command]
   if (!owner) throw Error('unknown operation')
-  const file = command==='guide' ? 'guide' : 'openeasel-'+(command==='extract' ? 'closure' : command)
+  const source = {extract:'closure',handoff:'workflow'}[command] ?? command
+  const file = command==='guide' ? 'guide' : 'openeasel-'+source
   const version = sha(readFileSync(new URL('./'+file+'.mjs',import.meta.url)))
   const events=[]
   const add=(kind,cause,evidence)=>events.push({owner,version,kind,cause,evidence})
@@ -26,7 +27,9 @@ export function observe(folder, command, input, result) {
       if (tokens && remaining.tokens<=0.2*tokens) add('expensive-success','budget',{...evidence,tokens,left:remaining.tokens})
     }
   } else {
-    if (['failed','incomplete','blocked'].includes(result.status))
+    if (command==='handoff' && result.canvas?.deferrals?.length) {
+      for (const decision of result.canvas.deferrals) add('deferral','missing-evidence',{run:result.run,decision})
+    } else if (['failed','incomplete','blocked'].includes(result.status))
       add('failure',result.findings?.some(f=>f.rule==='color-conflict')?'srgb-disagreement':'unsupported',{input,result})
     const report = result.report ?? result
     for (const row of report.integration?.rows ?? report.rows ?? report.match?.rows ?? []) {

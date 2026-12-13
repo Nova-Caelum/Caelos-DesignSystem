@@ -44,12 +44,18 @@ async function measure(input, conversion, environment) {
   return checkWinners(result,browser,samples,input.bindings,terminals)
 }
 
+function validDeferral(item) {
+  const text = s => typeof s==='string' && s.trim().length>0
+  return text(item?.scope) && text(item.reason) && Array.isArray(item.occurrences) &&
+    Array.from(item.occurrences).every(id=>text(id) && id===id.trim()) &&
+    new Set(item.occurrences).size===item.occurrences.length
+}
+
 function identity(job) {
   if (typeof job.run!=='string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(job.run) ||
       !job.input?.policy?.catalogPin || !job.input.platform || !job.environment ||
       !Array.isArray(job.additions) || !Array.isArray(job.deferrals) ||
-      job.deferrals.some(d=>!d.scope || !d.reason || !Array.isArray(d.occurrences) ||
-        !d.occurrences.length || !d.occurrences.every(id=>typeof id==='string' && id.trim()))) {
+      !Array.from(job.deferrals).every(validDeferral)) {
     throw Error('missing job, platform, catalog pin, environment or review scope')
   }
   return hash({job,runtime:runtime()})
@@ -90,6 +96,7 @@ function steps(job,state) {
           (r.part===row.part || (r.part===null && r.status==='inactive')))
       }))
       return {version:1,status:deferrals.length?'incomplete':'clean',run,
+        ...(deferrals.length && {gaps:deferrals.map(({scope,reason,occurrences})=>({scope,reason,occurrences}))}),
         input:state.identity,environment,manifest,
         palette:{name,request:request(),output,additions,tokens,...(integration && {integration})},
         canvas:{evidence,facts,ownership,deferrals,comparison:state.measure,
@@ -185,7 +192,7 @@ export async function workflow(folder,{job,action='start',seq,until='handoff',re
       state[stage] = output
       state.events.push({stage,input:hash(state.events.at(-1) ?? pin),output:hash(output),status:output.status})
       if (output.status!=='clean') {
-        const owner = {audit:'lint',measure:'convert',handoff:'generate'}[stage] ?? stage
+        const owner = {audit:'lint',measure:'convert'}[stage] ?? stage
         observe(root,owner,stage==='analyze' ? job.analysis ?? job.input : job.input,output)
         state.phase = 'held'
         state.reason = {stage,status:output.status,gaps:output.gaps ?? output.findings ?? []}

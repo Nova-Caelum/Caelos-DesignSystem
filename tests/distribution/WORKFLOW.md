@@ -13,7 +13,7 @@ node --test tests/engine-openeasel-workflow.test.mjs
 node --test tests/guide/investigate.check.mjs
 ```
 
-To use your own job, replace the fixture with a supported JSX region, scoped stylesheet, pinned catalog and approved part bindings. Use a concrete desktop platform, revision, CSS selector, part, state, purpose pointer and property per binding. A job includes run, name, input, environment, additions and deferrals. Pin input.policy.catalogPin using hash from openeasel-lint.mjs. Pin environment.browser to the Chromium version and fonts to browser-default. Supply samples with id, width, height and host values including id, label, name and disabled. The tests show the exact input and expected result. Each deferral needs scope, reason and nonempty occurrences.
+To use your own job, replace the fixture with a supported JSX region, scoped stylesheet, pinned catalog and approved part bindings. Use a concrete desktop platform, revision, CSS selector, part, state, purpose pointer and property per binding. A job includes run, name, input, environment, additions and deferrals. Pin input.policy.catalogPin using hash from openeasel-lint.mjs. Pin environment.browser to the Chromium version and fonts to browser-default. Supply samples with id, width, height and host values including id, label, name and disabled. The tests show the exact input and expected result. Each deferral needs a nonblank scope and reason plus a list of unique occurrence IDs. Use [] when the issue affects zero places. Any deferral holds the draft at handoff and prevents approval.
 
 ```sh
 node atelier-engine/cli.mjs workflow --job "$RUN" < start.json
