@@ -27,6 +27,10 @@ export function approvalScope(candidate, verification) {
 
 export function verifySignoff(candidate, verification, receipt, trustedKey) {
   const scope = approvalScope(candidate,verification)
+  return verifyReviewScope(scope, receipt, trustedKey)
+}
+
+export function verifyReviewScope(scope, receipt, trustedKey) {
   if (trustedKey?.type !== 'public' || trustedKey.asymmetricKeyType !== 'ed25519' ||
       receipt?.scope !== hash(scope) || typeof receipt.signature !== 'string' ||
       !verify(null,Buffer.from(receipt.scope),trustedKey,Buffer.from(receipt.signature,'base64'))) {

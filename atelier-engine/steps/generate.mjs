@@ -164,9 +164,40 @@ function applyDrafts(catalog, drafts, jobId) {
   return landings;
 }
 
-function writeCatalog(catalog) {
+// Typed token proposals have a variable path depth, unlike component recipes.
+// Land on an isolated catalog snapshot. Never accept a caller-supplied filename.
+export function landToken(tiers, { path: name, token, sibling, dependencies }, provenance) {
+  const catalog = Object.entries(structuredClone(tiers)).map(([file, value]) => {
+    if (!tierFilePattern.test(file) || path.basename(file) !== file) fail('invalid tier filename');
+    return { name: file, value, tier: Number(file.slice(0, 2)) };
+  });
+  const segments = name.split('.');
+  const parent = segments.slice(0, -1);
+  const peers = entryMatches(catalog, sibling.split('.'));
+  const input = matchingNewEntryFile(catalog, { entry: name, tier: 1 }, segments);
+  const group = entryAt(input.value, parent);
+  if (!object(group) || segments.some(s => !/^[A-Za-z][\w-]*$/.test(s) || s in Object.prototype || s === 'prototype') ||
+      entryMatches(catalog, segments).length || peers.length !== 1 || peers[0].input !== input ||
+      sibling.split('.').slice(0, -1).join('.') !== parent.join('.') ||
+      peers[0].entry.$type !== token.$type || token.$value !== '{' + dependencies[1] + '}') {
+    fail('invalid or duplicate typed landing');
+  }
+  const entry = copyJson(token);
+  installRecipe(entry, { ...provenance, lifecycle: 'draft', gapFill: 'reference', siblings: [sibling], dependencies: dependencies.slice(1) });
+  group[segments.at(-1)] = entry;
+  return Object.fromEntries(catalog.map(({ name, value }) => [name, value]));
+}
+
+export function writeSnapshot(directory, tiers) {
+  writeCatalog(Object.entries(tiers).map(([name, value]) => {
+    if (!/^0[0-5]-[\w.-]+\.tokens\.json$/.test(name)) fail('invalid tier filename');
+    return { file: path.join(directory, name), value, dirty: true };
+  }), { flag: 'wx', flush: true });
+}
+
+function writeCatalog(catalog, options) {
   for (const input of catalog.filter(({ dirty }) => dirty)) {
-    writeFileSync(input.file, `${JSON.stringify(input.value, null, 2)}\n`);
+    writeFileSync(input.file, `${JSON.stringify(input.value, null, 2)}\n`, options);
   }
 }
 

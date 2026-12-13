@@ -105,3 +105,31 @@ export function generate({ ir, recipe, catalog, bindings, policy, parents: refer
     files: Object.fromEntries(Object.entries(files).map(([path, content]) => [path, hash(content)])), trace };
   return { status: 'clean', distribution: 'draft', audit, output, bindings: emitted, files, manifest };
 }
+
+// An existing shared implementation is a complete recipe. Generate only its
+// semantic input, retaining the public component and its original event API.
+export function sharedLibrary({ recipe, platform, catalog, owner, revision, dependency, promoted = false }) {
+  const { name, entry, component, selector, version } = recipe;
+  if (!/^@[a-z0-9-]+\/[a-z0-9-]+$/.test(name) || !/^[a-z][\w-]*$/.test(entry) ||
+      !/^[A-Z]\w*$/.test(component) || !/^\.[a-z][\w-]*$/.test(selector) ||
+      !/^\d+\.\d+\.\d+(-[\w.-]+)?$/.test(version) || recipe.platform !== platform) {
+    throw Error('invalid shared recipe');
+  }
+  const files = { 'index.js': 'export { ' + component + ' } from "' + name + '/' + entry + '";\n' };
+  const root = name + '/' + entry;
+  let css = '@import "' + name + '/styles.css";\n@import "' + root + '.css";\n';
+  if (owner) {
+    const leaf = owner.split('.').reduce((obj, key) => obj[key], catalog);
+    if (leaf.$type !== 'color' || !/^\{sys\.[\w.-]+\}$/.test(leaf.$value)) throw Error('unsupported shared input');
+    const role = tokenName(owner.split('.'));
+    const dependencyName = tokenName(leaf.$value.slice(1, -1).split('.'));
+    css += selector + ' { ' + role + ': var(' + dependencyName + '); }\n';
+  }
+  files['tokens.css'] = css;
+  files['package.json'] = JSON.stringify({
+    name: '@atelier/project-library', version: (promoted ? '0.0.0-reviewed.' : '0.0.0-draft.') + revision.slice(0, 24), private: true,
+    type: 'module', exports: { '.': './index.js', './tokens.css': './tokens.css' },
+    peerDependencies: { [name]: version }, atelier: { revision, dependency, platform }
+  }, null, 2) + '\n';
+  return files;
+}

@@ -1,0 +1,12 @@
+# Verifying a project palette
+**Daniel reviewed:** no
+
+Use [the project API](lib/openeasel-project.mjs) from the trusted Engine process. The current adapter handles one missing mobile color role in a tiered project projection with a complete installed peer. The peer declares the semantic input and its fallback. The Engine generates a private library that re-exports the peer and binds the new role to its semantic dependency. The catalog stays authoritative. No change is published upstream.
+
+1. Provide a real, Engine-owned, empty project directory on a local filesystem supporting atomic hard links. Bind the project ID, a live dependency digest function, grant verifier, independent offline installer and trusted review key. Keep them outside the guide. Initialize a verified baseline from normalized tier files and an existing recipe. The test fixture in [project tests](../tests/engine-openeasel-project.test.mjs) illustrates the shapes.
+2. Run `planRepair` on read-only inputs. Review the proposed scope, grant the exact operation, then call `save`. A lost response can be recovered by inspecting `discover().pending`. The same request returns the existing pair. Do not change the timestamp or replay a separate grant.
+3. Resume using the recorded operation ID. The installer must verify the installed bytes, screenshots, events, accessibility and compatibility, fail on differences and return evidence digests with the catalog and library IDs. Unit test doubles are unsuitable for acceptance. The draft remains disclosed by lint.
+4. In a new process, `discover` validates the dependency, saved catalog, recipe binding, rematch, lint and regenerated library bytes. Install from `folder` and register each dependent preview with `track`. A conflict blocks activation. Reload after a concurrent append and compare the proposed scopes before retrying. Only a linked journal entry is authoritative.
+5. Use `reviewScope` and a fresh Engine-side Ed25519 review receipt for the exact decision. Rejection restores the prior pair and flags dependent previews. Promotion rechecks the resolved role and installed result before advancing the local release. No signing key is part of this module.
+
+This is a local project adapter. It assumes trusted storage, process isolation, a trusted installer and a stable peer pin. It does not implement multi-host locking, automatic conflict resolution, arbitrary recipe completion or a production distribution service. Preserve failed revisions for diagnosis. Never use an unlinked staging directory as a fallback.
