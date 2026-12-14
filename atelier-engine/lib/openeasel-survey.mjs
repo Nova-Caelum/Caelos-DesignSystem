@@ -113,3 +113,6 @@ export async function survey(request) {
   } catch (error) {out.gaps.push({reason:error.message})}
   return out
 }
+
+// Read-only companion for an externally isolated browser. Never an admission path.
+export {observeMounted} from './openeasel-mounted.mjs'

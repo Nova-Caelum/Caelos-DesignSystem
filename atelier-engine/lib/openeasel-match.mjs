@@ -199,3 +199,22 @@ export function match(input) {
   return {version: draft.version, platform, ...(measured ? {draftPin,catalogPin} : {inventory:draft.inventory}), rows, gaps,
     status: gaps.length || !rows.length ? "blocked" : "review"}
 }
+
+// Diagnostics only. A live part can narrow the candidates, but cannot
+// establish the winning rule, the component owner or a generation binding.
+export function inspectMountedRoles(observation, catalog) {
+  const {kind,platform,declarations,elements,rows} = observation
+  if (kind !== 'matched-rules' || !['desktop','mobile'].includes(platform))
+    throw Error('expected mounted observation')
+  const entries = indexCatalog(catalog)
+  const byId = new Map(declarations.map(p => [p.occurrence,p]))
+  const results = rows.map(({ordinal,occurrence}) => {
+    const p = byId.get(occurrence)
+    const element = elements[ordinal]
+    if (!p || !element) throw Error('unknown mounted occurrence')
+    const place = {...p, part:element.part || p.part}
+    const {status,proposals,reason,issues} = matchPlace(place,entries,platform)
+    return {ordinal,occurrence,status,reason,issues,candidates:proposals.map(p => p.path)}
+  })
+  return {status:'diagnostic',sample:observation.sample,platform,catalogPin:hash(catalog),results}
+}
