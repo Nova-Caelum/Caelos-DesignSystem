@@ -1,3 +1,4 @@
+import { hostInput, styleWrite } from './openeasel-interactions.mjs';
 import { configFile, localPaths } from './openeasel-paths.mjs';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
@@ -172,9 +173,12 @@ export function inventory(input) {
   }
   const referenced = new Set();
   const authored = new Map();
+  const writes = new Map();
   // Independent syntax census catches an unsupported branch even when both the
   // extraction and a replay would otherwise silently skip the same property.
   function census(node) {
+    const write = styleWrite(node);
+    if (write) writes.set(node, write);
     if (ts.isIdentifier(node) && node.parent.name !== node) {
       const init = reference(node, checker);
       if (init) referenced.add(init);
@@ -340,8 +344,13 @@ export function inventory(input) {
       expanding.delete(node);
     }
     function members(object, trail) {
+      const host = !jsx && container === object && hostInput(object, checker);
       for (const prop of object.properties) {
         if (ts.isSpreadAssignment(prop) || ts.isJsxSpreadAttribute(prop)) {
+          if (host) {
+            record(prop, [...path, '...'], 'host', prop.expression, trail).input = host;
+            continue;
+          }
           record(prop, [...path, '...'], 'spread', prop.expression, trail);
           expand(prop.expression, [...trail, key(prop)]);
           continue;
@@ -352,7 +361,8 @@ export function inventory(input) {
         if (value && ts.isJsxExpression(value)) value = value.expression;
         if (ts.isShorthandPropertyAssignment(prop)) value = prop.name;
         const start = occurrences.length;
-        const item = record(prop, nested, roleOf(name, jsx), value, trail);
+        const item = record(prop, nested, host ? 'host' : roleOf(name, jsx), value, trail);
+        if (host) item.input = host;
         if (name === null || (!value && !ts.isJsxAttribute(prop)) || name === '__proto__') {
           item.classification = 'unresolved';
           item.winner = null;
@@ -390,6 +400,16 @@ export function inventory(input) {
   }
 
   for (const source of sources.values()) visit(source);
+  for (const [node, write] of writes) {
+    if (write.unsupported) {
+      gap(node, 'unsupported style mutation');
+      continue;
+    }
+    const item = record(node, [write.target, write.property], 'mutation', write.value, []);
+    item.valueStart = write.value.getStart();
+    item.valueEnd = write.value.end;
+    gap(node, 'unverified style mutation');
+  }
   for (const node of authored.values()) gap(node, 'unmatched source occurrence');
   return { entry: input.entry, files, imports, occurrences, gaps };
 }
