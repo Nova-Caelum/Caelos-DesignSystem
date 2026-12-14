@@ -9,7 +9,8 @@ import assert from 'node:assert/strict'
 import {hash} from '../atelier-engine/lib/openeasel-hash.mjs'
 import {extract, runtimeScope} from '../atelier-engine/lib/openeasel-closure.mjs'
 import {projectedSites} from '../atelier-engine/lib/openeasel-inventory.mjs'
-import {replayProject} from '../atelier-engine/lib/openeasel-convert.mjs'
+import {installedEdges,matchProject,inspectScopedRoles} from '../atelier-engine/lib/openeasel-match.mjs'
+import {replayProject,extractProject} from '../atelier-engine/lib/openeasel-convert.mjs'
 
 const host = 'import {Box as Card} from "./box"; const events={onClick:()=>go()}; <Card title="Sample" {...events}/>'
 const child = 'import m from "./box.module.css"; export function Box({title,...rest}){return <div className={m.box} {...rest}>{title}</div>}'
@@ -164,4 +165,97 @@ test('class signatures need consistent direct references to distinguish repeated
     assert.equal(conflict.source.conflict,true)
     assert.ok(conflict.reasons.includes('whole component review'))
   }
+})
+
+test('selector evidence cannot fabricate or erase an application during replay or Apply',()=>{
+  const project = setup(), catalog = {}
+  const scope = project.scopes[0]
+  const {frame,facts,scopePin} = scope
+  const seal = ()=>{
+    project.samples[0].observation = scope.observation = hash({frame,facts,scopePin})
+  }
+  const first = frame.declarations.map(({occurrence},i)=>
+    ({occurrence,reason:i===3?'outside-root':'in-root',outside:i===3?1:0,targets:i===3?[]:[0]}))
+  frame.presence = first
+  assert.throws(()=>replayProject(project))
+  seal()
+  assert.ok(replayProject(project).views[0].declarations.every(d=>d.conflict===false))
+  for (const bad of [first.slice(1),first.toReversed(),[{...first[0],targets:[0,0]},...first.slice(1)],
+    [{...first[0],targets:[1]},...first.slice(1)],[{...first[0],reason:'absent'},...first.slice(1)]]) {
+    frame.presence = bad
+    seal()
+    assert.throws(()=>replayProject(project),/selector/)
+  }
+  frame.presence = [{...first[0],reason:'absent',targets:[]},first[1],first[2],
+    {...first[3],reason:'in-root',targets:[0]}]
+  seal()
+  const rows = replayProject(project).views[0].declarations
+  for (const i of [0,3]) assert.equal(rows[i].status,'unknown')
+  assert.deepEqual(rows.map(d=>d.applications.length),[1,1,1,0])
+  const folder = mkdtempSync(join(tmpdir(),'oe-selector-evidence-'))
+  const report = analyzeProject(folder,{project,catalog},{project:hash(project),catalog:hash(catalog)})
+  for (const i of [0,3]) assert.ok(report.plan[i].reasons.includes('selector conflict'))
+  assert.ok(report.improvement.some(g=>g.cause==='missing-evidence'))
+})
+
+test('project Match sees only sealed observations, extracted sites and the pinned catalog',()=>{
+  const project = setup()
+  const draft = JSON.parse(JSON.stringify(extractProject(project)))
+  const catalog = {}, input = {draft,catalog,draftPin:hash(draft),catalogPin:hash(catalog)}
+  assert.ok(!JSON.stringify(draft).includes(host))
+  assert.ok(!JSON.stringify(draft).includes('sourcesContent'))
+  assert.equal(draft.replay.closurePin,hash(project.closure))
+  assert.ok(!Object.hasOwn(draft.replay,'closure'))
+  assert.ok(!JSON.stringify(draft).includes('()=>go()'))
+  for (const alter of [
+    copy=>{ copy.replay.closure = project.closure },
+    copy=>{ copy.scopes[0].facts = [{unexpected:true}] }
+  ]) {
+    const copy = structuredClone(draft)
+    alter(copy)
+    assert.throws(()=>matchProject({...input,draft:copy,draftPin:hash(copy)}),/incomplete project exchange/)
+  }
+  assert.ok(draft.sites.length)
+  const reports = matchProject(input).reports
+  const folder = mkdtempSync(join(tmpdir(),'exchange-'))
+  const native = inspectScopedRoles({folder,source:project.source,scopes:project.scopes,catalog})
+  assert.deepEqual(reports,JSON.parse(JSON.stringify(native.reports)))
+  assert.deepEqual(reports.map(r=>r.observation),project.samples.map(s=>s.observation))
+  assert.equal(reports.length,2)
+  for (const change of [{source:project.source},{catalogPin:null},{draftPin:null},{catalog:{x:true}}])
+    assert.throws(()=>matchProject({...input,...change}),/project exchange/)
+  draft.scopes.reverse()
+  assert.throws(()=>matchProject(input),/project exchange/)
+  assert.throws(()=>matchProject({...input,draftPin:hash(draft)}),/incomplete project exchange/)
+})
+
+test('installed alias inspection separates reference agreement, unsupported edges and collisions',()=>{
+  const leaf = {$type:'color',$value:'#ffffff',$extensions:{'app.caelos':{platform:'mobile'}}}
+  const catalog = {base:{a:leaf,b:leaf},sys:{ink:{...leaf,$value:'{base.a}'}}}
+  const inspect = installedEdges(catalog,'mobile')
+  const edge = value=>inspect({name:'--sys-ink',value})
+  assert.equal(edge('var(--base-a)').status,'same reference')
+  assert.equal(edge('var(--base-b)').status,'different reference')
+  assert.equal(edge('var(--base-a, white)').status,'unverified reference')
+  assert.equal(inspect({name:'--local',value:'var(--base-a)'}).status,'external alias')
+  assert.equal(inspect({name:'--local',value:'#ffffff'}).status,'external definition')
+  assert.ok(installedEdges(catalog,'desktop')({name:'--sys-ink',value:'var(--base-a)'}).issues.length)
+  assert.equal(installedEdges({...catalog,'base-a':leaf},'mobile')({
+    name:'--sys-ink',value:'var(--base-a)'}).status,'collision')
+})
+
+test('Apply preserves observed external bindings on unresolved uses and routes them into feedback',()=>{
+  const folder = mkdtempSync(join(tmpdir(),'oe-alias-evidence-'))
+  const project = setup(), catalog = {}
+  const scope = project.scopes[0]
+  const {frame,facts,scopePin} = scope
+  facts[1].aliases = [{name:'--sys-color-text-primary',file:'theme.css',value:'var(--local)'}]
+  project.samples[0].observation = scope.observation = hash({frame,facts,scopePin})
+  const run = ()=>analyzeProject(folder,{project,catalog},{project:hash(project),catalog:hash(catalog)})
+  const report = run()
+  const [key] = report.plan[1].uses[0].bindings
+  assert.equal(report.bindings[key].status,'external definition')
+  assert.ok(report.plan[1].reasons.includes('alias review'))
+  assert.ok(report.improvement.some(g=>g.cause==='alias' && g.owner==='catalog'))
+  assert.deepEqual(run(),report)
 })

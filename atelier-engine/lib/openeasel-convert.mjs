@@ -1,3 +1,4 @@
+import {useSites} from './openeasel-attribution.mjs'
 import {selectorState,rawSelector} from './openeasel-states.mjs'
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual as same } from 'node:util';
@@ -163,13 +164,45 @@ export function replayProject({source, closure, scopes, samples, build, css, map
     }
     for (const gap of frame.gaps)
       if (gap.reason === 'browser rejected declaration') add(gap, 'rejected', gap);
+    const presence = frame.presence
+    if (presence !== undefined) {
+      if (!Array.isArray(presence) || presence.length !== declarations.length)
+        throw Error('incomplete selector evidence')
+      for (const [i, p] of presence.entries()) {
+        if (p?.occurrence !== declarations[i].occurrence ||
+            !['in-root','absent','outside-root','inactive-media','keyframes','unknown'].includes(p.reason))
+          throw Error('invalid selector evidence')
+        if (['in-root','outside-root','absent'].includes(p.reason)) {
+          if (!Number.isSafeInteger(p.outside) || p.outside < 0 || !Array.isArray(p.targets) ||
+              p.targets.some((o,j)=>!Number.isSafeInteger(o) || !frame.elements[o] || j && o<=p.targets[j-1]) ||
+              p.reason !== (p.targets.length ? 'in-root' : p.outside ? 'outside-root' : 'absent'))
+            throw Error('invalid selector targets')
+        } else if ('targets' in p || 'outside' in p) throw Error('unexpected selector targets')
+      }
+    }
     // Absence of a selector match is local to this exact root and sample.
     // It never proves that another view, pseudo-element or state is inactive.
     return {sample:frame.sample, observation, gaps:frame.gaps, external:frame.external,
-      declarations:declarations.map(({occurrence}) => ({
-        occurrence, status:rows.has(occurrence) ? 'observed' : incomplete ? 'unknown' : 'unmatched',
-        applications:rows.get(occurrence) ?? []
-      }))};
+      declarations:declarations.map(({occurrence}, i)=>{
+        const applications = rows.get(occurrence) ?? []
+        const selector = presence?.[i]
+        const conflict = selector && selector.reason !== 'unknown' &&
+          !same(selector.targets ?? [], applications.map(a=>a.ordinal).sort((a,b)=>a-b))
+        const status = conflict ? 'unknown' : applications.length ? 'observed' :
+          incomplete || selector?.reason==='unknown' ? 'unknown' : 'unmatched'
+        return {occurrence, status, applications, ...(selector && {selector, conflict})}
+      })};
   });
   return {status:'diagnostic', revision, platform, pins, scopePin, runtime, closure:fresh, views};
+}
+
+// A measured exchange carries the conversion evidence, never the source
+// filesystem, original build maps, installed stylesheets or catalog.
+export function extractProject(project) {
+  // The full inventory includes unrelated JSX expressions. Keep it with the
+  // extractor. Match needs only the declaration ledger and mounted facts.
+  const {closure,runtime,...ledger} = replayProject(project)
+  const sites = useSites(project.source,runtime)
+  const replay = {...ledger,closurePin:hash(closure)}
+  return {kind:'project-observations',replay,sites,scopes:project.scopes}
 }
