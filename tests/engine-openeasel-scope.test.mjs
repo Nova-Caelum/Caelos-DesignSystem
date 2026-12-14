@@ -5,6 +5,7 @@ import {createRequire} from 'node:module'
 import {mkdirSync,mkdtempSync} from 'node:fs'
 import {dirname,join} from 'node:path'
 import {observeScope} from '../atelier-engine/lib/openeasel-scope.mjs'
+import {inspectControls} from '../atelier-engine/lib/openeasel-controls.mjs'
 import {inspectScopedRoles} from '../atelier-engine/lib/openeasel-match.mjs'
 import {capture,evaluateDeclarations,improvedDeclarations,sha} from '../atelier-engine/lib/openeasel-improve.mjs'
 import {hash} from '../atelier-engine/lib/openeasel-hash.mjs'
@@ -201,5 +202,46 @@ test('installed layers and nested conditions preserve browser priority and regis
     assert.equal(fact('opacity').aliases,null)
     assert.deepEqual(await read(),before)
     await assert.rejects(()=>observeScope(page,request,config),/exact isolated/)
+  } finally {await browser.close()}
+})
+
+test('installed controls include untouched mounts and honor logical sides across directions',async()=>{
+  const browser = await load('playwright').chromium.launch()
+  try {
+    const page = await browser.newPage({offline:true,viewport:phone})
+    const {request,config} = await observe(page,'.item{padding-left:var(--unit)}')
+    const text = installed+'.kit-button{padding-inline-start:var(--unit);padding-inline-end:var(--unit)}'
+    await page.locator('style').first().evaluate((node,value)=>node.textContent=value,text)
+    const installation = {...config,styles:[{file:'kit.css',text}]}
+    await page.locator('main').evaluate(el=>{
+      const extra = el.firstElementChild.cloneNode(true)
+      extra.className = 'kit-button kit-button--flat'
+      extra.disabled = true
+      el.append(extra)
+    })
+    const replay = {runtime:{files:['tray.tsx',file]},platform:'mobile',closure:{inventory:{occurrences:[]}}}
+    for (const dir of ['ltr','rtl']) {
+      await page.locator('main').evaluate((el,dir)=>el.dir=dir,dir)
+      const scope = await observeScope(page,request,installation)
+      const mounts = inspectControls(replay,[scope],catalog)
+      assert.equal(mounts.length,2)
+      const [mixed,shared] = mounts
+      assert.deepEqual(mixed.candidates[0].variants,['flat'])
+      assert.ok(mixed.reasons.includes('recipe platform'))
+      assert.equal(mixed.overrides.length,1)
+      assert.equal(mixed.overrides[0].winningKey,'padding-left')
+      assert.equal(mixed.overrides[0].roots[0].key,'padding-inline-'+(dir==='ltr'?'start':'end'))
+      assert.deepEqual(shared.overrides,[])
+      assert.deepEqual(scope.frame.controls[1].pseudo,['disabled'])
+      const legacy = structuredClone(scope)
+      delete legacy.frame.controls
+      assert.ok(inspectControls(replay,[legacy],catalog).every(m=>m.reasons.includes('missing observation')))
+      const controls = scope.frame.controls
+      const slot = controls[0].roots.flatMap(r=>r.slots).find(s=>s.occurrence)
+      slot.occurrence = 'foreign'
+      assert.throws(()=>inspectControls(replay,[scope],catalog),/foreign installed winner/)
+      controls.shift()
+      assert.throws(()=>inspectControls(replay,[scope],catalog),/installed mount mismatch/)
+    }
   } finally {await browser.close()}
 })
