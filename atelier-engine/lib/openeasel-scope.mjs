@@ -9,8 +9,9 @@ export async function observeScope(page, request, {styles, modules, platform, re
   const frame = await observeMounted(page,request)
   const used = new Set(frame.rows.map(r=>r.occurrence))
   const places = frame.declarations.filter(p=>used.has(p.occurrence))
-  const facts = await page.evaluate(trace, {root:frame.root,sheet:frame.sheet,
+  const {facts,controls} = await page.evaluate(trace, {root:frame.root,sheet:frame.sheet,
     styles,modules,places,rows:frame.rows,css:request.css})
+  frame.controls = controls
   const incomplete = new Set([...frame.external,...frame.gaps.filter(g=>g.ordinal!=null &&
     g.reason!=='browser rejected declaration')].map(g=>g.ordinal))
   for (const [i,row] of frame.rows.entries()) if (!facts[i]) incomplete.add(row.ordinal)
@@ -122,22 +123,66 @@ function trace({root,sheet,styles,modules,places,rows,css}) {
     added.push([rule,name])
   }
   try {
+    // Logical and physical declarations can compete for the same edge.
+    // Track each writing context separately. Keep the original key so
+    // the winning source span survives logical-to-physical projection.
+    function axis(n) {
+      const {writingMode,direction} = getComputedStyle(n)
+      return writingMode+'/'+direction
+    }
+    function physical(key,axis) {
+      const [writing,dir] = axis.split('/')
+      if (!['horizontal-tb','vertical-rl','vertical-lr'].includes(writing))
+        throw Error('unsupported writing mode')
+      const horizontal = writing==='horizontal-tb'
+      const [a,b] = horizontal ? ['left','right'] : ['top','bottom']
+      const [c,d] = horizontal ? ['top','bottom'] :
+        writing==='vertical-rl' ? ['right','left'] : ['left','right']
+      const start = dir==='rtl' ? b : a, end = dir==='rtl' ? a : b
+      const logical = /^(margin|padding|border|inset)-(inline|block)-(start|end)(.*)$/.exec(key)
+      if (logical) {
+        const [,group,dim,edge,suffix] = logical
+        const side = dim==='inline' ? (edge==='start'?start:end) : (edge==='start'?c:d)
+        return (group==='inset'?'':group+'-')+side+suffix
+      }
+      const corner = /^border-(start|end)-(start|end)-radius$/.exec(key)
+      if (corner) {
+        const block = corner[1]==='start'?c:d, inline = corner[2]==='start'?start:end
+        return 'border-'+(horizontal ? block+'-'+inline : inline+'-'+block)+'-radius'
+      }
+      return key.replace(/^((?:min-|max-)?)(inline|block)-size$/,(_,prefix,dim)=>
+        prefix+((dim==='inline')===horizontal?'width':'height'))
+    }
+    const axes = new Set(nodes.map(axis))
+    const targets = []
     for (const [i,{rule}] of rules.entries()) {
+      const writes = new Map()
       for (const key of [...rule.style]) {
-        if (!markers.has(key)) {
+        for (const context of key.startsWith('--') ? [''] : axes) {
+          const id = context ? context+':'+physical(key,context) : key
+          const priority = rule.style.getPropertyPriority(key)
+          if (!priority && writes.get(id)?.priority) continue
+          writes.set(id,{key,priority})
+        }
+      }
+      for (const [id,{key,priority}] of writes) {
+        if (!markers.has(id)) {
           const name = prefix+markers.size
           CSS.registerProperty({name,inherits:false,syntax:'*'})
-          markers.set(key,name)
+          markers.set(id,name)
         }
-        record(rule,markers.get(key),'r'+i,rule.style.getPropertyPriority(key))
+        const token = targets.push({rule:rules[i],key})-1
+        record(rule,markers.get(id),'r'+token,priority)
       }
     }
-    const definition = (n,key)=>{
-      const name = markers.get(key)
+    const winner = (n,key)=>{
+      const context = axis(n)
+      const name = markers.get(key.startsWith('--') ? key : context+':'+physical(key,context))
       if (!name) return
       const value = getComputedStyle(n).getPropertyValue(name).trim()
-      return value && rules[Number(value.slice(1))]
+      return value ? targets[Number(value.slice(1))] : undefined
     }
+    const definition = (n,key)=>winner(n,key)?.rule
     function follow(n,value,path=[]) {
       const result = []
       const refs = [...value.matchAll(/\bvar\(\s*(--[\w-]+)\s*\)/g)]
@@ -157,14 +202,44 @@ function trace({root,sheet,styles,modules,places,rows,css}) {
       }
       return result
     }
-    return rows.map(({ordinal,occurrence})=>{
+    // Include installed controls even when the consumer has no local rule.
+    // Standalone class rules are evidence of the kit implementation. Keep
+    // sizes and modifiers intact, and record who actually won each CSS slot.
+    const controls = [], rootMarkers = new Set()
+    for (const [ordinal,n] of nodes.entries()) {
+      const names = [...n.classList].filter(name=>name.startsWith('kit-'))
+      if (!names.length) continue
+      const selectors = new Set(names.map(name=>'.'+CSS.escape(name)))
+      const roots = []
+      for (const [index,r] of rules.entries()) {
+        if (!r.file || !selectors.has(r.selector)) continue
+        const marker = prefix+'root'+index
+        if (!rootMarkers.has(marker)) {
+          CSS.registerProperty({name:marker,inherits:false,syntax:'*'})
+          record(r.rule,marker,'yes','')
+          rootMarkers.add(marker)
+        }
+        const style = getComputedStyle(n)
+        if (style.getPropertyValue(marker).trim()!=='yes') continue
+        const slots = [...r.rule.style].filter(key=>!key.startsWith(prefix)).map(key=>{
+          const at = winner(n,key), top = at?.rule
+          const occurrence = byRule.get(top)?.get(at.key)?.occurrence
+          return {key,wins:top===r && at.key===key,winningKey:at?.key??null,winner:top?.selector??null,file:top?.file??top?.source??null,
+            occurrence:occurrence??null,computed:style.getPropertyValue(key).trim()}
+        })
+        roots.push({index,file:r.file,selector:r.selector,slots})
+      }
+      controls.push({ordinal,names,roots,state:n.getAttribute('data-state'),
+        pseudo:['hover','active','focus-visible','disabled'].filter(s=>n.matches(':'+s))})
+    }
+    const facts = rows.map(({ordinal,occurrence})=>{
       const n = nodes[ordinal], binding = bindings.get(occurrence)
       if (!binding || !binding.keys.length || !n.matches(binding.binding.rule.selectorText)) return null
       const {p,keys} = binding
       const slots = keys.map(key=>{
-        const top = definition(n,key)
-        const contributor = byRule.get(top)?.get(key)
-        const wins = top===binding.binding && contributor?.occurrence===p.occurrence
+        const at = winner(n,key), top = at?.rule
+        const contributor = byRule.get(top)?.get(at.key)
+        const wins = top===binding.binding && at.key===key && contributor?.occurrence===p.occurrence
         return {key,wins,winner:top?.selector,file:top?.file??top?.source,
           ...(contributor && {winnerOccurrence:contributor.occurrence})}
       })
@@ -210,6 +285,7 @@ function trace({root,sheet,styles,modules,places,rows,css}) {
       return {bindings:sites,slots,aliases:follow(n,p.value),context,anchors,structure,
         visible:!!n.getClientRects().length && n.checkVisibility({opacityProperty:true,visibilityProperty:true})}
     })
+    return {facts,controls}
   } finally {
     for (const [rule,key] of added) rule.style.removeProperty(key)
   }

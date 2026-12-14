@@ -34,7 +34,15 @@ function indexCatalog(catalog, platform, mode) {
     }
   }
   walk(catalog, "")
-  return {entries, discover:ownershipIndex(entries,groups,platform,mode,{resolve,scalar,plausibleType})}
+  return {entries, groups, discover:ownershipIndex(entries,groups,platform,mode,{resolve,scalar,plausibleType})}
+}
+
+export function installedFamilies(catalog,platform) {
+  const {discover,groups} = indexCatalog(catalog,platform,null)
+  return element=>discover({},'',element).hints.map(hint=>{
+    const meta = groups.get(hint.component)
+    return {...hint,platform:meta.platform ?? null,status:meta.status ?? null,lifecycle:meta.lifecycle ?? null}
+  })
 }
 
 function resolve(entry, entries, platform) {
