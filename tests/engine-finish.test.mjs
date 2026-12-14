@@ -42,10 +42,16 @@ function makeRepository(source, target) {
   return commit(target, 'fixture base');
 }
 
+function copyRunner(root) {
+  cpSync(path.join(repository, 'atelier-engine'), path.join(root, 'atelier-engine'), { recursive: true });
+  const counter = path.join('scripts', 'behaviour-check', 'count-handlers.mjs');
+  cpSync(path.join(repository, counter), path.join(root, counter));
+}
+
 async function makeRunnerRepository(root) {
   const runnerRoot = path.join(root, 'runner');
   mkdirSync(runnerRoot);
-  cpSync(path.join(repository, 'atelier-engine'), path.join(runnerRoot, 'atelier-engine'), { recursive: true });
+  copyRunner(runnerRoot);
   command(runnerRoot, 'git', 'init', '-q');
   const head = commit(runnerRoot, 'runner fixture base');
   symlinkSync(path.join(repository, 'node_modules'), path.join(runnerRoot, 'node_modules'), 'dir');
@@ -483,9 +489,8 @@ test('E4: the runner stores output hashes immediately before entering finish', a
   const work = makeWork(t);
   seedCraft(work);
   const runnerRepository = path.join(work.root, 'runner-repository');
-  cpSync(path.join(repository, 'atelier-engine'), path.join(runnerRepository, 'atelier-engine'), { recursive: true });
+  copyRunner(runnerRepository);
   symlinkSync(path.join(repository, 'node_modules'), path.join(runnerRepository, 'node_modules'), 'dir');
-  mkdirSync(path.join(runnerRepository, 'scripts'));
   cpSync(
     path.join(repository, 'scripts', 'check-recipes.mjs'),
     path.join(runnerRepository, 'scripts', 'check-recipes.mjs'),
@@ -1020,9 +1025,8 @@ test('runner wiring: a paused finish step is resumed instead of recorded as comp
   const runnerRepository = path.join(root, 'repository');
   const jobFolder = path.join(root, 'job');
   const bin = path.join(root, 'bin');
-  cpSync(path.join(repository, 'atelier-engine'), path.join(runnerRepository, 'atelier-engine'), { recursive: true });
+  copyRunner(runnerRepository);
   symlinkSync(path.join(repository, 'node_modules'), path.join(runnerRepository, 'node_modules'), 'dir');
-  mkdirSync(path.join(runnerRepository, 'scripts'));
   cpSync(
     path.join(repository, 'scripts', 'check-recipes.mjs'),
     path.join(runnerRepository, 'scripts', 'check-recipes.mjs'),

@@ -16,6 +16,7 @@ import { bindAnalysis } from './openeasel-delta.mjs'
 function runtime() {
   const dir = new URL('./',import.meta.url)
   const names = readdirSync(dir).filter(n=>/^(openeasel.*|guide-store)\.mjs$/.test(n)).sort()
+  names.push('craft-anchors.mjs','kind-vocabulary.mjs','../../scripts/behaviour-check/count-handlers.mjs')
   return hash([process.version,guideRuntime('pi'),guideRuntime('pydantic'),
     hash(readFileSync(new URL('../../package-lock.json',dir),'utf8')),
     ...names.map(n=>[n,hash(readFileSync(new URL(n,dir),'utf8'))])])

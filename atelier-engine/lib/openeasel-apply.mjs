@@ -3,6 +3,7 @@ import {hash} from './openeasel-hash.mjs'
 import {replayProject} from './openeasel-convert.mjs'
 import {inspectScopedRoles} from './openeasel-match.mjs'
 import {inspectControls} from './openeasel-controls.mjs'
+import {projectElements} from './openeasel-elements.mjs'
 import {capture} from './openeasel-improve.mjs'
 
 // Project analysis for the Apply controller. The caller pins the complete
@@ -14,9 +15,11 @@ export function analyzeProject(folder, {project, catalog}, pins) {
     throw Error('stale project or catalog')
   const replay = replayProject(project)
   const {source, scopes} = project
-  const controls = inspectControls(replay,scopes,catalog)
+  const elements = projectElements(replay,source)
   const batch = inspectScopedRoles({folder, scopes, source, catalog})
-  const version = hash([batch.version,...['apply','controls','convert','workflow'].map(name=>
+  const controls = inspectControls(replay,scopes,catalog,elements,batch.reports)
+  const version = hash([batch.version,...['craft-anchors','kind-vocabulary','../../scripts/behaviour-check/count-handlers'].map(name=>
+    hash(readFileSync(new URL('./'+name+'.mjs',import.meta.url),'utf8'))),...['elements','apply','controls','convert','workflow'].map(name=>
     hash(readFileSync(new URL('./openeasel-'+name+'.mjs',import.meta.url),'utf8')))])
   const declarations = new Map()
   const pending = []
@@ -84,5 +87,5 @@ export function analyzeProject(folder, {project, catalog}, pins) {
   for (const mount of controls) gap('catalog','control',{mount})
   const improvement = capture(folder,pending)
   return {version:1,status:'diagnostic',revision:replay.revision,platform:replay.platform,
-    evidence,runtime:replay.runtime,plan,controls,improvement}
+    evidence,runtime:replay.runtime,plan,elements,controls,improvement}
 }
