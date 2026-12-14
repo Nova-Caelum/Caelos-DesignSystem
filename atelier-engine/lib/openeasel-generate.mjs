@@ -1,4 +1,4 @@
-import { discoverSharedRecipe, requiredShared } from './openeasel-shared.mjs';
+import { discoverSharedRecipe, requiredShared, unknownSharedPlatforms } from './openeasel-shared.mjs';
 import { admit } from './openeasel-admission.mjs';
 import { emitV2, resolveV2 } from './openeasel-portable.mjs';
 import { createHash } from 'node:crypto';
@@ -123,6 +123,9 @@ export function sharedLibrary({ recipe, platform, catalog, owner, revision, depe
   }
   if (bound) {
     const verified = discoverSharedRecipe(catalog, recipe);
+    if (promoted && !verified.pending.length && unknownSharedPlatforms(catalog,verified).length) {
+      throw Error('unknown platform on shared recipe dependencies');
+    }
     if (hash(verified) !== hash(recipe) || owner || (promoted && verified.pending.length)) {
       throw Error('stale, overridden or unapproved shared binding');
     }

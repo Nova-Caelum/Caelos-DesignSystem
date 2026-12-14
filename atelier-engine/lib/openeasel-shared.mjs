@@ -48,6 +48,19 @@ export const requiredShared = Object.freeze({
   },
 });
 
+// Match requires an explicit platform at every edge. Unknown scope can
+// inform a draft review, but cannot support a released package. Recompute
+// from the current catalog instead of trusting a submitted gap list.
+export function unknownSharedPlatforms(catalog, recipe) {
+  return recipe.references.filter(key => {
+    const node = get(catalog,key);
+    // Plain folders have no scope of their own. Discovery already traversed
+    // every child, and will refuse an empty or missing folder.
+    if (node && !ext(node) && !Object.hasOwn(node,'$value')) return false;
+    return ![recipe.platform, 'shared'].includes(ext(node)?.platform);
+  });
+}
+
 // Look up a complete implementation, never a visually similar leaf. The caller
 // specifies only the public API and context. Derive every routing field afresh.
 export function discoverSharedRecipe(catalog, {component, platform, mode, member}) {

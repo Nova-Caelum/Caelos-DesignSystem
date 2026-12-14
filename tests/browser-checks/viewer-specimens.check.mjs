@@ -212,7 +212,8 @@ test('FC-1d (e) every specimen stays inside its card on every visible tier', asy
   const page = await open(t);
   const tabs = await page.locator('[role="tab"]').evaluateAll((nodes) => nodes.map((node) => ({ id: node.id, panel: node.getAttribute('aria-controls') })));
   const tokenFiles = new Set(tokens.map((token) => token.file));
-  assert.deepEqual(tierFiles.filter((file) => !tokenFiles.has(file)), ['04-patterns.tokens.json', '06-regions.tokens.json']);
+  assert.deepEqual(tierFiles.filter((file) => !tokenFiles.has(file)), ['06-regions.tokens.json']);
+  assert.equal(await page.locator('.state-card [data-specimen][data-token-path="patterns.mobile.flowNavigation.radius"]').count(), 1);
   assert.equal(tabs.length, tierFiles.length, 'includes every tier without tokens');
   for (const tab of tabs) {
     await page.locator(`#${tab.id}`).click();

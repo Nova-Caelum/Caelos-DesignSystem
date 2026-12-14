@@ -486,6 +486,13 @@
   },
   {
    "card": "base.radius.px-22",
+   "block": "used-by",
+   "figma": "Used by\nunits.chat.composer-root.expanded-radius",
+   "viewer": "Used by\npatterns.mobile.flowNavigation.radius\nunits.chat.composer-root.expanded-radius",
+   "reason": "The mobile FlowNavigation recipe now references the same radius as the expanded Composer. The Figma snapshot predates the addition of the navigation recipe."
+  },
+  {
+   "card": "base.radius.px-22",
    "block": "status",
    "figma": "COMPOSER-DERIVED",
    "viewer": "CANON",

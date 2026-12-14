@@ -4,7 +4,7 @@ import {mkdirSync,mkdtempSync,readFileSync,readdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {hash} from '../atelier-engine/lib/openeasel-hash.mjs';
-import {discoverSharedRecipe} from '../atelier-engine/lib/openeasel-shared.mjs';
+import {discoverSharedRecipe,unknownSharedPlatforms} from '../atelier-engine/lib/openeasel-shared.mjs';
 import {sharedLibrary} from '../atelier-engine/lib/openeasel-generate.mjs';
 import {palette} from '../atelier-engine/lib/openeasel-project.mjs';
 
@@ -69,7 +69,37 @@ for (const [component, platform, path, members, tier, count] of [
       leaf.$extensions ??= {};
       Object.assign(leaf.$extensions['app.caelos'] ??= {},{lifecycle:'promoted',status:'canon'});
     }
+    const candidate = discoverSharedRecipe(catalog,request);
+    assert.deepEqual(candidate.pending,[]);
+    const unknown = unknownSharedPlatforms(catalog,candidate);
+    assert.ok(unknown.length);
+    assert.ok(!unknown.includes('primitives.shared.surface.shadow.elevated'));
+    // Scope only this in-memory fixture. Leave one otherwise approved
+    // dependency without a declared platform and prove it prevents release.
+    const missing = unknown.pop();
+    const declare = key => {
+      const leaf = key.split('.').reduce((value,k) => value[k],catalog);
+      leaf.$extensions ??= {};
+      Object.assign(leaf.$extensions['app.caelos'] ??= {},{platform,lifecycle:'promoted',status:'canon'});
+    };
+    unknown.forEach(declare);
+    const incomplete = discoverSharedRecipe(catalog,request);
+    assert.deepEqual(unknownSharedPlatforms(catalog,incomplete),[missing]);
+    assert.throws(() => sharedLibrary({recipe:incomplete,platform,catalog,revision:hash(tiers),
+      dependency:hash(candidate.commit),promoted:true}), /unknown platform/);
+    const unscopedRoot = mkdtempSync(join(projects,'missing-scope-'));
+    const unscoped = () => palette({root:unscopedRoot,project:'unit',
+      dependency:()=>hash(candidate.commit),
+      install:({revision,library}) => ({revision,library,installed:hash('unit'),visual:hash('unit'),
+        behavior:hash('unit'),accessibility:hash('unit'),compatibility:hash('unit')})});
+    const written = await unscoped().initializeShared(tiers,request);
+    const resumed = unscoped().discover();
+    assert.deepEqual(written.releaseBlockers,{pending:[],unknownPlatforms:[missing]});
+    assert.deepEqual(resumed.releaseBlockers,written.releaseBlockers);
+    assert.equal(resumed.released,null);
+    declare(missing);
     const approved = discoverSharedRecipe(catalog,request);
+    assert.deepEqual(unknownSharedPlatforms(catalog,approved),[]);
     assert.deepEqual(approved.pending,[]);
     const root = mkdtempSync(join(projects,'approved-unit-'));
     const fresh = () => palette({root,project:'unit',dependency:()=>hash(approved.commit),
