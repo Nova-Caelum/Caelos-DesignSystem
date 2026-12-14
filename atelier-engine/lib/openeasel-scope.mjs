@@ -11,6 +11,10 @@ export async function observeScope(page, request, {styles, modules, platform, re
   const places = frame.declarations.filter(p=>used.has(p.occurrence))
   const facts = await page.evaluate(trace, {root:frame.root,sheet:frame.sheet,
     styles,modules,places,rows:frame.rows,css:request.css})
+  const incomplete = new Set([...frame.external,...frame.gaps.filter(g=>g.ordinal!=null &&
+    g.reason!=='browser rejected declaration')].map(g=>g.ordinal))
+  for (const [i,row] of frame.rows.entries()) if (!facts[i]) incomplete.add(row.ordinal)
+  for (const [i,row] of frame.rows.entries()) if (incomplete.has(row.ordinal)) facts[i]=null
   const scopePin = hash({styles,modules,platform,revision})
   return {frame,facts,scopePin,observation:hash({frame,facts,scopePin})}
 }
@@ -66,29 +70,41 @@ function trace({root,sheet,styles,modules,places,rows,css}) {
       if (!Object.hasOwn(exported,key)) throw Error('missing module export')
       return '.'+CSS.escape(exported[key])
     })
+    const probe = document.createElement('div').style
+    probe.cssText = p.raw
+    const keys = [...probe]
+    if (!keys.length) continue
+    // A shorthand can serialize to "" after a longhand overrides one side.
+    // Bind only a unique rule containing every expanded property.
     const matches = local.filter(({rule,media})=>clean(rule.selectorText)===clean(selector) &&
       media.join()===p.condition.map(c=>c.replace(/^@media\s+/,'')).join() &&
-      rule.style.getPropertyValue(p.property))
+      keys.every(key=>[...rule.style].includes(key)))
     if (matches.length!==1) continue
     const binding = matches[0]
     if (binding.source && binding.source!==p.file) throw Error('module collision')
     binding.source = p.file
-    const probe = document.createElement('div').style
-    probe.cssText = p.raw
-    bindings.set(p.occurrence,{p,binding,keys:[...probe]})
+    bindings.set(p.occurrence,{p,binding,keys,probe})
   }
-  // Duplicate authored properties (including shorthand collisions) cannot be
-  // distinguished by a CSSOM witness on their shared rule.
-  const byRule = new Map()
-  for (const {binding,keys,p} of bindings.values()) {
+  // CSSOM already collapsed competing declarations in a single rule. Replay
+  // priority then emitted order for each slot, keeping all losing occurrences.
+  const byRule = new Map(), positions = new Map()
+  for (const {range,occurrence} of rows) {
+    const prior = positions.get(occurrence)
+    if (prior && (prior.startLine!==range.startLine || prior.startColumn!==range.startColumn))
+      throw Error('ambiguous compiled occurrence')
+    positions.set(occurrence,range)
+  }
+  for (const {binding,keys,p,probe} of bindings.values()) {
     if (!byRule.has(binding)) byRule.set(binding,new Map())
     const properties = byRule.get(binding)
+    const at = positions.get(p.occurrence)
     for (const key of keys) {
-      if (properties.has(key)) {
-        bindings.delete(properties.get(key))
-        bindings.delete(p.occurrence)
-      }
-      properties.set(key,p.occurrence)
+      const prior = properties.get(key)
+      const important = probe.getPropertyPriority(key)==='important'
+      if (!prior || (important!==prior.important ? important :
+          at.startLine>prior.at.startLine ||
+          (at.startLine===prior.at.startLine && at.startColumn>prior.at.startColumn)))
+        properties.set(key,{at,important,occurrence:p.occurrence})
     }
   }
   const prefix = '--oe-'+crypto.getRandomValues(new Uint32Array(3)).join('-')+'-'
@@ -138,8 +154,12 @@ function trace({root,sheet,styles,modules,places,rows,css}) {
       const {p,keys} = binding
       const slots = keys.map(key=>{
         const top = definition(n,key)
-        return {key,wins:top===binding.binding,winner:top?.rule.selectorText,file:top?.file??top?.source}
+        const contributor = byRule.get(top)?.get(key)
+        const wins = top===binding.binding && contributor?.occurrence===p.occurrence
+        return {key,wins,winner:top?.rule.selectorText,file:top?.file??top?.source,
+          ...(contributor && {winnerOccurrence:contributor.occurrence})}
       })
+      if (slots.some(s=>!s.file || (!s.winnerOccurrence && modules[s.file]))) return null
       const button = n.closest('button')
       const names = button ? [...button.classList].filter(c=>c.startsWith('kit-') &&
         rules.some(r=>r.file && r.rule.selectorText==='.'+CSS.escape(c) && button.matches(r.rule.selectorText))) : []

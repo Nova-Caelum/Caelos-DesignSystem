@@ -26,6 +26,30 @@ export function hostInput(object, checker) {
         ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && p.name.text !== '__proto__' &&
         literal(p.initializer))) return 'history';
 
+  if (ts.isNewExpression(parent) && parent.arguments?.length === 2 && parent.arguments[1] === object &&
+      ts.isIdentifier(parent.expression) && parent.expression.text === 'PointerEvent' &&
+      !checker.getSymbolAtLocation(parent.expression)) {
+    const keys = ['bubbles', 'pointerId', 'isPrimary', 'pointerType', 'button', 'buttons', 'clientX', 'clientY'];
+    if (object.properties.every(p => (ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p)) &&
+        ts.isIdentifier(p.name) && keys.includes(p.name.text) &&
+        (ts.isPropertyAssignment(p) ? literal(p.initializer) :
+          !p.objectAssignmentInitializer && checker.getShorthandAssignmentValueSymbol(p))))
+      return 'pointer-event';
+  }
+
+  if (ts.isNewExpression(parent) && parent.arguments?.length === 2 && parent.arguments[1] === object &&
+      ts.isStringLiteral(parent.arguments[0]) && access(parent.expression, 'DateTimeFormat') &&
+      ts.isIdentifier(parent.expression.expression) && parent.expression.expression.text === 'Intl' &&
+      !checker.getSymbolAtLocation(parent.expression.expression)) {
+    const option = value => ts.isStringLiteral(value) ||
+      (ts.isIdentifier(value) && value.text === 'undefined' && checker.isUndefinedSymbol(checker.getSymbolAtLocation(value)));
+    if (object.properties.every(p => ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) &&
+        ['month', 'day', 'year', 'weekday', 'hour', 'minute', 'second'].includes(p.name.text) &&
+        (option(p.initializer) || (ts.isConditionalExpression(p.initializer) &&
+          ts.isIdentifier(p.initializer.condition) && option(p.initializer.whenTrue) &&
+          option(p.initializer.whenFalse))))) return 'date-time';
+  }
+
   if (!ts.isBinaryExpression(parent) || parent.right !== object ||
       parent.operatorToken.kind !== ts.SyntaxKind.EqualsToken || !access(parent.left, 'current') ||
       !ts.isIdentifier(parent.left.expression)) return;

@@ -234,7 +234,8 @@ export function inspectMountedRoles(observation, catalog) {
 export function inspectScopedRoles({folder, scopes, source, catalog}) {
   if (scopes.some(s=>s.scopePin!==scopes[0].scopePin || s.frame.revision!==scopes[0].frame.revision ||
       s.frame.platform!==scopes[0].frame.platform)) throw Error('mixed installed scopes')
-  const version = hash(['match','attribution','scope','ownership','mounted','improve'].map(name=>
+  const version = hash(['match','attribution','scope','ownership','mounted','improve',
+    'closure','draft','inventory','interactions','paths'].map(name=>
     hash(readFileSync(new URL('./openeasel-'+name+'.mjs',import.meta.url),'utf8'))))
   const reports = scopes.map(scope=>attributeScope(scope,source,inspectMountedRoles(scope.frame,catalog)))
   const batch = {version,reports,pin:hash({version,reports})}

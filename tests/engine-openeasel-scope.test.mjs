@@ -27,11 +27,12 @@ const installed = ':root{--unit:4px;--pad:var(--unit);--cycle:var(--cycle)}'+
   'main .kit-button{flex-shrink:0}@media(min-width:600px){main{--pad:var(--unit)}}'
 const styles = [{file:'kit.css',text:installed}]
 
-async function observe(page,extra='',tsx=markup) {
+async function observe(page,extra='',tsx=markup,suffix='') {
   const cssText = '.box{--effect:0 1px 3px black;--unknown:red;--line:gray;padding:var(--pad);'+
-    'color:var(--cycle);height:var(--missing,10px)}.item{border-bottom:1px solid var(--line);flex:1 1 auto}'+
+    'color:var(--cycle);height:var(--missing,10px);'+suffix+'}.item{border-bottom:1px solid var(--line);flex:1 1 auto}'+
     '.other{box-shadow:var(--effect);border:1px solid var(--line)}'+extra
-  const source = {entry:'tray.tsx',files:{'tray.tsx':tsx,[file]:cssText}}
+  const source = typeof tsx==='string' ? {entry:'tray.tsx',files:{'tray.tsx':tsx,[file]:cssText}} :
+    {entry:'host.tsx',files:{...tsx,[file]:cssText}}
   const build = await load('esbuild').build({entryPoints:[file],bundle:true,write:false,
     sourcemap:'external',outfile:'tray.css',plugins:[{name:'fixture',setup(api){
       api.onResolve({filter:/.*/},()=>({path:file,namespace:'repo'}))
@@ -125,4 +126,53 @@ test('review catches equal-value wrong owners, dropped samples and regression on
   assert.throws(()=>evaluate(predict('other'),'[]'),/incomplete/)
   assert.throws(()=>evaluate(predict('other'),reference.replace('one','two')),/changed/)
   assert.throws(()=>evaluateDeclarations(folder,predict('other'),reference,sha('other')),/changed/)
+})
+
+test('same-rule shorthands retain losing slots, important order and rejected source spans',async()=>{
+  const browser = await load('playwright').chromium.launch()
+  try {
+    const page = await browser.newPage({offline:true,viewport:phone})
+    for (const [suffix,winner] of [
+      ['padding-top:7px','padding-top:7px'],
+      ['padding-top:4px','padding-top:4px'],
+      ['padding-top:7px!important;padding:6px','padding-top:7px!important'],
+      ['padding-top:7px;padding:6px!important','padding:6px!important']
+    ]) {
+      const {scope:{frame,facts}} = await observe(page,'',markup,suffix+';fake-property:2')
+      const find = raw=>frame.declarations.find(d=>d.raw===raw).occurrence
+      const at = frame.rows.findIndex(r=>r.occurrence===find('padding:var(--pad)'))
+      const top = facts[at].slots.find(s=>s.key==='padding-top')
+      assert.equal(top.wins,false)
+      assert.equal(top.winnerOccurrence,find(winner))
+      assert.equal(facts[at].slots.filter(s=>s.wins).length,suffix.includes('padding:')?0:3)
+      const rejected = frame.gaps.filter(g=>g.reason==='browser rejected declaration')
+      assert.equal(rejected.length,1)
+      assert.equal(rejected[0].occurrence,find('fake-property:2'))
+      assert.ok(!frame.rows.some(r=>r.occurrence===rejected[0].occurrence))
+      assert.ok(await page.evaluate(()=>[...document.styleSheets].every(sheet=>
+        [...sheet.cssRules].every(rule=>!rule.cssText.includes('--oe-')))))
+    }
+  } finally {await browser.close()}
+})
+
+test('child module owners keep projected provenance and cannot inherit another file’s role',async()=>{
+  const browser = await load('playwright').chromium.launch()
+  try {
+    const page = await browser.newPage({offline:true,viewport:phone})
+    const child = markup.replace('return ', 'const local = t.box; return ').replace('{t.box}', '{local}')
+    const inspect = async(files)=>inspectScopedRoles(await observe(page,'',files)).reports[0].results[3]
+    const host = 'import { Tray } from "./tray"; export function Host(){return <Tray/>}'
+    const files = {'host.tsx':host,'tray.tsx':child}
+    const pad = await inspect(files)
+    assert.equal(pad.assignment.component,'Tray')
+    assert.equal(pad.siteFile,'tray.tsx')
+    assert.deepEqual(pad.sites,[child.indexOf('t.box')])
+    const other = {...files,'other.tsx':child}
+    assert.equal((await inspect({...other,'host.tsx':'import "./other";'+host})).reason,'ambiguous')
+    assert.equal((await inspect({...other,'host.tsx':'import type {Tray as Other} from "./other";'+host})).siteFile,'tray.tsx')
+    for (const attr of ['{...props}', 'className="other"']) {
+      const overridden = child.replace('{local}', '{local} '+attr)
+      assert.equal((await inspect({...files,'tray.tsx':overridden})).reason,'binding')
+    }
+  } finally {await browser.close()}
 })
