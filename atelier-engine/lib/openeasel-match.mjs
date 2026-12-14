@@ -1,3 +1,4 @@
+import {ownershipIndex} from './openeasel-ownership.mjs'
 import {validSurvey} from './openeasel-receipt.mjs'
 import {hash} from "./openeasel-hash.mjs"
 
@@ -9,7 +10,8 @@ const includesPhrase = (text, phrase) => phrase && (" " + text + " ").includes("
 const cssProperty = key => key.startsWith("--") ? key : key.replace(/[A-Z]/g, c => "-" + c.toLowerCase())
 const compatible = (p, platform) => p === platform || p === "shared"
 
-function indexCatalog(catalog) {
+function indexCatalog(catalog, platform, mode) {
+  const groups = new Map()
   const entries = new Map()
   function walk(node, path, type, tier) {
     if (!node || typeof node !== "object" || Array.isArray(node)) return
@@ -20,6 +22,7 @@ function indexCatalog(catalog) {
       entries.set(path, {path, type, tier, meta, description: node.$description, value: node.$value})
       return
     }
+    if (node.$extensions?.['app.caelos']) groups.set(path,meta)
     for (const key of Object.keys(node).sort()) {
       if (key === "$root") walk(node[key], path, type, tier)
       else if (!key.startsWith("$") && !key.includes(".")) {
@@ -28,28 +31,29 @@ function indexCatalog(catalog) {
     }
   }
   walk(catalog, "")
-  return entries
+  return {entries, discover:ownershipIndex(entries,groups,platform,mode,{resolve,scalar,plausibleType})}
 }
 
 function resolve(entry, entries, platform) {
   const seen = new Set()
   const chain = []
+  let error
   let current = entry
   while (current) {
     const {path, type, tier, meta, value} = current
-    if (seen.has(path)) return {error: "alias cycle at " + path}
-    if (!compatible(meta.platform, platform)) return {error: "unknown or incompatible platform at " + path}
-    if (typeof type !== "string" || !type.trim() || type !== entry.type) return {error: "missing or inconsistent type at " + path}
+    if (seen.has(path)) return {chain,error: "alias cycle at " + path}
+    if (!compatible(meta.platform, platform)) error ??= "unknown or incompatible platform at " + path
+    if (typeof type !== "string" || !type.trim() || type !== entry.type) error ??= "missing or inconsistent type at " + path
     if ([meta.lifecycle, meta.status].some(s => s != null &&
         (typeof s !== "string" || ["retired", "deprecated"].includes(words(s))))) {
-      return {error: "inactive token at " + path}
+      error ??= "inactive token at " + path
     }
     seen.add(path)
     chain.push({path, type, tier: tier ?? null, platform: meta.platform, value})
     const alias = typeof value === "string" && /^\{([^{}]+)\}$/.exec(value)
-    if (!alias) return {chain, value, tier}
+    if (!alias) return {chain, value, tier, error}
     current = entries.get(alias[1])
-    if (!current) return {error: "missing reference " + alias[1]}
+    if (!current) return {chain,error: "missing reference " + alias[1]}
   }
 }
 
@@ -126,11 +130,13 @@ function evidence(place, entry, role, part, property) {
     variant: meta.variant ?? null, condition: meta.condition ?? null}}
 }
 
-function matchPlace(place, entries, platform) {
+function matchPlace(place, {entries,discover}, platform, element) {
+  const property = typeof place.property === 'string' ? cssProperty(place.property) : ''
+  const discovery = discover(place,property,element)
   const candidates = []
   const issues = []
   const result = (status, reason, proposal) => ({
-    ...place, status, reason, proposals: proposal ? [proposal] : [],
+    ...place, discovery, status, reason, proposals: proposal ? [proposal] : [],
     alternatives: candidates.filter(item => item !== proposal), issues
   })
   const role = words(place.purpose ?? place.part)
@@ -139,7 +145,6 @@ function matchPlace(place, entries, platform) {
     return result("unmatched", "Missing role, property or state, or incompatible place platform.")
   }
 
-  const property = cssProperty(place.property)
   const part = words(place.part)
   const source = Object.hasOwn(place, "value") ? place.value : place.raw
   for (const entry of entries.values()) {
@@ -155,12 +160,13 @@ function matchPlace(place, entries, platform) {
     const {missing, basis} = context
     if (resolved.tier !== 0 && words(resolved.tier) !== "foundation") missing.push("foundation tier")
     const value = scalar(resolved.value, type)
-    const sameValue = value !== null && scalar(source, type) === value
+    const exactRole = discovery.direct === path && !place.dynamic && !discovery.references[0].error
+    const sameValue = value !== null && (exactRole || scalar(source, type) === value)
     const rationale = [
       (missing.includes("explicit role") ? "Possible role " : "Declared role ") + role + " from " + basis.field,
       (meta.property ? "Declared property" : "Unconfirmed property") + " " + property,
       "Chain compatible with " + platform,
-      value === null ? "Unsupported value" : sameValue ? "Equal value" : "Different value"
+      value === null ? "Unsupported value" : exactRole ? "Exact role reference" : sameValue ? "Equal value" : "Different value"
     ]
     candidates.push({path, status: "uncertain", basis, missing, sameValue, rationale, chain: resolved.chain})
   }
@@ -190,8 +196,8 @@ export function match(input) {
     throw Error('stale static exchange pins')
   }
   if (!["desktop", "mobile"].includes(platform)) throw new TypeError("Expected desktop or mobile")
-  const entries = indexCatalog(catalog)
-  const rows = draft.places.map(place => matchPlace(place, entries, platform))
+  const index = indexCatalog(catalog,platform,draft.renderer?.colorScheme)
+  const rows = draft.places.map(place => matchPlace(place, index, platform))
   const gaps = [...(draft.gaps ?? [])]
   for (const row of rows) {
     if (row.status !== "review") gaps.push({occurrence: row.occurrence, status: row.status, reason: row.reason})
@@ -206,15 +212,16 @@ export function inspectMountedRoles(observation, catalog) {
   const {kind,platform,declarations,elements,rows} = observation
   if (kind !== 'matched-rules' || !['desktop','mobile'].includes(platform))
     throw Error('expected mounted observation')
-  const entries = indexCatalog(catalog)
+  const dark = observation.renderer?.dark
+  const index = indexCatalog(catalog,platform,typeof dark === 'boolean' ? (dark ? 'dark' : 'light') : null)
   const byId = new Map(declarations.map(p => [p.occurrence,p]))
   const results = rows.map(({ordinal,occurrence}) => {
     const p = byId.get(occurrence)
     const element = elements[ordinal]
     if (!p || !element) throw Error('unknown mounted occurrence')
     const place = {...p, part:element.part || p.part}
-    const {status,proposals,reason,issues} = matchPlace(place,entries,platform)
-    return {ordinal,occurrence,status,reason,issues,candidates:proposals.map(p => p.path)}
+    const {status,proposals,reason,issues,discovery} = matchPlace(place,index,platform,element)
+    return {ordinal,occurrence,status,reason,issues,discovery,candidates:proposals.map(p => p.path)}
   })
   return {status:'diagnostic',sample:observation.sample,platform,catalogPin:hash(catalog),results}
 }
