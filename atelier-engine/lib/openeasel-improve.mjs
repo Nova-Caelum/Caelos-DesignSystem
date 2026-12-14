@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto'
 import {readFileSync, lstatSync, mkdirSync, existsSync} from 'node:fs'
 import {join} from 'node:path'
 import {DatabaseSync} from 'node:sqlite'
+import {hash as fingerprint} from './openeasel-hash.mjs'
 import {digest} from './guide-store.mjs'
 
 const incidents = ['failure', 'ambiguous', 'expensive-success', 'excess-retries',
@@ -9,7 +10,8 @@ const incidents = ['failure', 'ambiguous', 'expensive-success', 'excess-retries'
 const owners = ['extraction', 'matching', 'catalog', 'behavior', 'generator', 'tool',
   'guide-instructions', 'provider', 'verifier']
 const labels = ['srgb-disagreement', 'identity', 'unsupported', 'missing-evidence',
-  'budget', 'interruption', 'other']
+  'budget', 'interruption', 'other', 'binding', 'alias', 'cascade', 'purpose',
+  'control', 'state', 'ambiguous', 'catalog-owner', 'incorrect-assignment']
 export const sha = data => createHash('sha256').update(data).digest('hex')
 const hash = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value)
 
@@ -107,4 +109,110 @@ export function compare(before, after, raw, commitment) {
     rows.every(r=>r.candidate.correct) && rows.slice(1,5).every(r=>r.old.correct &&
       (r.expected==='clean' || [r.old,r.candidate].every(t=>t.result.findings.some(f=>f.rule===r.id))))
   return {scope:'isolated-lint',baseline:before.version,candidate:after.version,commitment,pass,rows}
+}
+
+// One regression case per source declaration. Keep every application (including
+// losing longhands) private, never feed a correction back into the matcher.
+const routes = new Map(Object.entries({
+  binding:'extraction',alias:'extraction',cascade:'extraction',purpose:'matching',
+  ambiguous:'matching',control:'behavior',state:'behavior','catalog-owner':'catalog',
+  'incorrect-assignment':'matching'
+}))
+
+function cases(batch) {
+  const {reports,version,pin} = batch
+  if (!hash(version) || !reports.length || pin!==fingerprint({version,reports}))
+    throw Error('stale predictions')
+  const seen = new Set(), grouped = new Map()
+  for (const report of reports) {
+    for (const row of report.results) {
+      const key = JSON.stringify([row.occurrence,row.sample,row.ordinal])
+      if (!row.occurrence || seen.has(key)) throw Error('invalid or duplicate application')
+      seen.add(key)
+      if (!grouped.has(row.occurrence)) grouped.set(row.occurrence,[])
+      grouped.get(row.occurrence).push(row)
+    }
+  }
+  return grouped
+}
+
+function record(folder,batch,grouped,failures,commitment,fields) {
+  const events = []
+  for (const [occurrence,causes] of failures) {
+    const rows = grouped.get(occurrence)
+    for (const [cause,kind] of causes) {
+      const evidence = {occurrence,rows,predictions:batch.pin,
+        ...(commitment && {commitment,fields:[...fields.get(occurrence)].sort()}),regression:fingerprint([occurrence,
+        rows.map(r=>[r.sample,r.ordinal])])}
+      events.push({version:batch.version,owner:routes.get(cause),cause,kind,evidence})
+    }
+  }
+  return capture(folder,events)
+}
+
+export function captureDeclarations(folder,batch) {
+  const grouped = cases(batch), failures = new Map()
+  for (const [id,rows] of grouped) {
+    const causes = new Map()
+    for (const {assignment,reason,catalog} of rows) {
+      if (!assignment) causes.set(reason,reason==='ambiguous'?'ambiguous':'failure')
+      if (catalog.candidates.length!==1) {
+        const ambiguous = catalog.candidates.length>1 || catalog.discovery.status==='ambiguous'
+        if (ambiguous || !causes.has('catalog-owner'))
+          causes.set('catalog-owner',ambiguous?'ambiguous':'deferral')
+      }
+    }
+    failures.set(id,causes)
+  }
+  return record(folder,batch,grouped,failures)
+}
+
+// Verifier side only. The caller supplies a separately committed reference.
+// No partial credit, extra keys, dropped samples or swapped observation sets.
+export function evaluateDeclarations(folder,batch,reference,commitment) {
+  if (!hash(commitment) || sha(reference)!==commitment) throw Error('changed reference')
+  const grouped = cases(batch), failures = new Map(), scores = []
+  const remaining = new Set(grouped.keys()), fields = new Map()
+  for (const {id,apps} of JSON.parse(reference)) {
+    if (!remaining.delete(id) || apps.length!==grouped.get(id).length) throw Error('changed declarations')
+    const rows = new Map(grouped.get(id).map(row=>[JSON.stringify([row.sample,row.ordinal]),row]))
+    const wrong = new Set()
+    let missing = false
+    for (const {sample,ordinal,...expected} of apps) {
+      const key = JSON.stringify([sample,ordinal]), row = rows.get(key)
+      if (!rows.delete(key)) throw Error('changed applications')
+      if (!row.assignment) missing = true
+      else for (const name of new Set([...Object.keys(expected),...Object.keys(row.assignment)])) {
+        if (!Object.hasOwn(expected,name) || !Object.hasOwn(row.assignment,name) ||
+            fingerprint([row.assignment[name]])!==fingerprint([expected[name]])) wrong.add(name)
+      }
+    }
+    if (wrong.size) {
+      fields.set(id,wrong)
+      const causes = new Map()
+      for (const name of wrong) {
+        const reason = new Map([['aliases','alias'],['cascade','cascade'],['action','control'],
+          ['current','state'],['condition','state'],['component','binding']]).get(name)
+        causes.set(reason??'incorrect-assignment','false-match')
+      }
+      failures.set(id,causes)
+    }
+    scores.push({id,result:wrong.size?'incorrect':missing?'abstained':'correct'})
+  }
+  if (remaining.size || !scores.length) throw Error('incomplete reference')
+  record(folder,batch,grouped,failures,commitment,fields)
+  return {commitment,pin:batch.pin,version:batch.version,
+    inputs:fingerprint(batch.reports.map(r=>[r.observation,r.catalogPin])),scores}
+}
+
+export function improvedDeclarations(before,after) {
+  if (!hash(before.commitment) || before.commitment!==after.commitment || before.version===after.version ||
+      before.inputs!==after.inputs || before.scores.length!==after.scores.length) return false
+  let gain = false
+  for (const [i,{id,result}] of before.scores.entries()) {
+    const next = after.scores[i]
+    if (id!==next.id || (result!==next.result && next.result!=='correct')) return false
+    if (result!=='correct' && next.result==='correct') gain = true
+  }
+  return gain
 }

@@ -1,3 +1,6 @@
+import {readFileSync} from 'node:fs'
+import {captureDeclarations} from './openeasel-improve.mjs'
+import {attributeScope} from './openeasel-attribution.mjs'
 import {ownershipIndex} from './openeasel-ownership.mjs'
 import {validSurvey} from './openeasel-receipt.mjs'
 import {hash} from "./openeasel-hash.mjs"
@@ -224,4 +227,17 @@ export function inspectMountedRoles(observation, catalog) {
     return {ordinal,occurrence,status,reason,issues,discovery,candidates:proposals.map(p => p.path)}
   })
   return {status:'diagnostic',sample:observation.sample,platform,catalogPin:hash(catalog),results}
+}
+
+// Installed declarations can belong to a local host even when the child is a
+// shared control. This API cannot produce a review or an integration receipt.
+export function inspectScopedRoles({folder, scopes, source, catalog}) {
+  if (scopes.some(s=>s.scopePin!==scopes[0].scopePin || s.frame.revision!==scopes[0].frame.revision ||
+      s.frame.platform!==scopes[0].frame.platform)) throw Error('mixed installed scopes')
+  const version = hash(['match','attribution','scope','ownership','mounted','improve'].map(name=>
+    hash(readFileSync(new URL('./openeasel-'+name+'.mjs',import.meta.url),'utf8'))))
+  const reports = scopes.map(scope=>attributeScope(scope,source,inspectMountedRoles(scope.frame,catalog)))
+  const batch = {version,reports,pin:hash({version,reports})}
+  captureDeclarations(folder,batch)
+  return batch
 }
