@@ -69,6 +69,21 @@ for (const [component, platform, path, members, tier, count] of [
       leaf.$extensions ??= {};
       Object.assign(leaf.$extensions['app.caelos'] ??= {},{lifecycle:'promoted',status:'canon'});
     }
+    if (component === 'Alert') {
+      const blocked = discoverSharedRecipe(catalog,request);
+      const deny = blocked.controls.find(row => row.press === 'dangerText');
+      assert.deepEqual(blocked.pending,['controls.shared.button.press.dangerText']);
+      assert.deepEqual(deny.masterPalette,{role:'danger-text',resolved:false});
+      // A synthetic master record only in this fixture. Product approval
+      // of the installed dark ink is not a master palette promotion.
+      const meta = {lifecycle:'promoted',status:'canon',platform};
+      catalog.base.color['danger-text'] = {$type:'color',$value:{colorSpace:'srgb',components:[0,0,0]},
+        $extensions:{'app.caelos':{...meta,paletteRole:'danger-text'}}};
+      catalog.sys.color['danger-text'] = {$type:'color',$value:'{base.color.danger-text}',
+        $extensions:{'app.caelos':meta}};
+      assert.equal(discoverSharedRecipe(catalog,request).controls.find(row =>
+        row.press === 'dangerText').masterPalette.resolved,true);
+    }
     const candidate = discoverSharedRecipe(catalog,request);
     assert.deepEqual(candidate.pending,[]);
     const unknown = unknownSharedPlatforms(catalog,candidate);
@@ -171,4 +186,37 @@ test('legacy single-input repair remains a project preview only', async () => {
   assert.equal(fresh().discover().released,null);
   assert.throws(() => sharedLibrary({recipe,platform:'mobile',catalog:catalogOf(tiers),
     revision:hash(tiers),dependency:hash('pin'),promoted:true}),/detached/);
+});
+
+test('Alert keeps Deny and both enabled pager presses on their shared owners', () => {
+  const request = {component:'Alert',platform:'desktop',mode:'dark'};
+  const binding = row => row.$extensions['app.caelos'];
+  const current = discoverSharedRecipe(catalogOf(tiersOf()),request);
+  const slots = Object.fromEntries(current.controls.filter(row => row.press)
+    .map(row => [row.slot.split('.').at(-1),row.press]));
+  assert.deepEqual(slots,{deny:'dangerText',previous:'pager',next:'pager'});
+  for (const mutate of [
+    ({deny}) => delete deny.press,
+    ({deny}) => { deny.danger = false; },
+    ({pager}) => delete pager.previous.iconOnly,
+    ({pager}) => { pager.next.press = 'dangerText'; },
+    ({pager}) => delete pager.previous.press,
+    ({press}) => delete press.dangerText,
+    ({press}) => delete press.pager,
+    ({danger}) => { danger.source = '--sys-sem-danger'; },
+    ({danger}) => { danger.decoration = 'none'; },
+    ({danger}) => delete danger.glowOpacity,
+    ({arrow}) => { arrow.ink = '{sys.color.danger}'; },
+    ({arrow}) => delete arrow.glow,
+    ({arrow}) => delete arrow.shadow,
+    ({behavior}) => delete behavior.held.disabled,
+    ({behavior}) => behavior.held.inputs.pop(),
+  ]) {
+    const catalog = catalogOf(tiersOf());
+    const {behavior,contents} = binding(catalog.overlays.shared.alert);
+    const press = catalog.controls.shared.button.press;
+    mutate({deny:contents.permission.actions.deny,pager:contents.question.pager,press,behavior,
+      danger:binding(press.dangerText).held,arrow:binding(press.pager).held});
+    assert.throws(() => discoverSharedRecipe(catalog,request), /held treatment|control binding|misrouted/);
+  }
 });

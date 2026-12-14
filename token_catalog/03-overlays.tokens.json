@@ -972,7 +972,8 @@
                   "deny": {
                     "owner": "controls.shared.button",
                     "variant": "text",
-                    "danger": true
+                    "danger": true,
+                    "press": "dangerText"
                   },
                   "clarify": {
                     "owner": "controls.shared.button",
@@ -1016,12 +1017,14 @@
                   "previous": {
                     "owner": "controls.shared.button",
                     "variant": "text",
-                    "iconOnly": true
+                    "iconOnly": true,
+                    "press": "pager"
                   },
                   "next": {
                     "owner": "controls.shared.button",
                     "variant": "text",
-                    "iconOnly": true
+                    "iconOnly": true,
+                    "press": "pager"
                   }
                 },
                 "choices": {
@@ -1049,7 +1052,7 @@
               "name": "@nova-caelum/ui",
               "version": "0.1.0-react19.0",
               "source": "Nova-Caelum/Caelos_staging",
-              "commit": "e155de421c9a443b608ff013bfb7516143521df1",
+              "commit": "2ffefa5b28197d423ea5c4f845f6a31a098acb40",
               "entry": "",
               "component": "Alert",
               "selector": ".caelos-alert__root",
@@ -1105,7 +1108,19 @@
                 "other": "focusDraft",
                 "pager": "retainDisabledEndpoints"
               },
-              "unavailable": "retainSharedDisabled"
+              "unavailable": "retainSharedDisabled",
+              "held": {
+                "inputs": [
+                  "pointer",
+                  "Space",
+                  "touch"
+                ],
+                "release": "restoreInteractionState",
+                "cancel": "restoreInteractionState",
+                "disabled": "retainSharedDisabled",
+                "controlSkin": "preserve",
+                "reducedMotion": "sameFeedback"
+              }
             },
             "historicalInventory": {
               "variants": {

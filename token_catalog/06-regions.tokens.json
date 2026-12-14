@@ -23,7 +23,7 @@
               "name": "@nova-caelum/ui",
               "version": "0.1.0-react19.0",
               "source": "Nova-Caelum/Caelos_staging",
-              "commit": "e155de421c9a443b608ff013bfb7516143521df1",
+              "commit": "2ffefa5b28197d423ea5c4f845f6a31a098acb40",
               "entry": "",
               "component": "AlertStage",
               "selector": ".caelos-alert__stage",

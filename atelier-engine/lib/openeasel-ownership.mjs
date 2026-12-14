@@ -23,6 +23,11 @@ function recipeRoles(groups, entries) {
   for (const {path,meta} of entries.values()) {
     if (meta.figmaName) add(names,meta.figmaName,path)
   }
+  const pressVariants = new Map()
+  for (const [path,meta] of groups) {
+    const match = /^(.+)\.press\.(\w+)$/.exec(path)
+    if (match && meta.held) add(pressVariants,match[1],match[2])
+  }
   for (const [component,meta] of groups) {
     const shared = groups.get(component.split('.')[0])?.sharedConstruction
     function role(slot,part,field,ref,scope={}) {
@@ -34,7 +39,7 @@ function recipeRoles(groups, entries) {
     function contents(node,slot,variant) {
       if (typeof node?.variant === 'string') variant = node.variant
       if (typeof node?.owner === 'string') {
-        add(parents,node.owner,{host:component,slot,variant:variant??null,layout:node.layout??null})
+        add(parents,node.owner,{host:component,slot,variant:variant??null,layout:node.layout??null,...(node.press ? {press:node.press} : {})})
       }
       for (const [field,v] of pairs(node)) {
         const path = slot+'.'+field
@@ -59,6 +64,17 @@ function recipeRoles(groups, entries) {
           if (alias(ref)) role(slot+'.'+field,'root',field,ref,scope)
         }
       }
+    }
+    // Press variants are selected by the host context, independently of
+    // the default text paint. Runtime names are hints, never palette aliases.
+    for (const press of pressVariants.get(component) ?? []) {
+      const spec = groups.get(component+'.press.'+press)
+      const held = spec?.held
+      if (!held) continue
+      const scope = {state:'pressed',variant:spec.variant,press}
+      role('press.'+press+'.foreground','root','foreground',held.ink ?? held.foreground,
+        {...scope,runtime:[held.foreground,held.source]})
+      role('press.'+press+'.glowOpacity','before','opacity',held.glowOpacity,{...scope,runtime:[held.glow]})
     }
     for (const [field,choice] of pairs(meta.construction)) {
       if (typeof choice !== 'string') continue
@@ -105,6 +121,7 @@ export function ownershipIndex(entries, groups, platform, mode, {resolve,scalar,
   for (const role of roles) {
     const result = trace(role.token)
     for (const link of result.chain ?? []) add(byToken,link.path,role)
+    for (const name of role.runtime ?? []) add(byToken,name,role)
     add(byPart,role.part,role)
     const selector = groups.get(role.component).implementation?.selector
     if (selector) add(byClass,selector,role)
@@ -152,6 +169,7 @@ export function ownershipIndex(entries, groups, platform, mode, {resolve,scalar,
       }
     }
     for (const ref of references) {
+      for (const role of byToken.get(ref.name) ?? []) candidates.add(role)
       if (ref.paths.length === 1) for (const role of byToken.get(ref.paths[0]) ?? []) candidates.add(role)
     }
     const matches = []
@@ -176,6 +194,14 @@ export function ownershipIndex(entries, groups, platform, mode, {resolve,scalar,
       if (place.platform != null && ![platform,'shared'].includes(place.platform)) missing.push('source platform')
       if (meta.modes != null && (!Array.isArray(meta.modes) || !meta.modes.includes(mode))) missing.push('mode')
       if (meta.status !== 'canon' || meta.lifecycle !== 'promoted') missing.push('active recipe')
+      if (role.press) {
+        // Seeing the same ink doesn't prove the installed activation context.
+        missing.push('press context')
+        const spec = groups.get(role.component+'.press.'+role.press)
+        if (![platform,'shared'].includes(spec.platform)) missing.push('press platform')
+        if (!spec.modes?.includes(mode)) missing.push('press mode')
+        if (spec.lifecycle !== 'promoted' || spec.status !== 'canon') missing.push('approved press')
+      }
       if (role.layout) {
         missing.push('layout')
         if (![platform,'shared'].includes(meta[role.layout].platform)) missing.push('layout platform')
@@ -190,7 +216,8 @@ export function ownershipIndex(entries, groups, platform, mode, {resolve,scalar,
         literal !== null && literal === scalar(value,type) ? 'equal literal' : 'context'
       if (basis !== 'reference' || place.dynamic) missing.push('exact role reference')
       const hosts = (parents.get(role.component) ?? []).filter(p =>
-        (!role.variant || !p.variant || p.variant === role.variant) && (!role.layout || p.layout === role.layout))
+        (!role.variant || !p.variant || p.variant === role.variant) && (!role.layout || p.layout === role.layout) &&
+        (role.state !== 'pressed' || p.press === role.press))
       matches.push({...role,basis,hosts,missing,chain:result.chain?.map(link=>link.path) ?? []})
     }
     const supported = matches.filter(r => !r.missing.length)

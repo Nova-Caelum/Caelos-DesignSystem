@@ -28,7 +28,7 @@
           {
             "item": "danger text",
             "ref": "Daniel",
-            "why": "Used by the chat app, not in the palette record. Awaiting Daniel's call."
+            "why": "Daniel approved desktop dark Danger Text in Nova-Caelum/Caelos_staging at 7f67c67037be5833610be7e0cc5136a2a7ceeb8c (docs/design/PRODUCT-PALETTE.md and docs/design/DANGER-TEXT-VERIFICATION.md). The master palette record and image still need reconciliation with the implementation before catalog release."
           },
           {
             "item": "focus indicator",

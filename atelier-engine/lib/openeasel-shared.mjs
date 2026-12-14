@@ -17,17 +17,19 @@ export const requiredShared = Object.freeze({
     states: ['active','open'],
     behavior: {
       host: ['stacking','type','requestId','draftFocus','visibleRequestOnly','preventRepeatedOrComposingEnter'],
+      held: {inputs:['pointer','Space','touch'],release:'restoreInteractionState',cancel:'restoreInteractionState',
+        disabled:'retainSharedDisabled',controlSkin:'preserve',reducedMotion:'sameFeedback'},
       permission: {allow:'confirmVisibleRequest',shortcut:'Meta+Enter',clarify:'focusDraftKeepPending',deny:'rejectVisibleRequest'},
       question: {identity:['questionId','choiceId'],selection:'aria-pressed',persistence:['reorder','pageChange'],
         other:'focusDraft',pager:'retainDisabledEndpoints'},
     },
     companions: ['AlertStage', 'Button', 'IconButton', 'Card', 'Surface', 'CaelosProvider'],
     slots: {
-      'permission.actions.deny': ['text', null],
+      'permission.actions.deny': ['text', null, 'dangerText'],
       'permission.actions.clarify': ['tonal', null],
       'permission.actions.allow': ['primary', null],
-      'question.pager.previous': ['text', null],
-      'question.pager.next': ['text', null],
+      'question.pager.previous': ['text', null, 'pager'],
+      'question.pager.next': ['text', null, 'pager'],
       'question.choices.answer': ['tonal', 'answerLayout'],
       'question.choices.other': ['tonal', 'answerLayout'],
     },
@@ -173,7 +175,38 @@ export function discoverSharedRecipe(catalog, {component, platform, mode, member
           [platform,'shared'].includes(layout.platform), 'invalid layout '+slot);
         scan(layout);
       }
-      controls.push({slot,owner:key,variant,layout:node.layout ?? null,states:control.states});
+      const binding = {slot,owner:key,variant,layout:node.layout ?? null,states:control.states};
+      if (node.press != null) {
+        // These are named variants of the installed Text button. Only the
+        // shared owner knows the paint and its platform. Slots select it.
+        const role = node.press, path = key+'.press.'+role;
+        const press = ext(get(catalog,path));
+        const danger = role === 'dangerText';
+        const held = {shadow:'none',glow:'--sys-press-glow-opacity',glowOpacity:'{base.opacity.fraction-0}'};
+        const treatment = danger
+          ? {...held,foreground:'--nc-danger-control-ink',source:'--sys-sem-danger-text',decoration:'underline'}
+          : {...held,foreground:'--nc-ready',source:'--sys-sem-ready',ink:'{sys.color.ready}',decoration:'none'};
+        check((danger || role === 'pager') && variant === 'text' && press?.variant === variant &&
+          press.platform === platform && press.modes?.includes(mode) && press.held &&
+          press.context === (danger ? 'action' : 'pager') && hash(press.held) === hash(treatment) &&
+          (danger ? node.danger === true && !node.iconOnly : node.iconOnly === true && !node.danger),
+          'invalid held treatment '+slot);
+        visit(path);
+        scan(press.held);
+        binding.press = role;
+        binding.held = press.held;
+        if (danger) {
+          // Desktop approval is scoped to the shared UI. A lifecycle change
+          // alone cannot reconcile a missing entry in the master palette.
+          const master = get(catalog,'base.color.danger-text');
+          const resolved = alias(get(catalog,'sys.color.danger-text')?.$value) === 'base.color.danger-text' &&
+            master?.$type === 'color' && ext(master)?.paletteRole === 'danger-text';
+          binding.masterPalette = {role:'danger-text',resolved};
+          if (resolved) visit('sys.color.danger-text');
+          else pending.add(path);
+        }
+      }
+      controls.push(binding);
     }
     for (const [key, child] of Object.entries(node)) bindSlots(child,slot+'.'+key,variant);
   }
@@ -183,9 +216,9 @@ export function discoverSharedRecipe(catalog, {component, platform, mode, member
       check(controls.some(binding => binding.owner === key), 'control without slot '+key);
     }
   }
-  const actual = Object.fromEntries(controls.map(({slot,variant,layout,owner}) => {
+  const actual = Object.fromEntries(controls.map(({slot,variant,layout,owner,press}) => {
     check(owner === 'controls.shared.button', 'wrong shared owner '+slot);
-    return [slot.slice(path.length+1), [variant,layout]];
+    return [slot.slice(path.length+1), press ? [variant,layout,press] : [variant,layout]];
   }));
   check(hash(expected.slots) === hash(actual), 'missing or incorrect control binding '+path);
   return {...implementation,path,platform,mode,members,kind,slots,states,behavior,

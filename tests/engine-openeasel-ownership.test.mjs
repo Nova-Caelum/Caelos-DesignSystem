@@ -106,6 +106,19 @@ test('public catalog links keep Button state, delegated layout, Alert type and C
     {part:'text',property:'font-size',value:'var(--base-type-size-px-13)'},
     {part:'shell',property:'padding-top',value:'var(--base-space-px-18)'}
   ).rows.map(row=>row.discovery)
+  const [deny,arrows,glow] = run(catalog,
+    {property:'color',value:'var(--nc-danger-control-ink)'},
+    {property:'color',value:'var(--nc-ready)'},
+    {property:'opacity',value:'var(--sys-press-glow-opacity)'}
+  ).rows.map(row=>row.discovery)
+  const danger = deny.roles.find(r=>r.press==='dangerText')
+  const pager = arrows.roles.find(r=>r.press==='pager')
+  assert.deepEqual(danger.hosts.map(h=>h.slot),['contents.permission.actions.deny'])
+  assert.deepEqual(pager.hosts.map(h=>h.slot).sort(),['contents.question.pager.next','contents.question.pager.previous'])
+  assert.deepEqual(pager.chain,['sys.color.ready','base.color.ready'])
+  assert.ok(danger.missing.includes('press context'))
+  assert.ok(pager.missing.includes('approved press'))
+  assert.deepEqual(glow.roles.filter(r=>r.press).map(r=>r.press).sort(),['dangerText','pager'])
   const tonal = press.roles.find(r=>r.variant==='tonal' && r.state==='pressed')
   assert.equal(tonal.paint,'glass-pressed')
   assert.deepEqual(tonal.chain,['sys.color.ready','base.color.ready'])
