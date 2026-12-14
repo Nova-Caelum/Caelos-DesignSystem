@@ -448,3 +448,84 @@ export function verifyInventory(input, result) {
     !changed.length && isDeepStrictEqual(expected, result);
   return { ok, missing, phantom, changed, gaps: expected.gaps };
 }
+
+// A static spread stays unresolved in Inventory. For an independently verified
+// runtime graph only, recover a class site if the sole caller can forward only
+// fresh event callbacks. Reject aliases that escape, including shorthand props.
+export function projectedSites(input, files) {
+  const scripts = Object.fromEntries(Object.entries(input.files).filter(([file]) =>
+    file === configFile || extensions.includes(posix.extname(file))));
+  const gaps = [], {sources, imports, checker} = closure({...input, files:scripts}, gaps);
+  const result = new Map();
+  if (gaps.some(g => g.reason !== 'unresolved import' || !imports.some(e =>
+    e.file === g.file && e.start === g.start && e.name?.endsWith('.css')))) return result;
+  const ids = [], spreads = [];
+  function walk(node) {
+    if (ts.isIdentifier(node)) ids.push(node);
+    if (ts.isJsxSpreadAttribute(node)) spreads.push(node);
+    ts.forEachChild(node, walk);
+  }
+  for (const [file, source] of sources) if (files.includes(file)) walk(source);
+  function refs(name) {
+    const symbol = checker.getSymbolAtLocation(name);
+    if (!symbol || symbol.declarations?.length !== 1) return [];
+    return ids.filter(id => id !== name && id.text === name.text &&
+      (checker.getSymbolAtLocation(id) === symbol ||
+       (ts.isShorthandPropertyAssignment(id.parent) && checker.getShorthandAssignmentValueSymbol(id.parent) === symbol)));
+  }
+  function handlers(node) {
+    if (!ts.isIdentifier(node)) return false;
+    const decl = checker.getSymbolAtLocation(node)?.valueDeclaration;
+    if (!decl || !ts.isVariableDeclaration(decl) || !ts.isIdentifier(decl.name) ||
+        !(decl.parent.flags & ts.NodeFlags.Const) || !decl.initializer ||
+        decl.parent.parent.modifiers?.some(m => m.kind === ts.SyntaxKind.ExportKeyword) ||
+        !ts.isObjectLiteralExpression(decl.initializer)) return false;
+    const uses = refs(decl.name);
+    return uses.includes(node) && uses.every(id => ts.isJsxSpreadAttribute(id.parent)) &&
+      decl.initializer.properties.every(p => ts.isPropertyAssignment(p) &&
+        ts.isIdentifier(p.name) && /^on[A-Z]\w+$/.test(p.name.text) && ts.isArrowFunction(p.initializer));
+  }
+  for (const spread of spreads) {
+    const attrs = spread.parent.properties, tag = spread.parent.parent;
+    const classes = attrs.filter(p => ts.isJsxAttribute(p) && p.name.getText() === 'className');
+    if (classes.length !== 1 || !/^[a-z]\w*$/.test(tag.tagName.getText()) ||
+        attrs.filter(ts.isJsxSpreadAttribute).length !== 1 || !ts.isIdentifier(spread.expression)) continue;
+    const binding = checker.getSymbolAtLocation(spread.expression)?.valueDeclaration;
+    if (!binding || !ts.isBindingElement(binding) || !binding.dotDotDotToken ||
+        !ts.isObjectBindingPattern(binding.parent) || !ts.isIdentifier(binding.name) ||
+        !isOnly(refs(binding.name), spread.expression)) continue;
+    const parameter = binding.parent.parent, fn = parameter.parent;
+    if (!ts.isParameter(parameter) || !ts.isFunctionDeclaration(fn) ||
+        fn.parameters.length !== 1 || !fn.name || !ts.isSourceFile(fn.parent) ||
+        !fn.modifiers?.some(m => m.kind === ts.SyntaxKind.ExportKeyword) ||
+        fn.modifiers.some(m => m.kind === ts.SyntaxKind.DefaultKeyword) ||
+        checker.getSymbolAtLocation(fn.name)?.declarations?.length !== 1 ||
+        refs(fn.name).some(id => !ts.isImportSpecifier(id.parent) || id.parent.propertyName !== id)) continue;
+    const file = fn.getSourceFile().fileName;
+    if (file === input.entry) continue;
+    const incoming = imports.filter(e => e.target === file && files.includes(e.file) && !e.typeOnly);
+    if (incoming.length !== 1) continue;
+    const edge = incoming[0];
+    const statement = sources.get(edge.file).statements.find(s =>
+      ts.isImportDeclaration(s) && s.moduleSpecifier.getStart() === edge.start);
+    const names = statement?.importClause?.namedBindings;
+    if (!names || !ts.isNamedImports(names) || statement.importClause.name) continue;
+    const named = names.elements.filter(e => (e.propertyName ?? e.name).text === fn.name.text);
+    if (named.length !== 1 || named[0].isTypeOnly) continue;
+    const calls = refs(named[0].name);
+    if (calls.length !== 1 || !ts.isJsxSelfClosingElement(calls[0].parent) ||
+        calls[0].parent.tagName !== calls[0] || !/^[A-Z]/.test(calls[0].text)) continue;
+    const site = calls[0].parent;
+    const taken = new Set(binding.parent.elements.filter(e => !e.dotDotDotToken)
+      .map(e => keyOf(e.propertyName ?? e.name)));
+    if (!site.attributes.properties.every(p => ts.isJsxSpreadAttribute(p)
+      ? handlers(p.expression) : taken.has(p.name.getText()))) continue;
+    result.set(file + ':' + classes[0].getStart() + ':' + classes[0].end,
+      {caller: span(site), spread: span(spread)});
+  }
+  return result;
+}
+
+function isOnly(uses, node) {
+  return uses.length === 1 && uses[0] === node;
+}

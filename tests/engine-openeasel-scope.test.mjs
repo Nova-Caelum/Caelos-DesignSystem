@@ -176,3 +176,30 @@ test('child module owners keep projected provenance and cannot inherit another f
     }
   } finally {await browser.close()}
 })
+
+test('installed layers and nested conditions preserve browser priority and registration uncertainty',async()=>{
+  const browser = await load('playwright').chromium.launch()
+  try {
+    const page = await browser.newPage({offline:true,viewport:phone})
+    const {request,config} = await observe(page,'',markup,'opacity:var(--fade)')
+    const text = '@layer first, second;'+
+      '@property --fade { syntax:"<number>"; inherits:false; initial-value:1 }'+
+      '@layer first { main { --fade:0.5; @supports (display:grid) {'+
+      ' --pad:7px!important; padding-top:19px!important } } }'+
+      '@layer second { main { --pad:11px!important; padding-top:12px!important; padding-left:15px } }'
+    await page.locator('style').first().evaluate((node,value)=>node.textContent=value,text)
+    const installed = {...config,styles:[{file:'layers.css',text}]}
+    const read = ()=>page.locator('main').evaluate(n=>[getComputedStyle(n).paddingTop,getComputedStyle(n).paddingLeft])
+    const before = await read()
+    assert.deepEqual(before,['19px','7px'])
+    const {facts,frame} = await observeScope(page,request,installed)
+    const fact = key=>facts[frame.rows.findIndex(r=>frame.declarations.find(
+      d=>d.occurrence===r.occurrence).property===key)]
+    const pad = fact('padding')
+    assert.equal(pad.aliases[0].value,'7px')
+    assert.deepEqual(pad.slots.filter(s=>!s.wins).map(s=>s.key),['padding-top'])
+    assert.equal(fact('opacity').aliases,null)
+    assert.deepEqual(await read(),before)
+    await assert.rejects(()=>observeScope(page,request,config),/exact isolated/)
+  } finally {await browser.close()}
+})

@@ -1,7 +1,7 @@
 import {selectorState,rawSelector} from './openeasel-states.mjs'
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual as same } from 'node:util';
-import { extract } from './openeasel-closure.mjs';
+import { extract, runtimeScope } from './openeasel-closure.mjs';
 import { checkModule, readRegion } from './openeasel-region.mjs';
 import { cssReferences, media, lint, hash } from './openeasel-lint.mjs';
 import { inventory, verifyInventory } from './openeasel-inventory.mjs';
@@ -111,4 +111,65 @@ export function convert(input) {
   const status = conflict || [sourceAudit, irAudit].some(report => report.status === 'failed') ?
     'failed' : gaps.length ? 'incomplete' : 'clean';
   return { status, manifest, ir, evidence, facts, replay, uses, gaps, sourceAudit, irAudit };
+}
+
+// A source replay and a per-view declaration ledger for a trusted mount.
+// Keep raw source, rejected syntax and missing evidence independent of Match.
+// The caller seals the observations outside the conversion worker.
+export function replayProject({source, closure, scopes, samples, build, css, map, styles,
+  modules, revision, platform, root, sheet}) {
+  const fresh = extract(source);
+  if (!same(fresh, closure)) throw Error('project closure mismatch');
+  const runtime = runtimeScope(fresh, {inputs:build.inputs, maps:[map, build.scriptMap]});
+  const declarations = fresh.places.filter(p => p.kind === 'css');
+  const ids = new Set(declarations.map(p => p.occurrence));
+  if (ids.size !== declarations.length || declarations.some(p =>
+    source.files[p.file].slice(p.start, p.end) !== p.raw)) throw Error('invalid declaration census');
+  const pins = {source:hash(source), css:hash(css), map:hash(map)};
+  const scopePin = hash({styles, modules, revision, platform});
+  if (!samples.length || samples.length !== scopes.length ||
+      new Set(samples.map(s => s.sample)).size !== samples.length) throw Error('incomplete sample plan');
+
+  const views = scopes.map(({frame, facts, scopePin:pin, observation}, i) => {
+    const expected = samples[i];
+    if (frame.kind !== 'matched-rules' || frame.status !== 'diagnostic' ||
+        frame.revision !== revision || frame.platform !== platform ||
+        frame.root !== root || frame.sheet !== sheet || frame.sample !== expected.sample ||
+        !frame.sample || !same(frame.renderer, expected.renderer) || !same(frame.pins, pins) ||
+        !same(frame.runtime, runtime) || !same(frame.declarations, declarations) ||
+        pin !== scopePin || facts.length !== frame.rows.length ||
+        observation !== expected.observation || observation !== hash({frame, facts, scopePin}))
+      throw Error('stale project observation');
+
+    const rows = new Map(), seen = new Set();
+    const missing = frame.gaps.filter(g => g.reason !== 'browser rejected declaration');
+    if (!same(missing.slice(0, fresh.gaps.length), fresh.gaps)) throw Error('lost source gaps');
+    const incomplete = frame.external.length || missing.length > fresh.gaps.length;
+    function add({ordinal, occurrence, range}, status, evidence) {
+      const key = JSON.stringify([ordinal, occurrence]);
+      if (!Number.isSafeInteger(ordinal) || !frame.elements[ordinal] || !ids.has(occurrence) || seen.has(key))
+        throw Error('invalid project application');
+      seen.add(key);
+      if (!rows.has(occurrence)) rows.set(occurrence, []);
+      rows.get(occurrence).push({ordinal, range, status, evidence});
+    }
+    for (const [index, row] of frame.rows.entries()) {
+      const f = facts[index], slots = f?.slots;
+      const complete = slots?.length && slots.every(s => s.file && typeof s.wins === 'boolean' &&
+        (s.winnerOccurrence === undefined || ids.has(s.winnerOccurrence)));
+      const status = !complete ? 'unknown' : slots.every(s => s.wins) ? 'wins' :
+        slots.some(s => s.wins) ? 'partial' : 'shadowed';
+      add(row, status, f);
+    }
+    for (const gap of frame.gaps)
+      if (gap.reason === 'browser rejected declaration') add(gap, 'rejected', gap);
+    // Absence of a selector match is local to this exact root and sample.
+    // It never proves that another view, pseudo-element or state is inactive.
+    return {sample:frame.sample, observation, gaps:frame.gaps, external:frame.external,
+      declarations:declarations.map(({occurrence}) => ({
+        occurrence, status:rows.has(occurrence) ? 'observed' : incomplete ? 'unknown' : 'unmatched',
+        applications:rows.get(occurrence) ?? []
+      }))};
+  });
+  return {status:'diagnostic', revision, platform, pins, scopePin, runtime, closure:fresh, views};
 }

@@ -75,7 +75,7 @@ function identity(job) {
   return hash({job,runtime:runtime()})
 }
 
-function steps(job,state) {
+function steps(job,state,root,projectPins) {
   const {environment,run,name,additions,deferrals} = job
   const input=()=>job.input ?? state.analyze.report.preparation.input
   const request = ()=>{
@@ -86,6 +86,20 @@ function steps(job,state) {
     ...((job.analysis || job.input.entry!==undefined || job.input.stylesheet!==undefined || additions.length) && {
       analyze:async()=>{
         if (!job.analysis) throw Error('unverified additions or missing imported source analysis')
+        if (Object.hasOwn(job.analysis,'project')) {
+          const {project,catalogPin,platform,environment} = job.analysis
+          if (Object.hasOwn(job,'input') || job.additions.length ||
+              Object.keys(job.analysis).some(k=>!['project','catalog','catalogPin','platform','environment'].includes(k)) ||
+              projectPins?.catalog!==catalogPin || platform!==project.platform || hash(environment)!==hash(project.samples))
+            throw Error('unexpected project inputs or missing controller pins')
+          const {analyzeProject}=await import('./openeasel-apply.mjs')
+          const report=analyzeProject(root,job.analysis,projectPins)
+          // Observations alone cannot supply an approved portable recipe.
+          const gaps = report.plan.filter(row=>row.reasons.length)
+            .map(({occurrence,reasons})=>({occurrence,reasons}))
+          gaps.push(...report.runtime.gaps,{reason:'complete reviewed project recipe required'})
+          return {report,status:'incomplete',gaps}
+        }
         const {analyze}=await import('./openeasel-analyze.mjs')
         const report=await analyze(job.analysis)
         if (report.status!=='review') return {report,status:'incomplete',gaps:report.gaps}
@@ -222,7 +236,7 @@ export async function workflow(folder,{job,action='start',seq,until='handoff',re
       return result()
     }
     if (state.phase!=='running') throw Error('job already '+state.phase)
-    const plan = steps(job,state)
+    const plan = steps(job,state,root,trust.project)
     if (!Object.hasOwn(plan,until) || Object.hasOwn(state,until)) throw Error('invalid or completed target')
     for (const [stage,run] of Object.entries(plan)) {
       if (Object.hasOwn(state,stage)) continue
