@@ -1,17 +1,20 @@
 import {createRequire} from 'node:module'
-import {extract} from './openeasel-closure.mjs'
+import {extract,runtimeFiles} from './openeasel-closure.mjs'
 import {hash} from './openeasel-hash.mjs'
 
 const ts = createRequire(import.meta.url)('typescript')
 
-// Find direct JSX bindings, including classes in template spans. A stylesheet
-// filename or DOM class by itself never identifies a component or callback.
+// Join each verified module export to the JSX attribute that consumed it,
+// including references lifted through const bindings in child modules.
+// Exclude overwritten props, opaque spreads and type-only import paths.
 function useSites(input) {
-  const {entry,files} = input
-  const source = ts.createSourceFile(entry,files[entry],ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX)
-  const refs = new Map(), sites = []
-  for (const item of extract(input).inventory.occurrences) {
-    if (item.file===entry && item.moduleRef?.target) refs.set(item.start,item.moduleRef)
+  const {inventory} = extract(input)
+  const live = runtimeFiles({entries:[input.entry],inventory}), refs = new Map(), sites = []
+  for (const item of inventory.occurrences) {
+    if (!item.moduleRef?.target || item.id!==item.winner || !item.via.length) continue
+    const id = item.via[0]
+    if (!refs.has(id)) refs.set(id,[])
+    refs.get(id).push(item)
   }
   function visit(node,component,action=null) {
     if (ts.isFunctionDeclaration(node)) component = node.name?.text
@@ -24,18 +27,20 @@ function useSites(input) {
           ? click.body.expression : click
         action = {name:handler && ts.isIdentifier(handler) ? handler.text : null,label:attrs.has('aria-label')}
       }
-      const expr = attrs.get('className')?.expression
-      const members = expr && ts.isTemplateExpression(expr) ? expr.templateSpans.map(s=>s.expression) : [expr]
-      for (const member of members) {
-        if (!component || !member || !ts.isPropertyAccessExpression(member)) continue
-        const ref = refs.get(member.getStart())
-        if (ref) sites.push({file:ref.target,key:ref.key,component,action,
-          tag:tag.tagName.getText(),offset:member.getStart(),part:attrs.get('data-part')?.text})
+      const file = node.getSourceFile().fileName
+      for (const attr of tag.attributes.properties) {
+        if (!component || !ts.isJsxAttribute(attr) || attr.name.text!=='className') continue
+        for (const {moduleRef:ref,start} of refs.get(file+':'+attr.getStart()+':'+attr.end)??[]) {
+          sites.push({file:ref.target,key:ref.key,component,action,source:file,
+            tag:tag.tagName.getText(),offset:start,part:attrs.get('data-part')?.text})
+        }
       }
     }
     ts.forEachChild(node,child=>visit(child,component,action))
   }
-  visit(source)
+  for (const file of live) if (/\.[jt]sx?$/.test(file)) {
+    visit(ts.createSourceFile(file,input.files[file],ts.ScriptTarget.Latest,true))
+  }
   return sites
 }
 
@@ -116,7 +121,7 @@ export function attributeScope(scope,source,diagnostic) {
       (context ? s.action?.label===context.label : !s.action))
     if (!matches.length || (p.property.startsWith('--') &&
         frame.declarations.filter(d=>d.property===p.property).length!==1)) return gap('binding')
-    if (new Set(matches.map(s=>JSON.stringify([s.component,s.action?.name]))).size!==1)
+    if (new Set(matches.map(s=>JSON.stringify([s.source,s.component,s.action?.name]))).size!==1)
       return gap('ambiguous')
     const {component,action} = matches[0]
     const target = targetOf(el,fact)
@@ -141,7 +146,7 @@ export function attributeScope(scope,source,diagnostic) {
       kit:kits[0]??null,condition:current?'current':p.condition[0]?.replace(/^@media\s+/,'')??'default',
       cascade,aliases:aliases.map(({name,file,value})=>({name,file,value}))}
     return {...row,assignment,consumers:consumers.map(d=>d.occurrence),recipeHint:recipes?.[0]??null,
-      sites:matches.map(s=>s.offset),slots,aliases}
+      sites:matches.map(s=>s.offset),siteFile:matches[0].source,slots,aliases}
   })
   return {status:'diagnostic',observation:scope.observation,revision:frame.revision,scopePin,catalogPin:diagnostic.catalogPin,results}
 }

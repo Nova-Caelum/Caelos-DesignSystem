@@ -59,7 +59,11 @@ function closure({ files, entry, externals = [] }, gaps) {
         const mapped = relative ? undefined : mappedPath(file, name);
         const target = relative ? resolve(files, file, name) : mapped;
         const external = !!name && !relative && mapped === undefined && externals.includes(name);
-        imports.push({ ...span(specifier), name, target: target ?? null, external });
+        const typeOnly = /\.(?:[cm]?ts|tsx)$/.test(file) && (
+          (ts.isImportDeclaration(node) && node.importClause?.isTypeOnly) ||
+          (ts.isExportDeclaration(node) && node.isTypeOnly));
+        imports.push({ ...span(specifier), name, target: target ?? null, external,
+          ...(typeOnly && { typeOnly: true }) });
         if (target) {
           targets.set(file + '\0' + name, target);
           queue.add(target);
@@ -249,12 +253,26 @@ export function inventory(input) {
     return { ...span(spec), key: node.name.text };
   }
 
+  function joinedModules(call) {
+    const method = (n, key) => ts.isCallExpression(n) && !n.questionDotToken &&
+      ts.isPropertyAccessExpression(n.expression) && !n.expression.questionDotToken &&
+      n.expression.name.text === key && n.arguments.length === 1;
+    if (!method(call, 'join') || !ts.isStringLiteral(call.arguments[0]) || call.arguments[0].text !== ' ') return;
+    const filter = call.expression.expression;
+    if (!method(filter, 'filter')) return;
+    const predicate = filter.arguments[0], array = filter.expression.expression;
+    if (!ts.isIdentifier(predicate) || predicate.text !== 'Boolean' || checker.getSymbolAtLocation(predicate) ||
+        !ts.isArrayLiteralExpression(array) || !array.elements.length) return;
+    return array.elements.every(e => moduleRef(e) || (ts.isBinaryExpression(e) &&
+      ts.isIdentifier(e.left) && e.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken &&
+      moduleRef(e.right))) ? array : undefined;
+  }
   function classes(expr, path, via, seen = new Set()) {
     const node = unwrap(expr);
     if (seen.has(node)) return gap(node, 'cyclic class reference');
     seen.add(node);
     const descend = child => classes(child, path, via, new Set(seen));
-    const ref = moduleRef(node);
+    const ref = moduleRef(node), joined = joinedModules(node);
     if (ref) {
       const item = record(node, [...path, ref.key], 'class', node, via);
       item.moduleRef = ref;
@@ -290,6 +308,8 @@ export function inventory(input) {
       descend(node.whenFalse);
     } else if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) {
       descend(node.right);
+    } else if (joined) {
+      descend(joined);
     } else if (ts.isCallExpression(node) && /^(cn|clsx|cx|classNames)$/.test(node.expression.getText())) {
       node.arguments.forEach(descend);
     } else if (ts.isArrayLiteralExpression(node)) {

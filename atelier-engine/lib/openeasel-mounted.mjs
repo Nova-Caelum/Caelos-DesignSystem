@@ -1,12 +1,12 @@
 import {isDeepStrictEqual as same} from 'node:util'
 import {SourceMap} from 'node:module'
-import {extract} from './openeasel-closure.mjs'
+import {extract,runtimeScope} from './openeasel-closure.mjs'
 import {hash} from './openeasel-hash.mjs'
 
 // A trusted harness provides an isolated, settled page and the exact build
 // artifacts. Never execute submitted code here. Matched rules can lose the
 // cascade. These observations must never satisfy the survey receipt contract.
-function declarationIndex(source, map, css) {
+function declarationIndex(source, map, css, build) {
   const closure = extract(source)
   const declarations = closure.places.filter(p => p.kind === 'css')
   const offsets = new Map()
@@ -40,7 +40,8 @@ function declarationIndex(source, map, css) {
     if (line == null) return
     return index.get(JSON.stringify([file,line + at.originalColumn,name]))
   }
-  return {declarations, gaps:[...closure.gaps], locate}
+  const runtime = build && runtimeScope(closure,{inputs:build.inputs,maps:[map,build.scriptMap]})
+  return {declarations, gaps:[...closure.gaps], locate,runtime}
 }
 
 async function nodes(session, selector, parent) {
@@ -64,7 +65,7 @@ export async function observeMounted(page, request) {
   const {source,revision,platform,sample,root,sheet,css,map} = structuredClone(request)
   if (!['desktop','mobile'].includes(platform) ||
       ![revision,sample,root,sheet,css].every(s => typeof s === 'string' && s.trim())) throw Error('missing observation scope')
-  const {declarations,gaps,locate} = declarationIndex(source,map,css)
+  const {declarations,gaps,locate,runtime} = declarationIndex(source,map,css,structuredClone(request.build))
   const session = await page.context().newCDPSession(page)
   try {
     const headers = []
@@ -107,8 +108,13 @@ export async function observeMounted(page, request) {
             external.push({ordinal,file:p.external,range:prop.range})
             continue
           }
-          if (!p || prop.parsedOk === false) {
+          if (!p) {
             gaps.push({ordinal,property:prop.name,range:prop.range,reason:'unmapped declaration'})
+            continue
+          }
+          if (prop.parsedOk === false) {
+            gaps.push({ordinal,occurrence:p.occurrence,property:prop.name,range:prop.range,
+              reason:'browser rejected declaration'})
             continue
           }
           const key = JSON.stringify([ordinal,p.occurrence])
@@ -123,7 +129,7 @@ export async function observeMounted(page, request) {
       throw Error('mount changed during observation')
     const pins = {source:hash(source),css:hash(css),map:hash(map)}
     return {kind:'matched-rules',status:'diagnostic',revision,platform,sample,root,sheet,
-      renderer,pins,elements,declarations,rows,external,gaps}
+      renderer,pins,elements,declarations,rows,external,gaps,...(runtime && {runtime})}
   } finally {
     await session.detach()
   }
