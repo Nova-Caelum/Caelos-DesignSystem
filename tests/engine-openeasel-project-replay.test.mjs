@@ -1,3 +1,5 @@
+import {projectElements} from '../atelier-engine/lib/openeasel-elements.mjs'
+import {inspectControls} from '../atelier-engine/lib/openeasel-controls.mjs'
 import {mkdtempSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
@@ -113,6 +115,7 @@ test('the controller checkpoints project analysis without accepting an unpinned 
   assert.equal(state.phase,'held')
   assert.equal(state.analyze.report.status,'diagnostic')
   assert.equal(state.analyze.report.plan.length,4)
+  assert.deepEqual(state.analyze.report.elements.map(e=>e.tag),['div','Card'])
   assert.equal(state.generate,undefined)
   const same=await workflow(dir,{job,action:'status'},trust)
   assert.equal(hash(same.analyze),hash(state.analyze))
@@ -120,4 +123,45 @@ test('the controller checkpoints project analysis without accepting an unpinned 
   assert.match(missing.reason.gaps[0],/controller pins/)
   project.samples.reverse()
   await assert.rejects(workflow(dir,{job,action:'status'},trust),/stale/)
+})
+
+test('runtime JSX includes both uses of a spread and excludes type-only trees',()=>{
+  const app = 'import type {Unused} from "./types"; const events={onClick:go}; '+
+    '<><button {...events} onClick={replace}/><button {...events}/></>'
+  const source = {entry:'a.tsx',files:{'a.tsx':app,'types.tsx':'export type Unused=1; <main/>'}}
+  const replay = {closure:extract(source),runtime:{files:[source.entry]}}
+  const elements = projectElements(replay,source)
+  assert.deepEqual(elements.map(e=>e.tag),['button','button'])
+  const [losing,winning,other] = elements.flatMap(e=>e.attributes.flatMap(a=>a.actions))
+  assert.equal(losing.winner,winning.occurrence)
+  assert.notEqual(losing.occurrence,other.occurrence)
+  assert.equal(other.winner,other.occurrence)
+  const id = elements[1].attributes[0].occurrence
+  replay.closure.inventory.occurrences = replay.closure.inventory.occurrences.filter(i=>i.id!==id)
+  assert.throws(()=>projectElements(replay,source),/missing JSX occurrence/)
+})
+
+test('class signatures need consistent direct references to distinguish repeated uses',()=>{
+  const file = 'a.tsx', css = 'a.module.css'
+  const app = 'import m from "./a.module.css"; const view=<>'+
+    '<button className={`${m.item} kit-button`} onClick={add}/>'+
+    '{items.map(item=><button className={`${m.item} kit-button`} onClick={edit}/>)}'+
+    '</>'
+  const source = {entry:file,files:{[file]:app,[css]:'.item{display:block}'},modules:{[css]:{item:'row'}}}
+  const replay = {closure:extract(source),runtime:{files:[file,css]},platform:'mobile'}
+  const elements = projectElements(replay,source)
+  const frame = {sample:'one',elements:[{tag:'button',classes:'row kit-button'}]}
+  const row = (position,action)=>({sample:frame.sample,ordinal:0,siteFile:file,sites:[position],assignment:{action}})
+  const first = row(app.indexOf('m.item'),'add'), last = row(app.lastIndexOf('m.item'),'edit')
+  const check = (...results)=>inspectControls(replay,[{frame}],{},elements,[{results}])[0]
+  assert.equal(check().sites.length,2)
+  assert.equal(check().source.element,null)
+  assert.equal(check(first).source.element,elements[0].id)
+  assert.equal(check(last).source.element,elements[1].id)
+  assert.equal(check(last).source.actions[0].occurrence,elements[1].attributes[1].occurrence)
+  for (const conflict of [check(last,first),check({...first,siteFile:'b.tsx'}),check(last,{...last,assignment:{action:'add'}})]) {
+    assert.equal(conflict.source.element,null)
+    assert.equal(conflict.source.conflict,true)
+    assert.ok(conflict.reasons.includes('whole component review'))
+  }
 })

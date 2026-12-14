@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import { craftAnchors } from '../atelier-engine/lib/craft-anchors.mjs';
+import { craftAnchors, sourceElements } from '../atelier-engine/lib/craft-anchors.mjs';
 import { readEvents } from '../atelier-engine/lib/events.mjs';
 import { executeStep, runJob } from '../atelier-engine/lib/run.mjs';
 
@@ -181,4 +181,43 @@ test('a conditional repeated template retains context without pretending to coun
   assert.deepEqual(anchors[0].context.map(c => c.kind), ['conditional', 'repeat']);
   assert.equal(anchors[0].name, 'Pin item');
   assert.equal(anchors[0].part, 'pin');
+});
+
+test('source inventory counts lexical sites once and preserves explicit spread coordinates', () => {
+  const jsx = 'const v = <>🚀<header data-part="bar" icon={<Mark />} {...handlers}>' +
+    '{ready && items.map(item => <span>{item}</span>)}</header></>';
+  const at = '1:' + (jsx.indexOf('{...') + 1);
+  const bar = { ...button('bar'), role: 'visual', triggers: ['drag'] };
+  const line = { id: 'drag', handler: 'spread', covers: [{ prop: '{...}', at }] };
+  const receipt = craftAnchors(jsx, frame([bar]), { lines: [line] });
+  const { inventory } = receipt;
+  assert.deepEqual(inventory, sourceElements(jsx));
+  assert.deepEqual(inventory.map(e => [e.tag, e.container]), [
+    ['header', null], ['Mark', jsx.indexOf('<header')], ['span', jsx.indexOf('<header')],
+  ]);
+  assert.deepEqual(inventory[2].context.map(c => c.kind), ['conditional', 'repeat']);
+  assert.deepEqual(inventory[0].events, []);
+  const spread = inventory[0].attributes.at(-1);
+  assert.equal(jsx.slice(spread.start, spread.end), '{...handlers}');
+  assert.equal(spread.at, at);
+  assert.throws(() => craftAnchors(jsx, frame([{ ...bar, triggers: [] }]), { lines: [line] }), /omitted/);
+  assert.throws(() => craftAnchors(jsx, frame([bar]), { lines: [line, line] }), /duplicate/);
+  assert.throws(() => craftAnchors(' ' + jsx, frame([bar]), { lines: [line] }), /stale/);
+  assert.deepEqual(sourceElements('const value = <T> input', 'value.ts'), []);
+});
+
+test('a tied action needs a source binding even without explicit covers', () => {
+  const jsx = '<><button onClick={run}>Run</button><button>Other</button></>';
+  const list = JSON.parse(behaviours);
+  const line = list.lines[0];
+  delete line.covers;
+  line.handler = 'run';
+  const run = button('run');
+  const other = { ...button('other'), triggers: ['none'] };
+  const { inventory } = craftAnchors(jsx, frame([run]), list);
+  assert.deepEqual(inventory, craftAnchors(jsx, frame([run, other]), list).inventory);
+  assert.throws(() => craftAnchors(jsx, frame([other]), list), /omitted.*onClick/);
+  assert.throws(() => craftAnchors(jsx, frame([button('other')]), list), /omitted.*onClick/);
+  // The same scenario may also assert a sibling with no action.
+  assert.deepEqual(inventory, craftAnchors(jsx, frame([run, button('other')]), list).inventory);
 });

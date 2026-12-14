@@ -1,3 +1,4 @@
+import { compareHandlers, findActionHandlers } from '../../scripts/behaviour-check/count-handlers.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -26,9 +27,9 @@ function intrinsicRole(tag, attrs) {
   return tagRoles.get(tag) ?? null;
 }
 
-function elements(source) {
+function elements(source, filename = 'screen.tsx') {
   const ts = require('typescript');
-  const file = ts.createSourceFile('screen.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const file = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest, true);
   if (file.parseDiagnostics.length) {
     throw new Error(`Craft cannot anchor invalid source-screen JSX: ${ts.flattenDiagnosticMessageText(file.parseDiagnostics[0].messageText, ' ')}`);
   }
@@ -53,20 +54,24 @@ function elements(source) {
     }
     return result.replace(/\s+/gu, ' ').trim();
   }
-  function inspect(node, context) {
+  function inspect(node, context, container) {
     const opening = node.openingElement ?? node;
     const tag = opening.tagName.getText(file);
     const attrs = new Map();
     const events = [];
+    const attributes = [];
     for (const attr of opening.attributes.properties) {
+      const start = attr.getStart(file);
+      const pos = file.getLineAndCharacterOfPosition(start);
+      const at = `${pos.line + 1}:${pos.character + 1}`;
+      const prop = ts.isJsxAttribute(attr) ? attr.name.getText(file) : '{...}';
+      attributes.push({ prop, start, end: attr.end, at });
       if (!ts.isJsxAttribute(attr)) continue;
-      const prop = attr.name.getText(file);
       attrs.set(prop, literal(attr.initializer));
       const expr = attr.initializer?.expression;
       if (!/^on[A-Z]/u.test(prop) || !expr) continue;
-      const pos = file.getLineAndCharacterOfPosition(attr.getStart(file));
       const handler = ts.isIdentifier(expr) || ts.isPropertyAccessExpression(expr) ? expr.getText(file) : null;
-      events.push({ prop, at: `${pos.line + 1}:${pos.character + 1}`, handler });
+      events.push({ prop, at, handler });
     }
     const role = intrinsicRole(tag, attrs);
     const part = attrs.get('data-part') ?? null;
@@ -79,10 +84,13 @@ function elements(source) {
     if (!keys.size) keys.add(key(tag));
     // TypeScript positions are zero-based UTF-16 code units with an exclusive end.
     const anchor = { start: node.getStart(file), end: node.end, tag, part, role, name, events, context };
-    entries.push({ anchor, keys, jsx: node.getText(file), parent: node.parent });
+    entries.push({ anchor, attributes, container, keys, jsx: node.getText(file), parent: node.parent });
   }
-  function visit(node, context = []) {
-    if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) inspect(node, context);
+  function visit(node, context = [], container = null) {
+    if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
+      inspect(node, context, container);
+      container = node.getStart(file);
+    }
     let kind;
     if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)
         && ['map', 'flatMap'].includes(node.expression.name.text)) kind = 'repeat';
@@ -90,10 +98,20 @@ function elements(source) {
         (ts.isBinaryExpression(node) && [ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken,
           ts.SyntaxKind.QuestionQuestionToken].includes(node.operatorToken.kind))) kind = 'conditional';
     if (kind) context = [...context, { kind, start: node.getStart(file), end: node.end }];
-    ts.forEachChild(node, child => visit(child, context));
+    ts.forEachChild(node, child => visit(child, context, container));
   }
   visit(file);
   return entries;
+}
+
+// Lexical containment includes JSX passed as a prop. It does not imply a DOM
+// parent. A repeated template has one site regardless of its mounted count.
+function inventory(entries) {
+  return entries.map(({ anchor, attributes, container }) => ({ ...anchor, attributes, container }));
+}
+
+export function sourceElements(source, filename) {
+  return inventory(elements(source, filename));
 }
 
 // Descriptions, expectations and trigger words cannot establish identity. A declared
@@ -133,7 +151,7 @@ function resolveNeed(need, entries, covers, lines) {
   }
   for (const trigger of need.triggers) {
     const sites = covers.get(trigger);
-    if (sites?.length) options = options.filter(({ anchor }) => sites.some(site => hasSite(anchor, site)));
+    if (sites?.length) options = options.filter(entry => sites.some(site => hasSite(entry, site)));
   }
   if (options.length === 1) return [options[0].anchor];
   // A single observed step can describe an identical group of static siblings.
@@ -144,7 +162,10 @@ function resolveNeed(need, entries, covers, lines) {
   return [];
 }
 
-function hasSite(anchor, site) {
+function hasSite({ anchor, attributes }, site) {
+  // A spread is a source location only. Inventory separately resolves its
+  // members, shadowing and gaps. Never manufacture an event for a spread.
+  if (site.prop === '{...}') return attributes.some(a => a.prop === site.prop && a.at === site.at);
   return anchor.events.some(e => e.prop === site.prop && e.at === site.at);
 }
 
@@ -152,12 +173,27 @@ export function craftAnchors(source, wireframe, behaviours = {}) {
   const entries = elements(source);
   const needs = wireframe?.needs;
   if (!Array.isArray(needs) || !needs.length) throw new Error('Craft needs a nonempty wireframe.json needs array');
-  const covers = new Map((behaviours.lines ?? []).map(line => [line.id, line.covers ?? []]));
+  const covers = new Map();
+  const declared = new Map();
+  const handlers = behaviours.screen && findActionHandlers(source, 'screen.tsx', { componentRoles: behaviours.componentRoles });
+  for (const line of behaviours.lines ?? []) {
+    if (covers.has(line.id)) throw new Error(`Craft duplicate behaviour ${line.id}`);
+    // The existing coverage checker also resolves directly named actions
+    // without explicit coordinates. An inferred action must be present, but
+    // the same scenario can also assert unrelated elements. Only declared
+    // coordinates may narrow the candidates for an individual need.
+    const tied = handlers ? compareHandlers(handlers, { ...behaviours, lines: [line] }).covered : [];
+    declared.set(line.id, line.covers ?? []);
+    covers.set(line.id, [...(line.covers ?? []), ...tied]);
+  }
+  for (const sites of covers.values()) for (const site of sites) {
+    if (!entries.some(entry => hasSite(entry, site))) throw new Error(`Craft stale source-screen site ${site.prop} at ${site.at}`);
+  }
   const bindings = new Map();
   const unmatched = [];
   const ids = new Set();
   for (const need of needs) {
-    const anchors = resolveNeed(need, entries, covers, behaviours.lines ?? []);
+    const anchors = resolveNeed(need, entries, declared, behaviours.lines ?? []);
     if (!anchors.length || anchors.some(anchor => bindings.has(anchor)) || ids.has(need.id)) unmatched.push(need.id);
     else for (const anchor of anchors) bindings.set(anchor, need);
     ids.add(need.id);
@@ -165,15 +201,17 @@ export function craftAnchors(source, wireframe, behaviours = {}) {
   if (unmatched.length) {
     throw new Error(`Craft needs without a distinct source-screen anchor: ${unmatched.join(', ')}. Use the JSX label, id, data-part or handler as the need id and rerun Craft.`);
   }
-  for (const { anchor } of entries) {
+  for (const entry of entries) {
+    const { anchor } = entry;
     for (const [id, sites] of covers) {
       if (bindings.get(anchor)?.triggers.includes(id)) continue;
-      const omitted = sites.find(site => hasSite(anchor, site));
+      const omitted = sites.find(site => hasSite(entry, site));
       if (omitted) throw new Error(`Craft omitted source-screen ${omitted.prop} at ${omitted.at}; rerun Craft.`);
     }
   }
   return {
     file: 'source-screen', sha256: createHash('sha256').update(source).digest('hex'),
+    inventory: inventory(entries),
     anchors: entries.filter(e => bindings.has(e.anchor)).map(({ anchor }) => ({
       need: bindings.get(anchor).id, triggers: [...bindings.get(anchor).triggers].sort(), ...anchor })),
   };
