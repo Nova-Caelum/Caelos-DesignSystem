@@ -33,13 +33,21 @@ function trace({root,sheet,styles,modules,places,rows,css}) {
       document.querySelector('[style]') || document.querySelector('link[rel=stylesheet]'))
     throw Error('expected exact isolated author sheets')
   const rules = []
-  function visit(list,file,media=[]) {
+  const registrations = new Set()
+  function visit(list,file,media=[],parent) {
     for (const rule of list) {
-      if (rule instanceof CSSMediaRule) visit(rule.cssRules,file,[...media,rule.conditionText])
-      else if (rule instanceof CSSSupportsRule && file) visit(rule.cssRules,file,media)
-      else if (rule instanceof CSSStyleRule) {
-        if (rule.cssRules.length || rule.style.getPropertyValue('all')) throw Error('unsupported nested or reset rule')
-        rules.push({rule,file,media})
+      if (rule instanceof CSSMediaRule) visit(rule.cssRules,file,[...media,rule.conditionText],parent)
+      else if (file && (rule instanceof CSSSupportsRule || rule instanceof CSSLayerBlockRule))
+        visit(rule.cssRules,file,media,parent)
+      else if (file && rule instanceof CSSLayerStatementRule) continue
+      else if (file && rule instanceof CSSPropertyRule) registrations.add(rule.name)
+      else if (rule instanceof CSSStyleRule || (file && parent && rule instanceof CSSNestedDeclarations)) {
+        if ((!file && rule.cssRules.length) || rule.style.getPropertyValue('all'))
+          throw Error('unsupported nested or reset rule')
+        // Leave the declarations inside their original rules. The browser
+        // decides active conditions, layer precedence and important reversal.
+        rules.push({rule,file,media,selector:rule.selectorText??parent?.selectorText})
+        if (rule.cssRules?.length) visit(rule.cssRules,file,media,rule)
       } else if (!(rule instanceof CSSKeyframesRule || rule instanceof CSSFontFaceRule))
         throw Error('unsupported rule scope '+rule.constructor.name)
     }
@@ -135,16 +143,17 @@ function trace({root,sheet,styles,modules,places,rows,css}) {
       const refs = [...value.matchAll(/\bvar\(\s*(--[\w-]+)\s*\)/g)]
       if (refs.length!==(value.match(/\bvar\(/gi)??[]).length || path.length>32) return null
       for (const [,name] of refs) {
+        if (registrations.has(name)) return null
         let at=n
         while (at && !definition(at,name)) at=at.parentElement
         if (!at || path.includes(name)) return null
-        const {file,source,rule} = definition(at,name)
+        const {file,source,rule,selector} = definition(at,name)
         const raw = rule.style.getPropertyValue(name).trim()
         const computed = getComputedStyle(n).getPropertyValue(name).trim()
         if (!computed || !(file||source) || /^(initial|inherit|unset|revert(-layer)?)$/i.test(raw)) return null
         const children = follow(at,raw,[...path,name])
         if (!children) return null
-        result.push({name,file:file||source,selector:rule.selectorText,value:raw,computed},...children)
+        result.push({name,file:file||source,selector,value:raw,computed},...children)
       }
       return result
     }
@@ -156,7 +165,7 @@ function trace({root,sheet,styles,modules,places,rows,css}) {
         const top = definition(n,key)
         const contributor = byRule.get(top)?.get(key)
         const wins = top===binding.binding && contributor?.occurrence===p.occurrence
-        return {key,wins,winner:top?.rule.selectorText,file:top?.file??top?.source,
+        return {key,wins,winner:top?.selector,file:top?.file??top?.source,
           ...(contributor && {winnerOccurrence:contributor.occurrence})}
       })
       if (slots.some(s=>!s.file || (!s.winnerOccurrence && modules[s.file]))) return null
@@ -184,7 +193,21 @@ function trace({root,sheet,styles,modules,places,rows,css}) {
             sites.push({key,depth})
         }
       }
-      return {bindings:sites,slots,aliases:follow(n,p.value),context,anchors,
+      const dialog = n.closest('[role="dialog"],[role="alertdialog"]')
+      const labels = dialog?.getAttribute('aria-labelledby')?.trim().split(/\s+/)
+      const named = el=>!!el && /^h[1-6]$/.test(el.localName) && !!el.id &&
+        labels?.length===1 && labels[0]===el.id &&
+        document.querySelectorAll('#'+CSS.escape(el.id)).length===1
+      const structure = {
+        namedHeading:named(n),
+        titleContainer:n.children.length===1 && named(n.firstElementChild),
+        buttonContainer:n.localName==='div' && n.children.length>0 &&
+          [...n.childNodes].every(child=>child.nodeType===Node.TEXT_NODE ?
+            !child.textContent.trim() : child.localName==='button'),
+        decorativeIcon:n.localName==='svg' && parent?.getAttribute('aria-hidden')==='true' &&
+          parent.children.length===1
+      }
+      return {bindings:sites,slots,aliases:follow(n,p.value),context,anchors,structure,
         visible:!!n.getClientRects().length && n.checkVisibility({opacityProperty:true,visibilityProperty:true})}
     })
   } finally {

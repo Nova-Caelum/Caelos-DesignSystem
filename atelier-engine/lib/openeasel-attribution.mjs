@@ -1,3 +1,4 @@
+import {projectedSites} from './openeasel-inventory.mjs'
 import {createRequire} from 'node:module'
 import {extract,runtimeFiles} from './openeasel-closure.mjs'
 import {hash} from './openeasel-hash.mjs'
@@ -7,11 +8,14 @@ const ts = createRequire(import.meta.url)('typescript')
 // Join each verified module export to the JSX attribute that consumed it,
 // including references lifted through const bindings in child modules.
 // Exclude overwritten props, opaque spreads and type-only import paths.
-function useSites(input) {
+function useSites(input,runtime) {
   const {inventory} = extract(input)
   const live = runtimeFiles({entries:[input.entry],inventory}), refs = new Map(), sites = []
+  const projected = runtime && !inventory.gaps.some(g=>g.reason==='unresolved import') ?
+    projectedSites(input,runtime.files) : new Map()
   for (const item of inventory.occurrences) {
-    if (!item.moduleRef?.target || item.id!==item.winner || !item.via.length) continue
+    if (!item.moduleRef?.target || !item.via.length ||
+        (item.id!==item.winner && !(item.winner===null && projected.has(item.via[0])))) continue
     const id = item.via[0]
     if (!refs.has(id)) refs.set(id,[])
     refs.get(id).push(item)
@@ -32,6 +36,7 @@ function useSites(input) {
         if (!component || !ts.isJsxAttribute(attr) || attr.name.text!=='className') continue
         for (const {moduleRef:ref,start} of refs.get(file+':'+attr.getStart()+':'+attr.end)??[]) {
           sites.push({file:ref.target,key:ref.key,component,action,source:file,
+            projection:projected.get(file+':'+attr.getStart()+':'+attr.end),
             tag:tag.tagName.getText(),offset:start,part:attrs.get('data-part')?.text})
         }
       }
@@ -47,20 +52,26 @@ function useSites(input) {
 const roles = new Map()
 for (const [role,properties] of Object.entries({
   placement:'position inset',stacking:'z-index',flow:'display flex-direction',
-  alignment:'align-items justify-content',allocation:'flex flex-grow flex-shrink flex-basis',
+  alignment:'align-items justify-content place-items',allocation:'flex flex-grow flex-shrink flex-basis',
   extent:'width height',minimum:'min-width min-height',separation:'gap margin margin-top',
-  inset:'padding',clipping:'overflow',scrolling:'overflow-y overscroll-behavior',
+  inset:'padding padding-top',clipping:'overflow',scrolling:'overflow-y overscroll-behavior',
   shape:'border-radius',surface:'background background-color',shadow:'box-shadow',
   divider:'border-bottom',foreground:'color',family:'font-family','text-size':'font-size',
-  leading:'line-height',tracking:'letter-spacing',weight:'font-weight',truncation:'text-overflow',
-  wrapping:'white-space','text-alignment':'text-align',gesture:'touch-action',selection:'user-select',
+  leading:'line-height',tracking:'letter-spacing',weight:'font-weight',truncation:'text-overflow -webkit-line-clamp line-clamp',
+  orientation:'-webkit-box-orient',wrapping:'white-space overflow-wrap','text-alignment':'text-align',gesture:'touch-action',selection:'user-select',
   motion:'animation transition',stroke:'stroke-width'
 })) for (const key of properties.split(' ')) roles.set(key,role)
 
-function targetOf(element,{anchors,context}) {
+function targetOf(element,{anchors,context,structure}) {
   if (element.part) return element.part
   if (element.role) return element.role
-  if (!context) return
+  if (!context) {
+    if (structure?.namedHeading) return 'title'
+    if (structure?.titleContainer) return 'text-group'
+    if (structure?.buttonContainer) return 'action-group'
+    if (structure?.decorativeIcon) return anchors[1]?.part
+    return
+  }
   if (context.direct) return 'button'
   if (element.tag==='svg') return anchors[1].part || (context.leading ? 'leading-icon' : null)
   if (context.title && element.tag==='strong') return 'title'
@@ -80,6 +91,7 @@ function sourceUses(p,declarations) {
 function purpose(p,uses) {
   if (!p.property.startsWith('--')) return roles.get(p.property)
   if (!uses?.size) return
+  if ([...uses].every(k=>k==='width'||k==='height')) return 'extent-token'
   if ([...uses].every(k=>k==='box-shadow')) return 'shadow-token'
   if ([...uses].every(k=>/^border(?:-(?:top|right|bottom|left))?$/.test(k))) return 'divider-token'
   if ([...uses].every(k=>['animation','transition'].includes(k))) {
@@ -96,7 +108,7 @@ export function attributeScope(scope,source,diagnostic) {
       facts.length!==frame.rows.length ||
       diagnostic.sample!==frame.sample || diagnostic.platform!==frame.platform)
     throw Error('stale scope evidence')
-  const sites = useSites(source)
+  const sites = useSites(source,frame.runtime)
   const index = new Map(frame.declarations.map(p=>[p.occurrence,p]))
   const dependencies = new Map()
   for (const [i,fact] of facts.entries()) {
@@ -146,7 +158,8 @@ export function attributeScope(scope,source,diagnostic) {
       kit:kits[0]??null,condition:current?'current':p.condition[0]?.replace(/^@media\s+/,'')??'default',
       cascade,aliases:aliases.map(({name,file,value})=>({name,file,value}))}
     return {...row,assignment,consumers:consumers.map(d=>d.occurrence),recipeHint:recipes?.[0]??null,
-      sites:matches.map(s=>s.offset),siteFile:matches[0].source,slots,aliases}
+      sites:matches.map(s=>s.offset),siteFile:matches[0].source,slots,aliases,
+      ...(matches[0].projection && {projection:matches[0].projection})}
   })
   return {status:'diagnostic',observation:scope.observation,revision:frame.revision,scopePin,catalogPin:diagnostic.catalogPin,results}
 }
