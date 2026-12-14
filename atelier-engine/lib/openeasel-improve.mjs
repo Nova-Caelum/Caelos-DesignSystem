@@ -192,7 +192,7 @@ export function evaluateDeclarations(folder,batch,reference,commitment) {
       const causes = new Map()
       for (const name of wrong) {
         const reason = new Map([['aliases','alias'],['cascade','cascade'],['action','control'],
-          ['current','state'],['condition','state'],['component','binding']]).get(name)
+          ['current','state'],['states','state'],['condition','state'],['component','binding']]).get(name)
         causes.set(reason??'incorrect-assignment','false-match')
       }
       failures.set(id,causes)

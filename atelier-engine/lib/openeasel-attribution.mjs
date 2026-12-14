@@ -8,7 +8,7 @@ const ts = createRequire(import.meta.url)('typescript')
 // Join each verified module export to the JSX attribute that consumed it,
 // including references lifted through const bindings in child modules.
 // Exclude overwritten props, opaque spreads and type-only import paths.
-function useSites(input,runtime) {
+export function useSites(input,runtime) {
   const {inventory} = extract(input)
   const live = runtimeFiles({entries:[input.entry],inventory}), refs = new Map(), sites = []
   const projected = runtime && !inventory.gaps.some(g=>g.reason==='unresolved import') ?
@@ -89,6 +89,8 @@ function sourceUses(p,declarations) {
 }
 
 function purpose(p,uses) {
+  if (p.property==='outline' && p.value==='none' && p.state.length===1 &&
+      p.state[0]===':focus-visible') return 'focus-outline-suppression'
   if (!p.property.startsWith('--')) return roles.get(p.property)
   if (!uses?.size) return
   if ([...uses].every(k=>k==='width'||k==='height')) return 'extent-token'
@@ -103,12 +105,17 @@ function purpose(p,uses) {
 // This describes the installed author, including overrides of a kit control.
 // Keep catalog eligibility on a separate channel, even for identical values.
 export function attributeScope(scope,source,diagnostic) {
+  if (hash(source)!==scope.frame.pins.source) throw Error('stale scope evidence')
+  return attributePrepared(scope,useSites(source,scope.frame.runtime),diagnostic)
+}
+
+// Source-free half. The caller verifies the custody pin over sites and scopes.
+export function attributePrepared(scope,sites,diagnostic) {
   const {frame,facts,scopePin} = scope
-  if (scope.observation!==hash({frame,facts,scopePin}) || hash(source)!==frame.pins.source ||
+  if (scope.observation!==hash({frame,facts,scopePin}) ||
       facts.length!==frame.rows.length ||
       diagnostic.sample!==frame.sample || diagnostic.platform!==frame.platform)
     throw Error('stale scope evidence')
-  const sites = useSites(source,frame.runtime)
   const index = new Map(frame.declarations.map(p=>[p.occurrence,p]))
   const dependencies = new Map()
   for (const [i,fact] of facts.entries()) {
@@ -148,15 +155,27 @@ export function attributeScope(scope,source,diagnostic) {
         kits[0]!==recipes[0].name+'--'+recipes[0].variants[0] || !action?.name
         || !context.classes.includes('kit-button') || kits.length!==1 ||
         context.disabled)) return gap('control')
+    const states = fact.states
+    if (states) {
+      // Only accept direct state selectors of one verified module class.
+      // Descendants, negation and mixed selectors require branch evidence.
+      const arms = p.selectors.join(',').split(',').map(arm=>
+        /^\.([\w-]+)(:hover|:active|:focus|:focus-visible)$/.exec(arm.trim()))
+      if (!Array.isArray(states) || !states.length || arms.length!==p.state.length ||
+          arms.some((a,i)=>!a || a[1]!==arms[0][1] || a[2]!==p.state[i]) ||
+          !fact.bindings.some(b=>!b.depth && b.key===arms[0][1]) ||
+          states.some(s=>!p.state.includes(s)) || new Set(states).size!==states.length)
+        return gap('state')
+    }
     const current = p.state.includes('[aria-current="true"]')
     if ((current && (!context?.current || p.condition.length)) || p.condition.length>1 ||
-        p.state.some(s=>s!=='[aria-current="true"]' && s!==':not')) return gap('state')
+        !states && p.state.some(s=>s!=='[aria-current="true"]' && s!==':not')) return gap('state')
     const wins = slots.filter(s=>s.wins).length
     const cascade = wins===slots.length ? 'wins' : wins ? 'partial' : 'shadowed'
     const assignment = {component,owner:p.file,platform:frame.platform,mode:frame.renderer.dark?'dark':'light',
       target,role,property:p.property,action:action?.name??null,current:context?.current??false,
       kit:kits[0]??null,condition:current?'current':p.condition[0]?.replace(/^@media\s+/,'')??'default',
-      cascade,aliases:aliases.map(({name,file,value})=>({name,file,value}))}
+      ...(states && {states}),cascade,aliases:aliases.map(({name,file,value})=>({name,file,value}))}
     return {...row,assignment,consumers:consumers.map(d=>d.occurrence),recipeHint:recipes?.[0]??null,
       sites:matches.map(s=>s.offset),siteFile:matches[0].source,slots,aliases,
       ...(matches[0].projection && {projection:matches[0].projection})}

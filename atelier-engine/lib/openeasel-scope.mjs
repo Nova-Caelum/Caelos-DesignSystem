@@ -9,9 +9,10 @@ export async function observeScope(page, request, {styles, modules, platform, re
   const frame = await observeMounted(page,request)
   const used = new Set(frame.rows.map(r=>r.occurrence))
   const places = frame.declarations.filter(p=>used.has(p.occurrence))
-  const {facts,controls} = await page.evaluate(trace, {root:frame.root,sheet:frame.sheet,
-    styles,modules,places,rows:frame.rows,css:request.css})
+  const {facts,controls,presence} = await page.evaluate(trace, {root:frame.root,sheet:frame.sheet,
+    styles,modules,places,declarations:frame.declarations,rows:frame.rows,css:request.css})
   frame.controls = controls
+  frame.presence = presence
   const incomplete = new Set([...frame.external,...frame.gaps.filter(g=>g.ordinal!=null &&
     g.reason!=='browser rejected declaration')].map(g=>g.ordinal))
   for (const [i,row] of frame.rows.entries()) if (!facts[i]) incomplete.add(row.ordinal)
@@ -23,7 +24,7 @@ export async function observeScope(page, request, {styles, modules, platform, re
 // Mirror author priority, specificity, inheritance and source order beside
 // each declaration. Non-inheriting witnesses distinguish the definition site
 // from the use site. Follow nested var() there, not on the consuming node.
-function trace({root,sheet,styles,modules,places,rows,css}) {
+function trace({root,sheet,styles,modules,places,declarations,rows,css}) {
   const base = document.querySelector(root)
   const nodes = [base,...base.querySelectorAll('*')]
   const sheets = [...document.styleSheets]
@@ -72,6 +73,39 @@ function trace({root,sheet,styles,modules,places,rows,css}) {
     throw Error('changed local rules')
   const local = rules.filter(r=>r.file===null)
   const clean = s=>s.replace(/\s+/g,' ').replace(/\s*,\s*/g,',').trim()
+  // Compare authored media to the browser serialization. Do not depend
+  // on whitespace inserted by the bundler after a feature name.
+  const mediaKey = list=>JSON.stringify(list.map(q=>matchMedia(q).media))
+  // Record scope and conditions before adding cascade witnesses. DOM matches
+  // are not proof of paint, nor can they replace a missing CDP application.
+  const memo = new Map()
+  function inspect(p) {
+    if (p.condition.some(c=>/^@(?:-webkit-)?keyframes\b/i.test(c))) return {reason:'keyframes'}
+    if (p.condition.some(c=>!/^@media\s+/i.test(c))) return {reason:'unknown'}
+    let unsupported = false
+    const selector = p.selectors.join(',').replace(/\.([\w-]+)/g,(_,key)=>{
+      if (!Object.hasOwn(modules[p.file]??{},key)) unsupported = true
+      return '.'+CSS.escape(modules[p.file]?.[key])
+    })
+    if (unsupported || /::|:(?:before|after|first-line|first-letter|visited)\b|\\/.test(selector))
+      return {reason:'unknown'}
+    const media = p.condition.map(c=>c.replace(/^@media\s+/i,''))
+    const key = JSON.stringify([selector,media])
+    if (!memo.has(key)) {
+      const candidates = local.filter(r=>clean(r.selector)===clean(selector) &&
+        mediaKey(r.media)===mediaKey(media))
+      if (!candidates.length) return {reason:'unknown'}
+      const text = candidates[0].selector
+      if (media.some(query=>!matchMedia(query).matches)) memo.set(key,{reason:'inactive-media'})
+      else {
+        const targets = nodes.flatMap((node,i)=>node.matches(text)?[i]:[])
+        const outside = [...document.querySelectorAll(text)].filter(n=>!base.contains(n)).length
+        memo.set(key,{reason:targets.length?'in-root':outside?'outside-root':'absent',targets,outside})
+      }
+    }
+    return memo.get(key)
+  }
+  const presence = declarations.map(p=>({occurrence:p.occurrence,...inspect(p)}))
   const bindings = new Map()
   for (const p of places) {
     const exported = modules[p.file]
@@ -86,7 +120,7 @@ function trace({root,sheet,styles,modules,places,rows,css}) {
     // A shorthand can serialize to "" after a longhand overrides one side.
     // Bind only a unique rule containing every expanded property.
     const matches = local.filter(({rule,media})=>clean(rule.selectorText)===clean(selector) &&
-      media.join()===p.condition.map(c=>c.replace(/^@media\s+/,'')).join() &&
+      mediaKey(media)===mediaKey(p.condition.map(c=>c.replace(/^@media\s+/,''))) &&
       keys.every(key=>[...rule.style].includes(key)))
     if (matches.length!==1) continue
     const binding = matches[0]
@@ -282,10 +316,15 @@ function trace({root,sheet,styles,modules,places,rows,css}) {
         decorativeIcon:n.localName==='svg' && parent?.getAttribute('aria-hidden')==='true' &&
           parent.children.length===1
       }
+      // Snapshot the same element while the input is held. A selector list
+      // only tells us which states could match, not which ones did.
+      const states = [...new Set(p.state)].filter(state=>
+        [':hover',':active',':focus',':focus-visible'].includes(state) && n.matches(state))
       return {bindings:sites,slots,aliases:follow(n,p.value),context,anchors,structure,
+        ...(states.length && {states}),
         visible:!!n.getClientRects().length && n.checkVisibility({opacityProperty:true,visibilityProperty:true})}
     })
-    return {facts,controls}
+    return {facts,controls,presence}
   } finally {
     for (const [rule,key] of added) rule.style.removeProperty(key)
   }

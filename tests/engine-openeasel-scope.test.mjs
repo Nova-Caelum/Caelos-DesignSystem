@@ -245,3 +245,52 @@ test('installed controls include untouched mounts and honor logical sides across
     }
   } finally {await browser.close()}
 })
+
+test('selector coverage separates host, media, unsupported and live direct input states',async()=>{
+  const browser = await load('playwright').chromium.launch()
+  try {
+    const page = await browser.newPage({offline:true,viewport:phone})
+    const fixture = await observe(page,
+      '@media (min-width:600px){.item{margin:1px}}.item:hover,.item:active{background:red}'+
+      '.item::before{content:"ok"}.box:hover .item{height:20px}')
+    const {request,config,scope} = fixture
+    const reasons = s=>s.frame.presence.slice(-4).map(row=>row.reason)
+    assert.deepEqual(reasons(scope),['inactive-media','absent','unknown','absent'])
+    await page.evaluate(name=>{
+      const host = document.createElement('div')
+      host.className = name
+      document.body.append(host)
+    },config.modules[file].other)
+    await page.setViewportSize({width:phone.height,height:phone.width})
+    await page.locator('button').hover()
+    const observeNow = ()=>observeScope(page,request,config)
+    const hover = await observeNow()
+    assert.deepEqual(reasons(hover),['in-root','in-root','unknown','in-root'])
+    assert.deepEqual(hover.frame.presence.slice(-6,-4).map(({reason,outside})=>[reason,outside]),
+      [['outside-root',1],['outside-root',1]])
+    const match = s=>{
+      const result = inspectScopedRoles({...fixture,folder:job(),scopes:[s]}).reports[0].results
+      const at = index=>result.find(row=>row.occurrence===s.frame.declarations.at(index).occurrence)
+      assert.equal(at(-1).reason,'state')
+      return at(-3).assignment.states
+    }
+    assert.deepEqual(match(hover),[':hover'])
+    await page.mouse.down()
+    const held = await observeNow()
+    await page.mouse.up()
+    assert.deepEqual(match(held),[':hover',':active'])
+    await page.mouse.move(phone.height-1,phone.width-1)
+    assert.equal(reasons(await observeNow())[1],'absent')
+    const keyboard = await observe(page,'.item:focus-visible{outline:none}.item:focus{color:red}')
+    await page.keyboard.press('Tab')
+    const focused = await observeScope(page,keyboard.request,keyboard.config)
+    const report = inspectScopedRoles({...keyboard,folder:job(),scopes:[focused]}).reports[0]
+    const focusStates = report.results.flatMap(r=>r.assignment?.states??[])
+    assert.deepEqual(focusStates,[':focus-visible',':focus'])
+    assert.equal(report.results.find(r=>r.assignment?.states?.includes(':focus-visible'))
+      .assignment.role,'focus-outline-suppression')
+    await page.keyboard.press('Tab')
+    const blurred = await observeScope(page,keyboard.request,keyboard.config)
+    assert.deepEqual(blurred.frame.presence.slice(-2).map(row=>row.reason),['absent','absent'])
+  } finally { await browser.close() }
+})

@@ -76,11 +76,16 @@ function recipeRoles(groups, entries) {
   return {roles,parents}
 }
 
+export function variableIndex(entries) {
+  const variables = new Map()
+  for (const path of entries.keys()) add(variables,tokenName(path.split('.')),path)
+  return variables
+}
+
 // This index is diagnostic. It never substitutes a sibling with the same
 // resolved value and never promotes a recipe hint to a generation binding.
 export function ownershipIndex(entries, groups, platform, mode, {resolve,scalar,plausibleType}) {
-  const variables = new Map()
-  for (const path of entries.keys()) add(variables,tokenName(path.split('.')),path)
+  const variables = variableIndex(entries)
   const {roles,parents} = recipeRoles(groups,entries)
   const byToken = new Map(), byPart = new Map(), byClass = new Map()
   const kit = new Map()

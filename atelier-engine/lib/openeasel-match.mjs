@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs'
 import {captureDeclarations} from './openeasel-improve.mjs'
-import {attributeScope} from './openeasel-attribution.mjs'
-import {ownershipIndex} from './openeasel-ownership.mjs'
+import {attributeScope,attributePrepared} from './openeasel-attribution.mjs'
+import {ownershipIndex,variableIndex} from './openeasel-ownership.mjs'
 import {validSurvey} from './openeasel-receipt.mjs'
 import {hash} from "./openeasel-hash.mjs"
 
@@ -35,6 +35,31 @@ function indexCatalog(catalog, platform, mode) {
   }
   walk(catalog, "")
   return {entries, groups, discover:ownershipIndex(entries,groups,platform,mode,{resolve,scalar,plausibleType})}
+}
+
+// A compiled variable may sit between a declaration and the first catalog
+// token. Record literal one-hop edges only. Even agreement is not ownership.
+export function installedEdges(catalog,platform) {
+  const {entries} = indexCatalog(catalog,platform,null)
+  const names = variableIndex(entries)
+  return ({name,value,file})=>{
+    const paths = names.get(name) ?? []
+    const direct = typeof value==='string' && /^var\(\s*(--[\w-]+)\s*\)$/.exec(value.trim())?.[1] || null
+    const targets = names.get(direct) ?? []
+    const entry = paths.length===1 && entries.get(paths[0])
+    const expected = typeof entry?.value==='string' && /^\{([\w.-]+)\}$/.exec(entry.value)?.[1] || null
+    const status = paths.length>1 || targets.length>1 ? 'collision' :
+      !entry ? direct && targets.length ? 'external alias' : 'external definition' :
+      !expected ? direct ? 'unexpected reference' : 'terminal' :
+      !targets.length ? 'unverified reference' :
+      targets[0]===expected ? 'same reference' : 'different reference'
+    const issues = []
+    for (const path of new Set([...paths,...targets])) {
+      const {error} = resolve(entries.get(path),entries,platform)
+      if (error) issues.push({path,error})
+    }
+    return {name,file,value,paths,direct,targets,expected,status,issues}
+  }
 }
 
 export function installedFamilies(catalog,platform) {
@@ -235,6 +260,30 @@ export function inspectMountedRoles(observation, catalog) {
     return {ordinal,occurrence,status,reason,issues,discovery,candidates:proposals.map(p => p.path)}
   })
   return {status:'diagnostic',sample:observation.sample,platform,catalogPin:hash(catalog),results}
+}
+
+// Match only the sealed extraction with an independently pinned catalog.
+// A successful transfer is still diagnostic, without any ownership approval.
+export function matchProject(input) {
+  const {draft,catalog,draftPin,catalogPin} = input
+  if (draft?.kind!=='project-observations' || !catalog || typeof catalog!=='object' ||
+      Array.isArray(catalog) || draftPin!==hash(draft) || catalogPin!==hash(catalog) ||
+      Object.keys(input).some(k=>!['draft','catalog','draftPin','catalogPin'].includes(k)) ||
+      Object.keys(draft).some(k=>!['kind','replay','sites','scopes'].includes(k)))
+    throw Error('invalid project exchange')
+  const {replay,sites,scopes} = draft
+  if (replay.status!=='diagnostic' || !Array.isArray(sites) ||
+      !/^[a-f0-9]{64}$/.test(replay.closurePin) ||
+      Object.keys(replay).some(k=>!['status','revision','platform','pins','scopePin','views','closurePin'].includes(k)) ||
+      !scopes.length || scopes.length!==replay.views.length ||
+      scopes.some(({frame,facts,scopePin,observation},i)=>scopePin!==replay.scopePin ||
+        observation!==hash({frame,facts,scopePin}) ||
+        frame.platform!==replay.platform || frame.revision!==replay.revision ||
+        frame.sample!==replay.views[i].sample || observation!==replay.views[i].observation))
+    throw Error('incomplete project exchange')
+  const reports = scopes.map(scope=>
+    attributePrepared(scope,sites,inspectMountedRoles(scope.frame,catalog)))
+  return {status:'diagnostic',draftPin,catalogPin,reports}
 }
 
 // Installed declarations can belong to a local host even when the child is a
