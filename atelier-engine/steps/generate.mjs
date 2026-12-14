@@ -164,6 +164,22 @@ function applyDrafts(catalog, drafts, jobId) {
   return landings;
 }
 
+// Reuse the Integrate landing operation. Keep sibling leaves and unrelated
+// metadata intact. Validation and discovery gate the subsequent snapshot.
+export function landSharedRecipe(tiers, draft, jobId) {
+  const copy = structuredClone(tiers);
+  const catalog = Object.entries(copy).map(([name, value]) => {
+    if (!tierFilePattern.test(name) && name !== '06-regions.tokens.json') fail('invalid tier filename');
+    return {name, value, tier: Number(name.slice(0,2))};
+  });
+  const existing = entryMatches(catalog, validateDraft(draft, jobId));
+  if (existing.some(({entry}) => entry.$extensions?.[appExtension]?.lifecycle === 'promoted')) {
+    fail('promoted recipes require review');
+  }
+  applyDrafts(catalog, [structuredClone(draft)], jobId);
+  return copy;
+}
+
 // Typed token proposals have a variable path depth, unlike component recipes.
 // Land on an isolated catalog snapshot. Never accept a caller-supplied filename.
 export function landToken(tiers, { path: name, token, sibling, dependencies }, provenance) {
@@ -190,7 +206,7 @@ export function landToken(tiers, { path: name, token, sibling, dependencies }, p
 
 export function writeSnapshot(directory, tiers) {
   writeCatalog(Object.entries(tiers).map(([name, value]) => {
-    if (!/^0[0-5]-[\w.-]+\.tokens\.json$/.test(name)) fail('invalid tier filename');
+    if (!/^(?:0[0-5]-[\w.-]+|06-regions)\.tokens\.json$/.test(name)) fail('invalid tier filename');
     return { file: path.join(directory, name), value, dirty: true };
   }), { flag: 'wx', flush: true });
 }
@@ -439,12 +455,14 @@ function cssHasOnlyComments(source) {
 
 function exportedComponents(catalog, templates) {
   const directory = path.join(repositoryRoot, 'generated', 'components');
-  const index = readFileSync(path.join(directory, 'index.ts'), 'utf8');
+  const index = ['index.ts', 'shared.ts'].filter(file => existsSync(path.join(directory,file)))
+    .map(file => readFileSync(path.join(directory,file), 'utf8')).join('\n');
   const exportPattern = /^export \{ ([A-Za-z_$][\w$]*) \} from ['"]\.\/([^'"]+)['"];$/gmu;
   const components = [];
   const usableComponents = [];
   const emptyComponents = [];
   for (const [, component, moduleName] of index.matchAll(exportPattern)) {
+    if (component === moduleName + 'Members') continue;
     const source = readFileSync(path.join(directory, `${moduleName}.tsx`), 'utf8');
     const entries = [...source.matchAll(/data-entry=["']([^"']+)["']/gu)].map((match) => match[1]);
     const uniqueEntries = [...new Set(entries)];
@@ -454,6 +472,7 @@ function exportedComponents(catalog, templates) {
     const record = { entry: uniqueEntries[0], component };
     const kind = componentKind(catalog, record);
     const template = templates.get(kind);
+    if (template?.shared) record.importFrom = "caelos-design-system-catalog/shared";
     const css = readFileSync(path.join(directory, `${moduleName}.css`), 'utf8');
     const empty = template?.contract?.contentSlot !== true
       && !/<svg(?:\s|>)/iu.test(source)
@@ -489,12 +508,12 @@ function mapNeeds(catalog, components, matchOutput, kindDecisions) {
   return matchOutput.matches.flatMap(({ need, match }) => {
     const entryComponent = byEntry.get(match);
     if (entryComponent) {
-      return [{ need, component: entryComponent.component, entry: entryComponent.entry, via: 'entry' }];
+      return [{ need, ...entryComponent, via: 'entry' }];
     }
     const kind = /^(?:reuse|extend|new) (.+)$/u.exec(decisions.get(need) ?? '')?.[1];
     const kindComponent = byKind.get(kind);
     if (kindComponent && kindComponent.entry === match) {
-      return [{ need, component: kindComponent.component, entry: kindComponent.entry, via: 'kind' }];
+      return [{ need, ...kindComponent, via: 'kind' }];
     }
     return [{ need, entry: match, via: 'kept' }];
   });

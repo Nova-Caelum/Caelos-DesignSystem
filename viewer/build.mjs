@@ -649,11 +649,12 @@ const laterTierConfigs = {
     label: 'Tier 1',
     tier: 'tier-1',
     supportedVariantsGaps: [12, 28],
-    excludedExtraPrefixes: ['primitives.shared.canvas.', 'primitives.shared.menuFeather.'],
+    excludedExtraPrefixes: ['primitives.mobile.flow.', 'primitives.shared.canvas.', 'primitives.shared.menuFeather.'],
     catalogOnlyFamilies: [
       { category: 'Typography', name: 'typography / weight and ink', prefix: 'primitives.shared.typography',
         paths: ['primitives.shared.typography.weight.reading', 'primitives.shared.typography.on-attention-alpha'] },
       { category: 'Surfaces', name: 'canvas', prefix: 'primitives.shared.canvas' },
+      { category: 'Surfaces', name: 'Mobile flow navigation', prefix: 'primitives.mobile.flow' },
       { category: 'Materials', name: 'menuFeather', prefix: 'primitives.shared.menuFeather' },
     ],
     glossaryFamilies: [
@@ -1200,7 +1201,10 @@ async function catalogData(options, generation, files) {
             } else if (recordPath === 'primitives.shared.recipes-focus') {
               addAssembled('focus', 'Interaction states', `${categoryPath}.interaction-states`, recordNode, recordCard);
             }
-            if (generated.has(recordPath)) {
+            // Shared adapters live in the optional peer entry point. The
+            // standalone viewer can render their token specimens without
+            // importing that peer or pretending it rendered a live host.
+            if (generated.has(recordPath) && extension?.integration !== 'bound') {
               const family = familyFor(recordPath, recordName, recordNode);
               family.componentName = componentName(recordName);
               for (const state of extension?.states?.length ? extension.states : ['default']) addCard(family, state, { ...recordCard });

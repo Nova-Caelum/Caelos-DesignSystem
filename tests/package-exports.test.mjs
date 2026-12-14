@@ -11,6 +11,7 @@ const packageJsonPath = resolve(root, "package.json");
 const expectedExports = {
   ".": "./generated/components/index.ts",
   "./components": "./generated/components/index.ts",
+  "./shared": "./generated/components/shared.ts",
   "./icons": "./generated/icons/MainChatIcon.tsx",
   "./canvas": "./src/tier-2/canvas/canvas.tsx",
   "./canvas.css": "./src/tier-2/canvas/canvas.css",

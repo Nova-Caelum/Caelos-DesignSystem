@@ -62,10 +62,12 @@
   --base-size-px-32: 32px; /** Reusable size value. Original applications and evidence are retained in provenance. */
   --base-size-px-16: 16px; /** Reusable size value. Original applications and evidence are retained in provenance. */
   --base-size-px-36: 36px;
+  --base-size-px-399: 399px; /** Mobile navigation reference from the shared FlowNavigation implementation. */
   --base-ratio-fraction-0-45: 0.45; /** Reusable ratio value. Original applications and evidence are retained in provenance. */
   --base-ratio-fraction-0-56: 0.56; /** Reusable ratio value. Original applications and evidence are retained in provenance. */
   --base-ratio-fraction-0-1: 0.1; /** Reusable ratio value. Original applications and evidence are retained in provenance. */
   --base-ratio-fraction-0-95: 0.95; /** Reusable proportion: ninety-five percent. */
+  --base-ratio-fraction-0-4: 0.4; /** Mobile navigation rest-scale from the shared FlowNavigation implementation. */
   --base-radius-sm: 6px; /** Reusable radius value. Original applications and evidence are retained in provenance. */
   --base-radius-md: 12px; /** Reusable radius value. Original applications and evidence are retained in provenance. */
   --base-radius-xl: 18.23px; /** Reusable radius value. Original applications and evidence are retained in provenance. */
@@ -185,6 +187,7 @@
   --base-angle-degrees-100: 100;
   --base-angle-degrees-125: 125;
   --base-stack-below: -1; /** Reusable stack value. Original applications and evidence are retained in provenance. */
+  --base-stack-level-60: 60; /** Mobile navigation layer from the shared FlowNavigation implementation. */
   --primitives-shared-typography-size-label: var(--base-type-size-px-14);
   --primitives-shared-typography-size-body: var(--base-type-size-px-16);
   --primitives-shared-typography-size-title: var(--base-type-size-px-28);
@@ -353,6 +356,7 @@
   --overlays-shared-tooltip-padding-block: var(--base-space-px-10);
   --overlays-shared-tooltip-padding-inline: var(--base-space-px-13);
   --overlays-shared-tooltip-edge-width: var(--base-border-px-1);
+  --patterns-mobile-flow-navigation-radius: var(--base-radius-px-22);
   --units-chat-composer-root-shell-top: var(--base-space-px-18);
   --units-chat-composer-root-shell-inline: var(--base-space-px-14);
   --units-chat-composer-root-shell-bottom: var(--base-space-px-10);
@@ -502,6 +506,11 @@
   --primitives-shared-cloud-wash-end: var(--sys-color-success);
   --primitives-shared-menu-feather-start: var(--sys-color-action-blue-hover);
   --primitives-shared-menu-feather-end: var(--sys-color-ready);
+  --primitives-mobile-flow-selected: var(--sys-color-text-supporting);
+  --primitives-mobile-flow-idle: var(--sys-color-text-tertiary);
+  --primitives-mobile-flow-tonal-idle: var(--sys-color-text-supporting);
+  --primitives-mobile-flow-tonal-selected: var(--sys-color-text-primary);
+  --primitives-mobile-flow-tonal-fill: var(--sys-color-elevated-2);
   --controls-shared-button-tint: var(--primitives-shared-surface-button-tint);
   --controls-shared-button-focus-glow-blur: var(--primitives-shared-recipes-focus-glow-blur);
   --controls-shared-button-focus-glow-opacity: var(--primitives-shared-recipes-focus-glow-opacity);

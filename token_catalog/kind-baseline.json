@@ -54,7 +54,6 @@
   "no-kind overlays.shared.Toaster",
   "no-kind overlays.shared.Tooltip",
   "no-kind overlays.shared.TooltipTrigger",
-  "no-kind overlays.shared.alert",
   "no-kind overlays.shared.contextMenu",
   "no-kind overlays.shared.dialog-Dialog",
   "no-kind overlays.shared.foundation-PopoverTrigger",

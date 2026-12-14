@@ -1,3 +1,4 @@
+import { discoverSharedRecipe, requiredShared, unknownSharedPlatforms } from './openeasel-shared.mjs';
 import { admit } from './openeasel-admission.mjs';
 import { emitV2, resolveV2 } from './openeasel-portable.mjs';
 import { createHash } from 'node:crypto';
@@ -110,14 +111,41 @@ export function generate({ ir, recipe, catalog, bindings, policy, parents: refer
 // semantic input, retaining the public component and its original event API.
 export function sharedLibrary({ recipe, platform, catalog, owner, revision, dependency, promoted = false }) {
   const { name, entry, component, selector, version } = recipe;
-  if (!/^@[a-z0-9-]+\/[a-z0-9-]+$/.test(name) || !/^[a-z][\w-]*$/.test(entry) ||
+  const bound = recipe.path != null;
+  if (!bound && name === '@nova-caelum/ui' && Object.hasOwn(requiredShared, component)) {
+    // Isolated, historical one-input projects can replay their own journal.
+    // They cannot release a component or replace any catalog reference.
+    const repair = component === 'FlowNavigation' && !catalog.patterns?.mobile?.flowNavigation &&
+      !catalog.primitives?.mobile?.flow?.$extensions && entry === 'mobile' && selector === '.nc-flow' &&
+      recipe.input === 'primitives.mobile.flow.selected' && recipe.purpose === 'navigation selected foreground' &&
+      !promoted && (!owner || owner === recipe.input);
+    if (!repair) throw Error('detached shared recipe');
+  }
+  if (bound) {
+    const verified = discoverSharedRecipe(catalog, recipe);
+    if (promoted && !verified.pending.length && unknownSharedPlatforms(catalog,verified).length) {
+      throw Error('unknown platform on shared recipe dependencies');
+    }
+    if (hash(verified) !== hash(recipe) || owner || (promoted && verified.pending.length)) {
+      throw Error('stale, overridden or unapproved shared binding');
+    }
+  }
+  if (!/^@[a-z0-9-]+\/[a-z0-9-]+$/.test(name) || (!(bound && entry === '') && !/^[a-z][\w-]*$/.test(entry)) ||
       !/^[A-Z]\w*$/.test(component) || !/^\.[a-z][\w-]*$/.test(selector) ||
       !/^\d+\.\d+\.\d+(-[\w.-]+)?$/.test(version) || recipe.platform !== platform) {
     throw Error('invalid shared recipe');
   }
-  const files = { 'index.js': 'export { ' + component + ' } from "' + name + '/' + entry + '";\n' };
-  const root = name + '/' + entry;
-  let css = '@import "' + name + '/styles.css";\n@import "' + root + '.css";\n';
+  const root = entry ? name + '/' + entry : name;
+  const names = bound ? [component, ...recipe.companions] : [component];
+  const files = { 'index.js': 'export { ' + names.join(', ') + ' } from "' + root + '";\n' };
+  if (bound) {
+    const members = JSON.stringify(recipe.members);
+    files['index.d.ts'] = files['index.js'] + 'export declare const ' + component + 'Members: ' + members + ';\n';
+    files['index.js'] += 'export const ' + component + 'Members = ' + members + ';\n';
+    files['recipe.json'] = JSON.stringify(recipe, null, 2) + '\n';
+  }
+  let css = '@import "' + name + '/styles.css";\n';
+  if (entry) css += '@import "' + root + '.css";\n';
   if (owner) {
     const leaf = owner.split('.').reduce((obj, key) => obj[key], catalog);
     if (leaf.$type !== 'color' || !/^\{sys\.[\w.-]+\}$/.test(leaf.$value)) throw Error('unsupported shared input');
@@ -128,7 +156,7 @@ export function sharedLibrary({ recipe, platform, catalog, owner, revision, depe
   files['tokens.css'] = css;
   files['package.json'] = JSON.stringify({
     name: '@atelier/project-library', version: (promoted ? '0.0.0-reviewed.' : '0.0.0-draft.') + revision.slice(0, 24), private: true,
-    type: 'module', exports: { '.': './index.js', './tokens.css': './tokens.css' },
+    type: 'module', exports: { '.': bound ? {types:'./index.d.ts', default:'./index.js'} : './index.js', './tokens.css': './tokens.css', ...(bound && {'./recipe.json':'./recipe.json'}) },
     peerDependencies: { [name]: version }, atelier: { revision, dependency, platform }
   }, null, 2) + '\n';
   return files;

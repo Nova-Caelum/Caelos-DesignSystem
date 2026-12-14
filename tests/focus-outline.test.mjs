@@ -22,6 +22,7 @@ test("every generated focus rule turns off the browser's default focus outline",
   const engineSamples = path.join(fixtures, "engine-samples.json.fixture");
   const recipes = {
     ...JSON.parse(await readFile(path.join(fixtures, "recipes.json.fixture"), "utf8")),
+    ...JSON.parse(await readFile(path.join(fixtures, "shared-recipes.json.fixture"), "utf8")),
     ...(existsSync(engineSamples) ? JSON.parse(await readFile(engineSamples, "utf8")) : {}),
   };
   const variable = (reference) => `var(--fixture-${reference.slice(1, -1).replaceAll(".", "-")})`;

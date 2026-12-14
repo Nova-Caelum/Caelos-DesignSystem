@@ -28,7 +28,7 @@
           {
             "item": "danger text",
             "ref": "Daniel",
-            "why": "Used by the chat app, not in the palette record. Awaiting Daniel's call."
+            "why": "Daniel approved desktop dark Danger Text in Nova-Caelum/Caelos_staging at 7f67c67037be5833610be7e0cc5136a2a7ceeb8c (docs/design/PRODUCT-PALETTE.md and docs/design/DANGER-TEXT-VERIFICATION.md). The master palette record and image still need reconciliation with the implementation before catalog release."
           },
           {
             "item": "focus indicator",
@@ -2450,6 +2450,28 @@
             "formerPaths": []
           }
         }
+      },
+      "px-399": {
+        "$type": "dimension",
+        "$value": {
+          "value": 399,
+          "unit": "px"
+        },
+        "$description": "Mobile navigation reference from the shared FlowNavigation implementation.",
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "draft",
+            "platform": "mobile",
+            "status": "draft",
+            "draftedBy": "Codex",
+            "draftedAt": "2026-12-14T17:00:53.780Z",
+            "source": "packages/ui/src/tokens.ts#flowTokens",
+            "variable": "--nc-flow-reference",
+            "family": "base.size",
+            "figmaName": "size/px-399",
+            "formerPaths": []
+          }
+        }
       }
     },
     "ratio": {
@@ -2557,6 +2579,25 @@
             "formerPaths": [
               "base.ratio.fraction-0-95"
             ]
+          }
+        }
+      },
+      "fraction-0-4": {
+        "$type": "number",
+        "$value": 0.4,
+        "$description": "Mobile navigation rest-scale from the shared FlowNavigation implementation.",
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "draft",
+            "platform": "mobile",
+            "status": "draft",
+            "draftedBy": "Codex",
+            "draftedAt": "2026-12-14T17:00:53.780Z",
+            "source": "packages/ui/src/tokens.ts#flowTokens",
+            "variable": "--nc-flow-rest-scale",
+            "family": "base.ratio",
+            "figmaName": "ratio/fraction-0-4",
+            "formerPaths": []
           }
         }
       }
@@ -6436,6 +6477,25 @@
           }
         },
         "$description": "Reusable stack value. Original applications and evidence are retained in provenance."
+      },
+      "level-60": {
+        "$type": "number",
+        "$value": 60,
+        "$description": "Mobile navigation layer from the shared FlowNavigation implementation.",
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "draft",
+            "platform": "mobile",
+            "status": "draft",
+            "draftedBy": "Codex",
+            "draftedAt": "2026-12-14T17:00:53.780Z",
+            "source": "packages/ui/src/tokens.ts#flowTokens",
+            "variable": "--nc-flow-layer",
+            "family": "base.stack",
+            "figmaName": "stack/level-60",
+            "formerPaths": []
+          }
+        }
       }
     }
   }

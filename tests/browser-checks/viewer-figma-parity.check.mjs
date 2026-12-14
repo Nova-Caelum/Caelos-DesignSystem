@@ -225,7 +225,7 @@ test('Tier 0 matches the Figma clean page in membership, order and text', async 
 const laterTiers = [
   {
     tier: 'tier-1', file: '01-primitives.tokens.json', hash: '#tier-01-primitives-tokens-json',
-    catalogOnlyFamilies: new Map([['Typography', ['typography / weight and ink']], ['Surfaces', ['canvas']],
+    catalogOnlyFamilies: new Map([['Typography', ['typography / weight and ink']], ['Surfaces', ['canvas', 'Mobile flow navigation']],
       ['Materials', ['menuFeather']], ['Icons', ['Text-only actions', 'Status references']]]),
     // New glyphs join the existing glyph family; words and statuses have separate families.
     glossaryIds: (document) => {
@@ -525,7 +525,7 @@ for (const config of laterTiers) test(`${config.tier.replace('-', ' ').replace('
       }
       for (const [extraIndex, familyName] of extraFamilies.entries()) {
         const shown = shownCategory.families[category.families.length + extraIndex];
-        const prefix = `${catalogRoot}.shared.${familyName}`;
+        const prefix = familyName === 'Mobile flow navigation' ? 'primitives.mobile.flow' : `${catalogRoot}.shared.${familyName}`;
         const expected = familyName === 'typography / weight and ink'
           ? ['primitives.shared.typography.weight.reading', 'primitives.shared.typography.on-attention-alpha']
           : [...tokens.keys(), ...records].filter((id) => id === prefix || id.startsWith(`${prefix}.`));

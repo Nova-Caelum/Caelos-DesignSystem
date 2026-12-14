@@ -8,13 +8,31 @@
     },
     "chat": {
       "alertStage": {
-        "$description": "AlertStage is the chat column above the composer. Placed here in advance to keep host layout out of lower tiers. Placement, stacking and inherited typography belong to the chat host. The host implements the region in code.",
+        "$description": "The chat host supplies placement, stacking and inherited typography. AlertStage establishes the size container.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "placeholder",
-            "status": "open",
+            "lifecycle": "draft",
+            "status": "draft",
             "platform": "desktop",
-            "inventoryName": "AlertStage"
+            "inventoryName": "AlertStage",
+            "kind": "alertStage",
+            "madeOf": [
+              "overlays.shared.alert"
+            ],
+            "implementation": {
+              "name": "@nova-caelum/ui",
+              "version": "0.1.0-react19.0",
+              "source": "Nova-Caelum/Caelos_staging",
+              "commit": "2ffefa5b28197d423ea5c4f845f6a31a098acb40",
+              "entry": "",
+              "component": "AlertStage",
+              "selector": ".caelos-alert__stage",
+              "companions": []
+            },
+            "modes": [
+              "dark"
+            ],
+            "integration": "bound"
           }
         }
       }

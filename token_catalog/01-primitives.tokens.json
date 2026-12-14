@@ -4711,6 +4711,117 @@
           }
         }
       }
+    },
+    "mobile": {
+      "flow": {
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "draft",
+            "platform": "mobile",
+            "status": "draft",
+            "draftedBy": "Codex",
+            "draftedAt": "2026-12-14T17:00:53.780Z",
+            "kind": "material",
+            "inventoryName": "FlowNavigation material",
+            "madeOf": [
+              "sys.color.text-supporting",
+              "sys.color.text-tertiary",
+              "sys.color.text-primary",
+              "sys.color.elevated-2"
+            ]
+          }
+        },
+        "selected": {
+          "$type": "color",
+          "$value": "{sys.color.text-supporting}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "platform": "mobile",
+              "status": "draft",
+              "draftedBy": "Codex",
+              "draftedAt": "2026-12-14T17:00:53.780Z",
+              "part": "destination",
+              "variant": "overline",
+              "state": "current",
+              "property": "color",
+              "source": "packages/ui/src/mobile.css"
+            }
+          }
+        },
+        "idle": {
+          "$type": "color",
+          "$value": "{sys.color.text-tertiary}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "platform": "mobile",
+              "status": "draft",
+              "draftedBy": "Codex",
+              "draftedAt": "2026-12-14T17:00:53.780Z",
+              "part": "destination",
+              "variant": "overline",
+              "state": "default",
+              "property": "color",
+              "source": "packages/ui/src/mobile.css"
+            }
+          }
+        },
+        "tonal-idle": {
+          "$type": "color",
+          "$value": "{sys.color.text-supporting}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "platform": "mobile",
+              "status": "draft",
+              "draftedBy": "Codex",
+              "draftedAt": "2026-12-14T17:00:53.780Z",
+              "part": "destination",
+              "variant": "tonal",
+              "state": "default",
+              "property": "color",
+              "source": "packages/ui/src/mobile.css"
+            }
+          }
+        },
+        "tonal-selected": {
+          "$type": "color",
+          "$value": "{sys.color.text-primary}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "platform": "mobile",
+              "status": "draft",
+              "draftedBy": "Codex",
+              "draftedAt": "2026-12-14T17:00:53.780Z",
+              "part": "destination",
+              "variant": "tonal",
+              "state": "current",
+              "property": "color",
+              "source": "packages/ui/src/mobile.css"
+            }
+          }
+        },
+        "tonal-fill": {
+          "$type": "color",
+          "$value": "{sys.color.elevated-2}",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "platform": "mobile",
+              "status": "draft",
+              "draftedBy": "Codex",
+              "draftedAt": "2026-12-14T17:00:53.780Z",
+              "part": "destination",
+              "variant": "tonal",
+              "state": "current",
+              "property": "background-color",
+              "source": "packages/ui/src/mobile.css"
+            }
+          }
+        }
+      }
     }
   }
 }

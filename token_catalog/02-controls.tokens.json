@@ -1056,6 +1056,59 @@
               "decision": "D85"
             }
           }
+        },
+        "press": {
+          "dangerText": {
+            "$description": "Permission Deny retains dark Danger Text. Daniel approved the ink in Nova-Caelum/Caelos_staging at 7f67c67037be5833610be7e0cc5136a2a7ceeb8c, docs/design/PRODUCT-PALETTE.md, DANGER-TEXT-VERIFICATION.md and DARK-EXCEPTION-TRIAL.md. Master palette reconciliation remains open. Do not substitute sys.color.danger.",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "draft",
+                "draftedBy": "Codex",
+                "draftedAt": "2026-12-14T00:00:00Z",
+                "platform": "desktop",
+                "modes": [
+                  "dark"
+                ],
+                "variant": "text",
+                "context": "action",
+                "held": {
+                  "foreground": "--nc-danger-control-ink",
+                  "source": "--sys-sem-danger-text",
+                  "decoration": "underline",
+                  "shadow": "none",
+                  "glow": "--sys-press-glow-opacity",
+                  "glowOpacity": "{base.opacity.fraction-0}"
+                }
+              }
+            }
+          },
+          "pager": {
+            "$description": "Enabled Question pager icons use Ready Lavender while held. Keep disabled endpoints visible and inactive.",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "draft",
+                "draftedBy": "Codex",
+                "draftedAt": "2026-12-14T00:00:00Z",
+                "platform": "desktop",
+                "modes": [
+                  "dark"
+                ],
+                "variant": "text",
+                "context": "pager",
+                "held": {
+                  "foreground": "--nc-ready",
+                  "source": "--sys-sem-ready",
+                  "decoration": "none",
+                  "shadow": "none",
+                  "glow": "--sys-press-glow-opacity",
+                  "glowOpacity": "{base.opacity.fraction-0}",
+                  "ink": "{sys.color.ready}"
+                }
+              }
+            }
+          }
         }
       },
       "input": {

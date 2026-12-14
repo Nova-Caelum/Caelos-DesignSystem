@@ -630,6 +630,12 @@
       "variantContentFingerprints": {},
       "variants": {}
     },
+    "base.ratio.fraction-0-4": {
+      "contentFingerprint": "23f43080242e61cf8d35cfa6933e1d33bf1871a2b1afa0c79f61aa6e08c883d4",
+      "fingerprint": "a9a3bfcfc18e0b10c2d6fcfc1826f3cd822e8254cd447f688e1e5bce649133c6",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
     "base.ratio.fraction-0-45": {
       "contentFingerprint": "eaaa831173ab6310f6dee534c41b82c2495c11fc9c9d2e1bdd6827a8dc5ec0b6",
       "fingerprint": "60333ca46f2b3d71808d6f5bb4978bb80d1a1c36e1c13756363c3beae4100fdb",
@@ -717,6 +723,12 @@
     "base.size.px-36": {
       "contentFingerprint": "67052f3c260316f7415c19c183f4d071e171228f96941646dfde20c9bee1af86",
       "fingerprint": "f4498124cf2aba4763572ed73dc25dec1de8e7c8b4492672c1e20a2193b34267",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "base.size.px-399": {
+      "contentFingerprint": "051bbdebbcb04b1a1d0969316155dd152d769603e9b105dba2571a3c404485b9",
+      "fingerprint": "08440c9d825a6b4c5d5c5d0d7e0c8b2e5cb35453ac18bca0afbc9c58412fb5d3",
       "variantContentFingerprints": {},
       "variants": {}
     },
@@ -921,6 +933,12 @@
     "base.stack.below": {
       "contentFingerprint": "0b5fbfe0cd62e511f9bc7be32b185b59cb5e83386d5168433b24e074e41592bb",
       "fingerprint": "e3131932983a95af26c9d3d134db9a9c510e0ca1a2ca71ee72b6d975b92cefa1",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "base.stack.level-60": {
+      "contentFingerprint": "6e930fbb4957c449f8ea13e564d708778308b6edf2bc1cac5e8ab42d5ce6d6d3",
+      "fingerprint": "796fcb109d43d27488a0976f71a93423a4178225a621efa9336446df11f3814d",
       "variantContentFingerprints": {},
       "variants": {}
     },
@@ -1396,16 +1414,16 @@
     },
     "controls.shared.button": {
       "contentFingerprint": "66f041732af3acc6421b4bdbf0345e3f47b72c34028fb03e6a1f37f20cd4ae55",
-      "fingerprint": "389ccf0a0bd5d244f9e0c152926c3d9d2bd9755ed0d0c8e78663c22c55cf30ee",
+      "fingerprint": "c25c7a0014e7f1e0d8b72afcd7e6c54ec68b273b66d6f7a7de9fd24fb7c801f8",
       "variantContentFingerprints": {
         "variant=primary": "ffa32d999aee1ecb3dae91bcb8d16ba2d23ddb56b4ace1e6c41b7263c21ef651",
         "variant=text": "2e63c12062c45cdf8ccf59fefdafd16ced5996e5d82fd6df900efb5370ed276c",
         "variant=tonal": "c870d71aa23f0863f803b1ee9133e5c21b7d2e8109dfc882db0b0084d3212865"
       },
       "variants": {
-        "variant=primary": "29f95768180c620ce23d9e846afbf57f49348f07b911fc4d9aa762e30b153bd0",
-        "variant=text": "74a84101a018d0d6cbe3b6ef1f872e16b2b8ba3d25d403dd06127e59542dac73",
-        "variant=tonal": "ecae6063d3acef7ffff4b6b2eebe682681663d2841b977547e757ff4924f53a3"
+        "variant=primary": "b1ff266631c86a96b46ff1a8506fe3f31805faab38450cfdbdc9009037d60671",
+        "variant=text": "16b5f4d2399ef4cdc62046ff0077d723fcecbfad6a54cca2e5355a25d4090d7f",
+        "variant=tonal": "c4330961a720eb653afe751e9b67b14c673b1fa8d7113e1c798a8aa896b5e34d"
       }
     },
     "controls.shared.button.bed": {
@@ -2350,106 +2368,14 @@
     },
     "overlays.shared.alert": {
       "contentFingerprint": "ed43e4cd538e9f3bfdb72350d85b0c374bd96fdd520e946db10e8a2c8d1e2b97",
-      "fingerprint": "53a098c198eda3eacb936a4bf35af926fc08bedd6c4ed3956dbe2f66c013d1b2",
+      "fingerprint": "d2574a872937fa93e700f167d316b15bacca350a1548f30ebf27f200d121d7af",
       "variantContentFingerprints": {
-        "edge=system,glow=false,material=glass,tone=accent": "a970c13f3eab5ad64f21fba246398796eb417ee0a59fbbc36a88eca838ed821a",
-        "edge=system,glow=false,material=glass,tone=danger": "e34f6c466f46ee7b7d43a85ebf5cdcd88517c70fb55386a120ca2aae9c14a606",
-        "edge=system,glow=false,material=glass,tone=none": "da366341fb1a2a2dad2629944ce1e27bdd2f8cb6eaa7fc4fd181253d730aeef1",
-        "edge=system,glow=false,material=glass,tone=progress": "c0fc8ff6872bdc31b26f2f1363d288c463d3b68c2b5c15c79f718a3e5db955de",
-        "edge=system,glow=false,material=glass,tone=ready": "3c492d635f5cd0a142806a3afc76a3f6284615a5c1078b73a40357875bff7b15",
-        "edge=system,glow=false,material=glass,tone=sage": "36518e7f2a9ee69aede1f87aef419b8e4f615d9a87a7656d1f410d7ec7e84741",
-        "edge=system,glow=false,material=tonal,tone=accent": "e405cda1e599ba4332b7a95067d618fb639b770cdcd42835047905357346f35f",
-        "edge=system,glow=false,material=tonal,tone=danger": "fe8ac4b41744c1df67e6ed8f56557bd7bc221a42ee6f1dd1c889b482e72cf93c",
-        "edge=system,glow=false,material=tonal,tone=none": "0cc09703416142bfa8a1dc85d554931785b796e2dba529d9e067518932201800",
-        "edge=system,glow=false,material=tonal,tone=progress": "1ccee86c9a6e56930663081db61301b3d8533e3f91b9602447f3748c535e8e81",
-        "edge=system,glow=false,material=tonal,tone=ready": "82e85c16ab56fceeac9b02d9efca164c53a855d578be09da87dbce7e2e612dab",
-        "edge=system,glow=false,material=tonal,tone=sage": "2b51bd83e31de9ff29abd5d03fa735c4f2dca28912c2a4ce8e13e1b05d413216",
-        "edge=system,glow=true,material=glass,tone=accent": "7e447d508d9b2021ac4ce8d71361334fabcc4f5865be1a078577d94f646afac7",
-        "edge=system,glow=true,material=glass,tone=danger": "e87119276e2f7463ae6f854eefa618c0047767ac2274e8b52278a27ca7329683",
-        "edge=system,glow=true,material=glass,tone=none": "57c42ede722ad196d520d9d81d34051ea5866e83cea7e327ab28b2616bbf95f7",
-        "edge=system,glow=true,material=glass,tone=progress": "3958ab951b0663b639597d6a3c0323044ddb1dae414e4a458aee7c9717faffb2",
-        "edge=system,glow=true,material=glass,tone=ready": "58f8f540ebd47d4ebac7e058425cbf98d926d21bd67bd2a3f44451486e1ff899",
-        "edge=system,glow=true,material=glass,tone=sage": "755cc426bd30e2d32c3214cbd4902c2e201ddae6d4d8a881b27e2372549dc743",
-        "edge=system,glow=true,material=tonal,tone=accent": "c7036c715c40f91a274ff93685723c8ae591031c3f9462c15470be2e1b73c604",
-        "edge=system,glow=true,material=tonal,tone=danger": "1791d2bd774ae2cca1967b7fbb9e3ef6d6003db27728a6ff8ff9fb600b07c4d0",
-        "edge=system,glow=true,material=tonal,tone=none": "7ab54ad62abcdec9f162b0091735c2bca4e3a13524a5dc06b33cf27f4e3e34f8",
-        "edge=system,glow=true,material=tonal,tone=progress": "06400dd18b5077fe2eae2f598ad4541eb8b6c83e2c20be55a134368300ffa368",
-        "edge=system,glow=true,material=tonal,tone=ready": "c0436f71c4c912c8509357f95a41ce4737bf81dd67787f548f974b583dff8a8b",
-        "edge=system,glow=true,material=tonal,tone=sage": "1625e704c3615e8e873a86febd95f03c2006e791fddfcca2dc0affba0affc975",
-        "edge=tone,glow=false,material=glass,tone=accent": "0e2cc0d81ecc7fc0fe216ba564eb1687f0267b2ad7b9ba5ae1a2fe6a791cac13",
-        "edge=tone,glow=false,material=glass,tone=danger": "90a07466648e06c0b1fd08a5ebc96eac39dc8fc53d3adcba77ec9790d7c533a7",
-        "edge=tone,glow=false,material=glass,tone=none": "3f6df259a89ef59c98873780e2851e1980b388e0fc4e14976d7d3fa98ed7dfba",
-        "edge=tone,glow=false,material=glass,tone=progress": "f7ba1fffab1eb910c328017cb6d4934a1b5ca9db1ac3266c6b8a9dcb0734de38",
-        "edge=tone,glow=false,material=glass,tone=ready": "d1c9c15efc17903c7e2b140c48621828dc4fd071574871e209398c3b2b8303c7",
-        "edge=tone,glow=false,material=glass,tone=sage": "8a00c221edbd681a3faca275e306e85df4e2529776409c89a28a0e2917e30628",
-        "edge=tone,glow=false,material=tonal,tone=accent": "50cbdf54fb8526bd6d38b294632af8d12feef2ac8a57f73fb7ea5ad06763cca7",
-        "edge=tone,glow=false,material=tonal,tone=danger": "83ff9ba83024df74b8b814ed51bed41074bd55e97bde6b110f7d390d5dca6158",
-        "edge=tone,glow=false,material=tonal,tone=none": "e033bcf03db0786db34df4bbff59cecbfa2107d1abdf147069556f6476fc6bbe",
-        "edge=tone,glow=false,material=tonal,tone=progress": "a0f55dec46c43950b8b829b8d52c0789d93e2beb9e9f43c7d58c178fb1a19921",
-        "edge=tone,glow=false,material=tonal,tone=ready": "5f72bb86eb543cf60ae478549cc374a6796f0df19907977cfe68c0baa57b6837",
-        "edge=tone,glow=false,material=tonal,tone=sage": "c6d502420e642bc2a9e04658849198d0cd1e2afa02b5ddd79a908e7827a33cfe",
-        "edge=tone,glow=true,material=glass,tone=accent": "809cb8494eb9e4f7958bb446cbd96001272522606831fd77c9c775705fa72607",
-        "edge=tone,glow=true,material=glass,tone=danger": "0f30df4823a483617ced2a838367e73050cb9240f780313a52871d1d833fac25",
-        "edge=tone,glow=true,material=glass,tone=none": "9bf9084deab2f2c1e9d7bd4d3f74c8675f39290b38c21ad06645c9251dc03b01",
-        "edge=tone,glow=true,material=glass,tone=progress": "d767bd0742c3a0ede7bb65e925f914198c8f9fa5cdd741c0682041584c105813",
-        "edge=tone,glow=true,material=glass,tone=ready": "b873eda790008b74f22c3de3805c50052c2b6f215cd2793a3ac6934ed0bf07b5",
-        "edge=tone,glow=true,material=glass,tone=sage": "ad6538cd5c6f1ec6a237562e92d1fd28544cd9304bdf8b5d3b18076f27f14f4c",
-        "edge=tone,glow=true,material=tonal,tone=accent": "7212def8bb3bfeac851b119d25e65554a700b26e8169b78469c05278d685b86c",
-        "edge=tone,glow=true,material=tonal,tone=danger": "42958573c2a0cbc5ff7936fe5b08c7d7ff3c484c2cc44dc830f26c10d04c2ee0",
-        "edge=tone,glow=true,material=tonal,tone=none": "f00de0e6696748f862cc615f5dc818c78f93a5aeccb508cbb3536e97562be0db",
-        "edge=tone,glow=true,material=tonal,tone=progress": "65c10743a37e9024b2afd8e850af1e6e7bcd61a4be31cbe1886abc76c5ea8f1c",
-        "edge=tone,glow=true,material=tonal,tone=ready": "1a211ed2a0c52a0d3d23ad5b82d1cc36edcf2edb52272bdc8a512e159e779945",
-        "edge=tone,glow=true,material=tonal,tone=sage": "b3d0a041c1a04fbcd185acda9f64b0932576c47cc119ee81af799ed7c6c2d28f"
+        "member=permission": "1bdf52ef1235a8f762494e583977a896e9694fbb0efbf43852207fa9f20394c7",
+        "member=question": "cd7028cbae03fdc02da848bdb9b31fed39fc1a0f3ea54f1a404faa5b92acb40b"
       },
       "variants": {
-        "edge=system,glow=false,material=glass,tone=accent": "dd7b58dc4bdbbc4d7f83feb87956f2962473bdb7459473a7b622ed72a46ec4df",
-        "edge=system,glow=false,material=glass,tone=danger": "02c459d1451bb273e3f570bacb7abcb11204a6521cd00411ab2baa9d5b081dd6",
-        "edge=system,glow=false,material=glass,tone=none": "ab23f41709e43d5c54ef22766818444293bd0fde1818fe8ff99d9d791ec456aa",
-        "edge=system,glow=false,material=glass,tone=progress": "d0ea77233a94cade1717cee17b818dd37cf87b73ad79162d58441b9aa49b3d0e",
-        "edge=system,glow=false,material=glass,tone=ready": "fbd1a0d79e36f41e2ca8dfe0cf512e83d5011bfd422904f67cee313e90cb2016",
-        "edge=system,glow=false,material=glass,tone=sage": "cf69406db966bf5146b01d3254098c126982bd33eec6503d43f0e5a88d258537",
-        "edge=system,glow=false,material=tonal,tone=accent": "a838e57579c077feed8217efd117e574b70ea0c28a52cfe97765d3cfa5ac1d6e",
-        "edge=system,glow=false,material=tonal,tone=danger": "c80cdd7bbd6d33c63886aacab9dab866fbbe466cfe70b5b3dc5a789a8be5e128",
-        "edge=system,glow=false,material=tonal,tone=none": "af9c8a498e3ecfd8ba54968086f358d8b710100e1c596e8d596ca8ecc5fec41a",
-        "edge=system,glow=false,material=tonal,tone=progress": "1fb7f0e40dae313718edb42196993ac13b4a9b44fcbeced0ca9a85f3b8bc18e2",
-        "edge=system,glow=false,material=tonal,tone=ready": "a551b14940255ca9b4e3b6d3131e69b9294cbf460c68c8bd91cd872c1e322851",
-        "edge=system,glow=false,material=tonal,tone=sage": "438cd5871d15f9ede17543ecb243281d60fefef89250ac276a9be060468cba87",
-        "edge=system,glow=true,material=glass,tone=accent": "6f08c329b1e9c9a71858c2fe7c7536b84dc5f1fc420aa5ebc60136f04d3dd0f1",
-        "edge=system,glow=true,material=glass,tone=danger": "2a80a8ff8dae64674364018a691d277e470d7e021b5d590ff9029245024e180a",
-        "edge=system,glow=true,material=glass,tone=none": "d24098c6cd57bc3dfe1f58fadac7a0b89f1d8c8a70175c5c94acd5aedf77aac1",
-        "edge=system,glow=true,material=glass,tone=progress": "722b793afed2e9cd4099c2c25fea2520700b8544ce9430b19709343555177d6e",
-        "edge=system,glow=true,material=glass,tone=ready": "d4116fe4c51b44c8856a188c67f4bd88e9c4abe026e58f1eab1dd4e3dfd85811",
-        "edge=system,glow=true,material=glass,tone=sage": "e673da9dbc7a1559f8fce80f67e84c5d84b1807b7bd2440288980d38e984d195",
-        "edge=system,glow=true,material=tonal,tone=accent": "56c37eef2f1a9672becc674a678786f49353bb5abb6bad5bb343f1bd9284c409",
-        "edge=system,glow=true,material=tonal,tone=danger": "596fa706c25ed8422f1d734cbaefa5439ac7d8c72e21b135d0c8d3c1b02e3a42",
-        "edge=system,glow=true,material=tonal,tone=none": "a074873037742ab9b906ccb923c78165961a2deff8cb3be67a20dfde513b2d9e",
-        "edge=system,glow=true,material=tonal,tone=progress": "e614ff71c9a572ae68259ac0d7ab087327d465c67e22dbcfea6fe886c624d37d",
-        "edge=system,glow=true,material=tonal,tone=ready": "5da0ed5845f9acaf4aec7fac7a9f4a7cbc884b266c6c39f8b9e8f090a81b21f6",
-        "edge=system,glow=true,material=tonal,tone=sage": "6f8640a80d23e8216a52ab70decae9ac31c7cfd9fb7c8f8f256954c5be67474e",
-        "edge=tone,glow=false,material=glass,tone=accent": "404f76ca12124e69d2afaf4a34d61e298fe59cdb5b6e2274d2719d869c09bc27",
-        "edge=tone,glow=false,material=glass,tone=danger": "a57a5443a7d4421d0537efd663a63dc704cd8466a0b36b1fb77a4c81daa128d8",
-        "edge=tone,glow=false,material=glass,tone=none": "3cdf0859b7f8a7c824066b0797621e24cd2c8cf63070f90dc65a67479aa45070",
-        "edge=tone,glow=false,material=glass,tone=progress": "e531d1a837c7630878e6932451e9d6acbaadc029b4c76bd578f029f23fdb327d",
-        "edge=tone,glow=false,material=glass,tone=ready": "d409d9eaa9922888fdc79d8cd2c2aeca74f25f2b9718dd2c201f8937e00f2dd4",
-        "edge=tone,glow=false,material=glass,tone=sage": "3fdb1c7bd2eb60049ee2e5ea2492a7194c1d7d850400b3c0b50d70e929e91b3d",
-        "edge=tone,glow=false,material=tonal,tone=accent": "2823e93b3b0c8a962d2af618091f77787628963b6a19f2ada87cf3c413a1bcc7",
-        "edge=tone,glow=false,material=tonal,tone=danger": "2ae08aaed54700dda5512a0513a6be86603e99cba27ceb17bf44c9a8529b3e91",
-        "edge=tone,glow=false,material=tonal,tone=none": "c8d569aa44c36d10b8a8f44c5b13de6c52afd6ae47d45b097027999fffe30b61",
-        "edge=tone,glow=false,material=tonal,tone=progress": "562db3fedcb9b5e85e3e3eaca2a36aac80f06086a8a00ac33727d63e8858f982",
-        "edge=tone,glow=false,material=tonal,tone=ready": "e2b98e1daeb0506596ac3af2ebcc051046b442a64990ca7ff88ebb668331ca68",
-        "edge=tone,glow=false,material=tonal,tone=sage": "2127a1af5c87d00d47c5fa6530d6241d8fa6cacd45de2c250626c7bc2e9e2750",
-        "edge=tone,glow=true,material=glass,tone=accent": "0d5526a6a8408ed0074c7b64b425d0b6144ffd6fa9ffe211cd5a40a63c9de903",
-        "edge=tone,glow=true,material=glass,tone=danger": "e048079ed0c68087722e586d89c24dd1a355f2966e5042ad00dcdecb56b7af4d",
-        "edge=tone,glow=true,material=glass,tone=none": "d5c5cec7731cb4dbd1e72be7b0b07b550a6f0b3001fd854bd12bff7d347ee49f",
-        "edge=tone,glow=true,material=glass,tone=progress": "35895d6e340661c920cfa5e05f5c108d4690134ff215e5eff11548639fb42cf3",
-        "edge=tone,glow=true,material=glass,tone=ready": "3a72b6ef524de6e6465ed90b0ed15db6547afcb6b0ccab8718afe547cba70dda",
-        "edge=tone,glow=true,material=glass,tone=sage": "c9f78c2606e8db086ff59cd44de0a88f6af71b29bb41573074a082e24d0db6dc",
-        "edge=tone,glow=true,material=tonal,tone=accent": "2118e853dd5995ebd0321629a2237c42d0596f9a738f241edaace66b3b80cbaa",
-        "edge=tone,glow=true,material=tonal,tone=danger": "32601e925418ff2ec74a34bdb5bdf2c8224180186b68e4751075593b9868edc0",
-        "edge=tone,glow=true,material=tonal,tone=none": "a6ae88bff9f400cdc78d4211716e39d93e45e63b2758709f2d2e9479ff0963b4",
-        "edge=tone,glow=true,material=tonal,tone=progress": "311019247cf23dac0626dddd71598621a7dfeb7950a7130f7d9d65a1a4bf2e9a",
-        "edge=tone,glow=true,material=tonal,tone=ready": "6ae8cf959e8bb40a48576abb86533312ccf8143baf563e1411f1941484873a91",
-        "edge=tone,glow=true,material=tonal,tone=sage": "9997d213eef0e56021fb650558a429dc789745cb8dd7d10094f3ee93b490af7d"
+        "member=permission": "80dfb6bf044430c4148bf073120df54ee8618cd748eaca30025de5ff6c5b8752",
+        "member=question": "413cc66b742b6c09c64d87614048a58f5f7f74fbad4c75bf05ddd605f8a5d4e5"
       }
     },
     "overlays.shared.alert.bed-alpha": {
@@ -2817,6 +2743,24 @@
     "overlays.shared.tooltip.text": {
       "contentFingerprint": "fa72c0f806a82fad2bf0be19e8640b028c9dadf252ed03a42cca62f8a06a4af3",
       "fingerprint": "6b3e911e9d2f9082bf89f277dd7da9e46b997126c9d32be8a8ceaf09cc57ba44",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "patterns.mobile.flowNavigation": {
+      "contentFingerprint": "855ce84146e6daf189c4d90a0a6ee63a43b87a0c19106c53622e7192380d0c8b",
+      "fingerprint": "b0ab00949eaddbc8b578920b8c31abc56804adfe4284972f7db140daed36eb64",
+      "variantContentFingerprints": {
+        "variant=overline": "d52a06459305b5e03c7da2d84b780417ccd74d63c9d28ec76aa06cce49f3a3e1",
+        "variant=tonal": "c3637c975fa99432da403993a8a575e679ee77f853d97a6a034ffeea753c8ecc"
+      },
+      "variants": {
+        "variant=overline": "561d6a1a955949b81ce90c02747b2ff86a5b57f8f382a6e30e9a8a4dec37ffb7",
+        "variant=tonal": "29c6316cd2eadbec6968e5b2877834139420b19af10249ba14da7dbfe0b08c10"
+      }
+    },
+    "patterns.mobile.flowNavigation.radius": {
+      "contentFingerprint": "3ad6159f39ce82c782f0fdeee55c6ec799b0ff59de7e5a2b352a8c88f2e867c2",
+      "fingerprint": "6c035c19daa5299bf83a8e873322004a7aa240d3de3d400a1ad5b17766b8dd99",
       "variantContentFingerprints": {},
       "variants": {}
     },
@@ -3741,6 +3685,42 @@
       "contentFingerprint": "4a0aced35dfea4b95a7d511c438867496b1d73e7b188a54d1f79482594089a1b",
       "empty": true,
       "fingerprint": "2876b2ed5706488f53a81f46942a17ef5104d51911aed5dd53b7833beb593af8",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.mobile.flow": {
+      "contentFingerprint": "58e3072e8df04fa7d7046d12d15f5364b756879fae33907b219af46de11d6e4b",
+      "fingerprint": "a512fc153e5a6605306accff870ee50e35a49e6b9cbe00d9e59dd4158a6056a1",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.mobile.flow.idle": {
+      "contentFingerprint": "30e800161950f95143a2f5c10421bd713fe723b70ba151493455ee8df98abfba",
+      "fingerprint": "d5d7c5c836c4291342ea476d21a044030a47289c27d2bb58dab1bb33faed4570",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.mobile.flow.selected": {
+      "contentFingerprint": "95c0d6611f2e7b6e0520de032bf618e212232efac633a772ceeee0de3602e946",
+      "fingerprint": "8a52a98650ca21bda561d3fecb1ba497cb60fc90cd35652ee89a41527ded86e7",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.mobile.flow.tonal-fill": {
+      "contentFingerprint": "3997eb5a47f93a16381da01e09154df52532134cb7c4dd8a012d69da048bd52b",
+      "fingerprint": "fcd58523786c0348c2a363eb28dcbe1805eb4ba4ea6e3ab2a335dd3db198c7c3",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.mobile.flow.tonal-idle": {
+      "contentFingerprint": "95c0d6611f2e7b6e0520de032bf618e212232efac633a772ceeee0de3602e946",
+      "fingerprint": "2fc9720f1ac94a10b36e7b171b6b405a854fd1991f5b38dfb315446601546fdc",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.mobile.flow.tonal-selected": {
+      "contentFingerprint": "fa72c0f806a82fad2bf0be19e8640b028c9dadf252ed03a42cca62f8a06a4af3",
+      "fingerprint": "f41b16b0708c1aa3d096160a23d674b68383916f3e54fd6705c316065d46c982",
       "variantContentFingerprints": {},
       "variants": {}
     },
