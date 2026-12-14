@@ -71,6 +71,8 @@ function evidence(item, byId) {
   const property = role === 'class' ? 'class' : path.at(-1);
   return { file, start, end, kind: role, part: path[0] ?? null, property, raw,
     value: expression, variant, state: item.state, condition, occurrence: id,
+    ...(item.input ? { input: item.input } : {}),
+    ...(role === 'mutation' ? { valueStart: item.valueStart, valueEnd: item.valueEnd } : {}),
     ...(item.moduleRef ? { moduleRef: item.moduleRef } : {}),
     classification, test: item.test ?? null, winner: item.winner, via: item.via };
 }
