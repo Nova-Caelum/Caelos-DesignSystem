@@ -100,7 +100,7 @@ function successful(checks) {
 }
 
 function result(jobFolder, state, status) {
-  const value = { status, ...state };
+  const value = { ...state, status };
   writeJson(path.join(jobFolder, 'finish.json'), value);
   return value;
 }
@@ -151,14 +151,15 @@ export async function finishJob({
   state.designSystemCheckRunIds = designChecks;
   save();
 
-  if (!job.finish.app) {
-    const report = await writeCompleteEvidenceSet({
-      jobFolders, jobFolder, evidenceFolder: evidence, snapshot: outputHashes, state, git, deployRecord: null,
+  async function recordOutcome(deployRecord) {
+    state.report = await writeCompleteEvidenceSet({
+      jobFolders, jobFolder, evidenceFolder: evidence, snapshot: outputHashes, state, git, deployRecord,
     });
-    state.report = report;
     save();
-    return result(jobFolder, state, 'complete');
+    return result(jobFolder, state, state.report.job_passed === true ? 'complete' : 'failed');
   }
+
+  if (!job.finish.app) return recordOutcome(null);
 
   const app = job.finish.app;
   if (!state.pinCommit) {
@@ -197,12 +198,7 @@ export async function finishJob({
     return result(jobFolder, state, 'waiting-deploy');
   }
   state.deployRecord = deployRecord;
-  const report = await writeCompleteEvidenceSet({
-    jobFolders, jobFolder, evidenceFolder: evidence, snapshot: outputHashes, state, git, deployRecord,
-  });
-  state.report = report;
-  save();
-  return result(jobFolder, state, 'complete');
+  return recordOutcome(deployRecord);
 }
 
 async function main() {
@@ -212,6 +208,7 @@ async function main() {
   const evidenceFolder = evidenceIndex >= 0 ? process.argv[evidenceIndex + 1] : undefined;
   if (!jobFolder) throw new Error('usage: finish <name> --job <folder> [--evidence <folder>]');
   const value = await finishJob({ jobFolder, evidenceFolder });
+  if (value.status === 'failed') throw new Error('finish evidence failed. Review the report in finish.json before retrying.');
   if (value.status !== 'complete') process.exitCode = 75;
 }
 

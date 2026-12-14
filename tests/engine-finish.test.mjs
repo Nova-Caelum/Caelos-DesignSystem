@@ -554,10 +554,48 @@ test('E4: finish reads the runner snapshot instead of recapturing edited outputs
   const { options } = await advanceThroughPullRequests(work, interfaces);
   const appCommit = command(work.app, 'git', 'rev-parse', 'HEAD');
   interfaces.setDeploy(deployRecord(work, appCommit));
-  assert.equal((await finishJob(options)).status, 'complete');
+  assert.equal((await finishJob(options)).status, 'failed');
+  assert.equal(readJson(path.join(work.jobFolder, 'finish.json')).status, 'failed');
   const report = readJson(path.join(work.evidenceFolder, 'job-apply.json'));
   assert.equal(report.engine_output_edited_after_run, true);
   assert.equal(report.job_passed, false);
+});
+
+test('a prior finish event cannot turn a failed or missing verdict into success on resume', (t) => {
+  const work = makeWork(t);
+  const row = readJson(path.join(repository, 'atelier-engine/chains/apply.chain.json')).steps.at(-1);
+  writeFileSync(path.join(work.jobFolder, 'chain.json'), JSON.stringify({
+    chain: work.job.chain, commit: work.designBase, steps: [row],
+  }));
+  const file = path.join(work.jobFolder, 'finish.json');
+  function run(report) {
+    writeFileSync(file, JSON.stringify({ status: 'complete', report }));
+    return runJob(work.jobFolder, { stepRunner() {}, catalogCheck() {} });
+  }
+  assert.throws(() => run({ job_passed: false }), /no passing report/);
+  assert.equal(run({ job_passed: true }).complete, true);
+  assert.throws(() => run({ job_passed: false }), /no passing report/);
+  assert.throws(() => run(), /no passing report/);
+  assert.equal(run({ job_passed: true }).resumed, true);
+});
+
+test('design-only finish keeps the failed report and requires a clean retry', async (t) => {
+  const work = makeWork(t, { chain: 'expand' });
+  delete work.job.finish.app;
+  writeFileSync(path.join(work.jobFolder, 'job.json'), JSON.stringify(work.job));
+  storeOutputHashes(work);
+  const interfaces = makeInterfaces(work);
+  const options = { ...interfaces, jobFolder: work.jobFolder, evidenceFolder: work.evidenceFolder };
+  assert.equal((await finishJob(options)).status, 'waiting-design-system-merge');
+  const pull = interfaces.pullRequests.get('fixture/design-system');
+  pull.mergeCommit = work.designBase;
+  const failed = await finishJob(options);
+  assert.equal(failed.status, 'failed');
+  assert.equal(failed.report.job_passed, false);
+  assert.equal(failed.report.draft_catalog_entries.length, 1);
+  pull.mergeCommit = promoteFixture(work);
+  assert.equal((await finishJob(options)).status, 'complete');
+  assert.equal(readJson(path.join(work.jobFolder, 'finish.json')).report.job_passed, true);
 });
 
 test('round 2: the run-end output hash snapshot cannot be rewritten on resume', (t) => {

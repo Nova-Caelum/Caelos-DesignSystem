@@ -242,6 +242,14 @@ function failMessage(step, reason, folder) {
   return `step ${step} failed: ${reason}\nFix the step, its declared files, or the catalog check, then run ae run --job ${folder} again.`;
 }
 
+function verifyFinish(jobFolder, row) {
+  if (row.script !== 'atelier-engine/lib/finish.mjs') return;
+  const record = JSON.parse(readFileSync(jobFile(jobFolder, 'finish.json'), 'utf8'));
+  if (record.status !== 'complete' || record.report?.job_passed !== true) {
+    throw new Error('finish.json has no passing report. Review the evidence and rewind to finish.');
+  }
+}
+
 export function runJob(folder, options = {}) {
   const stepRunner = options.stepRunner || defaultStepRunner;
   const catalogCheck = options.catalogCheck || defaultCatalogCheck;
@@ -255,6 +263,7 @@ export function runJob(folder, options = {}) {
   const model = replaySource ? `replay:${replaySource}` : requestedModel;
   const previous = readEvents(jobFolder);
   const start = resumeIndex(chain, previous);
+  for (const row of chain.steps.slice(0, start)) verifyFinish(jobFolder, row);
   if (start >= chain.steps.length) return { complete: true, resumed: true };
 
   if (!replaySource && chain.steps.slice(start).some(({ kind }) => kind === 'model')) {
@@ -281,6 +290,7 @@ export function runJob(folder, options = {}) {
     } : {});
     try {
       const stepResult = stepRunner({ jobFolder, row, model });
+      verifyFinish(jobFolder, row);
       const anchors = row.step === 'craft' && checkCraftAnchors(chain.chain, jobFolder);
       catalogCheck({ jobFolder, row });
       events.emit('node.exit', row.step, {
