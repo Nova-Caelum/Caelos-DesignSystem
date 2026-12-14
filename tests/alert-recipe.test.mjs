@@ -20,7 +20,10 @@ function resolve(path) {
 }
 
 test('Alert covers only the two approved members and declares the owners of all dark references', () => {
-  assert.equal(alert.status, 'partial');
+  assert.equal(alert.integration, 'bound');
+  assert.equal(alert.status, 'draft');
+  assert.equal(alert.kind, 'alert');
+  assert.deepEqual(alert.variants.member, ['permission', 'question']);
   assert.deepEqual(alert.modes, ['dark']);
   assert.ok(!alert.slots.includes('stage'));
   assert.deepEqual(Object.keys(alert.contents).sort(), ['common', 'permission', 'question']);

@@ -286,7 +286,7 @@ test('baseline: real Run 6 drives template-land then generate in an isolated rep
   }
 });
 
-test('baseline: real Run 6 generate passes when the undrafted new kinds are answered not-now', { timeout: 180_000 }, (t) => {
+test('baseline: real Run 6 generate protects Alert and accepts the distinct status entry after deferrals', { timeout: 180_000 }, (t) => {
   const disposable = initialiseDisposableRepository();
   const job = path.join(disposable.root, 'job');
   copyRun6To(job);
@@ -301,6 +301,26 @@ test('baseline: real Run 6 generate passes when the undrafted new kinds are answ
     if (deferred.has(item.decision)) item.decision = 'not-now';
   }
   writeJson(decisionsFile, decisions);
+
+  // Run 6 used a then-vacant Alert entry for its status draft. Preserve
+  // the historical input and prove it cannot overwrite the bound recipe.
+  const collision = runClonedStep(disposable.clone, disposable.env, 'generate', job);
+  assert.notEqual(collision.status, 0);
+  assert.match(resultText(collision), /misrouted shared binding overlays\.shared\.alert/u);
+  const draftPath = path.join(job, 'integrate.json');
+  const drafts = json(draftPath);
+  const status = drafts.drafts.find(draft => draft.entry === 'overlays.shared.alert');
+  assert.equal(status.recipe.kind, 'status');
+  status.entry = 'overlays.shared.notification';
+  status.recipe.madeOf = ['primitives.shared.typography', 'controls.shared.button'];
+  for (const gap of drafts.gaps) if (gap.need === status.need) gap.entry = status.entry;
+  writeJson(draftPath, drafts);
+  const matchPath = path.join(job, 'match.json');
+  const matches = json(matchPath);
+  const notice = matches.matches.find(row => row.need === status.need);
+  assert.equal(notice.match, 'overlays.shared.alert');
+  notice.match = status.entry;
+  writeJson(matchPath, matches);
 
   const generate = runClonedStep(disposable.clone, disposable.env, 'generate', job);
   assert.equal(generate.status, 0, `generate failed: ${resultText(generate)}`);

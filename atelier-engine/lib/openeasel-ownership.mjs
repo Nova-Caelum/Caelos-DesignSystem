@@ -39,10 +39,11 @@ function recipeRoles(groups, entries) {
       for (const [field,v] of pairs(node)) {
         const path = slot+'.'+field
         if (typeof v === 'object') contents(v,path,variant)
-        else if (alias(v) || entries.has(v)) role(path,slot.split('.').at(-1),field,v)
+        else if (alias(v) || entries.has(v)) role(path,slot.split('.').at(-1),field,v,variant ? {variant} : {})
       }
     }
     contents(meta.contents,'contents')
+    contents(meta.composition,'composition')
     for (const [part,slots] of pairs(meta.slotRoles)) {
       for (const [field,key] of pairs(slots)) {
         const refs = names.get(key)?.filter(path => path.startsWith(component+'.')) ?? []
@@ -105,6 +106,8 @@ export function ownershipIndex(entries, groups, platform, mode, {resolve,scalar,
     const result = trace(role.token)
     for (const link of result.chain ?? []) add(byToken,link.path,role)
     add(byPart,role.part,role)
+    const selector = groups.get(role.component).implementation?.selector
+    if (selector) add(byClass,selector,role)
     add(byClass,'.caelos-'+tokenName(role.component.split('.')).slice(2),role)
   }
   function reference(name) {
@@ -135,7 +138,7 @@ export function ownershipIndex(entries, groups, platform, mode, {resolve,scalar,
     const whole = path || /^var\(\s*--[\w-]+\s*\)$/.test(text)
     const direct = whole && references[0]?.paths.length === 1 ? references[0].paths[0] : null
     const selector = place.selectors?.length === 1 ? place.selectors[0] : ''
-    const root = /^(\.caelos-[\w-]+)(?:\[data-variant="([\w-]+)"\]\[data-state="([\w-]+)"\])?(?: \[data-part="([\w-]+)"\])?$/.exec(selector)
+    const root = /^(\.(?:caelos-|nc-)[\w-]+)(?:\[data-variant="([\w-]+)"\]\[data-state="([\w-]+)"\])?(?: \[data-part="([\w-]+)"\])?$/.exec(selector)
     const part = root && (!place.part || place.part === selector) ? root[4] ?? 'root' : place.part
     const state = root?.[3] ?? rawSelector(place)?.state
     const scoped = root ? byClass.get(root[1]) : byPart.get(part)

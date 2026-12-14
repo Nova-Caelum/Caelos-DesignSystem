@@ -46,12 +46,14 @@ test('the catalog has the expected files', () => {
   ]);
 });
 
-test('the chat column reserves AlertStage in Tier 6 without introducing design values', () => {
+test('the chat column binds AlertStage in Tier 6 without introducing design values', () => {
   const file = '06-regions.tokens.json';
   const { regions } = load(file);
   assert.equal(regions.$extensions[EXT].tier, 6);
   const stage = regions.chat.alertStage;
-  assert.equal(stage.$extensions[EXT].lifecycle, 'placeholder');
+  assert.equal(stage.$extensions[EXT].lifecycle, 'draft');
+  assert.equal(stage.$extensions[EXT].implementation.component, 'AlertStage');
+  assert.deepEqual(stage.$extensions[EXT].madeOf, ['overlays.shared.alert']);
   assert.equal(stage.$extensions[EXT].inventoryName, 'AlertStage');
   assert.equal(tokens(stage, 'regions.chat.alertStage', new Map(), file).size, 0);
 });

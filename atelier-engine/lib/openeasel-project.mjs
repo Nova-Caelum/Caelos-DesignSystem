@@ -6,8 +6,9 @@ import { hash, lint, trace } from './openeasel-lint.mjs';
 import { integrate } from './openeasel-integrate.mjs';
 import { verifyReviewScope } from './openeasel-signoff.mjs';
 import { match } from './openeasel-match.mjs';
+import { discoverSharedRecipe } from './openeasel-shared.mjs';
 import { sharedLibrary } from './openeasel-generate.mjs';
-import { landToken, writeSnapshot } from '../steps/generate.mjs';
+import { landSharedRecipe, landToken, writeSnapshot } from '../steps/generate.mjs';
 
 const Ajv = createRequire(import.meta.url)('ajv/dist/2020');
 const ajv = new Ajv({ strict: false }).addFormat('date-time', s => Number.isFinite(Date.parse(s)));
@@ -121,7 +122,7 @@ export function palette({ root, project, dependency, authorize, install, publicK
     return { ...pair, library: hash(files) };
   }
   function readTiers(pair) {
-    check(/^revision-[\w-]+$/.test(pair.dir) && pair.names.every(s => /^0[0-5]-[\w.-]+\.tokens\.json$/.test(s)),
+    check(/^revision-[\w-]+$/.test(pair.dir) && pair.names.every(s => /^(?:0[0-5]-[\w.-]+|06-regions)\.tokens\.json$/.test(s)),
       'invalid snapshot paths');
     const tiers = Object.fromEntries(pair.names.map(name => [name, read(join(root, pair.dir, name))]));
     check(hash(tiers) === pair.revision, 'catalog revision changed');
@@ -157,10 +158,11 @@ export function palette({ root, project, dependency, authorize, install, publicK
     tiers = structuredClone(tiers);
     recipe = structuredClone(recipe);
     const pin = dependency();
-    const pair = snapshot(tiers, recipe, pin, null);
+    const complete = recipe.path && recipe.pending?.length === 0;
+    const pair = snapshot(tiers, recipe, pin, null, Boolean(complete));
     pair.checks = await verify(pair);
     return append({ project, dependency: pin, n: -1 }, {
-      released: pair, verified: pair, pending: null, withdrawn: [], conflicts: [], review: []
+      released: recipe.name === '@nova-caelum/ui' && !complete ? null : pair, verified: pair, pending: null, withdrawn: [], conflicts: [], review: []
     });
   }
   function save(input, grant) {
@@ -261,6 +263,17 @@ export function palette({ root, project, dependency, authorize, install, publicK
     inspect(pair);
     return append(state, { released: promoted, verified: promoted, reviewRecord, dependents: [] });
   }
-  return { initialize, save, resume, discover, verify, track, decide,
+  const initializeShared = (tiers, request) => initialize(tiers, discoverSharedRecipe(catalogOf(tiers), request));
+  function integrateShared(tiers, draft, jobId) {
+    const contract = ajv.compile(read(new URL('../contracts/integrate.schema.json', import.meta.url)));
+    check(contract({jobId, drafts:[draft], gaps:[]}) && draft.case !== 'paint-support' &&
+      draft.recipe.status === 'draft' && draft.recipe.gapFill === 'reference', 'invalid shared draft');
+    const request = {component: draft.recipe.implementation?.component, platform: draft.recipe.platform, mode:'dark'};
+    const updated = landSharedRecipe(tiers, draft, jobId);
+    const recipe = discoverSharedRecipe(catalogOf(updated), request);
+    check(recipe.path === draft.entry, 'misrouted shared recipe');
+    return initialize(updated, recipe);
+  }
+  return { initialize, initializeShared, integrateShared, save, resume, discover, verify, track, decide,
     reviewScope: decision => scopeFor(current(), decision) };
 }

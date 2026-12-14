@@ -16,7 +16,8 @@ const { aria } = require('aria-query');
 const handRecipes = JSON.parse(readFileSync(path.join(root, 'tests/fixtures/templates/recipes.json.fixture'), 'utf8'));
 const engineSamplesFile = path.join(root, 'tests/fixtures/templates/engine-samples.json.fixture');
 const engineSamples = existsSync(engineSamplesFile) ? JSON.parse(readFileSync(engineSamplesFile, 'utf8')) : {};
-const recipes = { ...handRecipes, ...engineSamples };
+const sharedRecipes = JSON.parse(readFileSync(path.join(root, 'tests/fixtures/templates/shared-recipes.json.fixture'), 'utf8'));
+const recipes = { ...handRecipes, ...sharedRecipes, ...engineSamples };
 const stateTypes = new Set(['boolean', 'tristate', 'token', 'integer', 'number']);
 const cssUserActionStates = new Set(['hover', 'focus-visible', 'active']);
 // The hand-authored kinds. template-land adds new kinds, each with its sample recipe in the fixture.

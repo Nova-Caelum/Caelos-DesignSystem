@@ -34,14 +34,15 @@ function catalogSnapshot(repo) {
 
 function exportedComponents(repo) {
   const directory = path.join(repo, 'generated', 'components');
-  const index = readFileSync(path.join(directory, 'index.ts'), 'utf8');
+  const index = ['index.ts','shared.ts'].map(file => readFileSync(path.join(directory, file), 'utf8')).join('\n');
   const exportPattern = /^export \{ ([A-Za-z_$][\w$]*) \} from ['"]\.\/([^'"]+)['"];$/gmu;
-  return [...index.matchAll(exportPattern)].map(([, component, moduleName]) => {
+  return [...index.matchAll(exportPattern)].filter(([, name, file]) => name !== file + "Members").map(([, component, moduleName]) => {
     const source = readFileSync(path.join(directory, `${moduleName}.tsx`), 'utf8');
     const entries = [...source.matchAll(/data-entry=["']([^"']+)["']/gu)]
       .map((match) => match[1]);
     assert.equal(new Set(entries).size, 1, `${component} must identify one catalog entry`);
-    return { entry: entries[0], component };
+    const shared = readFileSync(path.join(directory, "shared.ts"), "utf8");
+    return { entry: entries[0], component, ...(shared.includes("export { " + component + " }") && {importFrom: "caelos-design-system-catalog/shared"}) };
   });
 }
 

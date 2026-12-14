@@ -763,7 +763,7 @@
         "$description": "Present alert content, emphasis and its dismiss or follow-up actions.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "madeOf": [
               "base.border.px-1",
               "base.radius.xl",
@@ -797,7 +797,7 @@
               "base.type.line.px-19-5",
               "sys.color.peach-gold-ink"
             ],
-            "status": "partial",
+            "status": "draft",
             "inventoryName": "alert",
             "recipeInStaging": true,
             "slots": [
@@ -814,32 +814,10 @@
               "choices"
             ],
             "variants": {
-              "tone": [
-                "progress",
-                "accent",
-                "ready",
-                "danger",
-                "sage",
-                "none"
-              ],
-              "material": [
-                "tonal",
-                "glass"
-              ],
-              "edge": [
-                "system",
-                "tone"
-              ],
-              "glow": [
-                true,
-                false
+              "member": [
+                "permission",
+                "question"
               ]
-            },
-            "defaultVariants": {
-              "tone": "none",
-              "material": "tonal",
-              "edge": "system",
-              "glow": true
             },
             "states": [
               "active",
@@ -990,7 +968,21 @@
                     "deny",
                     "clarify",
                     "allow"
-                  ]
+                  ],
+                  "deny": {
+                    "owner": "controls.shared.button",
+                    "variant": "text",
+                    "danger": true
+                  },
+                  "clarify": {
+                    "owner": "controls.shared.button",
+                    "variant": "tonal"
+                  },
+                  "allow": {
+                    "owner": "controls.shared.button",
+                    "variant": "primary",
+                    "shortcut": "kbd"
+                  }
                 },
                 "shortcut": {
                   "marginInlineStart": "overlays.shared.alert.fine-gap",
@@ -1020,7 +1012,17 @@
                 "pager": {
                   "gap": "overlays.shared.alert.fine-gap",
                   "kickerGap": "overlays.shared.alert.compact-gap",
-                  "kickerInk": "primitives.shared.typography.tone.muted"
+                  "kickerInk": "primitives.shared.typography.tone.muted",
+                  "previous": {
+                    "owner": "controls.shared.button",
+                    "variant": "text",
+                    "iconOnly": true
+                  },
+                  "next": {
+                    "owner": "controls.shared.button",
+                    "variant": "text",
+                    "iconOnly": true
+                  }
                 },
                 "choices": {
                   "layout": "stack",
@@ -1031,12 +1033,115 @@
                   "answer": {
                     "owner": "controls.shared.button",
                     "layout": "answerLayout"
+                  },
+                  "other": {
+                    "owner": "controls.shared.button",
+                    "variant": "tonal",
+                    "layout": "answerLayout"
                   }
                 },
                 "layer": "elevated",
                 "shadow": "primitives.shared.surface.shadow.elevated"
               }
-            }
+            },
+            "kind": "alert",
+            "implementation": {
+              "name": "@nova-caelum/ui",
+              "version": "0.1.0-react19.0",
+              "source": "Nova-Caelum/Caelos_staging",
+              "commit": "e155de421c9a443b608ff013bfb7516143521df1",
+              "entry": "",
+              "component": "Alert",
+              "selector": ".caelos-alert__root",
+              "companions": [
+                "AlertStage",
+                "Button",
+                "IconButton",
+                "Card",
+                "Surface",
+                "CaelosProvider"
+              ]
+            },
+            "host": "regions.chat.alertStage",
+            "members": {
+              "permission": {
+                "material": "tonal",
+                "tone": "progress",
+                "edge": "system",
+                "glow": true
+              },
+              "question": {
+                "material": "glass",
+                "tone": "none",
+                "edge": "system",
+                "glow": true
+              }
+            },
+            "behavior": {
+              "host": [
+                "stacking",
+                "type",
+                "requestId",
+                "draftFocus",
+                "visibleRequestOnly",
+                "preventRepeatedOrComposingEnter"
+              ],
+              "permission": {
+                "allow": "confirmVisibleRequest",
+                "shortcut": "Meta+Enter",
+                "clarify": "focusDraftKeepPending",
+                "deny": "rejectVisibleRequest"
+              },
+              "question": {
+                "identity": [
+                  "questionId",
+                  "choiceId"
+                ],
+                "selection": "aria-pressed",
+                "persistence": [
+                  "reorder",
+                  "pageChange"
+                ],
+                "other": "focusDraft",
+                "pager": "retainDisabledEndpoints"
+              },
+              "unavailable": "retainSharedDisabled"
+            },
+            "historicalInventory": {
+              "variants": {
+                "tone": [
+                  "progress",
+                  "accent",
+                  "ready",
+                  "danger",
+                  "sage",
+                  "none"
+                ],
+                "material": [
+                  "tonal",
+                  "glass"
+                ],
+                "edge": [
+                  "system",
+                  "tone"
+                ],
+                "glow": [
+                  true,
+                  false
+                ]
+              },
+              "defaultVariants": {
+                "tone": "none",
+                "material": "tonal",
+                "edge": "system",
+                "glow": true
+              }
+            },
+            "integration": "bound",
+            "draftedBy": "Codex",
+            "draftedAt": "2026-12-14T17:00:53.780Z",
+            "statusBefore": "partial",
+            "gapFill": "reference"
           }
         },
         "stack-gap": {

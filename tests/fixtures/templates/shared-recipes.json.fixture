@@ -1,0 +1,169 @@
+{
+  "alert": {
+    "tier": 3,
+    "name": "overlays.shared.alert",
+    "componentName": "Alert",
+    "record": {
+      "kind": "alert",
+      "members": {
+        "permission": {
+          "material": "tonal",
+          "tone": "progress",
+          "edge": "system",
+          "glow": true
+        },
+        "question": {
+          "material": "glass",
+          "tone": "none",
+          "edge": "system",
+          "glow": true
+        }
+      },
+      "slots": [
+        "root",
+        "head",
+        "icon",
+        "title",
+        "kicker",
+        "pager",
+        "body",
+        "lede",
+        "command",
+        "actions",
+        "choices"
+      ],
+      "states": [
+        "active",
+        "open"
+      ],
+      "implementation": {
+        "name": "@nova-caelum/ui",
+        "version": "0.1.0-react19.0",
+        "source": "Nova-Caelum/Caelos_staging",
+        "commit": "e155de421c9a443b608ff013bfb7516143521df1",
+        "entry": "",
+        "component": "Alert",
+        "selector": ".caelos-alert__root",
+        "companions": [
+          "AlertStage",
+          "Button",
+          "IconButton",
+          "Card",
+          "Surface",
+          "CaelosProvider"
+        ]
+      },
+      "host": "regions.chat.alertStage",
+      "contents": {
+        "permission": {},
+        "question": {}
+      },
+      "behavior": {
+        "host": [
+          "stacking",
+          "type",
+          "requestId",
+          "draftFocus",
+          "visibleRequestOnly",
+          "preventRepeatedOrComposingEnter"
+        ],
+        "permission": {
+          "allow": "confirmVisibleRequest",
+          "shortcut": "Meta+Enter",
+          "clarify": "focusDraftKeepPending",
+          "deny": "rejectVisibleRequest"
+        },
+        "question": {
+          "identity": [
+            "questionId",
+            "choiceId"
+          ],
+          "selection": "aria-pressed",
+          "persistence": [
+            "reorder",
+            "pageChange"
+          ],
+          "other": "focusDraft",
+          "pager": "retainDisabledEndpoints"
+        },
+        "unavailable": "retainSharedDisabled"
+      }
+    }
+  },
+  "flowNavigation": {
+    "tier": 4,
+    "name": "patterns.mobile.flowNavigation",
+    "componentName": "FlowNavigation",
+    "record": {
+      "kind": "flowNavigation",
+      "members": {
+        "tonal": {
+          "variant": "tonal"
+        },
+        "overline": {
+          "variant": "overline"
+        }
+      },
+      "slots": [
+        "root",
+        "destination",
+        "glyph",
+        "indicator"
+      ],
+      "states": [
+        "default",
+        "current",
+        "disabled",
+        "inert",
+        "focus",
+        "pressed",
+        "cloudFocus",
+        "keyboard",
+        "reducedMotion"
+      ],
+      "implementation": {
+        "name": "@nova-caelum/ui",
+        "version": "0.1.0-react19.0",
+        "source": "Nova-Caelum/Caelos_staging",
+        "commit": "e155de421c9a443b608ff013bfb7516143521df1",
+        "entry": "mobile",
+        "component": "FlowNavigation",
+        "selector": ".nc-flow",
+        "companions": []
+      },
+      "composition": {
+        "tonal": {},
+        "overline": {}
+      },
+      "behavior": {
+        "host": [
+          "kit",
+          "density",
+          "icons",
+          "preference",
+          "active",
+          "onSelect"
+        ],
+        "items": {
+          "count": 4,
+          "identity": "id",
+          "required": [
+            "id",
+            "label",
+            "icon"
+          ],
+          "unique": true
+        },
+        "navigation": "Flows",
+        "current": "aria-current=page",
+        "unavailable": "retainSharedDisabled",
+        "disabledLabel": "coming soon",
+        "inert": "navigation",
+        "activation": "onSelect(id)",
+        "keyboard": "main[data-keyboard]",
+        "wash": "body:has(.kit-cloud :is(input,textarea):focus)",
+        "width": "min(available, 3 * min(available, max) / 7 + 5 * reference / 21 + target - glyph)"
+      }
+    }
+  }
+}

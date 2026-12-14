@@ -20,8 +20,12 @@ test('the real catalog generates the shared Button component', (t) => {
   ], { cwd: root, encoding: 'utf8' });
 
   assert.equal(result.status, 0, result.stderr);
-  const index = readFileSync(path.join(output, 'index.ts'), 'utf8');
-  const componentCount = [...index.matchAll(/^export \{ .+ \} from ['"]\.\/.+['"];$/gmu)].length;
+  const index = ['index.ts','shared.ts'].map(file => readFileSync(path.join(output, file), 'utf8')).join('\n');
+  // Named member exports belong to their component's module.
+  const componentCount = new Set([...index.matchAll(/^export \{ .+ \} from ['"]\.\/([^'"]+)['"];$/gmu)]
+    .map(([, module]) => module)).size;
+  assert.match(index, /export \{ AlertMembers \} from '\.\/Alert'/u);
+  assert.match(index, /export \{ FlowNavigationMembers \} from '\.\/FlowNavigation'/u);
   assert.match(result.stdout, new RegExp(`Generated components: ${componentCount}\\b`, 'u'));
   const source = readFileSync(path.join(output, 'Button.tsx'), 'utf8');
   assert.match(source, /data-entry="controls\.shared\.button"/u);

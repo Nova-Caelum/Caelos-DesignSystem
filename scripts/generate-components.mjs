@@ -9,7 +9,7 @@
 
 import { mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { resolveControlCatalog } from '../src/tier-2/control-catalog.mjs';
 import { tokenName } from '../style-dictionary.config.mjs';
 
@@ -148,11 +148,23 @@ async function loadCatalog(directory) {
   const files = (await readdir(directory))
     .filter((file) => /^0[0-5]-.*\.tokens\.json$/u.test(file))
     .sort(compareCodeUnits);
+  const catalog = {};
   const allEntries = new Map();
   const candidates = [];
   for (const file of files) {
     const tier = Number.parseInt(file.slice(0, 2), 10);
     const parsed = JSON.parse(await readFile(path.join(directory, file), 'utf8'));
+    if (!file.includes('.light.')) {
+      for (const [group, value] of Object.entries(parsed)) {
+        if (!catalog[group]) { catalog[group] = value; continue; }
+        for (const [scope, entries] of Object.entries(value)) {
+          for (const key of Object.keys(entries)) {
+            if (Object.hasOwn(catalog[group][scope] ?? {}, key)) throw Error('ambiguous catalog entry '+key);
+          }
+          catalog[group][scope] = { ...catalog[group][scope], ...entries };
+        }
+      }
+    }
     let root = parsed;
     if (tier === 2 && parsed.controls?.$extensions?.[appExtension]?.sharedConstruction) {
       const buttonEntry = Object.entries(parsed.controls?.shared ?? {})
@@ -196,6 +208,7 @@ async function loadCatalog(directory) {
           variables: tokenVariables(node, segments),
         };
         allEntries.set(entry.name, entry);
+        if (tier === 1 && record.kind === 'material') return;
         if (record.recipeInStaging === true || typeof record.kind === 'string' || Array.isArray(record.madeOf)) {
           candidates.push(entry);
         }
@@ -208,7 +221,11 @@ async function loadCatalog(directory) {
     visit(root);
   }
   candidates.sort((left, right) => left.tier - right.tier || compareCodeUnits(left.name, right.name));
-  return { allEntries, candidates };
+  if (candidates.some(({ record }) => record.host)) {
+    const host = JSON.parse(await readFile(path.join(directory, '06-regions.tokens.json'), 'utf8'));
+    catalog.regions = host.regions;
+  }
+  return { allEntries, candidates, catalog };
 }
 
 function gap(entry, reason, field) {
@@ -251,7 +268,15 @@ function nestedInteractivePath(entry, parts, allEntries, templates, interactiveE
 
 async function generate(options) {
   const templates = await loadTemplates(options.templates);
-  const { allEntries, candidates } = await loadCatalog(options.catalog);
+  const { allEntries, candidates, catalog } = await loadCatalog(options.catalog);
+  // Check the public inventory before iterating candidates. A deleted record
+  // must fail generation even if it no longer appears in that iteration.
+  if (options.catalog === fileURLToPath(new URL('../token_catalog', import.meta.url))) {
+    const {discoverSharedRecipe, requiredShared} = await import('../atelier-engine/lib/openeasel-shared.mjs');
+    for (const [component, {platform}] of Object.entries(requiredShared)) {
+      discoverSharedRecipe(catalog, {component, platform, mode:'dark'});
+    }
+  }
   const gaps = [];
   const generated = new Map();
   const outputs = new Map();
@@ -308,7 +333,20 @@ async function generate(options) {
     const dependencies = madeOf.map((name) => allEntries.get(name));
     const parts = dependencies.filter((part) => part.tier > 0);
     if (entry.tier > 2) {
-      const unbuiltPart = parts.find((part) => !generated.has(part.name));
+      // A material has no standalone React implementation. Resolve the
+      // complete ownership graph before accepting it as a built dependency.
+      const materials = new Set();
+      if (template.shared) {
+        const { discoverSharedRecipe } = await import('../atelier-engine/lib/openeasel-shared.mjs');
+        const binding = discoverSharedRecipe(catalog, {
+          component: entry.componentName, platform: entry.record.platform, mode: 'dark',
+        });
+        if (binding.path !== entry.name) throw Error('misrouted shared recipe ' + entry.name);
+        for (const part of parts) {
+          if (part.tier === 1 && binding.references.includes(part.name)) materials.add(part.name);
+        }
+      }
+      const unbuiltPart = parts.find((part) => !generated.has(part.name) && !materials.has(part.name));
       if (unbuiltPart) {
         gaps.push(gap(entry, `madeOf part "${unbuiltPart.name}" was not generated`, 'madeOf'));
         continue;
@@ -356,10 +394,20 @@ async function generate(options) {
 
   gaps.sort((left, right) => compareCodeUnits(left.entry, right.entry) || compareCodeUnits(left.reason, right.reason));
   const exports = [...generated.values()]
+    .filter(entry => !templates.get(entry.record.kind).shared)
     .sort((left, right) => compareCodeUnits(left.componentName, right.componentName))
     .map((entry) => `export { ${entry.componentName} } from './${entry.componentName}';`);
   const index = ['// Generated by scripts/generate-components.mjs. Do not edit.', ...(exports.length ? exports : ['export {};']), ''].join('\n');
   await writeFile(path.join(options.out, 'index.ts'), index);
+  // Preserve dependency-free imports for consumers of standalone components.
+  const shared = [...generated.values()].filter(entry => templates.get(entry.record.kind).shared)
+    .flatMap(({ componentName,record }) => [
+      "export { " + componentName + " } from './" + componentName + "';",
+      "export { " + componentName + "Members } from './" + componentName + "';",
+      ...(record.implementation.companions.length ?
+        ["export { " + record.implementation.companions.join(', ') + " } from '" + record.implementation.name + "';"] : []),
+    ]);
+  await writeFile(path.join(options.out, 'shared.ts'), [...shared, ''].join('\n'));
   return { gaps, generated: [...generated.keys()].sort(compareCodeUnits) };
 }
 
