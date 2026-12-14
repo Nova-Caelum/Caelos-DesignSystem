@@ -1,18 +1,17 @@
 import {createRequire} from 'node:module'
-import {posix} from 'node:path'
+import {extract} from './openeasel-closure.mjs'
 import {hash} from './openeasel-hash.mjs'
 
 const ts = createRequire(import.meta.url)('typescript')
 
 // Find direct JSX bindings, including classes in template spans. A stylesheet
 // filename or DOM class by itself never identifies a component or callback.
-function useSites({entry,files}) {
+function useSites(input) {
+  const {entry,files} = input
   const source = ts.createSourceFile(entry,files[entry],ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX)
-  const imports = new Map(), sites = []
-  for (const node of source.statements) {
-    if (ts.isImportDeclaration(node) && node.importClause?.name &&
-        /^\.{1,2}\/.*\.module\.css$/.test(node.moduleSpecifier.text))
-      imports.set(node.importClause.name.text,posix.join(posix.dirname(entry),node.moduleSpecifier.text))
+  const refs = new Map(), sites = []
+  for (const item of extract(input).inventory.occurrences) {
+    if (item.file===entry && item.moduleRef?.target) refs.set(item.start,item.moduleRef)
   }
   function visit(node,component,action=null) {
     if (ts.isFunctionDeclaration(node)) component = node.name?.text
@@ -29,8 +28,8 @@ function useSites({entry,files}) {
       const members = expr && ts.isTemplateExpression(expr) ? expr.templateSpans.map(s=>s.expression) : [expr]
       for (const member of members) {
         if (!component || !member || !ts.isPropertyAccessExpression(member)) continue
-        const file = imports.get(member.expression.getText())
-        if (file) sites.push({file,key:member.name.text,component,action,
+        const ref = refs.get(member.getStart())
+        if (ref) sites.push({file:ref.target,key:ref.key,component,action,
           tag:tag.tagName.getText(),offset:member.getStart(),part:attrs.get('data-part')?.text})
       }
     }

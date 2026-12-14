@@ -1,3 +1,4 @@
+import { configFile, localPaths } from './openeasel-paths.mjs';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { posix } from 'node:path';
@@ -31,6 +32,7 @@ function resolve(files, from, name) {
 function closure({ files, entry, externals = [] }, gaps) {
   if (!Object.hasOwn(files, entry)) throw new Error('Missing inventory entry');
   const sources = new Map(), imports = [], targets = new Map();
+  const mappedPath = localPaths(files);
   const queue = new Set([entry]);
   for (const file of queue) {
     if (typeof files[file] !== 'string' || posix.isAbsolute(file) || posix.normalize(file) !== file ||
@@ -53,8 +55,9 @@ function closure({ files, entry, externals = [] }, gaps) {
       if (specifier) {
         const name = ts.isStringLiteralLike(specifier) ? specifier.text : null;
         const relative = name && /^\.\.?\//.test(name);
-        const target = relative ? resolve(files, file, name) : null;
-        const external = !!name && !relative && externals.includes(name);
+        const mapped = relative ? undefined : mappedPath(file, name);
+        const target = relative ? resolve(files, file, name) : mapped;
+        const external = !!name && !relative && mapped === undefined && externals.includes(name);
         imports.push({ ...span(specifier), name, target: target ?? null, external });
         if (target) {
           targets.set(file + '\0' + name, target);
@@ -164,6 +167,9 @@ export function inventory(input) {
     file, sha256: createHash('sha256').update(source.text).digest('hex'),
   }));
 
+  if (Object.hasOwn(input.files, configFile)) {
+    files.push({ file: configFile, sha256: createHash('sha256').update(input.files[configFile]).digest('hex') });
+  }
   const referenced = new Set();
   const authored = new Map();
   // Independent syntax census catches an unsupported branch even when both the
@@ -227,12 +233,46 @@ export function inventory(input) {
     }
   }
 
+  // Resolve the identifier's declaration, never just its spelling. A component
+  // parameter can shadow an import. This records syntax, not a cascade winner.
+  function moduleRef(node) {
+    if (!ts.isPropertyAccessExpression(node) || node.questionDotToken ||
+        !ts.isIdentifier(node.expression)) return;
+    const decls = checker.getSymbolAtLocation(node.expression)?.declarations;
+    if (decls?.length !== 1 || !ts.isImportClause(decls[0]) || decls[0].isTypeOnly) return;
+    const spec = decls[0].parent.moduleSpecifier;
+    if (!ts.isStringLiteral(spec) || !spec.text.endsWith('.module.css')) return;
+    return { ...span(spec), key: node.name.text };
+  }
+
   function classes(expr, path, via, seen = new Set()) {
     const node = unwrap(expr);
     if (seen.has(node)) return gap(node, 'cyclic class reference');
     seen.add(node);
     const descend = child => classes(child, path, via, new Set(seen));
-    if (ts.isStringLiteralLike(node)) {
+    const ref = moduleRef(node);
+    if (ref) {
+      const item = record(node, [...path, ref.key], 'class', node, via);
+      item.moduleRef = ref;
+      gap(node, 'unverified module export');
+    } else if (ts.isTemplateExpression(node)) {
+      // Only whole tokens separated by whitespace. Never split a computed
+      // token into plausible-looking fragments or interpret an escaped name.
+      const parts = [node.head, ...node.templateSpans.map(s => s.literal)];
+      if (parts.some((p, i) => (i && p.text && !/^\s/.test(p.text)) ||
+          (i < parts.length - 1 && p.text && !/\s$/.test(p.text)) ||
+          (i && i < parts.length - 1 && !p.text) || p.getText().includes('\\')) ||
+          node.templateSpans.some(s => !moduleRef(s.expression))) return gap(node, 'dynamic class name');
+      for (const [i, part] of parts.entries()) {
+        if (i) descend(node.templateSpans[i - 1].expression);
+        for (const match of part.text.matchAll(/\S+/gu)) {
+          const start = part.getStart() + 1 + match.index;
+          const token = record(part, [...path, match[0]], 'class', part, via,
+            { ...span(part), start, end: start + match[0].length });
+          token.state.push(...match[0].split(':').slice(0, -1));
+        }
+      }
+    } else if (ts.isStringLiteralLike(node)) {
       const literal = node.getText().slice(1, -1);
       if (literal !== node.text || literal.includes('\\')) return gap(node, 'escaped class name');
       for (const match of literal.matchAll(/\S+/gu)) {

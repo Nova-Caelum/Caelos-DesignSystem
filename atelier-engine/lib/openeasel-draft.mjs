@@ -1,3 +1,4 @@
+import { configFile, localPaths } from './openeasel-paths.mjs';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { posix } from 'node:path';
@@ -9,17 +10,19 @@ const context = part => ({ part, variant: [], state: [], condition: [], selector
 
 // The inventory host only accepts script modules. Join local stylesheets at
 // their original import sites without changing a single script source offset.
-function sourceGraph({ files, entry, externals }) {
-  const scripts = Object.fromEntries(Object.entries(files).filter(([file]) => /\.(?:[cm][jt]s|[jt]sx?)$/.test(file)));
+function sourceGraph({ files, entry, externals, modules }) {
+  const scripts = Object.fromEntries(Object.entries(files).filter(([file]) => file === configFile || /\.(?:[cm][jt]s|[jt]sx?)$/.test(file)));
   const source = cssFile(entry)
     ? { entry, files: [], imports: [], occurrences: [], gaps: [] }
     : inventory({ files: scripts, entry, externals });
   const sheets = new Set(cssFile(entry) ? [entry] : []);
   const resolved = new Set();
+  const mappedPath = localPaths(files);
   for (const edge of source.imports) {
-    if (!cssFile(edge.name) || !/^\.\.?\//.test(edge.name)) continue;
-    const file = posix.join(posix.dirname(edge.file), edge.name);
-    if (Object.hasOwn(files, file)) {
+    if (!cssFile(edge.name)) continue;
+    const file = /^\.\.?\//.test(edge.name) ? posix.join(posix.dirname(edge.file), edge.name)
+      : mappedPath(edge.file, edge.name);
+    if (file && Object.hasOwn(files, file)) {
       edge.target = file;
       sheets.add(file);
       resolved.add(edge.file + ':' + edge.start);
@@ -33,6 +36,23 @@ function sourceGraph({ files, entry, externals }) {
         file.startsWith('../') || file.includes('\\')) throw new Error('Invalid stylesheet entry');
     source.files.push({ file, sha256: createHash('sha256').update(files[file]).digest('hex') });
   }
+  const verified = new Set();
+  for (const item of source.occurrences) {
+    const ref = item.moduleRef;
+    if (!ref) continue;
+    const edge = source.imports.find(e => e.file === ref.file && e.start === ref.start && e.end === ref.end);
+    if (!edge?.target || !sheets.has(edge.target)) continue;
+    ref.target = edge.target;
+    if (!modules || !Object.hasOwn(modules, edge.target)) continue;
+    const table = modules[edge.target];
+    if (!table || !Object.hasOwn(table, ref.key)) continue;
+    const compiled = table[ref.key];
+    if (typeof compiled !== 'string' || !/^[A-Za-z_][\w-]*$/.test(compiled)) continue;
+    ref.compiled = compiled;
+    verified.add(JSON.stringify([item.file, item.start, item.end]));
+  }
+  source.gaps = source.gaps.filter(g => g.reason !== 'unverified module export' ||
+    !verified.has(JSON.stringify([g.file, g.start, g.end])));
   return source;
 }
 
@@ -51,6 +71,7 @@ function evidence(item, byId) {
   const property = role === 'class' ? 'class' : path.at(-1);
   return { file, start, end, kind: role, part: path[0] ?? null, property, raw,
     value: expression, variant, state: item.state, condition, occurrence: id,
+    ...(item.moduleRef ? { moduleRef: item.moduleRef } : {}),
     classification, test: item.test ?? null, winner: item.winner, via: item.via };
 }
 
@@ -233,7 +254,7 @@ export function draft(input) {
   for (const { file } of source.files) {
     const text = input.files[file];
     if (cssFile(file)) stylesheet(text, file, 0, text.length, context(null), output);
-    else script(text, file, output, byId);
+    else if (file !== configFile) script(text, file, output, byId);
   }
   const reachable = new Set(source.files.map(item => item.file));
   for (const file of Object.keys(input.files).sort()) {

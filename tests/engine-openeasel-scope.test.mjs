@@ -96,6 +96,8 @@ test('isolated mounted Match distinguishes installed scope, kit family, cascade 
       [...sheet.cssRules].every(rule=>!rule.cssText.includes('--oe-')))))
     const conflict = await observe(page,'.other{color:var(--effect)}')
     assert.equal(run(conflict).reports[0].results[0].reason,'purpose')
+    const shadowed = await observe(page,'',markup.replace('Tray()', 'Tray(t)'))
+    assert.ok(run(shadowed).reports[0].results.every(r=>r.reason==='binding'||r.reason==='alias'))
     const two = await observe(page,'',markup+' function Second(){return <main className={t.box}/>}')
     assert.equal(run(two).reports[0].results[0].reason,'ambiguous')
     assert.equal(capture(two.folder,[]).find(g=>g.cause==='ambiguous').observations.ambiguous,4)
