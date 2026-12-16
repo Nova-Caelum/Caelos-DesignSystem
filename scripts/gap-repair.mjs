@@ -12,10 +12,13 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync, appendFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DEFAULT_DIMENSIONS } from './design-system-enforcer-gate/lib/config.mjs';
 import { tokenName } from '../atelier-engine/lib/openeasel-lint.mjs';
 import { VALUE_KINDS, draftRepairs, readRepairs } from '../atelier-engine/lib/openeasel-project.mjs';
 import { GUIDE_MODEL, createLiveGuide } from '../atelier-engine/adapters/guide-pydantic.mjs';
+// The gate config require()s style-dictionary, which openeasel-lint loads with
+// import(). Loading it only after the static imports settle keeps Node 24 from
+// requiring a module that is still loading.
+const { DEFAULT_DIMENSIONS } = await import('./design-system-enforcer-gate/lib/config.mjs');
 
 export const SIGNOFF_FILE = 'token_catalog/gap-repair.signoff.json';
 export const SPEND_CAP_USD = 5;
