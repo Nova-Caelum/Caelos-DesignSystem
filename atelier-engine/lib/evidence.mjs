@@ -289,9 +289,8 @@ async function applyProof({ job, state, git, gateRunner, changed }) {
   const deleted = [];
   for (const target of targets) {
     const present = await git.listFilesAt({ folder: app.folder, commit: state.appMergeCommit, directory: target });
-    if (!present.includes(target)) deleted.push(target);
-  }
-  for (const target of deleted) {
+    if (present.includes(target)) continue;
+    deleted.push(target);
     refusals.push(`target ${target} was deleted; fail-then-pass needs the file to exist and read 0 (absent at app merge ${short(state.appMergeCommit)})`);
   }
   proof.targets_after = Object.fromEntries([...new Set([...targets, ...changed])]
