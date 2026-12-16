@@ -430,8 +430,9 @@ export async function runGapRepair({ checkout, records, hosts = CATALOG_HOSTS, g
         const scale = host === hosts.type && SCALE_OF[gap.property];
         const name = scale ? `mobile-${kebab(gap.job ?? row.part)}` : offered?.role && slug.test(offered.role) ? offered.role :
           `${kebab(row.part)}-${kebab(ingredient.use)}`;
-        let rolePath = scale ? `${host}.${scale}.${name}` : `${host}.${group}.${name}`;
-        for (let n = 2; drafts.has(rolePath) || tokens.has(rolePath); n++) rolePath = `${host}.${group}.${name}-${n}`;
+        const base = `${host}.${scale || group}.${name}`;
+        let rolePath = base;
+        for (let n = 2; drafts.has(rolePath) || tokens.has(rolePath); n++) rolePath = `${base}-${n}`;
         roleFor.set(key, rolePath);
         addDraft(rolePath, { $type: ingredient.type, $value: `{${tier0}}` },
           record(gap.valueKind, gap, { part: row.part, property: gap.property, owner: proposal?.owner ?? gap.component }));

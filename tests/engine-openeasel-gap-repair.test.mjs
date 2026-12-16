@@ -358,3 +358,10 @@ test('a screen custom property with no assigned part is named after itself, so i
   assert.deepEqual([gap.part, gap.fill, gap.proposedBy], ['edge-tint', 'canon', 'engine-fallback']);
   assert.equal(run.status, 'complete');
 });
+
+test('a second mobile value for one job stays in its type scale under a numbered name', async () => {
+  const records = fixtureRecords([['font-size', 'var(--base-type-size-px-16)', 'title'], ['font-size', 'var(--base-type-size-px-20)', 'title']]);
+  const { run } = await runIn(fixtureTiers(), records);
+  assert.deepEqual(run.signoff.gaps.map(g => g.bindings[0].role),
+    ['primitives.shared.typography.size.mobile-title', 'primitives.shared.typography.size.mobile-title-2']);
+});
