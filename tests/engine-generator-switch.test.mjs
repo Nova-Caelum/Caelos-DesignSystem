@@ -169,7 +169,7 @@ test('switch on through the chain: the recorded Template row runs OpenEasel on t
     [{ name: 'Overline', recipe: overline, styles: overlineStyles, bindings: overlineBindings }]);
   record(jobFolder);
   assert.throws(() => executeStep('template', jobFolder),
-    /OpenEasel refused 1 of 1 component\(s\): Overline: .*unknown-platform \{sys\.color\.text-supporting\} \(incomplete\)/s);
+    /OpenEasel refused 1 of 1 component\(s\): Overline: missing-purpose item \(review\); missing-purpose bar \(review\)/);
   const drafts = JSON.parse(readFileSync(path.join(jobFolder, 'template-drafts.json'), 'utf8'));
   assert.equal(drafts.generator, 'openeasel');
   assert.equal(drafts.components[0].status, 'refused');
@@ -197,7 +197,8 @@ test('seam: the S2 chat-list sheet sign-off reaches the switch-on Template step 
   assert.equal(sheet.status, 'refused');
   for (const reason of [
     'draft {primitives.shared.surface.chat-list-sheet.subtle-border-ink} (error)',
-    'unknown-platform {sys.material.grid} (incomplete)',
     'missing-purpose backdrop (review)',
   ]) assert.ok(sheet.reasons.includes(reason), reason);
+  // Every catalog value resolves to a platform (CLS-177), so none is unknown.
+  assert.deepEqual(sheet.reasons.filter((reason) => reason.startsWith('unknown-platform')), []);
 });

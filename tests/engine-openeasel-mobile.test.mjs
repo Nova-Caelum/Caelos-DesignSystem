@@ -106,7 +106,9 @@ test('Overline and Alert mobile generate once their tokens state a platform and 
   }
 });
 
-test('on the real catalog, mobile generation is refused until canon values state their platform and purpose', () => {
+// Unstated sys and base text colours resolve to shared (CLS-177), so the only
+// refusal left on the real catalog is the purpose each binding must name.
+test('on the real catalog, mobile generation is refused only until each binding names its purpose', () => {
   const catalog = readCatalog();
   const result = generateComponent({ name: 'Overline', recipe: overline, styles: overlineStyles,
     bindings: overlineBindings }, { platform: 'mobile', catalog });
@@ -114,10 +116,6 @@ test('on the real catalog, mobile generation is refused until canon values state
   assert.deepEqual(result.reasons.sort(), [
     'missing-purpose bar (review)',
     'missing-purpose item (review)',
-    'unknown-platform {base.color.text-supporting} (incomplete)',
-    'unknown-platform {base.color.text-tertiary} (incomplete)',
-    'unknown-platform {sys.color.text-supporting} (incomplete)',
-    'unknown-platform {sys.color.text-tertiary} (incomplete)',
   ]);
 });
 
