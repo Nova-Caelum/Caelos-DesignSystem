@@ -95,6 +95,27 @@ test('integrate gaps accept a named needed kind and reject an empty one', () => 
   }
 });
 
+test('integrate draft records accept mobile, desktop or shared as platform and reject any other', () => {
+  const temporary = mkdtempSync(path.join(tmpdir(), 'integrate-platform-'));
+  const outputFile = path.join(temporary, 'integrate-platform.json');
+  const value = JSON.parse(readFileSync(path.join(fixtures, 'integrate.json'), 'utf8'));
+  try {
+    for (const platform of ['mobile', 'desktop', 'shared']) {
+      value.drafts[0].recipe.platform = platform;
+      writeFileSync(outputFile, `${JSON.stringify(value, null, 2)}\n`);
+      assert.doesNotThrow(() => validateJsonOutput(outputFile, loadValidator('integrate')), platform);
+    }
+    value.drafts[0].recipe.platform = 'tablet';
+    writeFileSync(outputFile, `${JSON.stringify(value, null, 2)}\n`);
+    assert.throws(
+      () => validateJsonOutput(outputFile, loadValidator('integrate')),
+      (error) => error.message.includes('drafts.0.recipe.platform'),
+    );
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
+});
+
 test('dispositions canon rows accept draft status and reject open status', () => {
   const temporary = mkdtempSync(path.join(tmpdir(), 'dispositions-status-'));
   const outputFile = path.join(temporary, 'dispositions.json');

@@ -77,7 +77,7 @@ test('shared and unstated values serve every platform', (t) => {
 function addTypeScale(folder) {
   const foundations = path.join(folder, 'catalog', '00-foundations.json');
   const catalog = JSON.parse(readFileSync(foundations, 'utf8'));
-  catalog.base.type = { size: { 'px-14': { $type: 'dimension', $value: `${14}px` } } };
+  catalog.base.type = { size: { 'px-14': { $type: 'dimension', $value: '14px' } } };
   writeFileSync(foundations, `${JSON.stringify(catalog, null, 2)}\n`);
   writeFileSync(path.join(folder, 'catalog', '01-primitives.json'), `${JSON.stringify({
     primitives: { shared: { typography: { size: { label: { $type: 'dimension', $value: '{base.type.size.px-14}' } } } } },
