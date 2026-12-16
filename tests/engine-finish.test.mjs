@@ -1575,17 +1575,20 @@ test('screen drafts: the job that writes the sign-off is checked on every row, b
   const out = mkdtempSync(path.join(tmpdir(), 'engine-finish-gap-repair-'));
   t_after(work, () => rmSync(out, { recursive: true, force: true }));
   await runGapRepair({
-    checkout: work.designSystem, records: gapRecords([['border-radius', 'var(--base-radius-md)', 'dialog']], 'components/other/sheet.module.css'),
+    checkout: work.designSystem,
+    records: gapRecords([['border-radius', 'var(--base-radius-md)', 'dialog'], ['background', 'var(--sheet-mystery)', 'dialog']],
+      'components/other/sheet.module.css'),
     hosts: gapHosts, guide: null, out, now: '2026-11-26T09:30:00Z',
   });
-  const designCommit = commit(work.designSystem, 'the job writes a sign-off with a row outside its screen');
+  const designCommit = commit(work.designSystem, 'the job writes a sign-off with rows outside its screen');
   const report = await passingEvidence(work, { designCommit });
-  // K15 reads the row (0, not null); the draft is not the screen's, so the
+  // K15 reads every row the job wrote; the draft is not the screen's, so the
   // evidence does not list it and the promote script would not promote it.
-  assert.equal(report.gap_repair_fills_outside_k15, 0);
+  assert.equal(report.gap_repair_fills_outside_k15, 1);
   assert.equal(report.gap_repair_drafts_not_in_catalog, 0);
   assert.deepEqual(report.draft_catalog_entries, []);
-  assert.equal(report.job_passed, true, report.refusals.join('\n'));
+  assert.equal(report.job_passed, false);
+  assert.ok(report.refusals.some((line) => /dialog background.*placeholder-refused/.test(line)), report.refusals.join('\n'));
 });
 
 test('K15: a job with no gap rows in its screen is not tied to the committed sign-off', async (t) => {
