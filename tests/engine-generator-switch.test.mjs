@@ -159,6 +159,9 @@ test('a switch row is checked: its fields, its place, and that no row reads a fi
   assert.throws(broken((_, row) => { row('template').openeasel.outputs = ['other.json']; }), /must write the step's outputs \(template-drafts\.json\)/);
   assert.throws(broken((_, row) => { row('template').openeasel.check = 'npm test'; }), /openeasel row has unknown field check/);
   assert.throws(broken((_, row) => { row('template').openeasel.after = 'nowhere'; }), /after must name another step of the chain/);
+  // A row may run after a moved row only when that row is placed first.
+  assert.throws(broken((steps, row) => { row('template').openeasel.after = 'template-land'; }),
+    /step template runs after template-land, which is not placed before it; list template-land first/);
   assert.throws(broken((_, row) => { row('template').openeasel.script = 'steps/x.js'; }), /with the switch on step \d+ script must name an \.mjs file/);
   assert.throws(broken((_, row) => { row('openeasel-request').generator = 'templates'; }), /generator must be openeasel/);
   assert.throws(broken((_, row) => { row('openeasel-request').openeasel = { inputs: [] }; }), /runs only with the switch on; write that row whole/);

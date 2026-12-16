@@ -194,7 +194,11 @@ export function chainSteps(source, generator) {
     if (after) moved.push({ after, row: resolved });
     else rows.push(resolved);
   }
-  for (const { after, row } of moved) rows.splice(rows.findIndex(({ step }) => step === after) + 1, 0, row);
+  for (const { after, row } of moved) {
+    const at = rows.findIndex(({ step }) => step === after);
+    if (at < 0) throw new Error(`chain ${source.chain}: step ${row.step} runs after ${after}, which is not placed before it; list ${after} first`);
+    rows.splice(at + 1, 0, row);
+  }
   return rows;
 }
 
