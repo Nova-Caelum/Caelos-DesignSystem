@@ -106,8 +106,9 @@ test('Overline and Alert mobile generate once their tokens state a platform and 
   }
 });
 
-// Unstated sys and base text colours resolve to shared (CLS-177), so the only
-// refusal left on the real catalog is the purpose each binding must name.
+// The sys and base text colours are declared shared from evidence of use on both
+// interfaces (CLS-177), so the only refusal left on the real catalog is the purpose
+// each binding must name.
 test('on the real catalog, mobile generation is refused only until each binding names its purpose', () => {
   const catalog = readCatalog();
   const result = generateComponent({ name: 'Overline', recipe: overline, styles: overlineStyles,

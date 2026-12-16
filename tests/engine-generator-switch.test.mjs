@@ -9,12 +9,14 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { platformOf } from '../atelier-engine/lib/catalog-platform.mjs';
 import { chainSteps, jobGenerator, materializeChain, validateChain } from '../atelier-engine/lib/chain.mjs';
 import { executeStep } from '../atelier-engine/lib/run.mjs';
 import { openeaselLand } from '../atelier-engine/steps/openeasel-land.mjs';
 import { openeaselTemplate } from '../atelier-engine/steps/openeasel-template.mjs';
 import { overline, overlineBindings, overlineStyles } from './fixtures/openeasel-mobile.mjs';
 import { scoped } from './fixtures/openeasel-scoped.mjs';
+import { readTiers, resolveChain, tokenIndex } from '../scripts/gap-repair.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const source = (name) => JSON.parse(readFileSync(path.join(repository, 'atelier-engine', 'chains', `${name}.chain.json`), 'utf8'));
@@ -199,6 +201,15 @@ test('seam: the S2 chat-list sheet sign-off reaches the switch-on Template step 
     'draft {primitives.shared.surface.chat-list-sheet.subtle-border-ink} (error)',
     'missing-purpose backdrop (review)',
   ]) assert.ok(sheet.reasons.includes(reason), reason);
-  // Every catalog value resolves to a platform (CLS-177), so none is unknown.
-  assert.deepEqual(sheet.reasons.filter((reason) => reason.startsWith('unknown-platform')), []);
+  // A value's platform is known only from a declaration (CLS-177). Lint refuses exactly
+  // the links of these chains that the real catalog leaves undeclared, and no others;
+  // the three surface layers wait for Daniel's ruling.
+  const tiers = readTiers(repository);
+  const tokens = tokenIndex(tiers);
+  const undeclared = [...new Set(gaps.flatMap(({ bindings: bound }) => bound.filter(({ role }) => role)
+    .flatMap(({ role }) => resolveChain(tokens, role).chain)
+    .filter((link) => platformOf(Object.values(tiers), link) === null)))].sort();
+  for (const layer of ['chrome', 'elevated', 'ground']) assert.ok(undeclared.includes(`primitives.shared.surface.layer.${layer}`), layer);
+  assert.deepEqual(sheet.reasons.filter((reason) => reason.startsWith('unknown-platform')).sort(),
+    undeclared.map((link) => `unknown-platform {${link}} (incomplete)`));
 });
