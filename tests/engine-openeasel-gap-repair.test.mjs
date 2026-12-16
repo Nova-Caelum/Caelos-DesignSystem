@@ -13,8 +13,12 @@ const raw = (type, value, extra = {}) => ({ $type: type, $value: value, $extensi
 const px = value => ({ value, unit: 'px' });
 const entry = (record, children = {}) => ({ $extensions: { 'app.caelos': { lifecycle: 'promoted', ...record } }, ...children });
 
+// The fixture declares shared on each top-level group: a value's platform comes only
+// from a declaration (CLS-177), never from a path segment such as `shared`.
 function fixtureTiers() {
-  return {
+  const declared = tiers => Object.fromEntries(Object.entries(tiers).map(([file, tree]) => [file,
+    Object.fromEntries(Object.entries(tree).map(([key, group]) => [key, { $extensions: { 'app.caelos': { platform: 'shared' } }, ...group }]))]));
+  return declared({
     '00-foundations.tokens.json': { base: {
       color: { chrome: raw('color', { colorSpace: 'srgb', components: [0.0627, 0.0588, 0.1098] }) },
       space: { 'px-0': raw('dimension', px(0)), 'px-12': raw('dimension', px(12)) },
@@ -27,12 +31,13 @@ function fixtureTiers() {
     '00-semantic.dark.tokens.json': { sys: { color: { chrome: raw('color', '{base.color.chrome}') } } },
     '01-primitives.tokens.json': { primitives: { shared: {
       surface: entry({ status: 'canon', kind: 'surface' }, { layer: { chrome: raw('color', '{sys.color.chrome}') } }),
-      typography: entry({ status: 'partial' }, { size: { body: raw('dimension', '{base.type.size.px-16}') } }),
+      // The type scale's body role is the desktop scale, declared as the catalog declares it.
+      typography: entry({ status: 'partial' }, { size: { body: raw('dimension', '{base.type.size.px-16}', { platform: 'desktop' }) } }),
       rhythm: entry({ status: 'canon', kind: 'rhythm' }),
       spacing: entry({ status: 'canon' }),
     } } },
     '03-overlays.tokens.json': { overlays: { shared: { sheet: entry({ status: 'open' }) } } },
-  };
+  });
 }
 
 const record = (valueKind, extra = {}) => ({
@@ -61,6 +66,17 @@ test('a duplicate is refused: same path, or the same value for the same use in o
   assert.deepEqual(refused.map(r => r.id), ['raw', 'path', 'value']);
   assert.match(refused.find(r => r.id === 'value').reason, /duplicate of primitives\.shared\.surface\.layer\.chrome; reuse it/);
   assert.match(refused.find(r => r.id === 'raw').reason, /duplicate value; reuse base\.radius\.md/);
+});
+
+test('a held value with no platform is refused as a duplicate that names the declaration to add', () => {
+  const tiers = fixtureTiers();
+  delete tiers['01-primitives.tokens.json'].primitives.$extensions;
+  const { written, refused } = draftRepairs(tiers, [
+    role('value', 'primitives.shared.surface.sheet.fill', 'color', 'sys.color.chrome', 'colour'),
+  ]);
+  assert.deepEqual(written, []);
+  assert.equal(refused[0].reason, 'duplicate of primitives.shared.surface.layer.chrome; primitives.shared.surface.layer.chrome has no platform: ' +
+    'declare "platform" (mobile, desktop or shared) in its $extensions["app.caelos"] or on an entry above it, then reuse it');
 });
 
 test('a wrong tier is refused: above tier 1, an unruled host, or a wrapper around a role', () => {
@@ -415,6 +431,24 @@ test('a screen custom property with no assigned part is named after itself, so i
   const [gap] = run.signoff.gaps;
   assert.deepEqual([gap.part, gap.fill, gap.proposedBy], ['edge-tint', 'canon', 'engine-fallback']);
   assert.equal(run.status, 'complete');
+});
+
+test('the recount refuses a role link with no declared platform and lists the declaration to add', async () => {
+  const label = [{ name: '--app-type-label', value: 'var(--base-type-size-px-16)' }];
+  const records = fixtureRecords([['font-size', 'var(--app-type-label)', 'status-note', label]]);
+  const { root } = await runIn(fixtureTiers(), records);
+  assert.equal(recount({ checkout: root, records }).owned, 1);
+  const file = join(root, 'token_catalog/01-primitives.tokens.json');
+  const tiers = JSON.parse(readFileSync(file, 'utf8'));
+  delete tiers.primitives.$extensions;
+  delete tiers.primitives.shared.typography.size['mobile-label'].$extensions['app.caelos'].platform;
+  writeFileSync(file, JSON.stringify(tiers));
+  const count = recount({ checkout: root, records });
+  assert.equal(count.owned, 0);
+  assert.deepEqual(count.gaps[0].unknown_platform, ['primitives.shared.typography.size.mobile-label']);
+  assert.equal(count.unknown_platform_links, 1);
+  assert.deepEqual(count.unknown_platform, [{ path: 'primitives.shared.typography.size.mobile-label',
+    declare: 'primitives.shared.typography.size.mobile-label has no platform: declare "platform" (mobile, desktop or shared) in its $extensions["app.caelos"] or on an entry above it' }]);
 });
 
 test('a second mobile value for one job stays in its type scale under a numbered name', async () => {

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import {
   buildTokenIndex, catalogStatus, isApplicableCatalogStatus, parseComparable, traceTokenToTierZero,
 } from '../../scripts/design-system-enforcer-gate/lib/tokens.mjs';
-import { platformOf, serves } from '../lib/catalog-platform.mjs';
+import { declarationFor, platformOf, serves } from '../lib/catalog-platform.mjs';
 import { jobPlatform } from '../lib/chain.mjs';
 
 const repositoryRoot = realpathSync(fileURLToPath(new URL('../..', import.meta.url)));
@@ -179,7 +179,8 @@ function normalise(value) {
 }
 
 // A job compares against its own platform's values: every link of a token's alias
-// chain must serve the job's platform. Returns the first link that does not.
+// chain must serve the job's platform. Returns the first link that does not; a link
+// with no declared platform is unknown and never serves.
 function ineligibleLink(catalog, token, platform) {
   const seen = new Set();
   for (let current = token; current && !seen.has(current.path);) {
@@ -191,14 +192,17 @@ function ineligibleLink(catalog, token, platform) {
   return null;
 }
 
-function exactTokens(catalog, observed, platform) {
+// Tokens whose value equals the observed value and that serve the job's platform. A
+// matching token refused only because a link has no platform goes to `unknown`.
+function exactTokens(catalog, observed, platform, unknown) {
   const wanted = normalise(observed);
   return [...new Set(catalog.tokens
     .filter((token) => {
       const indexed = catalog.index.byName.get(token.name);
-      return indexed?.value !== null && indexed?.value !== undefined
-        && normalise(indexed.value) === wanted
-        && !ineligibleLink(catalog, token, platform);
+      if (indexed?.value === null || indexed?.value === undefined || normalise(indexed.value) !== wanted) return false;
+      const link = ineligibleLink(catalog, token, platform);
+      if (link && link.platform === null) unknown.add(link.path);
+      return !link;
     })
     .map(({ path: tokenPath }) => tokenPath))].sort();
 }
@@ -220,6 +224,9 @@ function resolveRole(catalog, match, rolePath, platform) {
   const ownToken = catalog.tokensByPath.get(ownTokens[0].path);
   if (!ownToken) fail(`need ${match.need} role path ${rolePath} mapped to missing token ${ownTokens[0].path}`);
   const other = ineligibleLink(catalog, ownToken, platform);
+  if (other?.platform === null) {
+    return { gap: { need: match.need, role: rolePath, figmaName, token: other.path, declare: declarationFor(other.path) } };
+  }
   if (other) {
     return { gap: { need: match.need, role: rolePath, figmaName, platform: other.platform, token: other.path } };
   }
@@ -295,6 +302,7 @@ export function classify({
   const resolvedByNeed = new Map();
   const unresolved = [];
   const catalogGaps = [];
+  const unknown = new Set();
 
   for (const matchRow of matches) {
     if (!object(matchRow.roles)) continue;
@@ -334,7 +342,7 @@ export function classify({
     for (const [state, observation] of Object.entries(observedNeed.states)) {
       if (!object(observation) || observation.present === false || !object(observation.style)) continue;
       for (const [property, observedValue] of Object.entries(observation.style)) {
-        const tokenMatches = exactTokens(catalog, observedValue, platform);
+        const tokenMatches = exactTokens(catalog, observedValue, platform, unknown);
         const rolePath = rolePathForProperty(matchRow, state, observation, property);
         let canon = rolePath ? resolvedByNeed.get(matchRow.need)?.get(rolePath) : undefined;
         let follows;
@@ -371,7 +379,12 @@ export function classify({
     }
   }
 
-  const disposition = { authority, rows, summary, ...(catalogGaps.length ? { catalogGaps } : {}) };
+  const unknownPlatform = [...unknown].sort().map((token) => ({ token, declare: declarationFor(token) }));
+  const disposition = {
+    authority, rows, summary,
+    ...(catalogGaps.length ? { catalogGaps } : {}),
+    ...(unknownPlatform.length ? { unknownPlatform } : {}),
+  };
   writeJson(dispositionsFile, disposition);
   const sendCandidates = matches.filter(({ slot }) => slot === 'toolbar.send');
   const send = sendCandidates.find(({ roles }) => (
@@ -403,9 +416,13 @@ function parseArguments(args) {
 
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   try {
-    const { catalogGaps = [] } = classify(parseArguments(process.argv.slice(2)));
-    const unnamed = catalogGaps.filter(({ platform }) => !platform);
+    const { catalogGaps = [], unknownPlatform = [] } = classify(parseArguments(process.argv.slice(2)));
+    const unnamed = catalogGaps.filter(({ token }) => !token);
     const otherPlatform = catalogGaps.filter(({ platform }) => platform);
+    const undeclared = [...catalogGaps.filter(({ declare }) => declare), ...unknownPlatform];
+    if (undeclared.length) {
+      console.log(`classify: refused ${undeclared.length} catalog value(s) with no platform; those properties fall back to tokenize or fill: ${undeclared.map(({ declare }) => declare).join('; ')}`);
+    }
     if (unnamed.length) {
       console.log(`classify: ${unnamed.length} role(s) name a Figma variable no catalog token carries; those properties fall back to tokenize or fill: ${unnamed.map(({ need, role, figmaName }) => `${need} ${role} -> ${figmaName}`).join('; ')}`);
     }

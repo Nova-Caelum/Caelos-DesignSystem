@@ -108,7 +108,8 @@
                 "lifecycle": "promoted",
                 "status": "canon",
                 "statusBefore": "provisional",
-                "statusRuling": "Daniel 2026-12-04"
+                "statusRuling": "Daniel 2026-12-04",
+                "platform": "desktop"
               }
             }
           },
@@ -120,7 +121,8 @@
                 "lifecycle": "promoted",
                 "status": "canon",
                 "statusBefore": "provisional",
-                "statusRuling": "Daniel 2026-12-04"
+                "statusRuling": "Daniel 2026-12-04",
+                "platform": "desktop"
               }
             }
           },
@@ -132,7 +134,8 @@
                 "lifecycle": "promoted",
                 "status": "canon",
                 "statusBefore": "provisional",
-                "statusRuling": "Daniel 2026-12-04"
+                "statusRuling": "Daniel 2026-12-04",
+                "platform": "desktop"
               }
             }
           },
@@ -144,7 +147,8 @@
                 "lifecycle": "promoted",
                 "status": "canon",
                 "statusBefore": "provisional",
-                "statusRuling": "Daniel 2026-12-04"
+                "statusRuling": "Daniel 2026-12-04",
+                "platform": "desktop"
               }
             }
           },
@@ -156,7 +160,8 @@
                 "lifecycle": "promoted",
                 "status": "canon",
                 "statusBefore": "provisional",
-                "statusRuling": "Daniel 2026-12-04"
+                "statusRuling": "Daniel 2026-12-04",
+                "platform": "desktop"
               }
             }
           },
@@ -166,7 +171,8 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "canon"
+                "status": "canon",
+                "platform": "desktop"
               }
             }
           },
@@ -178,7 +184,8 @@
                 "lifecycle": "promoted",
                 "status": "canon",
                 "statusBefore": "provisional",
-                "statusRuling": "Daniel 2026-12-04"
+                "statusRuling": "Daniel 2026-12-04",
+                "platform": "desktop"
               }
             }
           },
@@ -248,7 +255,8 @@
                 "lifecycle": "promoted",
                 "status": "canon",
                 "statusBefore": "provisional",
-                "statusRuling": "Daniel 2026-12-04"
+                "statusRuling": "Daniel 2026-12-04",
+                "platform": "desktop"
               }
             }
           },
@@ -260,7 +268,8 @@
                 "lifecycle": "promoted",
                 "status": "canon",
                 "statusBefore": "provisional",
-                "statusRuling": "Daniel 2026-12-04"
+                "statusRuling": "Daniel 2026-12-04",
+                "platform": "desktop"
               }
             }
           },
@@ -272,7 +281,8 @@
                 "lifecycle": "promoted",
                 "status": "canon",
                 "statusBefore": "provisional",
-                "statusRuling": "Daniel 2026-12-04"
+                "statusRuling": "Daniel 2026-12-04",
+                "platform": "desktop"
               }
             }
           },

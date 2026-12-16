@@ -23,7 +23,8 @@
             "lifecycle": "promoted",
             "status": "canon",
             "decision": "D47",
-            "figmaName": "color/chrome"
+            "figmaName": "color/chrome",
+            "platform": "shared"
           }
         },
         "$description": "Outer application frame"
@@ -36,7 +37,8 @@
             "lifecycle": "promoted",
             "status": "canon",
             "decision": "D47",
-            "figmaName": "color/ground"
+            "figmaName": "color/ground",
+            "platform": "shared"
           }
         },
         "$description": "Main application background"
@@ -49,7 +51,8 @@
             "lifecycle": "promoted",
             "status": "canon",
             "decision": "D47",
-            "figmaName": "color/elevated"
+            "figmaName": "color/elevated",
+            "platform": "shared"
           }
         },
         "$description": "Panel surface"
@@ -62,7 +65,8 @@
             "lifecycle": "promoted",
             "status": "canon",
             "decision": "D47",
-            "figmaName": "color/elevated-2"
+            "figmaName": "color/elevated-2",
+            "platform": "shared"
           }
         },
         "$description": "Raised surface above a panel"
@@ -75,7 +79,8 @@
             "lifecycle": "promoted",
             "status": "canon",
             "decision": "D47",
-            "figmaName": "color/top"
+            "figmaName": "color/top",
+            "platform": "shared"
           }
         },
         "$description": "Highest surface layer"
@@ -88,7 +93,8 @@
             "lifecycle": "promoted",
             "status": "canon",
             "decision": "D47",
-            "figmaName": "color/text-primary"
+            "figmaName": "color/text-primary",
+            "platform": "shared"
           }
         },
         "$description": "Primary text and composer input"
@@ -101,7 +107,8 @@
             "lifecycle": "promoted",
             "status": "canon",
             "decision": "D47",
-            "figmaName": "color/text-supporting"
+            "figmaName": "color/text-supporting",
+            "platform": "shared"
           }
         },
         "$description": "Supporting text and placeholders"
@@ -114,7 +121,8 @@
             "lifecycle": "promoted",
             "status": "canon",
             "decision": "D47",
-            "figmaName": "color/text-tertiary"
+            "figmaName": "color/text-tertiary",
+            "platform": "shared"
           }
         },
         "$description": "Large, nonessential text"
@@ -127,7 +135,8 @@
             "lifecycle": "promoted",
             "status": "canon",
             "decision": "D47",
-            "figmaName": "color/text-faint"
+            "figmaName": "color/text-faint",
+            "platform": "shared"
           }
         },
         "$description": "Disabled or decorative text"
@@ -140,7 +149,8 @@
             "lifecycle": "promoted",
             "status": "canon",
             "decision": "D47",
-            "figmaName": "color/action-blue"
+            "figmaName": "color/action-blue",
+            "platform": "shared"
           }
         },
         "$description": "Primary actions and calls to action"
@@ -153,7 +163,8 @@
             "lifecycle": "promoted",
             "status": "canon",
             "decision": "D47",
-            "figmaName": "color/action-blue-hover"
+            "figmaName": "color/action-blue-hover",
+            "platform": "shared"
           }
         },
         "$description": "Primary action hover or focus"
@@ -166,7 +177,8 @@
             "lifecycle": "promoted",
             "status": "canon",
             "decision": "D47",
-            "figmaName": "color/success"
+            "figmaName": "color/success",
+            "platform": "shared"
           }
         },
         "$description": "Positive, success and done states"
@@ -192,7 +204,8 @@
             "lifecycle": "promoted",
             "status": "canon",
             "decision": "D47",
-            "figmaName": "color/peach-gold"
+            "figmaName": "color/peach-gold",
+            "platform": "shared"
           }
         },
         "$description": "Attention, progress and permission alerts"
@@ -205,7 +218,8 @@
             "lifecycle": "promoted",
             "status": "canon",
             "decision": "D47",
-            "figmaName": "color/danger"
+            "figmaName": "color/danger",
+            "platform": "shared"
           }
         },
         "$description": "Errors and destructive actions"
@@ -231,7 +245,8 @@
             "lifecycle": "promoted",
             "status": "canon",
             "decision": "D47",
-            "figmaName": "color/ready"
+            "figmaName": "color/ready",
+            "platform": "shared"
           }
         },
         "$description": "Ready state and calm category accents"
@@ -244,7 +259,8 @@
             "lifecycle": "promoted",
             "status": "canon",
             "decision": "D47",
-            "figmaName": "color/structural-violet"
+            "figmaName": "color/structural-violet",
+            "platform": "shared"
           }
         },
         "$description": "Scrollbar thumb in both themes, rules and connectors"
@@ -273,11 +289,17 @@
             "lifecycle": "promoted",
             "status": "canon",
             "decision": "D12",
-            "figmaName": "layout/field-interior"
+            "figmaName": "layout/field-interior",
+            "platform": "shared"
           }
         }
       },
       "field-group": {
+        "$extensions": {
+          "app.caelos": {
+            "platform": "shared"
+          }
+        },
         "compact": {
           "$type": "dimension",
           "$value": "{base.space.px-18}",
@@ -317,6 +339,11 @@
         }
       },
       "inset": {
+        "$extensions": {
+          "app.caelos": {
+            "platform": "shared"
+          }
+        },
         "compact": {
           "$type": "dimension",
           "$value": "{base.space.px-18}",
@@ -452,7 +479,8 @@
             "lifecycle": "promoted",
             "status": "canon",
             "decision": "D08",
-            "note": "Relationship name from the decision; the exact string awaits review (G03)."
+            "note": "Relationship name from the decision; the exact string awaits review (G03).",
+            "platform": "shared"
           }
         }
       },
@@ -476,7 +504,8 @@
             "lifecycle": "promoted",
             "status": "canon",
             "decision": "D11",
-            "note": "Relationship name from the decision; the exact string awaits review (G03)."
+            "note": "Relationship name from the decision; the exact string awaits review (G03).",
+            "platform": "shared"
           }
         }
       },
@@ -654,7 +683,8 @@
             "lifecycle": "promoted",
             "status": "canon",
             "statusBefore": "provisional",
-            "statusRuling": "Daniel 2026-12-04"
+            "statusRuling": "Daniel 2026-12-04",
+            "platform": "shared"
           }
         }
       },
@@ -666,7 +696,8 @@
             "lifecycle": "promoted",
             "status": "canon",
             "statusBefore": "provisional",
-            "statusRuling": "Daniel 2026-12-04"
+            "statusRuling": "Daniel 2026-12-04",
+            "platform": "shared"
           }
         }
       },
@@ -678,7 +709,8 @@
             "lifecycle": "promoted",
             "status": "canon",
             "statusBefore": "provisional",
-            "statusRuling": "Daniel 2026-12-04"
+            "statusRuling": "Daniel 2026-12-04",
+            "platform": "shared"
           }
         }
       },
@@ -690,7 +722,8 @@
             "lifecycle": "promoted",
             "status": "canon",
             "statusBefore": "provisional",
-            "statusRuling": "Daniel 2026-12-04"
+            "statusRuling": "Daniel 2026-12-04",
+            "platform": "shared"
           }
         }
       },
@@ -702,7 +735,8 @@
             "lifecycle": "promoted",
             "status": "canon",
             "statusBefore": "provisional",
-            "statusRuling": "Daniel 2026-12-04"
+            "statusRuling": "Daniel 2026-12-04",
+            "platform": "shared"
           }
         }
       },
@@ -733,7 +767,8 @@
               "figmaPreviousNames": [
                 "sys/material/panel/blur",
                 "sys/material/menu/blur"
-              ]
+              ],
+              "platform": "shared"
             }
           }
         },

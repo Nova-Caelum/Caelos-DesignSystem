@@ -48,13 +48,30 @@ test('repeat the released examples and audit independent signed results',()=>{
   assert.equal(report.rows.filter(r=>r.held).length,20)
   const cases = [...regression(),...planted(),...JSON.parse(raw)]
   assert.equal(cases.length,report.rows.length)
+  // CLS-177: a path segment names a product area, not a platform. The signed examples
+  // gave {ink.shared.title} no platform declaration, so lint now refuses that value as
+  // unknown-platform and nothing else; once the value declares shared, each released
+  // verdict holds again. The signed inputs stay byte-identical.
+  const declared = request=>{
+    const copy = structuredClone(request)
+    copy.catalog.ink.shared.title.$extensions['app.caelos'].platform = 'shared'
+    return copy
+  }
+  let undeclared = 0
   cases.forEach(({id,request,expected},i)=>{
     assert.equal(id,report.rows[i].id)
     assert.equal(sha(JSON.stringify(request)),report.rows[i].input)
-    const result = lint(request)
+    let result = lint(request)
+    if (expected==='clean' && result.status!=='clean') {
+      assert.deepEqual(result.unresolved.map(f=>[f.rule,f.subject]),[['unknown-platform','{ink.shared.title}']],id)
+      assert.equal(result.findings.length,1,id)
+      undeclared += 1
+      result = lint(declared(request))
+    }
     assert.equal(result.status==='clean',expected==='clean',id)
     if (!report.rows[i].old.correct) assert.ok(result.findings.some(f=>f.rule==='color-conflict'))
   })
+  assert.equal(undeclared,10)
   const mutant = {version:sha('reject all'),lint:()=>({status:'failed',findings:[{rule:'color-conflict'}]})}
   const paired = compare({version:policy.candidate,lint},mutant,raw,policy.commitment)
   assert.equal(paired.pass,false)

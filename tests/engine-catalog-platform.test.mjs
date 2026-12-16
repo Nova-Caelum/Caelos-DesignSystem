@@ -1,21 +1,22 @@
-// One platform rule for every catalog value (CLS-177): a declared platform wins,
-// an entry gives its platform to its values, an unstated role in the type size and
-// line scales is desktop, and any other unstated value is shared. Classify, gap
-// repair and its recount, and lint (which generation runs) all read this one rule.
+// One platform rule for every catalog value (CLS-177; AGENTS.md, Daniel, PR #156): a
+// value's platform is known only from a declaration on the value or on an entry above
+// it, the nearest winning. Anything else is unknown, never shared and never guessed, and
+// every step that needs a platform refuses it and names the declaration to add. Classify,
+// gap repair and its recount, and lint (which generation runs) all read this one rule.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { PLATFORMS, PROFILE_SCALES, platformOf, serves } from '../atelier-engine/lib/catalog-platform.mjs';
+import { PLATFORMS, declarationFor, platformOf, serves } from '../atelier-engine/lib/catalog-platform.mjs';
 import { lint, trace } from '../atelier-engine/lib/openeasel-lint.mjs';
 import { readTiers, tokenIndex } from '../scripts/gap-repair.mjs';
 
 const checkout = fileURLToPath(new URL('..', import.meta.url));
 const catalogFile = (name) => JSON.parse(readFileSync(new URL(`../token_catalog/${name}`, import.meta.url), 'utf8'));
-const tierNames = readdirSync(new URL('../token_catalog/', import.meta.url))
-  .filter((name) => /^0[0-6]-[\w.-]+\.tokens\.json$/u.test(name) && !name.includes('.light.')).sort();
-const tiers = tierNames.map((name) => ({ name, root: catalogFile(name) }));
+const allNames = readdirSync(new URL('../token_catalog/', import.meta.url))
+  .filter((name) => /^0[0-6]-[\w.-]+\.tokens\.json$/u.test(name)).sort();
+const tiers = allNames.filter((name) => !name.includes('.light.')).map((name) => ({ name, root: catalogFile(name) }));
 const roots = tiers.map(({ root }) => root);
 
 const value = ($value, platform) => ({
@@ -31,6 +32,15 @@ function valuePaths(node, segments = [], out = []) {
   return out;
 }
 
+function declarations(node, segments = [], out = []) {
+  if (!node || typeof node !== 'object') return out;
+  const info = node.$extensions?.['app.caelos'];
+  if (info && Object.hasOwn(info, 'platform')) out.push([segments.join('.'), info.platform]);
+  if (Object.hasOwn(node, '$value') && Object.hasOwn(node, 'platform')) out.push([segments.join('.'), node.platform]);
+  for (const [key, child] of Object.entries(node)) if (!key.startsWith('$')) declarations(child, [...segments, key], out);
+  return out;
+}
+
 const tree = {
   base: {
     radius: { 'px-8': value(px(8)), 'px-44': value(px(44), 'mobile') },
@@ -40,12 +50,15 @@ const tree = {
     size: { label: value('{base.type.size.px-14}'), 'mobile-label': value('{base.type.size.px-16}', 'mobile') },
     line: { body: value('{base.type.size.px-14}') },
   } } },
-  overlays: { shared: { alert: {
-    $extensions: { 'app.caelos': { platform: 'desktop' } },
-    radius: value('{base.radius.px-8}'),
-    sheet: value('{base.radius.px-44}', 'mobile'),
-    bare: { $type: 'dimension', $value: '{base.radius.px-8}', platform: 'shared' },
-  } } },
+  overlays: {
+    shared: { alert: {
+      $extensions: { 'app.caelos': { platform: 'desktop' } },
+      radius: value('{base.radius.px-8}'),
+      sheet: value('{base.radius.px-44}', 'mobile'),
+      bare: { $type: 'dimension', $value: '{base.radius.px-8}', platform: 'shared' },
+    }, card: { radius: value('{base.radius.px-8}') } },
+    mobile: { card: { radius: value('{base.radius.px-8}') } },
+  },
 };
 
 test('a platform declared on the value wins, even inside an entry declared for another platform', () => {
@@ -60,14 +73,16 @@ test('a value with no declaration takes the platform of its nearest declaring en
   assert.equal(platformOf(tree, ['overlays', 'shared', 'alert', 'radius']), 'desktop');
 });
 
-test('an unstated role in the type size or line scale is the desktop scale', () => {
-  assert.equal(platformOf(tree, 'primitives.shared.typography.size.label'), 'desktop');
-  assert.equal(platformOf(tree, 'primitives.shared.typography.line.body'), 'desktop');
+test('a value with no declaration on it or above it is unknown, also in a family with declared members', () => {
+  assert.equal(platformOf(tree, 'base.radius.px-8'), null);
+  assert.equal(platformOf(tree, 'base.type.size.px-14'), null);
+  assert.equal(platformOf(tree, 'primitives.shared.typography.size.label'), null);
+  assert.equal(platformOf(tree, 'primitives.shared.typography.line.body'), null);
 });
 
-test('any other unstated value is shared, also in a family that has declared members', () => {
-  assert.equal(platformOf(tree, 'base.radius.px-8'), 'shared');
-  assert.equal(platformOf(tree, 'base.type.size.px-14'), 'shared');
+test('a path segment names a product area, never a platform', () => {
+  assert.equal(platformOf(tree, 'overlays.shared.card.radius'), null);
+  assert.equal(platformOf(tree, 'overlays.mobile.card.radius'), null);
 });
 
 test('only a value resolves; a group or a missing path does not', () => {
@@ -77,42 +92,62 @@ test('only a value resolves; a group or a missing path does not', () => {
   assert.equal(platformOf([{ base: {} }, tree], 'base.radius.px-44'), 'mobile');
 });
 
-test('shared serves every platform; mobile and desktop serve only themselves', () => {
-  for (const job of ['mobile', 'desktop', 'shared']) assert.equal(serves('shared', job), true);
+test('shared serves every platform; mobile and desktop serve only themselves; unknown serves none', () => {
+  for (const job of PLATFORMS) {
+    assert.equal(serves('shared', job), true);
+    assert.equal(serves(null, job), false);
+    assert.equal(serves(undefined, job), false);
+    assert.equal(serves('tablet', job), false);
+  }
   assert.equal(serves('mobile', 'mobile'), true);
   assert.equal(serves('desktop', 'mobile'), false);
   assert.equal(serves('mobile', 'desktop'), false);
 });
 
-test('every value in the real catalog resolves to mobile, desktop or shared', () => {
-  let count = 0;
+test('the refusal for an unknown value names the declaration to add', () => {
+  assert.match(declarationFor('base.radius.px-8'),
+    /base\.radius\.px-8 has no platform: declare "platform" \(mobile, desktop or shared\) in its \$extensions\["app\.caelos"\] or on an entry above it/u);
+});
+
+test('every platform declaration in the real catalog, at any level, is mobile, desktop or shared', () => {
+  const found = allNames.flatMap((name) => declarations(catalogFile(name)).map(([path, platform]) => [name, path, platform]));
+  assert.ok(found.length > 0);
+  for (const [name, path, platform] of found) assert.ok(PLATFORMS.includes(platform), `${name} ${path}: ${platform}`);
+});
+
+test('the light theme declares the same platform as the dark theme on every shared path', () => {
+  const light = new Map(declarations(catalogFile('00-semantic.light.tokens.json')));
+  const dark = new Map(declarations(catalogFile('00-semantic.dark.tokens.json')));
+  for (const path of valuePaths(catalogFile('00-semantic.light.tokens.json'))) {
+    const lightRoot = catalogFile('00-semantic.light.tokens.json');
+    const darkRoot = catalogFile('00-semantic.dark.tokens.json');
+    assert.equal(platformOf(lightRoot, path), platformOf(darkRoot, path), path);
+  }
+  assert.ok(light.size > 0 && dark.size > 0);
+});
+
+test('the real catalog: declared values and entries resolve; nothing else does', () => {
+  let declared = 0;
   for (const root of roots) {
     for (const path of valuePaths(root)) {
-      assert.ok(PLATFORMS.includes(platformOf(roots, path)), path);
-      count += 1;
+      const platform = platformOf(roots, path);
+      assert.ok(platform === null || PLATFORMS.includes(platform), path);
+      if (platform) declared += 1;
     }
   }
-  assert.ok(count > 600, `walked ${count} values`);
-});
-
-test('the real catalog: the alert entry gives desktop to its unstated values; other unstated values are shared', () => {
+  assert.ok(declared > 200, `declared ${declared}`);
   assert.equal(platformOf(roots, 'overlays.shared.alert.radius'), 'desktop');
-  assert.equal(platformOf(roots, 'overlays.shared.alert.icon-size'), 'desktop');
-  assert.equal(platformOf(roots, 'primitives.shared.typography.size.label'), 'desktop');
   assert.equal(platformOf(roots, 'primitives.shared.typography.size.mobile-label'), 'mobile');
-  for (const path of ['sys.color.text-primary', 'base.color.text-primary', 'base.radius.md', 'base.type.line.px-24']) {
-    assert.equal(platformOf(roots, path), 'shared', path);
-  }
+  assert.equal(platformOf(roots, 'primitives.shared.typography.size.label'), 'desktop');
+  assert.equal(platformOf(roots, 'base.space.px-12'), 'shared');
 });
 
-test('each profile scale holds declared mobile values beside unstated desktop roles', () => {
-  for (const scale of PROFILE_SCALES) {
-    const segments = scale.split('.');
-    const family = roots.map((root) => segments.reduce((node, key) => node?.[key], root)).find(Boolean);
-    assert.ok(family, scale);
-    const declared = Object.values(family).map((node) => node?.$extensions?.['app.caelos']?.platform);
-    assert.ok(declared.includes('mobile'), `${scale} holds a declared mobile value`);
-    assert.ok(declared.includes(undefined), `${scale} holds an unstated role`);
+test('every value in the type size and line scales declares mobile or desktop', () => {
+  for (const scale of ['primitives.shared.typography.size', 'primitives.shared.typography.line']) {
+    for (const path of valuePaths(scale.split('.').reduce((node, key) => node[key], catalogFile('01-primitives.tokens.json')))) {
+      const platform = platformOf(roots, `${scale}.${path}`);
+      assert.ok(['mobile', 'desktop'].includes(platform), `${scale}.${path}: ${platform}`);
+    }
   }
 });
 
@@ -129,20 +164,24 @@ test('gap repair and lint read the same platform as the rule for every real valu
   }
 });
 
-test('lint, and so generation, never reports an unstated catalog value as unknown-platform', () => {
-  const catalog = Object.assign({}, ...['00-foundations', '00-semantic.dark', '01-primitives', '02-controls']
-    .map((name) => catalogFile(`${name}.tokens.json`)));
-  const selector = '.caelos-controls-shared-button[data-variant="tonal"][data-state="default"]';
-  const binding = {
-    component: 'controls.shared.button', layout: 'answerLayout', variant: 'tonal', state: 'default',
-    part: 'root', field: 'foreground', selector, property: 'color', pointer: '/layers/root/foreground',
+test('lint, and so generation, refuses an undeclared dependency as unknown-platform, whatever its path says', () => {
+  const catalog = {
+    base: { radius: { 'px-8': { ...value(px(8), 'shared'), $extensions: { 'app.caelos': { platform: 'shared', status: 'canon' } } } } },
+    overlays: {
+      shared: { card: { radius: { $type: 'dimension', $value: '{base.radius.px-8}', $extensions: { 'app.caelos': { status: 'canon' } } } } },
+      mobile: { card: { radius: { $type: 'dimension', $value: '{base.radius.px-8}', $extensions: { 'app.caelos': { status: 'canon' } } } } },
+    },
   };
-  for (const platform of ['mobile', 'desktop']) {
+  for (const area of ['shared', 'mobile']) {
+    const reference = `{overlays.${area}.card.radius}`;
+    assert.equal(trace(catalog, reference).chain[0].platform, null);
+    assert.equal(Object.hasOwn(trace(catalog, reference).chain[0], 'namespace'), false);
     const report = lint({
-      type: 'ir', artifact: { layers: { root: { foreground: '{primitives.shared.typography.tone.default}' } } },
-      catalog, platform, bindings: [binding],
+      type: 'source-css', artifact: `.card{border-radius:var(--overlays-${area}-card-radius)}`, catalog, platform: 'mobile',
+      bindings: [{ selector: '.card', property: 'border-radius', part: 'n1', state: 'default' }],
     });
-    assert.ok(!report.missingChecks.includes('unknown-platform'), `${platform}: ${report.missingChecks}`);
-    assert.deepEqual(report.findings.filter(({ rule }) => rule === 'unknown-platform'), []);
+    const unknown = report.findings.filter(({ rule }) => rule === 'unknown-platform');
+    assert.deepEqual(unknown.map(({ subject }) => subject), [reference], `${area}: ${JSON.stringify(report.findings.map(f => f.rule))}`);
+    assert.match(unknown[0].remedy, /declare "platform"/u);
   }
 });

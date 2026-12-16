@@ -1,5 +1,7 @@
 // Classify reads the job's platform and compares measured values against that
-// platform's catalog values only. A job with no declared platform is refused.
+// platform's catalog values only. A job with no declared platform is refused, and so
+// is a catalog value with no declared platform: unknown is never shared (AGENTS.md).
+// The fixture catalog declares shared on its top-level groups.
 import assert from 'node:assert/strict';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -7,6 +9,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { parseJsonSchema, validateJsonOutput } from '../atelier-engine/lib/clean-run.mjs';
 import { classify } from '../atelier-engine/steps/classify.mjs';
 
 const fixtures = fileURLToPath(new URL('./fixtures/classify', import.meta.url));
@@ -28,6 +31,17 @@ function declareSendColour(folder, platform) {
   catalog.sys.color['action-blue'].$extensions = { 'app.caelos': { platform } };
   writeFileSync(file, `${JSON.stringify(catalog, null, 2)}\n`);
 }
+
+// Remove the shared declaration the fixture states on its theme roles.
+function undeclareRoles(folder) {
+  const file = path.join(folder, 'catalog', '00-foundations.json');
+  const catalog = JSON.parse(readFileSync(file, 'utf8'));
+  delete catalog.sys.$extensions;
+  writeFileSync(file, `${JSON.stringify(catalog, null, 2)}\n`);
+}
+
+const dispositionsSchema = parseJsonSchema(readFileSync(new URL('../atelier-engine/contracts/dispositions.schema.json', import.meta.url), 'utf8'),
+  'dispositions.schema.json');
 
 const send = (dispositions) => dispositions.rows.find((row) => (
   row.need === 'send-message-button' && row.state === 'draft' && row.property === 'background-color'));
@@ -60,27 +74,48 @@ test('a mobile job never applies a value declared for desktop; a desktop job sti
     need: 'send-message-button', role: 'toolbar.sendFill', figmaName: 'composer/send-fill',
     platform: 'desktop', token: 'sys.color.action-blue',
   });
+  assert.doesNotThrow(() => validateJsonOutput(path.join(mobile, 'dispositions.json'), dispositionsSchema, 'dispositions.schema.json'));
 });
 
-test('shared and unstated values serve every platform', (t) => {
-  for (const declared of ['shared', undefined]) {
-    const mobile = makeJob(t, { platform: 'mobile' });
-    if (declared) declareSendColour(mobile, declared);
-    const result = classify({ jobFolder: mobile, catalogDirectory: path.join(mobile, 'catalog') });
-    assert.equal(send(result).outcome, 'apply', String(declared));
+test('a shared value serves every platform', (t) => {
+  for (const platform of ['mobile', 'desktop']) {
+    const job = makeJob(t, { platform });
+    declareSendColour(job, 'shared');
+    const result = classify({ jobFolder: job, catalogDirectory: path.join(job, 'catalog') });
+    assert.equal(send(result).outcome, 'apply', platform);
   }
 });
 
-// The type size scale's unstated roles are the desktop scale (label 14); the mobile
-// profile declares its own (mobile-label 16). A 14px label measured on a mobile
-// screen must not be applied as the desktop label role.
+test('a value with no declared platform serves no job: it is refused with the declaration to add, and listed', (t) => {
+  for (const platform of ['mobile', 'desktop']) {
+    const job = makeJob(t, { platform });
+    undeclareRoles(job);
+    const result = classify({ jobFolder: job, catalogDirectory: path.join(job, 'catalog') });
+    assert.equal(send(result).canon, undefined, platform);
+    assert.ok(!send(result).tokens.includes('sys.color.action-blue'), platform);
+    assert.ok(['tokenize', 'fill'].includes(send(result).outcome), platform);
+    const gap = result.catalogGaps.find(({ need }) => need === 'send-message-button');
+    assert.deepEqual(gap, {
+      need: 'send-message-button', role: 'toolbar.sendFill', figmaName: 'composer/send-fill', token: 'sys.color.action-blue',
+      declare: 'sys.color.action-blue has no platform: declare "platform" (mobile, desktop or shared) in its $extensions["app.caelos"] or on an entry above it',
+    });
+    assert.ok(result.unknownPlatform.some(({ token }) => token.startsWith('sys.color.')), platform);
+    assert.doesNotThrow(() => validateJsonOutput(path.join(job, 'dispositions.json'), dispositionsSchema, 'dispositions.schema.json'));
+  }
+});
+
+// The type size scale's desktop roles (label 14) declare desktop; the mobile profile
+// declares its own (mobile-label 16). A 14px label measured on a mobile screen must
+// not be applied as the desktop label role.
 function addTypeScale(folder) {
   const foundations = path.join(folder, 'catalog', '00-foundations.json');
   const catalog = JSON.parse(readFileSync(foundations, 'utf8'));
   catalog.base.type = { size: { 'px-14': { $type: 'dimension', $value: '14px' } } };
   writeFileSync(foundations, `${JSON.stringify(catalog, null, 2)}\n`);
   writeFileSync(path.join(folder, 'catalog', '01-primitives.json'), `${JSON.stringify({
-    primitives: { shared: { typography: { size: { label: { $type: 'dimension', $value: '{base.type.size.px-14}' } } } } },
+    primitives: { shared: { typography: { size: { label: {
+      $type: 'dimension', $value: '{base.type.size.px-14}', $extensions: { 'app.caelos': { platform: 'desktop' } },
+    } } } } },
   }, null, 2)}\n`);
   const observedFile = path.join(folder, 'observed.json');
   const observed = JSON.parse(readFileSync(observedFile, 'utf8'));

@@ -1,5 +1,10 @@
 {
   "base": {
+    "$extensions": {
+      "app.caelos": {
+        "platform": "shared"
+      }
+    },
     "color": {
       "action-blue": {
         "$type": "color",
@@ -26,6 +31,11 @@
     }
   },
   "sys": {
+    "$extensions": {
+      "app.caelos": {
+        "platform": "shared"
+      }
+    },
     "color": {
       "action-blue": {
         "$type": "color",

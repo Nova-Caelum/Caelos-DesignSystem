@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 import { basename, join, resolve } from 'node:path';
 import { linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { isDeepStrictEqual as equal } from 'node:util';
-import { platformOf, serves } from './catalog-platform.mjs';
+import { declarationFor, platformOf, serves } from './catalog-platform.mjs';
 import { hash, lint, trace } from './openeasel-lint.mjs';
 import { integrate } from './openeasel-integrate.mjs';
 import { verifyReviewScope } from './openeasel-signoff.mjs';
@@ -346,9 +346,12 @@ function refusal(tiers, hosts, draft, pending) {
   // a held number; it is marked and replaced at sign-off.
   if (record.lifecycle === 'placeholder') return;
   const trees = tierFiles(tiers).map(file => tiers[file]);
-  const same = leaves(at.node, host).find(leaf => leaf.node.$type === token.$type && aliasOf(leaf.node.$value) === target &&
-    (record.platform === 'shared' || serves(platformOf(trees, leaf.path), record.platform)));
+  const matches = leaves(at.node, host).filter(leaf => leaf.node.$type === token.$type && aliasOf(leaf.node.$value) === target);
+  const same = matches.find(leaf => record.platform === 'shared' || serves(platformOf(trees, leaf.path), record.platform));
   if (same) return `duplicate of ${same.path}; reuse it`;
+  // A held value with no platform can be neither reused nor duplicated until it declares one.
+  const undeclared = matches.find(leaf => platformOf(trees, leaf.path) === null);
+  if (undeclared) return `duplicate of ${undeclared.path}; ${declarationFor(undeclared.path)}, then reuse it`;
 }
 
 export function draftRepairs(tiers, drafts) {

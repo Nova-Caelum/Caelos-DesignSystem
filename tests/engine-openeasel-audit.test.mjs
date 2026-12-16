@@ -4,7 +4,7 @@ import { generate } from '../atelier-engine/lib/openeasel-generate.mjs';
 import { hash } from '../atelier-engine/lib/openeasel-lint.mjs';
 import { audit, formatLint } from '../atelier-engine/lib/openeasel-audit.mjs';
 
-const ink = { $type: 'color', $value: '#334455', $extensions: { 'app.caelos': { status: 'canon' } } };
+const ink = { $type: 'color', $value: '#334455', $extensions: { 'app.caelos': { status: 'canon', platform: 'desktop' } } };
 const catalog = { tones: { desktop: { caption: ink, border: ink } }, purposes: { caption: '{tones.desktop.caption}' } };
 const bindings = [{ part: 'note', state: 'default', property: 'color', pointer: '/styles/0/role', purpose: '/purposes/caption' }];
 const tag = { id: 'Footnote', version: 2, platform: 'desktop', props: { text: { type: 'string' } },
