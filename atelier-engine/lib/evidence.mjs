@@ -284,8 +284,17 @@ async function applyProof({ job, state, git, gateRunner, changed }) {
     `enforcer gate on app merge ${short(state.appMergeCommit)}`,
   );
   const afterCounts = errorsByFile(after);
+  // A target gone from the merge (deleted, or renamed away) reads no findings
+  // only because it is gone: it reads null and refuses the job.
+  const deleted = [];
+  for (const target of targets) {
+    const present = await git.listFilesAt({ folder: app.folder, commit: state.appMergeCommit, directory: target });
+    if (present.includes(target)) continue;
+    deleted.push(target);
+    refusals.push(`target ${target} was deleted; fail-then-pass needs the file to exist and read 0 (absent at app merge ${short(state.appMergeCommit)})`);
+  }
   proof.targets_after = Object.fromEntries([...new Set([...targets, ...changed])]
-    .map((file) => [file, afterCounts.get(file) ?? 0]));
+    .map((file) => [file, deleted.includes(file) ? null : afterCounts.get(file) ?? 0]));
   for (const [file, count] of Object.entries(proof.targets_after)) {
     if (count > 0) {
       refusals.push(`${file} has ${plural(count, 'finding')} after the run at app merge ${short(state.appMergeCommit)}: every target and touched file must read 0`);
@@ -303,29 +312,50 @@ async function applyProof({ job, state, git, gateRunner, changed }) {
   return { proof, refusals };
 }
 
-// The gap-repair sign-off at the design merge, and whether the job's own design
-// change wrote it. With no file there, a job is not tied to it (unless the job
-// removed it); a file that is there but has no gaps and drafts lists refuses
+// The gap-repair sign-off at a design-system commit, and whether the job's own
+// design change wrote it. With no file there, a job is not tied to it (unless the
+// job removed it); a file that is there but has no gaps and drafts lists refuses
 // every job, because no job's rows can be read from it.
-async function readGapRepair({ job, state, git }) {
+async function readGapRepair({ job, commit, label, git }) {
   const design = job.finish.designSystem;
-  const merge = state.designSystemMergeCommit;
-  if (!merge) return { signoff: null, wrote: false, refusal: null };
   const wrote = Boolean(design.baseCommit) && (await git.changedFiles({
-    folder: design.folder, baseCommit: design.baseCommit, commit: merge,
+    folder: design.folder, baseCommit: design.baseCommit, commit,
   })).includes(GAP_REPAIR_SIGNOFF);
-  const refusal = `${GAP_REPAIR_SIGNOFF} at design merge ${short(merge)} has no gaps and drafts lists`;
-  const present = (await git.listFilesAt({ folder: design.folder, commit: merge, directory: 'token_catalog' }))
+  const refusal = `${GAP_REPAIR_SIGNOFF} at ${label} has no gaps and drafts lists`;
+  const present = (await git.listFilesAt({ folder: design.folder, commit, directory: 'token_catalog' }))
     .includes(GAP_REPAIR_SIGNOFF);
   if (!present) return { signoff: null, wrote, refusal: wrote ? refusal : null };
   let signoff = null;
   try {
-    signoff = JSON.parse((await git.readFileAt({ folder: design.folder, commit: merge, file: GAP_REPAIR_SIGNOFF })).toString('utf8'));
+    signoff = JSON.parse((await git.readFileAt({ folder: design.folder, commit, file: GAP_REPAIR_SIGNOFF })).toString('utf8'));
   } catch {
     signoff = null;
   }
   if (signoff && Array.isArray(signoff.gaps) && Array.isArray(signoff.drafts)) return { signoff, wrote, refusal: null };
   return { signoff: null, wrote, refusal };
+}
+
+// CLS-168. The sign-off route at a design-system commit, from the one predicate
+// (screen-drafts.mjs) over its three inputs there: the catalog, the catalog at
+// the job's design base, and the gap-repair sign-off. A job whose screen depends
+// on a draft takes the promote route, and every other job the states route. The
+// evidence reads the route at the design merge; finish reads it at the commit it
+// is about to put up for review, before each pull request opens.
+export async function signoffRouteAt({
+  job, commit, git, label = `design merge ${short(commit)}`,
+}) {
+  const design = job.finish.designSystem;
+  const catalog = await readCatalog({ job, commit, git });
+  const baseCatalog = design.baseCommit ? await readCatalog({ job, commit: design.baseCommit, git }) : null;
+  const gapRepair = await readGapRepair({
+    job, commit, label, git,
+  });
+  const screen = screenDrafts({
+    job, catalog, baseCatalog, gapRepair: gapRepair.signoff,
+  });
+  return {
+    route: screen.drafting ? 'promote' : 'states', screen, catalog, gapRepair,
+  };
 }
 
 // K15: every gap ends in a reference draft, the nearest entry or a placeholder.
@@ -366,19 +396,14 @@ async function collectJobEvidence({
     : { errors: 0 };
   const tierZero = readTierZeroOwner(jobFolder, job, gate, signoffs);
   const merge = state.designSystemMergeCommit;
-  const catalog = await readCatalog({ job, commit: merge, git });
-  const baseCatalog = merge && finish.designSystem.baseCommit
-    ? await readCatalog({ job, commit: finish.designSystem.baseCommit, git }) : null;
-  const gapRepair = await readGapRepair({ job, state, git });
-  // CLS-168. The route follows the engine's own catalog read at the design merge
-  // (screen-drafts.mjs): a job whose screen depends on a draft is signed off by
-  // its promote record, and every other job state by state. With no design merge
-  // there is no catalog to read, so no route; the missing merge is refused below.
-  const screen = screenDrafts({
-    job, catalog, baseCatalog, gapRepair: gapRepair.signoff,
-  });
+  // With no design merge there is no catalog to read, so no route; the missing
+  // merge is refused below.
+  const routing = merge ? await signoffRouteAt({ job, commit: merge, git }) : null;
+  const catalog = routing?.catalog ?? [];
+  const gapRepair = routing?.gapRepair ?? { signoff: null, wrote: false, refusal: null };
+  const screen = routing?.screen ?? { rows: [], drafts: [] };
   const { drafts } = screen;
-  const signoffRoute = !merge ? null : screen.drafting ? 'promote' : 'states';
+  const signoffRoute = routing?.route ?? null;
   const model = modelEvidence(jobFolder);
   const engineOutputEdited = await outputWasEdited({
     finish, snapshot, state, git, jobFolder,

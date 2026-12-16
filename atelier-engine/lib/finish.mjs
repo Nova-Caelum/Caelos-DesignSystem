@@ -4,7 +4,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import {
-  jobFoldersUnder, readEngineOutputHashes, writeCompleteEvidenceSet,
+  jobFoldersUnder, readEngineOutputHashes, signoffRouteAt, writeCompleteEvidenceSet,
 } from './evidence.mjs';
 import { pinApp } from '../steps/pin-app.mjs';
 import { runGateAtCommit } from './gate-at-commit.mjs';
@@ -79,6 +79,7 @@ const defaultGit = {
     }
   },
 };
+const defaultGitReads = Object.fromEntries(Object.entries(defaultGit).filter(([name]) => name !== 'push'));
 
 export const defaultDeployReader = {
   async read() {
@@ -109,7 +110,7 @@ function result(jobFolder, state, status) {
 
 // A job is signed off by its promote record, or, when its screen depends on no
 // catalog draft, by Daniel's state-by-state approval (atelier-engine/lib/state-signoff.mjs).
-// The evidence checks which route the merged catalog calls for (screen-drafts.mjs).
+// requireRoute checks which of the two the job's route calls for.
 function requireSignoff(jobFolder, job) {
   const file = path.join(jobFolder, 'signoff.json');
   if (!existsSync(file)) throw new Error('finish refuses to open a pull request until the job folder holds a promote record or a state-by-state sign-off');
@@ -123,13 +124,43 @@ function requireSignoff(jobFolder, job) {
   return record;
 }
 
+// CLS-168. Before each pull request opens, the route is read with the evidence's
+// own predicate (signoffRouteAt) at the commit that pull request puts up for
+// review: the design-system head for the first, the design merge for the app's.
+// A record of the other route is refused, naming the record the job needs.
+async function requireRoute({
+  job, record, commit, label, git,
+}) {
+  const refuse = (reason) => new Error(`finish refuses to open a pull request: ${reason}`);
+  let routing;
+  try {
+    routing = await signoffRouteAt({
+      job, commit, label, git,
+    });
+  } catch (error) {
+    throw refuse(`the catalog at ${label} cannot be read from ${job.finish.designSystem.folder}, so the sign-off route cannot be read (fetch a commit made on GitHub into that clone first): ${error.message.split('\n')[0]}`);
+  }
+  const { route, screen, gapRepair } = routing;
+  if (gapRepair.refusal) throw refuse(`${gapRepair.refusal}, so the sign-off route cannot be read`);
+  if (route === 'promote' && isStateRecord(record)) {
+    const drafts = screen.drafts.length ? ` (still draft: ${screen.drafts.map(({ id }) => id).join(', ')})` : '';
+    throw refuse(`job ${job.id}'s screen depends on drafted catalog entries at ${label}${drafts}, so it needs a promote record (scripts/promote.mjs), not a state-by-state sign-off`);
+  }
+  if (route === 'states' && !isStateRecord(record)) {
+    throw refuse(`job ${job.id}'s screen depends on no catalog draft at ${label}, so it needs a state-by-state sign-off (route "states") listing each state Daniel approved, not a promote record`);
+  }
+}
+
 export async function finishJob({
-  jobFolder, evidenceFolder, github = defaultGithub, git = defaultGit,
+  jobFolder, evidenceFolder, github = defaultGithub, git: injectedGit = defaultGit,
   deployReader = defaultDeployReader, pin = pinApp, gateRunner = runGateAtCommit,
 }) {
+  // A caller injects the git operations it replaces; the reads it leaves out use
+  // the real clones. push is never filled in for an injected git.
+  const git = { ...defaultGitReads, ...injectedGit };
   const job = json(path.join(jobFolder, 'job.json'), 'job.json');
   if (!job.finish || !job.finish.designSystem) throw new Error('job.json must contain finish.designSystem configuration');
-  requireSignoff(jobFolder, job);
+  const record = requireSignoff(jobFolder, job);
   if (job.finish.blockers?.length) throw new Error(`finish refused: ${job.finish.blockers.join('; ')}`);
   const evidence = evidenceFolder || job.finish.evidenceFolder;
   if (!evidence) throw new Error('finish requires an evidence folder argument or job.finish.evidenceFolder');
@@ -141,6 +172,9 @@ export async function finishJob({
   const design = job.finish.designSystem;
 
   if (!state.designSystemPullRequest) {
+    await requireRoute({
+      job, record, commit: design.head, label: `design-system head ${design.head}`, git,
+    });
     await git.push({ folder: design.folder, head: design.head });
     const opened = await github.openPullRequest({
       repository: design.repository, base: design.base, head: design.head,
@@ -172,6 +206,12 @@ export async function finishJob({
   if (!job.finish.app) return recordOutcome(null);
 
   const app = job.finish.app;
+  if (!state.appPullRequest) {
+    await requireRoute({
+      job, record, commit: state.designSystemMergeCommit,
+      label: `design merge ${String(state.designSystemMergeCommit).slice(0, 7)}`, git,
+    });
+  }
   if (!state.pinCommit) {
     const pinned = await pin({
       appFolder: app.folder, designSystemCommit: state.designSystemMergeCommit,
