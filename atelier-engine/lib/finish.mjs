@@ -79,6 +79,7 @@ const defaultGit = {
     }
   },
 };
+const defaultGitReads = Object.fromEntries(Object.entries(defaultGit).filter(([name]) => name !== 'push'));
 
 export const defaultDeployReader = {
   async read() {
@@ -137,7 +138,7 @@ async function requireRoute({
       job, commit, label, git,
     });
   } catch (error) {
-    throw refuse(`the catalog at ${label} cannot be read, so the sign-off route cannot be read: ${error.message.split('\n')[0]}`);
+    throw refuse(`the catalog at ${label} cannot be read from ${job.finish.designSystem.folder}, so the sign-off route cannot be read (fetch a commit made on GitHub into that clone first): ${error.message.split('\n')[0]}`);
   }
   const { route, screen, gapRepair } = routing;
   if (gapRepair.refusal) throw refuse(`${gapRepair.refusal}, so the sign-off route cannot be read`);
@@ -151,11 +152,12 @@ async function requireRoute({
 }
 
 export async function finishJob({
-  jobFolder, evidenceFolder, github = defaultGithub, git: injectedGit = {},
+  jobFolder, evidenceFolder, github = defaultGithub, git: injectedGit = defaultGit,
   deployReader = defaultDeployReader, pin = pinApp, gateRunner = runGateAtCommit,
 }) {
-  // A caller injects the git operations it replaces; the rest read the real clones.
-  const git = { ...defaultGit, ...injectedGit };
+  // A caller injects the git operations it replaces; the reads it leaves out use
+  // the real clones. push is never filled in for an injected git.
+  const git = { ...defaultGitReads, ...injectedGit };
   const job = json(path.join(jobFolder, 'job.json'), 'job.json');
   if (!job.finish || !job.finish.designSystem) throw new Error('job.json must contain finish.designSystem configuration');
   const record = requireSignoff(jobFolder, job);

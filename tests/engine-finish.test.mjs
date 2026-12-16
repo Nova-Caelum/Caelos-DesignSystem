@@ -1431,7 +1431,7 @@ test('finish refuses to open a pull request when the catalog at the design-syste
   const interfaces = makeInterfaces(work);
   await assert.rejects(
     finishJob({ ...interfaces, jobFolder: work.jobFolder, evidenceFolder: work.evidenceFolder }),
-    /finish refuses to open a pull request: the catalog at design-system head no-such-branch cannot be read, so the sign-off route cannot be read/,
+    /finish refuses to open a pull request: the catalog at design-system head no-such-branch cannot be read from .*design-system, so the sign-off route cannot be read \(fetch a commit made on GitHub into that clone first\)/,
   );
   assert.deepEqual(pullRequestCalls(interfaces), []);
 });
@@ -1654,6 +1654,21 @@ test('screen drafts: finish opens the design pull request once the promote scrip
   const started = await finishJob({ ...interfaces, jobFolder: work.jobFolder, evidenceFolder: work.evidenceFolder });
   assert.equal(started.status, 'waiting-design-system-merge');
   assert.deepEqual(interfaces.calls.filter(([kind]) => kind === 'open'), [['open', 'fixture/design-system']]);
+});
+
+test('screen drafts: finish refuses to open a pull request when the gap-repair sign-off at the head has no gaps and drafts lists', async (t) => {
+  const { work } = await committedGapRepair(t, [['border-radius', 'var(--base-radius-md)', 'dialog']]);
+  writeFileSync(path.join(work.designSystem, 'token_catalog', 'gap-repair.signoff.json'), '{}\n');
+  commit(work.designSystem, 'the gap-repair sign-off loses its lists');
+  writeFileSync(path.join(work.jobFolder, 'wireframe.json'), `${JSON.stringify(fixtureWireframe, null, 2)}\n`);
+  writeFileSync(path.join(work.jobFolder, 'signoff.json'), `${JSON.stringify(stateRecord('job-run7'), null, 2)}\n`);
+  storeOutputHashes(work);
+  const interfaces = makeInterfaces(work);
+  await assert.rejects(
+    finishJob({ ...interfaces, jobFolder: work.jobFolder, evidenceFolder: work.evidenceFolder }),
+    /finish refuses to open a pull request: token_catalog\/gap-repair\.signoff\.json at design-system head job-apply-ds has no gaps and drafts lists, so the sign-off route cannot be read/,
+  );
+  assert.deepEqual(pullRequestCalls(interfaces), []);
 });
 
 test('K15: a job that relies on the committed gap-repair sign-off is checked against its own rows', async (t) => {
