@@ -55,3 +55,41 @@ export async function turn({ history, prompt, instructions, tools, reply, respon
     child.stdin.write(request + '\n');
   });
 }
+
+// The live guide: one worker process per proposal batch, on the pinned
+// OpenRouter model. The key reaches the worker from this process's environment
+// and nowhere else. Stderr is never read. A failure is reported as a category
+// and the class the worker names, never as a message body.
+export const GUIDE_MODEL = 'qwen/qwen4-max';
+
+export function createLiveGuide({ command, args, timeout = 120_000, env = process.env } = {}) {
+  const file = command ?? (existsSync(python) ? python : 'python3');
+  const argv = args ?? ['-I', '-B', worker, '--live'];
+  const childEnv = { PATH: process.env.PATH, PYDANTIC_AI_NO_BANNER: '1', PYDANTIC_AI_NO_VERSION_CHECK: '1' };
+  if (typeof env.OPENROUTER_API_KEY === 'string' && env.OPENROUTER_API_KEY) childEnv.OPENROUTER_API_KEY = env.OPENROUTER_API_KEY;
+  return {
+    model: GUIDE_MODEL,
+    keyPresent: 'OPENROUTER_API_KEY' in childEnv,
+    propose(batch, { instructions }) {
+      const request = JSON.stringify({ instructions, prompt: JSON.stringify({ gaps: batch }) });
+      return new Promise((resolve, reject) => {
+        const child = execFile(file, argv, { env: childEnv, encoding: 'utf8', timeout, killSignal: 'SIGKILL', maxBuffer: 8 * 1024 * 1024 },
+          (error, stdout) => {
+            let reply;
+            try { reply = JSON.parse(stdout); } catch { reply = undefined; }
+            if (error || !reply || reply.error) {
+              const cause = reply?.error ? [reply.error.type, reply.error.status, reply.error.detail].filter(v => v != null).join(' ') :
+                error?.killed || error?.signal ? `stopped by ${error.signal ?? 'timeout'}` : error ? `exit ${error.code}` : 'unreadable reply';
+              return reject(Object.assign(Error(`guide failed: ${cause}`), { guideCause: cause }));
+            }
+            if (!Array.isArray(reply.proposals) || reply.usage?.model !== GUIDE_MODEL) {
+              return reject(Object.assign(Error('guide failed: off-contract reply'), { guideCause: 'off-contract reply' }));
+            }
+            resolve(reply);
+          });
+        child.stdin.on('error', () => {});
+        child.stdin.end(request + '\n');
+      });
+    },
+  };
+}

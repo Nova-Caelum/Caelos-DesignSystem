@@ -474,6 +474,12 @@
       "variantContentFingerprints": {},
       "variants": {}
     },
+    "base.opacity.fraction-0-18": {
+      "contentFingerprint": "a024c23180e37d8a3634cb701573af116833b8011d35870df71a901006abc19d",
+      "fingerprint": "780bd0d090e452cde206639859959b0dd0cda86a8897fac4599cac0becd0071e",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
     "base.opacity.fraction-0-2": {
       "contentFingerprint": "bd23c2b6c44327fac985112310bba17f3e84931fddc39353176f96c407b0cc10",
       "fingerprint": "aed918410dc0448f4b6ab36468f39e7c37962cee65ea17a79d71e4915afc3e2c",
@@ -483,6 +489,12 @@
     "base.opacity.fraction-0-23": {
       "contentFingerprint": "a4d4133bf5a254341b7e4260a8f680126878bdb2a05a00d14118e3ee4ee92de3",
       "fingerprint": "c31e52431bd86590743c2649415e1eae5adfefb69af780807133b2e8802942cf",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "base.opacity.fraction-0-34": {
+      "contentFingerprint": "a009bc4e7683a043137dc883a2b597fbb0317f70cebc0aa12c7e9abddc2e5c9d",
+      "fingerprint": "3733f07413e87f4738ca013b48da654a697134dd66c271a4f500fdadc7d89c6b",
       "variantContentFingerprints": {},
       "variants": {}
     },
@@ -501,6 +513,12 @@
     "base.opacity.fraction-0-55": {
       "contentFingerprint": "c7fda4df620b29c532d3bbdbd09cb448c00bfbf9d4393e15edef35737465c022",
       "fingerprint": "e7d395906383eb3a2edf1efc3199e5db2084f1efc7e4670dce50b9c51447b555",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "base.opacity.fraction-0-68": {
+      "contentFingerprint": "280ca31eabffc8f0020d4a5342d84be3650877ea721bd63d82c3d96daf6ad5bf",
+      "fingerprint": "6ae3d9cc224d0da9db9ee6d74961565450f4bf718bd340b15d805a537a6f6511",
       "variantContentFingerprints": {},
       "variants": {}
     },
@@ -588,6 +606,12 @@
       "variantContentFingerprints": {},
       "variants": {}
     },
+    "base.radius.px-0": {
+      "contentFingerprint": "1d8b9951bdbaa9eaf4047b6b0e53225aaf411b3e2dbc9bfd9af83bb7d0742b9c",
+      "fingerprint": "3a22aa0b9aa6788f4b838a479b9a8c45c2a914095613ec72c6ebefec212d10b4",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
     "base.radius.px-11": {
       "contentFingerprint": "18f1f80fca59a78ac4f5f6b4b2cc0012714ccc0afcb94526799fc3d7292cae81",
       "fingerprint": "1e67967161613ca4458bffa5d1b3bed0dd6b9432a2c5a0ec72f4ae8ce4420a89",
@@ -609,6 +633,12 @@
     "base.radius.px-27": {
       "contentFingerprint": "4b199261cf17281eac92ac028931d03616161dccf1a2071736ff117f1ac78ea2",
       "fingerprint": "03f52bb3000dff7b7d2faf83dacdd1e8d98dd0dd3db6277334351dbaf53a1df1",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "base.radius.px-44": {
+      "contentFingerprint": "84a2defd8fb356ee2dc01a9fc98edbc02655cdbb3a42989baea013b5cc6f780e",
+      "fingerprint": "dc334ea50f80c7c85b6d5c5463850ca6b854bc7493d404f43c7319ef487ee20e",
       "variantContentFingerprints": {},
       "variants": {}
     },
@@ -660,6 +690,12 @@
       "variantContentFingerprints": {},
       "variants": {}
     },
+    "base.size.px-0": {
+      "contentFingerprint": "1d8b9951bdbaa9eaf4047b6b0e53225aaf411b3e2dbc9bfd9af83bb7d0742b9c",
+      "fingerprint": "02ba2fd30ffd4b22d1ccbaf20581197068dc85d0135c16e7a32132cd77ad7196",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
     "base.size.px-16": {
       "contentFingerprint": "7826fff13fd42bbaa1ea0e75cefb4000039b2365f4502278afef8542679ec2ea",
       "fingerprint": "eca7ccdfbdd3376e0a01c56dd76b3b4ca1591ce8d468e618aff441d8966f3c88",
@@ -681,6 +717,12 @@
     "base.size.px-22": {
       "contentFingerprint": "3ad6159f39ce82c782f0fdeee55c6ec799b0ff59de7e5a2b352a8c88f2e867c2",
       "fingerprint": "0956531fc7df86003b891b633431dd2ded12f1aed7be3302a05bf788cf22a846",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "base.size.px-24": {
+      "contentFingerprint": "158c28ae92581a52b342a2d014c4914752da5ac45cef4495cc9ac093beaba5f7",
+      "fingerprint": "34a72951ce11088237e5055b5e9d34114c7257dba381a0c419d57e214f8aae9f",
       "variantContentFingerprints": {},
       "variants": {}
     },
@@ -2350,7 +2392,7 @@
     },
     "overlays.shared.alert": {
       "contentFingerprint": "ed43e4cd538e9f3bfdb72350d85b0c374bd96fdd520e946db10e8a2c8d1e2b97",
-      "fingerprint": "53a098c198eda3eacb936a4bf35af926fc08bedd6c4ed3956dbe2f66c013d1b2",
+      "fingerprint": "098d70fd8f15c4712169212c9aef4038c97fc20810e5d2d78692b2fa4fcaa416",
       "variantContentFingerprints": {
         "edge=system,glow=false,material=glass,tone=accent": "a970c13f3eab5ad64f21fba246398796eb417ee0a59fbbc36a88eca838ed821a",
         "edge=system,glow=false,material=glass,tone=danger": "e34f6c466f46ee7b7d43a85ebf5cdcd88517c70fb55386a120ca2aae9c14a606",
@@ -2402,54 +2444,54 @@
         "edge=tone,glow=true,material=tonal,tone=sage": "b3d0a041c1a04fbcd185acda9f64b0932576c47cc119ee81af799ed7c6c2d28f"
       },
       "variants": {
-        "edge=system,glow=false,material=glass,tone=accent": "dd7b58dc4bdbbc4d7f83feb87956f2962473bdb7459473a7b622ed72a46ec4df",
-        "edge=system,glow=false,material=glass,tone=danger": "02c459d1451bb273e3f570bacb7abcb11204a6521cd00411ab2baa9d5b081dd6",
-        "edge=system,glow=false,material=glass,tone=none": "ab23f41709e43d5c54ef22766818444293bd0fde1818fe8ff99d9d791ec456aa",
-        "edge=system,glow=false,material=glass,tone=progress": "d0ea77233a94cade1717cee17b818dd37cf87b73ad79162d58441b9aa49b3d0e",
-        "edge=system,glow=false,material=glass,tone=ready": "fbd1a0d79e36f41e2ca8dfe0cf512e83d5011bfd422904f67cee313e90cb2016",
-        "edge=system,glow=false,material=glass,tone=sage": "cf69406db966bf5146b01d3254098c126982bd33eec6503d43f0e5a88d258537",
-        "edge=system,glow=false,material=tonal,tone=accent": "a838e57579c077feed8217efd117e574b70ea0c28a52cfe97765d3cfa5ac1d6e",
-        "edge=system,glow=false,material=tonal,tone=danger": "c80cdd7bbd6d33c63886aacab9dab866fbbe466cfe70b5b3dc5a789a8be5e128",
-        "edge=system,glow=false,material=tonal,tone=none": "af9c8a498e3ecfd8ba54968086f358d8b710100e1c596e8d596ca8ecc5fec41a",
-        "edge=system,glow=false,material=tonal,tone=progress": "1fb7f0e40dae313718edb42196993ac13b4a9b44fcbeced0ca9a85f3b8bc18e2",
-        "edge=system,glow=false,material=tonal,tone=ready": "a551b14940255ca9b4e3b6d3131e69b9294cbf460c68c8bd91cd872c1e322851",
-        "edge=system,glow=false,material=tonal,tone=sage": "438cd5871d15f9ede17543ecb243281d60fefef89250ac276a9be060468cba87",
-        "edge=system,glow=true,material=glass,tone=accent": "6f08c329b1e9c9a71858c2fe7c7536b84dc5f1fc420aa5ebc60136f04d3dd0f1",
-        "edge=system,glow=true,material=glass,tone=danger": "2a80a8ff8dae64674364018a691d277e470d7e021b5d590ff9029245024e180a",
-        "edge=system,glow=true,material=glass,tone=none": "d24098c6cd57bc3dfe1f58fadac7a0b89f1d8c8a70175c5c94acd5aedf77aac1",
-        "edge=system,glow=true,material=glass,tone=progress": "722b793afed2e9cd4099c2c25fea2520700b8544ce9430b19709343555177d6e",
-        "edge=system,glow=true,material=glass,tone=ready": "d4116fe4c51b44c8856a188c67f4bd88e9c4abe026e58f1eab1dd4e3dfd85811",
-        "edge=system,glow=true,material=glass,tone=sage": "e673da9dbc7a1559f8fce80f67e84c5d84b1807b7bd2440288980d38e984d195",
-        "edge=system,glow=true,material=tonal,tone=accent": "56c37eef2f1a9672becc674a678786f49353bb5abb6bad5bb343f1bd9284c409",
-        "edge=system,glow=true,material=tonal,tone=danger": "596fa706c25ed8422f1d734cbaefa5439ac7d8c72e21b135d0c8d3c1b02e3a42",
-        "edge=system,glow=true,material=tonal,tone=none": "a074873037742ab9b906ccb923c78165961a2deff8cb3be67a20dfde513b2d9e",
-        "edge=system,glow=true,material=tonal,tone=progress": "e614ff71c9a572ae68259ac0d7ab087327d465c67e22dbcfea6fe886c624d37d",
-        "edge=system,glow=true,material=tonal,tone=ready": "5da0ed5845f9acaf4aec7fac7a9f4a7cbc884b266c6c39f8b9e8f090a81b21f6",
-        "edge=system,glow=true,material=tonal,tone=sage": "6f8640a80d23e8216a52ab70decae9ac31c7cfd9fb7c8f8f256954c5be67474e",
-        "edge=tone,glow=false,material=glass,tone=accent": "404f76ca12124e69d2afaf4a34d61e298fe59cdb5b6e2274d2719d869c09bc27",
-        "edge=tone,glow=false,material=glass,tone=danger": "a57a5443a7d4421d0537efd663a63dc704cd8466a0b36b1fb77a4c81daa128d8",
-        "edge=tone,glow=false,material=glass,tone=none": "3cdf0859b7f8a7c824066b0797621e24cd2c8cf63070f90dc65a67479aa45070",
-        "edge=tone,glow=false,material=glass,tone=progress": "e531d1a837c7630878e6932451e9d6acbaadc029b4c76bd578f029f23fdb327d",
-        "edge=tone,glow=false,material=glass,tone=ready": "d409d9eaa9922888fdc79d8cd2c2aeca74f25f2b9718dd2c201f8937e00f2dd4",
-        "edge=tone,glow=false,material=glass,tone=sage": "3fdb1c7bd2eb60049ee2e5ea2492a7194c1d7d850400b3c0b50d70e929e91b3d",
-        "edge=tone,glow=false,material=tonal,tone=accent": "2823e93b3b0c8a962d2af618091f77787628963b6a19f2ada87cf3c413a1bcc7",
-        "edge=tone,glow=false,material=tonal,tone=danger": "2ae08aaed54700dda5512a0513a6be86603e99cba27ceb17bf44c9a8529b3e91",
-        "edge=tone,glow=false,material=tonal,tone=none": "c8d569aa44c36d10b8a8f44c5b13de6c52afd6ae47d45b097027999fffe30b61",
-        "edge=tone,glow=false,material=tonal,tone=progress": "562db3fedcb9b5e85e3e3eaca2a36aac80f06086a8a00ac33727d63e8858f982",
-        "edge=tone,glow=false,material=tonal,tone=ready": "e2b98e1daeb0506596ac3af2ebcc051046b442a64990ca7ff88ebb668331ca68",
-        "edge=tone,glow=false,material=tonal,tone=sage": "2127a1af5c87d00d47c5fa6530d6241d8fa6cacd45de2c250626c7bc2e9e2750",
-        "edge=tone,glow=true,material=glass,tone=accent": "0d5526a6a8408ed0074c7b64b425d0b6144ffd6fa9ffe211cd5a40a63c9de903",
-        "edge=tone,glow=true,material=glass,tone=danger": "e048079ed0c68087722e586d89c24dd1a355f2966e5042ad00dcdecb56b7af4d",
-        "edge=tone,glow=true,material=glass,tone=none": "d5c5cec7731cb4dbd1e72be7b0b07b550a6f0b3001fd854bd12bff7d347ee49f",
-        "edge=tone,glow=true,material=glass,tone=progress": "35895d6e340661c920cfa5e05f5c108d4690134ff215e5eff11548639fb42cf3",
-        "edge=tone,glow=true,material=glass,tone=ready": "3a72b6ef524de6e6465ed90b0ed15db6547afcb6b0ccab8718afe547cba70dda",
-        "edge=tone,glow=true,material=glass,tone=sage": "c9f78c2606e8db086ff59cd44de0a88f6af71b29bb41573074a082e24d0db6dc",
-        "edge=tone,glow=true,material=tonal,tone=accent": "2118e853dd5995ebd0321629a2237c42d0596f9a738f241edaace66b3b80cbaa",
-        "edge=tone,glow=true,material=tonal,tone=danger": "32601e925418ff2ec74a34bdb5bdf2c8224180186b68e4751075593b9868edc0",
-        "edge=tone,glow=true,material=tonal,tone=none": "a6ae88bff9f400cdc78d4211716e39d93e45e63b2758709f2d2e9479ff0963b4",
-        "edge=tone,glow=true,material=tonal,tone=progress": "311019247cf23dac0626dddd71598621a7dfeb7950a7130f7d9d65a1a4bf2e9a",
-        "edge=tone,glow=true,material=tonal,tone=ready": "6ae8cf959e8bb40a48576abb86533312ccf8143baf563e1411f1941484873a91",
-        "edge=tone,glow=true,material=tonal,tone=sage": "9997d213eef0e56021fb650558a429dc789745cb8dd7d10094f3ee93b490af7d"
+        "edge=system,glow=false,material=glass,tone=accent": "b0fd6630adced7dbba886818630952c8d847b7e24f89544dfe911934f701bdd2",
+        "edge=system,glow=false,material=glass,tone=danger": "7d08f8e3e8016216223e40fbc177ac163cb0024056c723d0446464d9049b7567",
+        "edge=system,glow=false,material=glass,tone=none": "fe45a9a28e37aebda977478d22b874afcab9bbf358cae1f8c1b16c50375a1a36",
+        "edge=system,glow=false,material=glass,tone=progress": "48a903e7f9afdef1779d09d994a008cabd07274395b145cf83bda2b8db1fd328",
+        "edge=system,glow=false,material=glass,tone=ready": "eda55c1b918a04f09503bcd53b77aa6985ce6b50e7508ea3d7b3261e66781549",
+        "edge=system,glow=false,material=glass,tone=sage": "43a4dd3396595459efd70fd98a51350ab3102c24e832d35bac2580391328aeeb",
+        "edge=system,glow=false,material=tonal,tone=accent": "7f2dac3544d5c3372608287c2e0e472253319b1dcb5ee9495eaa59d494af726b",
+        "edge=system,glow=false,material=tonal,tone=danger": "73aa77c95030c61ef7849976a642d8442330436d99e202dbbaf4cb8de7cbb35e",
+        "edge=system,glow=false,material=tonal,tone=none": "265839672c3dd4b3c5540b9ac5626df59394ff702875dbd796f13d24fc74c893",
+        "edge=system,glow=false,material=tonal,tone=progress": "bdf7e8b2fa08c70881a599dbc08251d13196e95704ba5a452270ee9d5b5104c2",
+        "edge=system,glow=false,material=tonal,tone=ready": "cd2913245cf7535b6d4058c52d92800da56545cd011c9504b9d764f90c2ae7aa",
+        "edge=system,glow=false,material=tonal,tone=sage": "a45f92d8ddb9dfa1ddad4f16fa58d535108bfa38d36f935be15208820ffba41f",
+        "edge=system,glow=true,material=glass,tone=accent": "074c1264b3ad2c82285ae17f37f82efedee432ba8ca0cca531bfe9fb91c99559",
+        "edge=system,glow=true,material=glass,tone=danger": "a2c4d6752539e6656235c470adfba9dd24d4645256b84c23cf3cffff8f40ae6f",
+        "edge=system,glow=true,material=glass,tone=none": "a866bfd52aa43bb50b4f4413f310238bbe9e01843ab45eae6614cf7d782792b5",
+        "edge=system,glow=true,material=glass,tone=progress": "14108382201068bba293b3c48f34bba7d62c31afbd1ecef095b15e41aa0b964a",
+        "edge=system,glow=true,material=glass,tone=ready": "d1ba70088771465bc23d1d3728c3a63a4ccfd63e73bea3c9d70bd3d654f1af1e",
+        "edge=system,glow=true,material=glass,tone=sage": "8eed3addfee0ed8760b0578bf077fce627abc1f76b1df086ee3878a80bcee1a5",
+        "edge=system,glow=true,material=tonal,tone=accent": "581193a0b98f6797668e718dc17e00021ace3ed84a386e79b29219a454056a3c",
+        "edge=system,glow=true,material=tonal,tone=danger": "17d50c6d4c2452d3450e0e90aaaebcbaafc518f7b5d4c4ac0f95039b41c1037f",
+        "edge=system,glow=true,material=tonal,tone=none": "222b0c8e2ff8ff4a4ab523387f7cf950c48982a83ceeb7113ef6c68abafa8f2b",
+        "edge=system,glow=true,material=tonal,tone=progress": "c0b5fe8ae2ce9debe03f48dafc703378db2eb6c0ef319c10bc70b964de7cba19",
+        "edge=system,glow=true,material=tonal,tone=ready": "70f76d35cbf10ed265e071b61386cfa3d8cae4b568bef5a14f073fb13ea47544",
+        "edge=system,glow=true,material=tonal,tone=sage": "b3a6226c5602bcd520ae26e80d49433de1afc1a992eee47abd369675b9bf5fbb",
+        "edge=tone,glow=false,material=glass,tone=accent": "a398193a12c32c08ccd4d5087334e696b4dacf442eb8dea5b9e239706779f498",
+        "edge=tone,glow=false,material=glass,tone=danger": "9b20a8d1f606d8e10dbb3e9e241752dc5f5b59931712137ae2f137d1c728650c",
+        "edge=tone,glow=false,material=glass,tone=none": "bfb293ef618a78243459b0bf2bb6c80fca532ddad7224209f6b133e8d6c1cc0b",
+        "edge=tone,glow=false,material=glass,tone=progress": "4fa72cb6f806d616d23b1192badd73f34e0e3d4dc5ed9b6417859b953a9c0c94",
+        "edge=tone,glow=false,material=glass,tone=ready": "3e3016b72ffbcfaf338f997359fa529b7530b12ae577612aca98ee9402b70fbe",
+        "edge=tone,glow=false,material=glass,tone=sage": "08b416895190946e13d9f085dc649bfd50728b6cebf710718104bf430112a69b",
+        "edge=tone,glow=false,material=tonal,tone=accent": "fd08a67a67a2b284fb56cac6385faa709cf4022a4fc83a0f618bbade3ba10a10",
+        "edge=tone,glow=false,material=tonal,tone=danger": "e52dcf9e6e3f3a768a4dde784fe817e5825cba21716e246f91f3c2a41a3a55a2",
+        "edge=tone,glow=false,material=tonal,tone=none": "15787ae680acc94d3f76be4438c23e0b472452e6ac2819d31c96ddb3d69e2dbe",
+        "edge=tone,glow=false,material=tonal,tone=progress": "082cf085b63374370298a4965676af75979f1d6090c841e33c81b874c719040c",
+        "edge=tone,glow=false,material=tonal,tone=ready": "7963c775d2e6c938fdcfea06e92c5718d916da1aa3e7b4c4ca112d3ad4175f08",
+        "edge=tone,glow=false,material=tonal,tone=sage": "601b4b8e1ed5851d44a4ecfd99c8b5727e047bb65b6a2505851df929748c1c07",
+        "edge=tone,glow=true,material=glass,tone=accent": "ab3ebbc37df3b2669d6a2a3f668e92f814ea513889a6833152a3af614d17a1c4",
+        "edge=tone,glow=true,material=glass,tone=danger": "0a322fc3f8cb909e7378a89e7bce535b067af2107c4e2ab648989ed017dd4c60",
+        "edge=tone,glow=true,material=glass,tone=none": "d0820be3b839c2a0fbaea0bd381b2bdf6ddfd8f1b0c787e567bc35bf462605fb",
+        "edge=tone,glow=true,material=glass,tone=progress": "40ae08469861d6a5a813bd6d9641e85c3bea2a2219843b9f503efe634c59ca76",
+        "edge=tone,glow=true,material=glass,tone=ready": "2944f5f968668373d0aad070bf87d5c62371bde8a9efe2cf8e4a95566ac192fd",
+        "edge=tone,glow=true,material=glass,tone=sage": "c384fc856ddf80fff8691bc719dd9b783c45106a9c4e3e4d96d02882d6aab6f6",
+        "edge=tone,glow=true,material=tonal,tone=accent": "e31d0db8f5b82c992ad6aa5ca95fdc8f3f3b37a4a8a7009588f99e8d2e9b39dd",
+        "edge=tone,glow=true,material=tonal,tone=danger": "f6419a6ac23302394905d51fc5df12712fb69f1343c1a99520956bdf720bfc02",
+        "edge=tone,glow=true,material=tonal,tone=none": "c77d9f9c1b960ae302ba08cb4f8998e3b6a6b56cf5ac2b918f24152d5bb00d25",
+        "edge=tone,glow=true,material=tonal,tone=progress": "185eae3b792d997b3f915f4e35c8d12fb33208627f7a762a74c5345735dceddb",
+        "edge=tone,glow=true,material=tonal,tone=ready": "1fe08a1b43476a8e45182f3f5e623097626f4ce08cc411f2d680c5412669efbc",
+        "edge=tone,glow=true,material=tonal,tone=sage": "dbe18174da9d248ec628410d1f0feda876c32b183569ff2e36ffee9a33040301"
       }
     },
     "overlays.shared.alert.bed-alpha": {
@@ -4397,14 +4439,32 @@
       "variants": {}
     },
     "primitives.shared.icon": {
-      "contentFingerprint": "8287af50d4977d3a6487a0e95774cc7e2b88d9c7c19c9ee8731b2cb3bf878853",
-      "fingerprint": "538ddc32c309d93a67ae4e04c11346466cba856875183e2b84fea5234b59adaa",
+      "contentFingerprint": "f6233e839c2e47d9de7e29797a5541d199d4f1f7db83d335fa49608306d2657c",
+      "fingerprint": "6e2457949403db0adb27394320cfd75a3482e7f83240d6ae3586a928e3f71969",
       "variantContentFingerprints": {},
       "variants": {}
     },
     "primitives.shared.icon.artwork-coverage": {
       "contentFingerprint": "b77303484450c196f38abae6e25a13b623bf1a960c4ccd7f7589562790c159b2",
       "fingerprint": "440221c78730ef86a96f76953435be2cfc41daaa6f038f185bfc1c8a5d44537b",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.icon.chat-list-sheet.current-mark-icon-tint": {
+      "contentFingerprint": "16263a3fd8262738a270a8b2d9059ec7cc5f61abb9c79ff4e454a1efb2929645",
+      "fingerprint": "048273b8b16ed9efe48a82ecd643143aa85757ab9827ee310a02a3369c0ad550",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.icon.chat-list-sheet.current-mark-icon-width": {
+      "contentFingerprint": "158c28ae92581a52b342a2d014c4914752da5ac45cef4495cc9ac093beaba5f7",
+      "fingerprint": "89cd100b97fae2a163a204846d3d7d2d1989767c62b85397891b0882efbbfaf8",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.icon.chat-list-sheet.icon-supporting-tint": {
+      "contentFingerprint": "95c0d6611f2e7b6e0520de032bf618e212232efac633a772ceeee0de3602e946",
+      "fingerprint": "09108eb5e2a4e774d098c9250bc33b6b830862998b589a204326e6feee0943dd",
       "variantContentFingerprints": {},
       "variants": {}
     },
@@ -4822,71 +4882,71 @@
       "variants": {}
     },
     "primitives.shared.surface": {
-      "contentFingerprint": "1ef54d2a017e19899e2ce13ed667aca9565ffc63ab2ac5a81fdbd8fd3557b451",
-      "fingerprint": "7ec53b3984ca91b7b2de6e2366c3988584e09fe4246481722862c365c53d610c",
+      "contentFingerprint": "0528ebb5a0c3f064c0f1aa04b338c56d6a8be6130476037e03d042ebaf707813",
+      "fingerprint": "cea698d6195badc7500d64640650531b7a6b4628d9ac48313fecaa6062a27801",
       "variantContentFingerprints": {
-        "layer=chrome,texture=auto": "7f20c3727cd4e8091253841fd8c7543e6f84b666c32c1764a064e56a5238c3e0",
-        "layer=chrome,texture=cloud": "6d4e29007ca134936b1a2778ade3afc2216f5716dfb20a2c5ac480df696bb95e",
-        "layer=chrome,texture=glass": "2d35700ffa8e99fd6f7e2f3e0d6cab3af36bda2999b28196dc0382989fff3371",
-        "layer=chrome,texture=graph": "77bb2c5e8ffb14a395c12d96120ab68665526ea0ebf250758e18c650dde6b7f8",
-        "layer=chrome,texture=plain": "de039579818b25ba838d937d36873529cd3691bd6b5944889651891e070a1675",
-        "layer=chrome,texture=sage": "7fa501366f3c269af0ec248463fa5a9a36ed159392e335dd9f05e91835039bd9",
-        "layer=elevated,texture=auto": "dfc178973b5c6b1e45c7a2e8fedd07786d02c452b218848b288994695bffa613",
-        "layer=elevated,texture=cloud": "6f474618f9fbdc640c57f9d63efd8ab71892e9fa66cfac78d48dd0b984a6e85e",
-        "layer=elevated,texture=glass": "a253ed14ad09df08af81f73421e653076df74df09cfdeb564967689cfb54ed78",
-        "layer=elevated,texture=graph": "708493131f3e3a41d51dee68b70338efca43b63dd52310f77af6f244d6992c55",
-        "layer=elevated,texture=plain": "bb4a73213a092cda11ddfe408cab863ffb28faac238283a2881cb0fad624d18f",
-        "layer=elevated,texture=sage": "4564afedbcae3effbcfb38e2781a16768d9617be4fcd20ad3120a6f24244fe21",
-        "layer=elevated-2,texture=auto": "291dddefb975ab67a812977f70800d455289b7a481a488ff9049237468c3042e",
-        "layer=elevated-2,texture=cloud": "5ee7433606a9ec26b1f8416b3c33eb1b7877c45e7f4d3a354a5c9f2d1f44fcb3",
-        "layer=elevated-2,texture=glass": "9f696f48c3f87f8bf9472f82a3b5bb7adacf0f959747ec8f79b5f7715b1a1134",
-        "layer=elevated-2,texture=graph": "234a44a4f935a808084fdf216209a460aee5e24e396fcad12ad6bf5927f00edc",
-        "layer=elevated-2,texture=plain": "5b9ea495e326072aa3213c5332fa02dd997be713068d0d566bb4964fd723d5cb",
-        "layer=elevated-2,texture=sage": "f07bf6a3796f093c96419c7f2617d558127a527bd91aa35668c235ad876b112f",
-        "layer=ground,texture=auto": "c2559065fe63738bad42b81c9cc6322a796b9c2d58ec6cfe989cc8c3e4e1671f",
-        "layer=ground,texture=cloud": "8b3f10f04a4763ab7dee7161f82fb0e1aa973f948afff0e648069dbcc45dd3d3",
-        "layer=ground,texture=glass": "cb0a691109d7efe87d6442e5bc894f6365c4517ab289899f032df6b8995d4a5e",
-        "layer=ground,texture=graph": "c66085ee914d2082801ed5a5b0769cd4dad67beb3c5d534c83909bd17b463f9b",
-        "layer=ground,texture=plain": "9ca773b2f9ff67febabdaa3b826f08d12d24ee77f5821af4491aa4f6ef6813be",
-        "layer=ground,texture=sage": "418d11099af144e954d09f6cf26d4c4625af33ddddb6296710c433a376bde79a",
-        "layer=top,texture=auto": "820c496a1b962dc860bb45da62e0bb6180c54ca0c44aa17667539491c36262a3",
-        "layer=top,texture=cloud": "261fa51c5fbeaf028f34358fdc3060ac2528d6508b4da0830f0fed76a29237de",
-        "layer=top,texture=glass": "47ef9c2855e432ada9d0a817f98ca9ec8c53f9ba612b2bfcef7eaa329280dc07",
-        "layer=top,texture=graph": "0c37a8b4884f908ae6b5fc83dafcc20278d61c7ebce58406897eec8c91ec88df",
-        "layer=top,texture=plain": "77d023f317c9e2b526fe1c9db0b1ca3483a43febe719a27838fb271a433e4a0a",
-        "layer=top,texture=sage": "f17333f6e7109561742230171b2228b7a9cccce257730c4bd4b0b659e521f059"
+        "layer=chrome,texture=auto": "8c208e00fb498697c4a130fe8848e197ca22fd0c5370848ed0b388e6f8a94fab",
+        "layer=chrome,texture=cloud": "e8b8aeab5e5d0f845a5759cbc1317154b18b8e4623eb37109448b98fa0639073",
+        "layer=chrome,texture=glass": "ed85d17d91af3cc2c7ca6a8ec9821ed36f98d92a3aff3ac48ac5c4f698c9a0ee",
+        "layer=chrome,texture=graph": "7784cae9de385a396dbbe723f67883b6668a9c721d9146aaf0e6a3690ad6a4b8",
+        "layer=chrome,texture=plain": "4116c73e78f8e4207fb0ce821b2a72bd901c55383e1895fb8356e259afa83e61",
+        "layer=chrome,texture=sage": "05650563d972e8671f3a3121b2319385b0fcf99dffe88de9f71587cba18779cd",
+        "layer=elevated,texture=auto": "161280a88a141b951f6f3c48d59abdba1beb2a2d18c0cb7502e7aa62f1e7c10f",
+        "layer=elevated,texture=cloud": "1cd85eba06573b0440a903f9ada19ca31b25d11d3e50b901adfed8a0e5910ad0",
+        "layer=elevated,texture=glass": "891626a838b2a4d0e3d33a15a69d027eed1a4c1478cad80d8e10acd8c1a75c94",
+        "layer=elevated,texture=graph": "d78ab705e8d8286948541441f5f216439a4c12a60b0f94ffb281ec0f1441ab77",
+        "layer=elevated,texture=plain": "5bc9a44cbd6c4620195f23026ea644032222c3cbdc608292edd89eb351d2a123",
+        "layer=elevated,texture=sage": "2941c7336d1f9d59027c55898a8887bb939f3b701141ae36b790a90aeed16e19",
+        "layer=elevated-2,texture=auto": "1f5fbde0421881223fea32af97cd6ec35bd6a179f086290118c82465fb4f6f6e",
+        "layer=elevated-2,texture=cloud": "c5d8e348cb57bb6c8e7595755972ffc4b9439d1b42a2ee0a0ae7ee650f9e75e5",
+        "layer=elevated-2,texture=glass": "23e17ba25c3f9885cc817a054e87b9da884f0a71c388f1b444156964d0c0ac95",
+        "layer=elevated-2,texture=graph": "9252d442c873ce5bc612285471d68d6c7f753261d1c2fb9d596ccc3cd9afbac8",
+        "layer=elevated-2,texture=plain": "24bc3fe31fcb81f241561742c11e09366ab9957e060f0b537838816b5fee5a65",
+        "layer=elevated-2,texture=sage": "359d80acd3a529294644ea8f23b7ea5bacfa723ee5eee82c2bf49abdc5418d6d",
+        "layer=ground,texture=auto": "ace37a3061cf1c4f08fbc142b62fcf05a0940f5ab1ba37bc3c13f360669940e4",
+        "layer=ground,texture=cloud": "86a7122663d43374bb21e3e159a8f31f565b70310808506510bb5e6a6446d759",
+        "layer=ground,texture=glass": "ce11cdd66af831dbb789baeb164d77e7b2c459ad6ac04168593d1071d72e7d7a",
+        "layer=ground,texture=graph": "e6ed7eb3e6afd4ba3b9b01f0080530183f06edd9c904ce2f116b18063008a8fc",
+        "layer=ground,texture=plain": "c60cb958338e57786b2632fe0b5a848d629481f799f6d50441be2ce6fbfe9b6d",
+        "layer=ground,texture=sage": "43e198c33a7c177330afc785eebe9ffcb3882c56b99e4ef505dbe18a9c9f3f95",
+        "layer=top,texture=auto": "d040c7d84e459a402159396d8e191b2cec47b5bf71e85cef3b16486fd7f2a2e4",
+        "layer=top,texture=cloud": "c437997a9c48c913f5e1694893390e3ffd18d97098819f763990174d62da6650",
+        "layer=top,texture=glass": "e67117c97c6ab63859b5f0e8187f6f6c1e96b0f2e5d154ca7485cd8d99744872",
+        "layer=top,texture=graph": "2365df0e11bddec7e3eb065ea24e4b4771e3990dbe93496f1b3c471a410cb14e",
+        "layer=top,texture=plain": "47a28eafcfc5541f1c15866ce4eb11a3a69b651e6ed63ab84200f854d57c8fc3",
+        "layer=top,texture=sage": "37b0c979d8c4c216eb77945fc9d07a5408630a9932eb89cc3474106e8c06ff19"
       },
       "variants": {
-        "layer=chrome,texture=auto": "5e1bf1e9f156be18bab4b89ef81a2ce3b445c654a367646bdd631685ec38fa7d",
-        "layer=chrome,texture=cloud": "01d2a0031c1224d67a19e452322c87e5b550f0f52e0be6271cc86c5e00bf850e",
-        "layer=chrome,texture=glass": "55c08886e51e6a9902fdafe45ff612b74a2ab41becaf24e66a2b3eb1d8cdc094",
-        "layer=chrome,texture=graph": "ace2a343be0139a0238816ca3d49f10d95a6605b89494ff3f7100a8ba19fc5f1",
-        "layer=chrome,texture=plain": "5add938f083a995668f2c9bda8da0795b7c14c51c789e2405682f5525129ca0a",
-        "layer=chrome,texture=sage": "284da3f8223f258b2bf5fca3b90d5330936469d984c9bc84a1e01425811fe69b",
-        "layer=elevated,texture=auto": "6af7282d1b8ddd77261f18f66da04862f13fdabc7cd4a185c6b79027e993ea6d",
-        "layer=elevated,texture=cloud": "b8f8447e6c7b31e60cd42bc4bd843adbee221787f3fb92f3224f8f3384d604d2",
-        "layer=elevated,texture=glass": "baf3ff319a6c8b6c45ae289e00fe955d9aedb9fc99d30f2a357a2891f606c0e8",
-        "layer=elevated,texture=graph": "16dc490d983d2dbe38d33a04ff1be42962fd628b2ed342e491ac5432683d2a71",
-        "layer=elevated,texture=plain": "f9cf9d5a19ca5b70addc918b12e0b34c4871a05d6134110a60c4bb1f62d38b40",
-        "layer=elevated,texture=sage": "cbdcf8341661fc5f02b9d7200e27564bca9981f33cd575cf6755ac1f54f9da84",
-        "layer=elevated-2,texture=auto": "b0fb831392f58d32abf36d310654eb2c6b3f40bd7bbf55de0f9bfcfdf6967c5d",
-        "layer=elevated-2,texture=cloud": "b2799707e8baf8448517f2e2f80c7863921a8ba1e9b533b607b359dba479fbae",
-        "layer=elevated-2,texture=glass": "73c8e37c0dc15081a091c5f205327f2b38831cfd3c27ba110c9e6440371bbbf7",
-        "layer=elevated-2,texture=graph": "a55b6357c4f0e85bed7c9a6019fe8e2d2616c7b0ef050b33e076609b02d06c21",
-        "layer=elevated-2,texture=plain": "7da16412e867aa1e67a91a22fe754863acba8c7e73ef9185976ace4273fdc9ac",
-        "layer=elevated-2,texture=sage": "b54e28c1feb44eba4dc1221602b06ffd2ab4f8bc833aaafac31f9a871a2939e2",
-        "layer=ground,texture=auto": "8deba9b24f86a6a48e7081c8ea23f90148ec7a3eb6ef23fead16255a52a55438",
-        "layer=ground,texture=cloud": "99135517541177b4ac789dfc262f052a1185b0ab3c3acb03a3b72ed3a6239477",
-        "layer=ground,texture=glass": "4be5376f3a95193b3d5eadfd1c21ca0dd9cfa154375b98fd3d1b0806e853a73f",
-        "layer=ground,texture=graph": "cb5c7018ace1f349148e2324c4b67e8e0590d025a19cffdc1b868d8be30046c0",
-        "layer=ground,texture=plain": "1ee937cf5c47440821122fce783ac8b7acb709a38a41209553e6e7e86437699b",
-        "layer=ground,texture=sage": "c97b4869d65b95cd80491e0523ea804fef0ba924a78a9ebc7c4b5167b96bf745",
-        "layer=top,texture=auto": "e4accd83c28533774e9eeb9b64e486cef28ded0db174602150d8314e981855fc",
-        "layer=top,texture=cloud": "8891089baf99227c73cab998238404abd77cfa5e279cf0ba919d987be06df49e",
-        "layer=top,texture=glass": "6aeaaf9e403a89fdf64876017fd1932c578f7be95b505f1dd8c9e1fa7836dfb0",
-        "layer=top,texture=graph": "1fe3395f80ad43188da0e509c16fe9fb14350fed61aa79d342edd43b13fd3020",
-        "layer=top,texture=plain": "7b7b712524555ac2a3c175b87b93a5ee803cefcbbf8d7f23479c915178423a1e",
-        "layer=top,texture=sage": "d8ddc64fc831e8c7af99f673b89adad2bdd501ffff25633e3f041da3fda93c7e"
+        "layer=chrome,texture=auto": "8b7eba7f2952bb72bfdf74ec474b010e3c11647f29f7bf80b237478c840cc89d",
+        "layer=chrome,texture=cloud": "675606874391bd8a874ca426ca71227b069a2d45f02a1b367f8ca306d0755035",
+        "layer=chrome,texture=glass": "051ac7fd5473b1ebc1ae2e2e8116f7ef3a1428c23fca3cee1545ba04f1b14f86",
+        "layer=chrome,texture=graph": "1e800af40aaa12f6cd2433eafc467c82036951bf2f5e487e49324ac88654997c",
+        "layer=chrome,texture=plain": "814010c3f7dfb7df29445e034c36cb778088b5d8b27ca51ca4da5492dbd81c28",
+        "layer=chrome,texture=sage": "f98eeeaeae2deefb232879c845213eed0099d20c717b060d8a4bd72f5378af5c",
+        "layer=elevated,texture=auto": "4512ac8122466786c01d8cdf1ae8a0f2e3182290037e5ea789b68f70bee4a7c9",
+        "layer=elevated,texture=cloud": "ff2d290230758a284ef856bab9dddc7e7d8f19823e34a48bccdcee89afbaf9dc",
+        "layer=elevated,texture=glass": "f0d6bbb72dd70fe59d647ec09189da6f1f57d02b40d872c8dc7f98cdedc4c510",
+        "layer=elevated,texture=graph": "6e421515e5560e36a7cf62c479c23872f3d2b3ef48026018c23a787f50f0388f",
+        "layer=elevated,texture=plain": "ba31bf6094d7adae4f4077d6cdfa5ca1276549794d9692ba13d40ac13d1f3cfd",
+        "layer=elevated,texture=sage": "a15749516e0862ef8bb4023e6b8687db0198cd41ceb2d823e7efe96cc25f622c",
+        "layer=elevated-2,texture=auto": "632320bbf0f7ecd3e8f761c1eb489d26349879280b7e4a0fe4e9f4138d763980",
+        "layer=elevated-2,texture=cloud": "d5fe0fbfc9fe2b3d247c6c23e860ef76d94110f246de8bf98c42b61b4514da38",
+        "layer=elevated-2,texture=glass": "2c596db4e2e0c029b5cd880064ccb143103bb1e48f5b17321e42bc8fc6d0a5bf",
+        "layer=elevated-2,texture=graph": "792c031d21f9c1b61dd92458c12bf81f9937fb1870065a166ab8bc54ea2e6094",
+        "layer=elevated-2,texture=plain": "159591025572acd8630a8dc64ed69be017a8605282dec8dd04cf368ed699fa13",
+        "layer=elevated-2,texture=sage": "13cf8df53af37cac267239fc0cfc1cf8a6c8e273ff227c5e52b12ff4ae8e8d06",
+        "layer=ground,texture=auto": "c0ef6385863b3c207615edecd3f8548574b941d9790d739d11c3a81e4bb735d3",
+        "layer=ground,texture=cloud": "abe99a1b369ebf06e30341fadbcd2e8080e36cc475bf43d981518801f88b38d8",
+        "layer=ground,texture=glass": "6b4d72a780fc836dada0873052f9955d9389ffcd3dc74c22bd512d36ccaf8fa7",
+        "layer=ground,texture=graph": "d2251b8649215b4a586f69dcad01d373ff108d984f8693d7b2170d041513652b",
+        "layer=ground,texture=plain": "2295ff79c6527471ebdb3a2be629fc20cce0d6c5c7cd9179e3d2b4b29b6e459f",
+        "layer=ground,texture=sage": "85801fcb59d20dabc938c43282a3b2be68ec3bf1c6649bf40e0863040af8413e",
+        "layer=top,texture=auto": "073368cd4a34d0ecf9888e03fd451262d7eb9db94ae3c02d6fb41ea4b99d41f6",
+        "layer=top,texture=cloud": "501d6ba7966638f6e109c8959a8d11af7ed05f2a136ebb42a9bb26e2f9c3cf21",
+        "layer=top,texture=glass": "74a2ac71e6ba6d412842ff3bd81d2f7d26b5e2c1ba7ad757a676773fb2e40c6a",
+        "layer=top,texture=graph": "1b3db666ebce6baa72cfc3fe5b6437bc03352b149bfa4c8e92c53e61dbc2a2f9",
+        "layer=top,texture=plain": "0ae22fb1f1b50df7153a2c1740cb87c5c0b79e9a10bd1b66e6e03834b989a976",
+        "layer=top,texture=sage": "efd4b1766ee2b2183aa3c53a4b7ee9d74e1ff91218ad32d79a0af3b283fdddf1"
       }
     },
     "primitives.shared.surface.attention.glow-alpha": {
@@ -5066,6 +5126,90 @@
     "primitives.shared.surface.card-radius": {
       "contentFingerprint": "77d8a96b27ed5943b009d509b764fc00dd493443b465668ba28b6eae54c7ba2d",
       "fingerprint": "b70ec1cc6e48c3ad2742d4273127978b7622bb7d18878dbbfc2e1e4c96b53db9",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.chat-list-sheet.backdrop-scrim-alpha": {
+      "contentFingerprint": "280ca31eabffc8f0020d4a5342d84be3650877ea721bd63d82c3d96daf6ad5bf",
+      "fingerprint": "d9776a33f9eb2cd276105168ef72df19a17af6e9540f063167b4b5b980b4f310",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.chat-list-sheet.border-strong-alpha": {
+      "contentFingerprint": "a009bc4e7683a043137dc883a2b597fbb0317f70cebc0aa12c7e9abddc2e5c9d",
+      "fingerprint": "a0c848a41e07128bfdfb36be0e29bc561741fea1d368d10e80299dd1b6f71363",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.chat-list-sheet.grabber-height": {
+      "contentFingerprint": "3a4dc91e4d88a2b4b80b45c8a0df2c5dff005b1ff7f67e9ce5e28004f6793a62",
+      "fingerprint": "caa3faaa3c8ab439663e3c5654e8b5dff4a872c5ac93eff61284c327057e1a29",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.chat-list-sheet.grabber-width": {
+      "contentFingerprint": "19b80ca8f090ffe8e128cb3913a53dbb3c8a30778dda1e36100ce97690fd2316",
+      "fingerprint": "f7e7b4a437afe843d6f20d0111919c1866f35df0a1f5f132445933d3978995fa",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.chat-list-sheet.list-min-height": {
+      "contentFingerprint": "1d8b9951bdbaa9eaf4047b6b0e53225aaf411b3e2dbc9bfd9af83bb7d0742b9c",
+      "fingerprint": "906f53a184a9317c294eb6f063bdc80830db640c12b6f611f7e409fd71483589",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.chat-list-sheet.menu-shadow-blur": {
+      "contentFingerprint": "3f12914447a0f302bae25a74180241eb55cd1773caffe525d1e22d6c031f66bb",
+      "fingerprint": "a2d05d76e95e529e76ca55f7ff24a1297e7b70c9c6ddc9d6eef21c4c85e917c5",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.chat-list-sheet.menu-shadow-offset-y": {
+      "contentFingerprint": "1cb6b4eadb651867f69f501232d9448065b43a77899161c47e0c08aa29513bb6",
+      "fingerprint": "ff37f8fc18fca95765afa1ae0c75c8c27ca51facc499b349ebba7444fb380ce9",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.chat-list-sheet.row-divider-width": {
+      "contentFingerprint": "0859abf4ac6ef1f1ad12beb026aec70b5f5329d01545bdf2b8d7bf0508a69bc2",
+      "fingerprint": "be7766c199b022e41aba7c67435ef1dd0d2b3ac94fbd1e4fd55dbd9ad17162de",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.chat-list-sheet.sheet-bottom-corner-radius": {
+      "contentFingerprint": "1d8b9951bdbaa9eaf4047b6b0e53225aaf411b3e2dbc9bfd9af83bb7d0742b9c",
+      "fingerprint": "9c1e3d98fefefd4fdbb902f45171175903fb35a5916ab84bfff9c6a49ff4dc4d",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.chat-list-sheet.sheet-shadow-blur": {
+      "contentFingerprint": "bada112819fcbe1ebd30ad22b26aa0f60a7b2a998646eac66fe636c43de97593",
+      "fingerprint": "ee60d965b7e8a908056c23cdc905d143164ef17ac65cb8595a043fbb82030452",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.chat-list-sheet.sheet-shadow-offset-y": {
+      "contentFingerprint": "158c28ae92581a52b342a2d014c4914752da5ac45cef4495cc9ac093beaba5f7",
+      "fingerprint": "440b2f1835f39cb7181d2c3735a1daf78656302d573c277e8793babb299f4e0c",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.chat-list-sheet.sheet-top-corner-radius": {
+      "contentFingerprint": "84a2defd8fb356ee2dc01a9fc98edbc02655cdbb3a42989baea013b5cc6f780e",
+      "fingerprint": "78ead19c281c04f33b3888f74287249047536a22d25373432243950d1023de76",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.chat-list-sheet.subtle-border-alpha": {
+      "contentFingerprint": "a024c23180e37d8a3634cb701573af116833b8011d35870df71a901006abc19d",
+      "fingerprint": "be4864b905a1e5bcdb5ba2262a9f55c2cea7123d48fcd03e5eead761ebba5a76",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "primitives.shared.surface.chat-list-sheet.subtle-border-ink": {
+      "contentFingerprint": "79285d418ea316b403d2892ae073206770f0fb2280d1f983f7a7355a17dd99a4",
+      "fingerprint": "148f22007e31c8cdf963b063179f313fd75d6f6b359400cf34aa49f88f3a7099",
       "variantContentFingerprints": {},
       "variants": {}
     },

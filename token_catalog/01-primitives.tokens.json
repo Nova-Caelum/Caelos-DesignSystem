@@ -1400,6 +1400,311 @@
               }
             }
           }
+        },
+        "chat-list-sheet": {
+          "subtle-border-ink": {
+            "$type": "color",
+            "$value": "{sys.material.grid}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "draft",
+                "gapFill": "reference",
+                "platform": "mobile",
+                "valueKind": "colour",
+                "draftedBy": "openeasel-gap-repair",
+                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "gaps": [
+                  "56ec4bbefdd2d3e3451257f2bb242787e8ea9876a60232fee15af9c38fde3458",
+                  "8d0acdc29b3fef8de98a8512c98afec910ded372f2c5b36c0c84977820f6c72c",
+                  "6a96b0e71b1263b0680e289a6484859fbb2b03780823ff8ff08fa1be8b1cac98",
+                  "e7eeaa6f73ff5f771600e821285ed0317f34ed499df7f71efc18c66770ef2d8c"
+                ],
+                "part": "backdrop",
+                "property": "--files-border-subtle",
+                "owner": "overlays.shared.Sheet"
+              }
+            }
+          },
+          "subtle-border-alpha": {
+            "$type": "number",
+            "$value": "{base.opacity.fraction-0-18}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "draft",
+                "gapFill": "reference",
+                "platform": "mobile",
+                "valueKind": "colour",
+                "draftedBy": "openeasel-gap-repair",
+                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "gaps": [
+                  "56ec4bbefdd2d3e3451257f2bb242787e8ea9876a60232fee15af9c38fde3458",
+                  "e7eeaa6f73ff5f771600e821285ed0317f34ed499df7f71efc18c66770ef2d8c"
+                ],
+                "part": "backdrop",
+                "property": "--files-border-subtle",
+                "owner": "overlays.shared.Sheet"
+              }
+            }
+          },
+          "border-strong-alpha": {
+            "$type": "number",
+            "$value": "{base.opacity.fraction-0-34}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "draft",
+                "gapFill": "reference",
+                "platform": "mobile",
+                "valueKind": "colour",
+                "draftedBy": "openeasel-gap-repair",
+                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "gaps": [
+                  "8d0acdc29b3fef8de98a8512c98afec910ded372f2c5b36c0c84977820f6c72c",
+                  "6a96b0e71b1263b0680e289a6484859fbb2b03780823ff8ff08fa1be8b1cac98"
+                ],
+                "part": "border-strong",
+                "property": "--files-border-strong",
+                "owner": "files.shared.Grid"
+              }
+            }
+          },
+          "menu-shadow-offset-y": {
+            "$type": "dimension",
+            "$value": "{base.space.px-15}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "draft",
+                "gapFill": "reference",
+                "platform": "mobile",
+                "valueKind": "shadow",
+                "draftedBy": "openeasel-gap-repair",
+                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "gaps": [
+                  "ad4d199fec58d80d94fd35d4ff5431c718463794e21c9f78389ed04d7728cb61"
+                ],
+                "part": "backdrop",
+                "property": "--files-shadow-menu",
+                "owner": "overlays.shared.Sheet"
+              }
+            }
+          },
+          "menu-shadow-blur": {
+            "$type": "dimension",
+            "$value": "{base.size.px-48}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "draft",
+                "gapFill": "reference",
+                "platform": "mobile",
+                "valueKind": "shadow",
+                "draftedBy": "openeasel-gap-repair",
+                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "gaps": [
+                  "ad4d199fec58d80d94fd35d4ff5431c718463794e21c9f78389ed04d7728cb61"
+                ],
+                "part": "backdrop",
+                "property": "--files-shadow-menu",
+                "owner": "overlays.shared.Sheet"
+              }
+            }
+          },
+          "sheet-shadow-offset-y": {
+            "$type": "dimension",
+            "$value": "{base.space.px-24}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "draft",
+                "gapFill": "reference",
+                "platform": "mobile",
+                "valueKind": "shadow",
+                "draftedBy": "openeasel-gap-repair",
+                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "gaps": [
+                  "672cfaecf06d7589ece5453e2293c223ba413b7530cc6dd4cb665d627ef9718c",
+                  "7e94e2acafa71b78bca3e806e106339c92f7980f32426e19866f404b9f102f42"
+                ],
+                "part": "backdrop",
+                "property": "--files-shadow-sheet",
+                "owner": "overlays.shared.Sheet"
+              }
+            }
+          },
+          "sheet-shadow-blur": {
+            "$type": "dimension",
+            "$value": "{base.size.px-60}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "draft",
+                "gapFill": "reference",
+                "platform": "mobile",
+                "valueKind": "shadow",
+                "draftedBy": "openeasel-gap-repair",
+                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "gaps": [
+                  "672cfaecf06d7589ece5453e2293c223ba413b7530cc6dd4cb665d627ef9718c",
+                  "7e94e2acafa71b78bca3e806e106339c92f7980f32426e19866f404b9f102f42"
+                ],
+                "part": "backdrop",
+                "property": "--files-shadow-sheet",
+                "owner": "overlays.shared.Sheet"
+              }
+            }
+          },
+          "backdrop-scrim-alpha": {
+            "$type": "number",
+            "$value": "{base.opacity.fraction-0-68}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "draft",
+                "gapFill": "reference",
+                "platform": "mobile",
+                "valueKind": "colour",
+                "draftedBy": "openeasel-gap-repair",
+                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "gaps": [
+                  "7b2736aae83db0dd7078dab5dd2c777c722b5ff7fbee56d4d9c0f121b147c329"
+                ],
+                "part": "backdrop",
+                "property": "background",
+                "owner": "overlays.shared.Sheet"
+              }
+            }
+          },
+          "sheet-top-corner-radius": {
+            "$type": "dimension",
+            "$value": "{base.radius.px-44}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "draft",
+                "gapFill": "reference",
+                "platform": "mobile",
+                "valueKind": "radius",
+                "draftedBy": "openeasel-gap-repair",
+                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "gaps": [
+                  "9a8386e04cca950ef8263961445ef735943b933e390ec8b56c86166df4251bf4"
+                ],
+                "part": "dialog",
+                "property": "border-radius",
+                "owner": "overlays.shared.Sheet"
+              }
+            }
+          },
+          "sheet-bottom-corner-radius": {
+            "$type": "dimension",
+            "$value": "{base.radius.px-0}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "draft",
+                "gapFill": "reference",
+                "platform": "mobile",
+                "valueKind": "radius",
+                "draftedBy": "openeasel-gap-repair",
+                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "gaps": [
+                  "9a8386e04cca950ef8263961445ef735943b933e390ec8b56c86166df4251bf4",
+                  "9193e9a6f82dae7b5121acd029991ce7fd2b087a2f9fd02ada17336a1928e872"
+                ],
+                "part": "dialog",
+                "property": "border-radius",
+                "owner": "overlays.shared.Sheet"
+              }
+            }
+          },
+          "grabber-width": {
+            "$type": "dimension",
+            "$value": "{base.size.px-34}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "draft",
+                "gapFill": "reference",
+                "platform": "mobile",
+                "valueKind": "spacing",
+                "draftedBy": "openeasel-gap-repair",
+                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "gaps": [
+                  "8d98792ba09ab1a624364646175feb0401dd28ef5fce9f18368cd92c807bfa33"
+                ],
+                "part": "grabber",
+                "property": "width",
+                "owner": "overlays.shared.Sheet"
+              }
+            }
+          },
+          "grabber-height": {
+            "$type": "dimension",
+            "$value": "{base.size.px-6}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "draft",
+                "gapFill": "reference",
+                "platform": "mobile",
+                "valueKind": "spacing",
+                "draftedBy": "openeasel-gap-repair",
+                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "gaps": [
+                  "eb5e95c7e3863f2e342df3412c6db3f82707b9381d3903b9e6c30cbf9998496d"
+                ],
+                "part": "grabber",
+                "property": "height",
+                "owner": "overlays.shared.Sheet"
+              }
+            }
+          },
+          "list-min-height": {
+            "$type": "dimension",
+            "$value": "{base.size.px-0}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "draft",
+                "gapFill": "reference",
+                "platform": "mobile",
+                "valueKind": "spacing",
+                "draftedBy": "openeasel-gap-repair",
+                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "gaps": [
+                  "59162c6719d1a15666c1052f8a1241c5b3ddec478ad97e1e174e4fbc0477aeac",
+                  "6332a27c5094d85a6dabd6deb9189a91271e2c98e583d81ef8f6c4730fc8f68c"
+                ],
+                "part": "list-area",
+                "property": "min-height",
+                "owner": "overlays.shared.Sheet"
+              }
+            }
+          },
+          "row-divider-width": {
+            "$type": "dimension",
+            "$value": "{base.border.px-1}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "draft",
+                "gapFill": "reference",
+                "platform": "mobile",
+                "valueKind": "colour",
+                "draftedBy": "openeasel-gap-repair",
+                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "gaps": [
+                  "e7eeaa6f73ff5f771600e821285ed0317f34ed499df7f71efc18c66770ef2d8c"
+                ],
+                "part": "button",
+                "property": "border-bottom",
+                "owner": "overlays.shared.Sheet"
+              }
+            }
+          }
         }
       },
       "title": {
@@ -2372,6 +2677,72 @@
               "lifecycle": "promoted",
               "status": "canon",
               "decision": "Daniel — 2026-11-12: systematic glyph fit; preserve small Dot and tighten its frame."
+            }
+          }
+        },
+        "chat-list-sheet": {
+          "icon-supporting-tint": {
+            "$type": "color",
+            "$value": "{sys.color.text-supporting}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "draft",
+                "gapFill": "reference",
+                "platform": "mobile",
+                "valueKind": "colour",
+                "draftedBy": "openeasel-gap-repair",
+                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "gaps": [
+                  "9fe8fee59d4744705c30744ad24b307f3797f7cd47a566d1315b49d47c5438ac"
+                ],
+                "part": "leading-icon",
+                "property": "color",
+                "owner": "primitives.shared.icon"
+              }
+            }
+          },
+          "current-mark-icon-width": {
+            "$type": "dimension",
+            "$value": "{base.size.px-24}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "draft",
+                "gapFill": "reference",
+                "platform": "mobile",
+                "valueKind": "spacing",
+                "draftedBy": "openeasel-gap-repair",
+                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "gaps": [
+                  "d4df83096b829774578409f894e90d6e57dcae924d1d87f3a716063ad9e3a5c0",
+                  "fb9d4b927cac4135b66da3a4556b906fc146ee9c0b01576b29a280a42bc2ea7d"
+                ],
+                "part": "current-mark",
+                "property": "width",
+                "owner": "overlays.shared.Sheet"
+              }
+            }
+          },
+          "current-mark-icon-tint": {
+            "$type": "color",
+            "$value": "{sys.color.action-blue-hover}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "draft",
+                "gapFill": "reference",
+                "platform": "mobile",
+                "valueKind": "colour",
+                "draftedBy": "openeasel-gap-repair",
+                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "gaps": [
+                  "48a009e0e2db8df135169343c49f9fb439b51c7235eb00cae0e555666558ff99"
+                ],
+                "part": "current-mark",
+                "property": "color",
+                "owner": "overlays.shared.Sheet"
+              }
             }
           }
         }

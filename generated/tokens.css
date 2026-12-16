@@ -62,6 +62,8 @@
   --base-size-px-32: 32px; /** Reusable size value. Original applications and evidence are retained in provenance. */
   --base-size-px-16: 16px; /** Reusable size value. Original applications and evidence are retained in provenance. */
   --base-size-px-36: 36px;
+  --base-size-px-0: 0px;
+  --base-size-px-24: 24px;
   --base-ratio-fraction-0-45: 0.45; /** Reusable ratio value. Original applications and evidence are retained in provenance. */
   --base-ratio-fraction-0-56: 0.56; /** Reusable ratio value. Original applications and evidence are retained in provenance. */
   --base-ratio-fraction-0-1: 0.1; /** Reusable ratio value. Original applications and evidence are retained in provenance. */
@@ -74,6 +76,8 @@
   --base-radius-px-22: 22px; /** Reusable radius value. Original applications and evidence are retained in provenance. */
   --base-radius-px-13: 13px; /** Reusable radius value. Original applications and evidence are retained in provenance. */
   --base-radius-px-11: 11px; /** Reusable radius value. Original applications and evidence are retained in provenance. */
+  --base-radius-px-44: 44px;
+  --base-radius-px-0: 0px;
   --base-border-px-1: 1px; /** Reusable border value. Original applications and evidence are retained in provenance. */
   --base-border-px-1-667: 1.667px; /** Reusable border value. */
   --base-border-px-2: 2px; /** Reusable border value. Original applications and evidence are retained in provenance. */
@@ -173,6 +177,9 @@
   --base-opacity-fraction-0-91: 0.91;
   --base-opacity-fraction-0-05: 0.05;
   --base-opacity-fraction-0-7: 0.7;
+  --base-opacity-fraction-0-18: 0.18;
+  --base-opacity-fraction-0-34: 0.34;
+  --base-opacity-fraction-0-68: 0.68;
   --base-saturation-factor-1: 1; /** Reusable saturation value. Original applications and evidence are retained in provenance. */
   --base-saturation-factor-1-25: 1.25; /** Reusable saturation value. Original applications and evidence are retained in provenance. */
   --base-position-fraction-0-72: 0.72; /** Reusable position value. Original applications and evidence are retained in provenance. */
@@ -249,12 +256,26 @@
   --primitives-shared-surface-attention-glow-alpha: var(--base-opacity-fraction-59-of-255);
   --primitives-shared-surface-command-fill-alpha: var(--base-opacity-fraction-0-55);
   --primitives-shared-surface-command-radius: var(--base-radius-sm);
+  --primitives-shared-surface-chat-list-sheet-subtle-border-alpha: var(--base-opacity-fraction-0-18);
+  --primitives-shared-surface-chat-list-sheet-border-strong-alpha: var(--base-opacity-fraction-0-34);
+  --primitives-shared-surface-chat-list-sheet-menu-shadow-offset-y: var(--base-space-px-15);
+  --primitives-shared-surface-chat-list-sheet-menu-shadow-blur: var(--base-size-px-48);
+  --primitives-shared-surface-chat-list-sheet-sheet-shadow-offset-y: var(--base-space-px-24);
+  --primitives-shared-surface-chat-list-sheet-sheet-shadow-blur: var(--base-size-px-60);
+  --primitives-shared-surface-chat-list-sheet-backdrop-scrim-alpha: var(--base-opacity-fraction-0-68);
+  --primitives-shared-surface-chat-list-sheet-sheet-top-corner-radius: var(--base-radius-px-44);
+  --primitives-shared-surface-chat-list-sheet-sheet-bottom-corner-radius: var(--base-radius-px-0);
+  --primitives-shared-surface-chat-list-sheet-grabber-width: var(--base-size-px-34);
+  --primitives-shared-surface-chat-list-sheet-grabber-height: var(--base-size-px-6);
+  --primitives-shared-surface-chat-list-sheet-list-min-height: var(--base-size-px-0);
+  --primitives-shared-surface-chat-list-sheet-row-divider-width: var(--base-border-px-1);
   --primitives-shared-icon-size: var(--base-size-px-20);
   --primitives-shared-icon-stroke-weight-default: var(--base-border-px-1-667);
   --primitives-shared-icon-stroke-weight-comfortable: var(--base-border-px-2);
   --primitives-shared-icon-picker-size: var(--base-size-px-17);
   --primitives-shared-icon-harness-monogram-size: var(--base-space-px-30);
   --primitives-shared-icon-artwork-coverage: var(--base-ratio-fraction-0-95); /** Longest rendered artwork dimension divided by the glyph frame dimension. Includes stroke; preserves geometry proportions and source stroke weight. Not a tap-target ratio. */
+  --primitives-shared-icon-chat-list-sheet-current-mark-icon-width: var(--base-size-px-24);
   --primitives-shared-recipes-focus-glow-blur: var(--base-space-px-9);
   --primitives-shared-recipes-focus-glow-opacity: var(--base-opacity-fraction-0-23);
   --primitives-shared-graph-pitch: var(--base-space-px-27);
@@ -476,7 +497,10 @@
   --primitives-shared-surface-button-lens-ink: var(--sys-color-elevated-2);
   --primitives-shared-surface-button-halo-ink: var(--sys-color-elevated-2);
   --primitives-shared-surface-hairline-color: var(--sys-color-ready);
+  --primitives-shared-surface-chat-list-sheet-subtle-border-ink: var(--sys-material-grid);
   --primitives-shared-icon-ink: var(--sys-color-text-primary);
+  --primitives-shared-icon-chat-list-sheet-icon-supporting-tint: var(--sys-color-text-supporting);
+  --primitives-shared-icon-chat-list-sheet-current-mark-icon-tint: var(--sys-color-action-blue-hover);
   --primitives-shared-recipes-focus-foreground: var(--sys-color-action-blue-hover); /** Focused text and icon ink on the owning surface. */
   --primitives-shared-recipes-focus-glow-ink: var(--sys-color-action-blue-hover);
   --primitives-shared-graph-ink: var(--sys-material-grid);
