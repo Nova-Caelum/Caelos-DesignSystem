@@ -46,10 +46,10 @@ for (const [type, artifactFor, location] of cases) {
     assert.equal(wrong[0].evidence.role.paint, 'cloud-rest');
     const repaired = audit(approved, '--primitives-shared-typography-tone-default');
     assert.deepEqual(errors(repaired), []);
-    assert.equal(repaired.status, 'incomplete');
-    assert.deepEqual(repaired.missingChecks, ['unknown-platform']);
-    assert.deepEqual(repaired.unresolved.map(item => item.subject).sort(),
-      ['{base.color.text-primary}', '{sys.color.text-primary}']);
+    // The text colour chain states no platform, so it is shared and serves desktop (CLS-177).
+    assert.equal(repaired.status, 'clean');
+    assert.deepEqual(repaired.missingChecks, []);
+    assert.deepEqual(repaired.unresolved, []);
   });
 }
 

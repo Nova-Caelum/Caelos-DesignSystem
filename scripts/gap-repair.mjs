@@ -18,7 +18,8 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync, appendFileSync } f
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tokenName } from '../atelier-engine/lib/openeasel-lint.mjs';
-import { VALUE_KINDS, draftRepairs, platformOf, readRepairs } from '../atelier-engine/lib/openeasel-project.mjs';
+import { platformOf, serves } from '../atelier-engine/lib/catalog-platform.mjs';
+import { VALUE_KINDS, draftRepairs, readRepairs } from '../atelier-engine/lib/openeasel-project.mjs';
 import { GUIDE_MODEL, createLiveGuide } from '../atelier-engine/adapters/guide-pydantic.mjs';
 import { K15_FILLS, LAYOUT_FILL, endsInK15 } from '../atelier-engine/lib/gap-fills.mjs';
 // The gate config require()s style-dictionary, which openeasel-lint loads with
@@ -56,20 +57,24 @@ export function readTiers(checkout) {
     .map(f => [f, JSON.parse(readFileSync(path.join(dir, f), 'utf8'))]));
 }
 
-// Every token in the tiers, by path, with its tier and node. Records are dark
-// mode, so the light theme file is left out.
+// Every token in the tiers, by path, with its tier, node and platform. Records are
+// dark mode, so the light theme file is left out.
 export function tokenIndex(tiers, mode = 'dark') {
   const tokens = new Map();
+  const roots = Object.entries(tiers).filter(([file]) => {
+    const theme = /^00-semantic\.([\w-]+)\.tokens\.json$/.exec(file)?.[1];
+    return !theme || theme === mode;
+  });
+  const trees = roots.map(([, value]) => value);
   const walk = (node, segments, tier) => {
-    if (Object.hasOwn(node, '$value')) return tokens.set(segments.join('.'), { tier, node });
+    if (Object.hasOwn(node, '$value')) {
+      return tokens.set(segments.join('.'), { tier, node, platform: platformOf(trees, segments) });
+    }
     for (const [key, child] of Object.entries(node)) {
       if (!key.startsWith('$') && child && typeof child === 'object') walk(child, [...segments, key], tier);
     }
   };
-  for (const [file, value] of Object.entries(tiers)) {
-    const theme = /^00-semantic\.([\w-]+)\.tokens\.json$/.exec(file)?.[1];
-    if (!theme || theme === mode) walk(value, [], Number(file.slice(0, 2)));
-  }
+  for (const [file, value] of roots) walk(value, [], Number(file.slice(0, 2)));
   return tokens;
 }
 
@@ -239,7 +244,7 @@ function hostFor(gap, ingredient, hosts) {
 function candidatesFor(tokens, host, ingredient) {
   if (!host || !ingredient.tier0) return [];
   return [...tokens].filter(([p, t]) => p.startsWith(host + '.') && t.node.$type === ingredient.type &&
-    aliasOf(t.node.$value) === ingredient.tier0 && ['mobile', 'shared', undefined].includes(platformOf(p, meta(t.node)))).map(([p]) => p);
+    aliasOf(t.node.$value) === ingredient.tier0 && serves(t.platform, 'mobile')).map(([p]) => p);
 }
 
 const numeric = value => typeof value === 'number' ? value : typeof value?.value === 'number' ? value.value : NaN;
@@ -584,7 +589,7 @@ export function ownedChain(tokens, role, tier0, allowDrafts = true) {
   return chain.every(p => {
     const info = meta(tokens.get(p).node);
     if (info.lifecycle === 'placeholder' || info.gapFill === 'placeholder' || info.gapFill === 'nearest') return false;
-    if (tokens.get(p).tier > 0 && !['mobile', 'shared', undefined].includes(platformOf(p, info))) return false;
+    if (tokens.get(p).tier > 0 && !serves(tokens.get(p).platform, 'mobile')) return false;
     return info.status === 'canon' || (allowDrafts && info.lifecycle === 'draft' && info.gapFill === 'reference');
   });
 }

@@ -1,0 +1,106 @@
+// Classify reads the job's platform and compares measured values against that
+// platform's catalog values only. A job with no declared platform is refused.
+import assert from 'node:assert/strict';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+import { classify } from '../atelier-engine/steps/classify.mjs';
+
+const fixtures = fileURLToPath(new URL('./fixtures/classify', import.meta.url));
+
+function makeJob(t, job) {
+  const folder = mkdtempSync(path.join(tmpdir(), 'engine-classify-platform-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  cpSync(path.join(fixtures, 'match.json'), path.join(folder, 'match.json'));
+  cpSync(path.join(fixtures, 'observed.fixture'), path.join(folder, 'observed.json'));
+  cpSync(path.join(fixtures, 'catalog'), path.join(folder, 'catalog'), { recursive: true });
+  if (job) writeFileSync(path.join(folder, 'job.json'), `${JSON.stringify(job)}\n`);
+  return folder;
+}
+
+// The send button's canon colour, sys.color.action-blue, declared for one platform.
+function declareSendColour(folder, platform) {
+  const file = path.join(folder, 'catalog', '00-foundations.json');
+  const catalog = JSON.parse(readFileSync(file, 'utf8'));
+  catalog.sys.color['action-blue'].$extensions = { 'app.caelos': { platform } };
+  writeFileSync(file, `${JSON.stringify(catalog, null, 2)}\n`);
+}
+
+const send = (dispositions) => dispositions.rows.find((row) => (
+  row.need === 'send-message-button' && row.state === 'draft' && row.property === 'background-color'));
+
+test('a job with no declared platform is refused with why and what to set', (t) => {
+  for (const job of [null, { id: 'no-platform', chain: 'apply' }]) {
+    const jobFolder = makeJob(t, job);
+    assert.throws(() => classify({ jobFolder, catalogDirectory: path.join(jobFolder, 'catalog') }),
+      /job\.json declares no platform\. Mobile and desktop use different catalog values, so the engine never guesses: add "platform": "mobile", "desktop" or "shared" to job\.json/);
+  }
+  const jobFolder = makeJob(t, { id: 'tablet', platform: 'tablet' });
+  assert.throws(() => classify({ jobFolder, catalogDirectory: path.join(jobFolder, 'catalog') }),
+    /job\.json platform "tablet" is not mobile, desktop or shared/);
+});
+
+test('a mobile job never applies a value declared for desktop; a desktop job still does', (t) => {
+  const desktop = makeJob(t, { platform: 'desktop' });
+  declareSendColour(desktop, 'desktop');
+  const onDesktop = classify({ jobFolder: desktop, catalogDirectory: path.join(desktop, 'catalog') });
+  assert.equal(send(onDesktop).outcome, 'apply');
+  assert.equal(send(onDesktop).canon.token, 'sys.color.action-blue');
+
+  const mobile = makeJob(t, { platform: 'mobile' });
+  declareSendColour(mobile, 'desktop');
+  const onMobile = classify({ jobFolder: mobile, catalogDirectory: path.join(mobile, 'catalog') });
+  assert.equal(send(onMobile).canon, undefined);
+  assert.ok(!send(onMobile).tokens.includes('sys.color.action-blue'));
+  assert.ok(['tokenize', 'fill'].includes(send(onMobile).outcome));
+  assert.deepEqual(onMobile.catalogGaps.find(({ need }) => need === 'send-message-button'), {
+    need: 'send-message-button', role: 'toolbar.sendFill', figmaName: 'composer/send-fill',
+    platform: 'desktop', token: 'sys.color.action-blue',
+  });
+});
+
+test('shared and unstated values serve every platform', (t) => {
+  for (const declared of ['shared', undefined]) {
+    const mobile = makeJob(t, { platform: 'mobile' });
+    if (declared) declareSendColour(mobile, declared);
+    const result = classify({ jobFolder: mobile, catalogDirectory: path.join(mobile, 'catalog') });
+    assert.equal(send(result).outcome, 'apply', String(declared));
+  }
+});
+
+// The type size scale's unstated roles are the desktop scale (label 14); the mobile
+// profile declares its own (mobile-label 16). A 14px label measured on a mobile
+// screen must not be applied as the desktop label role.
+function addTypeScale(folder) {
+  const foundations = path.join(folder, 'catalog', '00-foundations.json');
+  const catalog = JSON.parse(readFileSync(foundations, 'utf8'));
+  catalog.base.type = { size: { 'px-14': { $type: 'dimension', $value: `${14}px` } } };
+  writeFileSync(foundations, `${JSON.stringify(catalog, null, 2)}\n`);
+  writeFileSync(path.join(folder, 'catalog', '01-primitives.json'), `${JSON.stringify({
+    primitives: { shared: { typography: { size: { label: { $type: 'dimension', $value: '{base.type.size.px-14}' } } } } },
+  }, null, 2)}\n`);
+  const observedFile = path.join(folder, 'observed.json');
+  const observed = JSON.parse(readFileSync(observedFile, 'utf8'));
+  // The measured size is the catalog's own 14px value, read back from the fixture.
+  observed.needs['plain-tonal-button'].states.rest.style['font-size'] = catalog.base.type.size['px-14'].$value;
+  writeFileSync(observedFile, `${JSON.stringify(observed)}\n`);
+}
+
+const labelSize = (dispositions) => dispositions.rows.find((row) => (
+  row.need === 'plain-tonal-button' && row.state === 'rest' && row.property === 'font-size'));
+
+test('a mobile job never applies a desktop type-scale role; a desktop job still matches it', (t) => {
+  const desktop = makeJob(t, { platform: 'desktop' });
+  addTypeScale(desktop);
+  const onDesktop = classify({ jobFolder: desktop, catalogDirectory: path.join(desktop, 'catalog') });
+  assert.ok(labelSize(onDesktop).tokens.includes('primitives.shared.typography.size.label'));
+
+  const mobile = makeJob(t, { platform: 'mobile' });
+  addTypeScale(mobile);
+  const onMobile = classify({ jobFolder: mobile, catalogDirectory: path.join(mobile, 'catalog') });
+  assert.ok(!labelSize(onMobile).tokens.includes('primitives.shared.typography.size.label'));
+  assert.ok(labelSize(onMobile).tokens.includes('base.type.size.px-14'), 'the shared raw value still matches');
+});

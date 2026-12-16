@@ -82,6 +82,10 @@
           "type": "string",
           "enum": ["reference", "placeholder"]
         },
+        "platform": {
+          "type": "string",
+          "enum": ["mobile", "desktop", "shared"]
+        },
         "siblings": {
           "type": "array",
           "uniqueItems": true,

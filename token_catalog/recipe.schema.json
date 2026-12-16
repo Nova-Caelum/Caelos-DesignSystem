@@ -28,6 +28,10 @@
       "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 }
     },
     "gapFill": { "type": "string", "enum": ["reference", "nearest", "placeholder"] },
+    "platform": {
+      "$comment": "The interface an entry or value belongs to; shared serves both. A value that states none takes its entry's platform, else desktop in the type size and line scales, else shared (atelier-engine/lib/catalog-platform.mjs).",
+      "type": "string", "enum": ["mobile", "desktop", "shared"]
+    },
     "siblings": {
       "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 }
     }

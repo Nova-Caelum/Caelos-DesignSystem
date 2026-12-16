@@ -75,7 +75,7 @@ async function prepare(t, id) {
   requireSuccess(run('git', ['commit', '--quiet', '-m', 'app fixture'], app, gitEnv), 'app git commit');
 
   mkdirSync(job);
-  writeFileSync(path.join(job, 'job.json'), `${JSON.stringify({ id, chain: 'apply-try', app: { folder: app } }, null, 2)}\n`);
+  writeFileSync(path.join(job, 'job.json'), `${JSON.stringify({ id, chain: 'apply-try', platform: 'mobile', app: { folder: app } }, null, 2)}\n`);
   writeFileSync(path.join(job, 'source-screen'), '<button id="switch-control" role="switch" aria-label="Enable" onClick={handleToggle}>Enable</button>\n');
   writeFileSync(path.join(job, 'behaviours.json'), `${JSON.stringify({
     screen: 'source-screen',

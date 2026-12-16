@@ -1,4 +1,5 @@
 {
   "id": "apply-wiring-fixture",
-  "chain": "apply-try"
+  "chain": "apply-try",
+  "platform": "mobile"
 }

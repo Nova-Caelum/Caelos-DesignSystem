@@ -1,5 +1,6 @@
 import {selectorState} from './openeasel-states.mjs'
 import {canonical,hash} from './openeasel-hash.mjs';
+import { platformOf } from './catalog-platform.mjs';
 export {hash};
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
@@ -90,7 +91,7 @@ export function trace(catalog, reference) {
     if (leaf?.$value == null) return { chain, missing: reference };
     const entry = meta(leaf) ?? {};
     const namespace = platforms.has(keys[1]) ? keys[1] : null;
-    const scope = Object.hasOwn(entry, 'platform') ? entry.platform : leaf.platform ?? namespace;
+    const scope = platformOf(catalog, keys);
     chain.push({ reference, platform: scope, namespace, status: entry.status, lifecycle: entry.lifecycle, type: leaf.$type,
       ...(Object.hasOwn(leaf, 'platform') ? { declaration: leaf.platform } : {}) });
     reference = leaf.$value;

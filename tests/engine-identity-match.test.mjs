@@ -18,6 +18,7 @@ function makeJob(t) {
   t.after(() => rmSync(jobFolder, { recursive: true, force: true }));
   cpSync(path.join(fixtures, 'match.json'), path.join(jobFolder, 'match.json'));
   cpSync(path.join(fixtures, 'observed.fixture'), path.join(jobFolder, 'observed.json'));
+  writeFileSync(path.join(jobFolder, 'job.json'), '{ "platform": "mobile" }\n');
   return jobFolder;
 }
 

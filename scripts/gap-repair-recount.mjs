@@ -9,7 +9,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { VALUE_KINDS, platformOf } from '../atelier-engine/lib/openeasel-project.mjs';
+import { serves } from '../atelier-engine/lib/catalog-platform.mjs';
+import { VALUE_KINDS } from '../atelier-engine/lib/openeasel-project.mjs';
 import { K15_FILLS, LAYOUT_REASON, SIGNOFF_FILE, aliasOf, gapFacts, isDesign, isOwned, meta, readRecords, readTiers, tokenIndex } from './gap-repair.mjs';
 
 // Daniel, 2026-12-15 (catalog_owned_gate_denominator_2026_12_15): at least 41 of
@@ -45,7 +46,7 @@ export function recount({ checkout, records }) {
     const host = p.split('.').slice(0, 3).join('.');
     return [...tokens].some(([q, u]) => q !== p && q.startsWith(host + '.') && u.node.$type === t.node.$type &&
       meta(u.node).lifecycle !== 'placeholder' && aliasOf(u.node.$value) === aliasOf(t.node.$value) &&
-      [info.platform, 'shared', undefined].includes(platformOf(q, meta(u.node))));
+      serves(u.platform, info.platform));
   }).map(([p]) => p);
 
   const sets = new Map();

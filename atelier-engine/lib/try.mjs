@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { checkSourceCoverage, formatCoverageRefusal } from '../../scripts/behaviour-check/count-handlers.mjs';
+import { PLATFORMS } from './catalog-platform.mjs';
 import { readEvents } from './events.mjs';
 import { prepareFinishInputs } from './try-finish.mjs';
 import {
@@ -275,6 +276,9 @@ function preflight(options) {
   if (hasBrief && options.observe !== undefined) {
     throw new Error('--observe requires --screen; remove it or choose a screen and try again');
   }
+  if (!PLATFORMS.includes(options.platform)) {
+    throw new Error('--platform must be mobile, desktop or shared: mobile and desktop use different catalog values, so the job states which; fix the command and try again');
+  }
 
   const jobsRoot = path.resolve(options.jobsRoot);
   const runsRoot = path.resolve(options.runsRoot ?? path.join(homedir(), 'NovaCaelum_code', '_runs'));
@@ -495,6 +499,7 @@ function prepareFreshJob(prepared, options, worktrees, copyMethods, runner) {
   writeFileSync(path.join(prepared.jobFolder, 'job.json'), `${JSON.stringify({
     id: options.id,
     chain: prepared.chain,
+    platform: options.platform,
     ...(prepared.targets.length ? { targets: prepared.targets } : {}),
     behaviourVerified,
     kindAnswers: path.join(prepared.jobsRoot, 'kind-answers.json'),
