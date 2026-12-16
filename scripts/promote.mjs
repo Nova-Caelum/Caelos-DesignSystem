@@ -468,9 +468,12 @@ function promote(options, recordPath) {
   const screen = screenOf(options, recordPath, catalog);
   const drafted = records.filter((entry) => recordField(entry, 'draftedBy')?.value === options.job
     || (screen.ids.has(entry.id) && ['draft', 'placeholder'].includes(recordField(entry, 'lifecycle')?.value)));
+  if (!screen.read) {
+    console.error(`notice: no job.json sits beside ${options.record}; only drafts stamped with ${options.job} are read, `
+      + 'not the drafts its screen depends on. Pass the job folder\'s signoff.json as --record to sign the screen off.');
+  }
   if (!drafted.length) {
     fail(`nothing was drafted by that job and its screen depends on no draft: ${options.job}. `
-      + (screen.read ? '' : 'No job.json sits beside the record, so the screen was not read. ')
       + 'A job whose screen depends on no draft is signed off state by state; '
       + 'write its states record and check it with node scripts/check-state-signoff.mjs --job <job folder>');
   }

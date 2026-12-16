@@ -5,7 +5,7 @@
 // The job's screen is its declared target files and the app files its run
 // changed (job.targets and job.finish.app.outputs). Its gap rows are the rows of
 // the gap-repair sign-off (token_catalog/gap-repair.signoff.json) whose
-// occurrence is in a screen file, or every row when the job wrote that file.
+// occurrence is in a screen file.
 //
 // The screen depends on each catalog entry its bindings resolve to:
 //   - the entries the job drafted itself (draftedBy is the job id);
@@ -56,9 +56,8 @@ function screenFiles(job) {
   ].filter((file) => typeof file === 'string' && file));
 }
 
-function screenGapRows(job, gapRepair, wroteSignoff) {
+function screenGapRows(job, gapRepair) {
   if (!Array.isArray(gapRepair?.gaps)) return [];
-  if (wroteSignoff) return gapRepair.gaps;
   const files = screenFiles(job);
   return gapRepair.gaps.filter((gap) => files.has(occurrenceFile(gap.occurrence)));
 }
@@ -75,11 +74,11 @@ function references(value) {
 }
 
 export function screenDrafts({
-  job, catalog, baseCatalog = null, gapRepair = null, wroteSignoff = false,
+  job, catalog, baseCatalog = null, gapRepair = null,
 }) {
   const byId = new Map();
   for (const entry of catalog) byId.set(entry.id, [...(byId.get(entry.id) ?? []), entry]);
-  const rows = screenGapRows(job, gapRepair, wroteSignoff);
+  const rows = screenGapRows(job, gapRepair);
   const digests = new Set(rows.map((row) => row.digest));
   const own = catalog.filter((entry) => entry.metadata.draftedBy === job.id);
   const pending = [

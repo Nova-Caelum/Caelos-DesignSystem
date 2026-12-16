@@ -1544,6 +1544,50 @@ test('K15: a committed gap in the screen that ends with no draft fails the job, 
   assert.ok(report.refusals.some((line) => /dialog background.*placeholder-refused/.test(line)), report.refusals.join('\n'));
 });
 
+test('K15: a committed draft the screen binds that is not in the merge catalog fails the job, naming it', async (t) => {
+  const { work } = await committedGapRepair(t, [['border-radius', 'var(--base-radius-md)', 'dialog']]);
+  writeFileSync(path.join(work.designSystem, 'token_catalog', '01-primitives.tokens.json'),
+    `${JSON.stringify(gapTiers['01-primitives.tokens.json'], null, 2)}\n`);
+  const designCommit = commit(work.designSystem, 'the job loses the gap-repair draft');
+  const report = await passingEvidence(work, { designCommit });
+  assert.equal(report.gap_repair_drafts_not_in_catalog, 1);
+  assert.equal(report.job_passed, false);
+  assert.ok(report.refusals.some((line) => /draft primitives\.shared\.surface\.sheet\.dialog-border-radius is not in the catalog/.test(line)), report.refusals.join('\n'));
+});
+
+test('K15: a committed gap-repair sign-off with no gaps and drafts lists refuses a job that did not write it', async (t) => {
+  const work = noDraftWork(t, stateRecord('job-nodraft'));
+  writeFileSync(path.join(work.designSystem, 'token_catalog', 'gap-repair.signoff.json'), '{"gaps": "unreadable"}\n');
+  work.job.finish.designSystem.baseCommit = commit(work.designSystem, 'a broken gap-repair sign-off lands on main');
+  writeFileSync(path.join(work.jobFolder, 'job.json'), `${JSON.stringify(work.job, null, 2)}\n`);
+  const report = await passingEvidence(work, { designCommit: work.job.finish.designSystem.baseCommit });
+  assert.equal(report.job_passed, false);
+  assert.ok(report.refusals.some((line) => /gap-repair\.signoff\.json at design merge .* has no gaps and drafts lists/.test(line)), report.refusals.join('\n'));
+});
+
+test('screen drafts: the job that writes the sign-off is checked on every row, but depends only on its screen\'s rows', async (t) => {
+  const work = makeWork(t);
+  t.after(() => (work.cleanups ?? []).forEach((cleanup) => cleanup()));
+  promoteFixture(work);
+  for (const [file, value] of Object.entries(gapTiers)) {
+    writeFileSync(path.join(work.designSystem, 'token_catalog', file), `${JSON.stringify(value, null, 2)}\n`);
+  }
+  const out = mkdtempSync(path.join(tmpdir(), 'engine-finish-gap-repair-'));
+  t_after(work, () => rmSync(out, { recursive: true, force: true }));
+  await runGapRepair({
+    checkout: work.designSystem, records: gapRecords([['border-radius', 'var(--base-radius-md)', 'dialog']], 'components/other/sheet.module.css'),
+    hosts: gapHosts, guide: null, out, now: '2026-11-26T09:30:00Z',
+  });
+  const designCommit = commit(work.designSystem, 'the job writes a sign-off with a row outside its screen');
+  const report = await passingEvidence(work, { designCommit });
+  // K15 reads the row (0, not null); the draft is not the screen's, so the
+  // evidence does not list it and the promote script would not promote it.
+  assert.equal(report.gap_repair_fills_outside_k15, 0);
+  assert.equal(report.gap_repair_drafts_not_in_catalog, 0);
+  assert.deepEqual(report.draft_catalog_entries, []);
+  assert.equal(report.job_passed, true, report.refusals.join('\n'));
+});
+
 test('K15: a job with no gap rows in its screen is not tied to the committed sign-off', async (t) => {
   const { work, base } = await committedGapRepair(t, [['background', 'var(--sheet-mystery)', 'dialog']], { file: 'components/other/sheet.module.css' });
   writeFileSync(path.join(work.jobFolder, 'wireframe.json'), `${JSON.stringify(fixtureWireframe, null, 2)}\n`);

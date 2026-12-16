@@ -304,8 +304,9 @@ async function applyProof({ job, state, git, gateRunner, changed }) {
 }
 
 // The gap-repair sign-off at the design merge, and whether the job's own design
-// change wrote it. An unreadable file is a refusal only for the job that wrote
-// it; a job that did not write it is not tied to it.
+// change wrote it. With no file there, a job is not tied to it (unless the job
+// removed it); a file that is there but has no gaps and drafts lists refuses
+// every job, because no job's rows can be read from it.
 async function readGapRepair({ job, state, git }) {
   const design = job.finish.designSystem;
   const merge = state.designSystemMergeCommit;
@@ -313,6 +314,10 @@ async function readGapRepair({ job, state, git }) {
   const wrote = Boolean(design.baseCommit) && (await git.changedFiles({
     folder: design.folder, baseCommit: design.baseCommit, commit: merge,
   })).includes(GAP_REPAIR_SIGNOFF);
+  const refusal = `${GAP_REPAIR_SIGNOFF} at design merge ${short(merge)} has no gaps and drafts lists`;
+  const present = (await git.listFilesAt({ folder: design.folder, commit: merge, directory: 'token_catalog' }))
+    .includes(GAP_REPAIR_SIGNOFF);
+  if (!present) return { signoff: null, wrote, refusal: wrote ? refusal : null };
   let signoff = null;
   try {
     signoff = JSON.parse((await git.readFileAt({ folder: design.folder, commit: merge, file: GAP_REPAIR_SIGNOFF })).toString('utf8'));
@@ -320,18 +325,14 @@ async function readGapRepair({ job, state, git }) {
     signoff = null;
   }
   if (signoff && Array.isArray(signoff.gaps) && Array.isArray(signoff.drafts)) return { signoff, wrote, refusal: null };
-  return {
-    signoff: null,
-    wrote,
-    refusal: wrote ? `${GAP_REPAIR_SIGNOFF} at design merge ${short(merge)} has no gaps and drafts lists` : null,
-  };
+  return { signoff: null, wrote, refusal };
 }
 
 // K15: every gap ends in a reference draft, the nearest entry or a placeholder.
-// It applies to the job's own gap rows (screen-drafts.mjs): a row that ends in
-// any other fill, or a draft its rows bind that is not in the merge catalog, is
-// a deferral with no draft and fails the job. A job with no rows on the
-// sign-off is not checked against it.
+// It applies to the job's own gap rows (screen-drafts.mjs), and to every row
+// when the job wrote the sign-off: a row that ends in any other fill, or a draft
+// the rows bind that is not in the merge catalog, is a deferral with no draft
+// and fails the job. A job with no rows on the sign-off is not checked against it.
 function k15Evidence({ rows, gapRepair, wrote, catalog, merge }) {
   const tokens = new Set(catalog.filter((entry) => entry.token).map((entry) => entry.id));
   const bound = new Set(rowBindings(rows));
@@ -374,7 +375,7 @@ async function collectJobEvidence({
   // its promote record, and every other job state by state. With no design merge
   // there is no catalog to read, so no route; the missing merge is refused below.
   const screen = screenDrafts({
-    job, catalog, baseCatalog, gapRepair: gapRepair.signoff, wroteSignoff: gapRepair.wrote,
+    job, catalog, baseCatalog, gapRepair: gapRepair.signoff,
   });
   const { drafts } = screen;
   const signoffRoute = !merge ? null : screen.drafting ? 'promote' : 'states';
@@ -404,10 +405,11 @@ async function collectJobEvidence({
     }),
   );
   const apply = failThenPass ? await applyProof({ job, state, git, gateRunner, changed }) : null;
+  const k15Rows = gapRepair.wrote ? gapRepair.signoff?.gaps ?? [] : screen.rows;
   const k15 = gapRepair.refusal
     ? { outside: [], missing: [], refusals: [gapRepair.refusal] }
-    : gapRepair.signoff && (gapRepair.wrote || screen.rows.length > 0)
-      ? k15Evidence({ rows: screen.rows, gapRepair: gapRepair.signoff, wrote: gapRepair.wrote, catalog, merge })
+    : gapRepair.signoff && (gapRepair.wrote || k15Rows.length > 0)
+      ? k15Evidence({ rows: k15Rows, gapRepair: gapRepair.signoff, wrote: gapRepair.wrote, catalog, merge })
       : null;
 
   // Each refusal names what failed and the numbers (Build Gospel rule 5).
