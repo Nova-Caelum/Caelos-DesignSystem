@@ -60,7 +60,8 @@ export async function runGateAtCommit({ folder, commit, configCommit = commit })
   const tree = path.join(scratch, 'tree');
   let added = false;
   try {
-    execFileSync('git', ['worktree', 'add', '--detach', '--quiet', tree, commit], {
+    // Hooks are off: a checkout hook in the app clone must not run on the proof's copy.
+    execFileSync('git', ['-c', 'core.hooksPath=/dev/null', 'worktree', 'add', '--detach', '--quiet', tree, commit], {
       cwd: folder, stdio: ['ignore', 'ignore', 'pipe'],
     });
     added = true;

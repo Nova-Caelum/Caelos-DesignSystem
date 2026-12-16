@@ -1328,6 +1328,17 @@ test('no-draft route: a state list that misses a state or holds a rejected one f
   assert.ok(report.refusals.some((line) => /close-button hover.*not approved/.test(line)), report.refusals.join('\n'));
 });
 
+test('with no design-system merge there is no route to read, and the refusal names the missing merge', async (t) => {
+  const work = makeWork(t);
+  const report = await writeJobEvidence({
+    jobFolder: work.jobFolder, evidenceFolder: work.evidenceFolder, snapshot: readJson(path.join(work.jobFolder, outputHashesName)),
+    state: passingState(work, null), git: makeInterfaces(work).git, gateRunner: work.gate.run, deployRecord: deployRecord(work),
+  });
+  assert.equal(report.signoff_route, null);
+  assert.equal(report.job_passed, false);
+  assert.deepEqual(report.refusals, ['the design-system pull request has no merge commit']);
+});
+
 test('with drafts, the promote route stands: a state list cannot stand in for promotion', async (t) => {
   const work = makeWork(t);
   writeFileSync(path.join(work.jobFolder, 'wireframe.json'), `${JSON.stringify(fixtureWireframe, null, 2)}\n`);

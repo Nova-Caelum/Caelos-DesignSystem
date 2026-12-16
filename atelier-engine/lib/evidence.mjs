@@ -361,7 +361,9 @@ async function collectJobEvidence({
   // CLS-168. The route follows the engine's own catalog read at the design merge:
   // a job that drafted entries is signed off by its promote record; a job that
   // drafted none is signed off state by state.
-  const signoffRoute = ownEntries.length > 0 ? 'promote' : 'states';
+  // With no design merge there is no catalog to read, so no route; the missing
+  // merge is refused below.
+  const signoffRoute = !state.designSystemMergeCommit ? null : ownEntries.length > 0 ? 'promote' : 'states';
   const model = modelEvidence(jobFolder);
   const engineOutputEdited = await outputWasEdited({ finish, snapshot, state, git });
   const changed = finish.app && state.appMergeCommit
@@ -394,10 +396,12 @@ async function collectJobEvidence({
   if (signoffRoute === 'promote') {
     refuse(signoff.status !== 'promoted', `job ${job.id} drafted ${plural(ownEntries.length, 'catalog entry', 'catalog entries')} and signoff.json is not a complete promote record (status ${JSON.stringify(signoff.status)})`);
     refuse(drafts.length > 0, `${plural(drafts.length, 'catalog entry', 'catalog entries')} drafted by ${job.id} still read draft at design merge: ${drafts.map(({ id }) => id).join(', ')}`);
-  } else if (!isStateRecord(signoff)) {
-    refusals.push(`job ${job.id} drafts no catalog entry and has no state-by-state sign-off: signoff.json must list each state Daniel approved (route "states")`);
-  } else {
-    refusals.push(...jobStateSignoffProblems(jobFolder, signoff, job.id).map((problem) => `state sign-off: ${problem}`));
+  } else if (signoffRoute === 'states') {
+    if (!isStateRecord(signoff)) {
+      refusals.push(`job ${job.id} drafts no catalog entry and has no state-by-state sign-off: signoff.json must list each state Daniel approved (route "states")`);
+    } else {
+      refusals.push(...jobStateSignoffProblems(jobFolder, signoff, job.id).map((problem) => `state sign-off: ${problem}`));
+    }
   }
   refuse(signoffAfterMerge, `sign-off signed at ${signoff.signedAt}, after the app merge at ${state.appMergedAt}`);
   refuse(model.missing.length > 0, `model ${plural(model.missing.length, 'step')} with no run-setting record: ${model.missing.join(', ')}`);
