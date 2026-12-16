@@ -1420,6 +1420,31 @@ test('K15: a gap whose draft lands in the merge catalog leaves the job passing',
   assert.equal(report.job_passed, true, report.refusals.join('\n'));
 });
 
+test('K15: a gap whose listed draft never reached the catalog fails the job, naming the draft', async (t) => {
+  const work = makeWork(t);
+  t.after(() => (work.cleanups ?? []).forEach((cleanup) => cleanup()));
+  promoteFixture(work);
+  for (const [file, value] of Object.entries(gapTiers)) {
+    writeFileSync(path.join(work.designSystem, 'token_catalog', file), `${JSON.stringify(value, null, 2)}\n`);
+  }
+  const out = mkdtempSync(path.join(tmpdir(), 'engine-finish-gap-repair-'));
+  t_after(work, () => rmSync(out, { recursive: true, force: true }));
+  const run = await runGapRepair({
+    checkout: work.designSystem, records: gapRecords([['border-radius', 'var(--base-radius-md)', 'dialog']]),
+    hosts: gapHosts, guide: null, out, now: '2026-11-26T09:30:00Z',
+  });
+  assert.deepEqual(run.signoff.drafts, ['primitives.shared.surface.sheet.dialog-border-radius']);
+  // The draft write is lost: the catalog goes back to its state before gap repair.
+  writeFileSync(path.join(work.designSystem, 'token_catalog', '01-primitives.tokens.json'),
+    `${JSON.stringify(gapTiers['01-primitives.tokens.json'], null, 2)}\n`);
+  const designCommit = commit(work.designSystem, 'gap repair without its draft');
+  const report = await passingEvidence(work, { designCommit });
+  assert.equal(report.gap_repair_fills_outside_k15, 0);
+  assert.equal(report.gap_repair_drafts_not_in_catalog, 1);
+  assert.equal(report.job_passed, false);
+  assert.ok(report.refusals.some((line) => /draft primitives\.shared\.surface\.sheet\.dialog-border-radius is not in the catalog/.test(line)), report.refusals.join('\n'));
+});
+
 test('K15: a gap that ends as a deferral with no draft fails the job, naming the gap', async (t) => {
   const work = makeWork(t);
   t.after(() => (work.cleanups ?? []).forEach((cleanup) => cleanup()));
