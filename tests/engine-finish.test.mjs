@@ -16,6 +16,7 @@ import {
 import { pinApp } from '../atelier-engine/steps/pin-app.mjs';
 import { runCodexStep } from '../atelier-engine/adapters/codex.mjs';
 import { runJob } from '../atelier-engine/lib/run.mjs';
+import { runGapRepair } from '../scripts/gap-repair.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const fixtureRoot = path.join(repository, 'tests', 'fixtures', 'engine-finish');
@@ -67,7 +68,7 @@ function promoteRecord(signedAt = '2026-11-26T10:00:00.000Z', jobId = 'job-apply
   };
 }
 
-function deployRecord(work, commit = work.appBase) {
+function deployRecord(work, commit = work.appRun) {
   return { id: commit.slice(0, 7) };
 }
 
@@ -76,7 +77,43 @@ function storeOutputHashes(work, snapshot = captureEngineOutputHashes(work.job.f
   return snapshot;
 }
 
-function makeWork(t, { signoff = true, chain = 'apply', id = 'job-apply' } = {}) {
+// The enforcer gate's --json output, captured in the real shape. The base commit
+// fails on the target (app/page.tsx, 2 errors); every later commit is the rebuilt
+// app (target at 0). app/untouched.css keeps 3 errors throughout.
+function fixtureGate(work) {
+  const calls = [];
+  const reports = {
+    base: readJson(path.join(fixtureRoot, 'facts', 'gate-base.json')),
+    merge: readJson(path.join(fixtureRoot, 'facts', 'gate-merge.json')),
+  };
+  return {
+    calls,
+    reports,
+    async run({ folder, commit: target }) {
+      assert.equal(folder, work.app);
+      calls.push(target);
+      return structuredClone(target === work.appBase ? reports.base : reports.merge);
+    },
+  };
+}
+
+function gateFinding(file, rule = 'radius', severity = 'error') {
+  return { file, line: 1, idx: 1, rule, severity, message: `${rule} fixture finding` };
+}
+
+function withFindings(report, rows) {
+  const findings = [...report.findings, ...rows];
+  return { ...report, findings, errors: findings.filter((row) => row.severity === 'error').length };
+}
+
+function updateJob(work, patch) {
+  Object.assign(work.job, patch);
+  writeFileSync(path.join(work.jobFolder, 'job.json'), `${JSON.stringify(work.job, null, 2)}\n`);
+}
+
+function makeWork(t, {
+  signoff = true, chain = 'apply', id = 'job-apply', targets = ['app/page.tsx'],
+} = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'engine-finish-'));
   const designSystem = path.join(root, 'design-system');
   const app = path.join(root, 'app');
@@ -86,6 +123,10 @@ function makeWork(t, { signoff = true, chain = 'apply', id = 'job-apply' } = {})
   mkdirSync(evidenceFolder);
   const designBase = makeRepository(path.join(fixtureRoot, 'design-system'), designSystem);
   const appBase = makeRepository(path.join(fixtureRoot, 'app'), app);
+  // The engine's run: the target is rebuilt and its tolerance leaves the file.
+  writeFileSync(path.join(app, 'app/page.tsx'), 'export default function Page() { return "rebuilt"; }\n');
+  writeFileSync(path.join(app, 'gate-baseline.json'), `${JSON.stringify({ 'app/untouched.css': { spacing: 3 } }, null, 2)}\n`);
+  const appRun = commit(app, 'engine rebuilds the target');
   for (const name of ['behaviour-results.json', 'gate-results.json', 'integrate.json', 'tier-zero-report.json']) {
     cpSync(path.join(fixtureRoot, 'facts', name), path.join(jobFolder, name));
   }
@@ -95,7 +136,7 @@ function makeWork(t, { signoff = true, chain = 'apply', id = 'job-apply' } = {})
     ts: '2026-11-26T09:00:00.000Z', model: 'fixture-allowed-model', model_source: 'run-setting',
   })}\n`);
   const job = {
-    id, chain,
+    id, chain, targets,
     finish: {
       evidenceFile: chain === 'expand' ? 'job-expand.json' : 'job-apply.json',
       designSystem: {
@@ -129,7 +170,8 @@ function makeWork(t, { signoff = true, chain = 'apply', id = 'job-apply' } = {})
     }],
   }, null, 2)}\n`);
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const work = { root, designSystem, app, jobFolder, evidenceFolder, designBase, appBase, job };
+  const work = { root, designSystem, app, jobFolder, evidenceFolder, designBase, appBase, appRun, job };
+  work.gate = fixtureGate(work);
   storeOutputHashes(work);
   return work;
 }
@@ -146,7 +188,7 @@ function promoteFixture(work, message = 'promote fixture lifecycle') {
 function passingState(work, designSystemMergeCommit, overrides = {}) {
   return {
     designSystemMergeCommit,
-    appMergeCommit: work.appBase,
+    appMergeCommit: work.appRun,
     designSystemCheckRunIds: [{ id: 101, conclusion: 'success' }],
     appCheckRunIds: [{ id: 202, conclusion: 'success' }],
     appMergedAt: '2026-11-26T12:00:00Z',
@@ -167,7 +209,7 @@ function writeEvents(work, records) {
   })).join('\n') + (records.length ? '\n' : ''));
 }
 
-async function passingEvidence(work, { designCommit, appCommit = work.appBase, deploy } = {}) {
+async function passingEvidence(work, { designCommit, appCommit = work.appRun, deploy } = {}) {
   const mergedDesign = designCommit || promoteFixture(work);
   return writeJobEvidence({
     jobFolder: work.jobFolder,
@@ -175,6 +217,7 @@ async function passingEvidence(work, { designCommit, appCommit = work.appBase, d
     snapshot: readJson(path.join(work.jobFolder, outputHashesName)),
     state: passingState(work, mergedDesign, { appMergeCommit: appCommit }),
     git: makeInterfaces(work).git,
+    gateRunner: work.gate.run,
     deployRecord: deploy || deployRecord(work, appCommit),
   });
 }
@@ -244,17 +287,17 @@ function makeInterfaces(work) {
     },
   });
   return {
-    calls, pullRequests, github, git, pin,
+    calls, pullRequests, github, git, pin, gateRunner: work.gate.run,
     deployReader: { async read() { calls.push(['deploy']); return deployRecord; } },
     setDeploy(value) { deployRecord = value; },
   };
 }
 
-async function advanceThroughPullRequests(work, interfaces) {
+async function advanceThroughPullRequests(work, interfaces, designMerge = () => promoteFixture(work, 'design merge')) {
   const options = { ...interfaces, jobFolder: work.jobFolder, evidenceFolder: work.evidenceFolder };
   const first = await finishJob(options);
   const designPull = interfaces.pullRequests.get('fixture/design-system');
-  designPull.mergeCommit = promoteFixture(work, 'design merge');
+  designPull.mergeCommit = designMerge();
   designPull.mergedAt = '2026-11-26T11:00:00.000Z';
   const second = await finishJob(options);
   const appPull = interfaces.pullRequests.get('fixture/app');
@@ -324,7 +367,7 @@ test('criterion: an edited engine-written file is detected and fails the job', a
   const report = await writeJobEvidence({
     jobFolder: work.jobFolder, evidenceFolder: work.evidenceFolder, snapshot,
     state: passingState(work, designCommit),
-    git: makeInterfaces(work).git, deployRecord: deployRecord(work),
+    git: makeInterfaces(work).git, gateRunner: work.gate.run, deployRecord: deployRecord(work),
   });
   assert.equal(report.engine_output_edited_after_run, true);
   assert.equal(report.job_passed, false);
@@ -336,7 +379,7 @@ test('criterion: an unpromoted draft keeps job_passed false', async (t) => {
   const report = await writeJobEvidence({
     jobFolder: work.jobFolder, evidenceFolder: work.evidenceFolder, snapshot,
     state: passingState(work, work.designBase),
-    git: makeInterfaces(work).git, deployRecord: deployRecord(work),
+    git: makeInterfaces(work).git, gateRunner: work.gate.run, deployRecord: deployRecord(work),
   });
   assert.equal(report.job_passed, false);
 });
@@ -355,7 +398,7 @@ test('criterion: lifecycle plus app package and lock rewrites are excluded from 
   const report = await writeJobEvidence({
     jobFolder: work.jobFolder, evidenceFolder: work.evidenceFolder, snapshot,
     state: passingState(work, designCommit, { appMergeCommit: appCommit }),
-    git: makeInterfaces(work).git, deployRecord: deployRecord(work, appCommit),
+    git: makeInterfaces(work).git, gateRunner: work.gate.run, deployRecord: deployRecord(work, appCommit),
   });
   assert.equal(report.engine_output_edited_after_run, false);
   assert.equal(report.job_passed, true);
@@ -370,7 +413,7 @@ test('criterion: gate baseline is independently included in output editing', asy
   const report = await writeJobEvidence({
     jobFolder: work.jobFolder, evidenceFolder: work.evidenceFolder, snapshot,
     state: passingState(work, designCommit, { appMergeCommit: appCommit }),
-    git: makeInterfaces(work).git, deployRecord: deployRecord(work, appCommit),
+    git: makeInterfaces(work).git, gateRunner: work.gate.run, deployRecord: deployRecord(work, appCommit),
   });
   assert.equal(report.engine_output_edited_after_run, true);
   assert.equal(report.job_passed, false);
@@ -386,7 +429,7 @@ test('criterion: contract recorded and index files are included in output editin
   const report = await writeJobEvidence({
     jobFolder: work.jobFolder, evidenceFolder: work.evidenceFolder, snapshot,
     state: passingState(work, designCommit, { appMergeCommit: appCommit }),
-    git: makeInterfaces(work).git, deployRecord: deployRecord(work, appCommit),
+    git: makeInterfaces(work).git, gateRunner: work.gate.run, deployRecord: deployRecord(work, appCommit),
   });
   assert.equal(report.engine_output_edited_after_run, true);
   assert.equal(report.job_passed, false);
@@ -401,7 +444,7 @@ test('criterion: a refused model recorded in events makes job_passed false', asy
   const report = await writeJobEvidence({
     jobFolder: work.jobFolder, evidenceFolder: work.evidenceFolder, snapshot,
     state: passingState(work, designCommit),
-    git: makeInterfaces(work).git, deployRecord: deployRecord(work),
+    git: makeInterfaces(work).git, gateRunner: work.gate.run, deployRecord: deployRecord(work),
   });
   assert.ok(refusedModels.includes(event.model));
   assert.equal(report.job_passed, false);
@@ -540,6 +583,7 @@ test('E4: an edit made after the run snapshot but before finish is detected', as
     snapshot: readJson(path.join(work.jobFolder, outputHashesName)),
     state: passingState(work, designCommit),
     git: makeInterfaces(work).git,
+    gateRunner: work.gate.run,
     deployRecord: deployRecord(work),
   });
   assert.equal(report.engine_output_edited_after_run, true);
@@ -819,7 +863,7 @@ test('B6: a deploy commit descended from the app merge commit is accepted', asyn
   writeFileSync(path.join(work.app, 'app/page.tsx'), 'export default function Page() { return "deployed"; }\n');
   const deployedCommit = commit(work.app, 'deploy descendant');
   const report = await passingEvidence(work, {
-    appCommit: work.appBase,
+    appCommit: work.appRun,
     deploy: { id: deployedCommit.slice(0, 7) },
   });
   assert.equal(report.deploy_matches_app_merge, true);
@@ -925,7 +969,7 @@ test('attack: a promote record dated after the app merge yields job_passed false
   const report = await writeJobEvidence({
     jobFolder: work.jobFolder, evidenceFolder: work.evidenceFolder, snapshot,
     state: passingState(work, designCommit),
-    git: makeInterfaces(work).git, deployRecord: deployRecord(work),
+    git: makeInterfaces(work).git, gateRunner: work.gate.run, deployRecord: deployRecord(work),
   });
   assert.equal(report.job_passed, false);
 });
@@ -1101,4 +1145,365 @@ test('runner wiring: a paused finish step is resumed instead of recorded as comp
   const events = readFileSync(path.join(jobFolder, 'events.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
   assert.equal(events.filter(({ kind }) => kind === 'run.pause').length, 2);
   assert.equal(events.some(({ kind }) => kind === 'node.exit'), false);
+});
+
+// CLS-163: the proof is fail, then pass (Daniel, 2026-12-15, apply_pass_rule).
+// Before the run each target fails the gate on the app base commit; after it,
+// every touched file and every target reads 0 and the app total is lower.
+
+test('fail-then-pass: the report records the gate before the run on the app base commit and after it at the merge', async (t) => {
+  const work = makeWork(t);
+  const report = await passingEvidence(work);
+  assert.deepEqual(work.gate.calls, [work.appBase, work.appRun]);
+  assert.deepEqual({
+    targets_before: report.targets_before,
+    targets_after: report.targets_after,
+    app_total_before: report.app_total_before,
+    app_total_after: report.app_total_after,
+    app_tolerated_before: report.app_tolerated_before,
+    app_tolerated_after: report.app_tolerated_after,
+    run_valid: report.run_valid,
+    refusals: report.refusals,
+    job_passed: report.job_passed,
+  }, {
+    targets_before: { 'app/page.tsx': 2 },
+    targets_after: { 'app/page.tsx': 0, 'gate-baseline.json': 0 },
+    app_total_before: 5,
+    app_total_after: 3,
+    app_tolerated_before: 5,
+    app_tolerated_after: 3,
+    run_valid: true,
+    refusals: [],
+    job_passed: true,
+  });
+  assert.equal(Object.hasOwn(report.targets_after, 'app/untouched.css'), false, 'findings in an untouched file do not fail the job');
+});
+
+test('fail-then-pass: a target that already passes before the run makes the run invalid', async (t) => {
+  const work = makeWork(t, { targets: ['app/page.tsx', 'app/clean.css'] });
+  const report = await passingEvidence(work);
+  assert.deepEqual(report.targets_before, { 'app/page.tsx': 2, 'app/clean.css': 0 });
+  assert.equal(report.run_valid, false);
+  assert.equal(report.job_passed, false);
+  assert.ok(report.refusals.some((line) => /app\/clean\.css.*0 findings before the run/.test(line)), report.refusals.join('\n'));
+});
+
+test('fail-then-pass: a job that declares no targets is invalid', async (t) => {
+  const work = makeWork(t, { targets: null });
+  const report = await passingEvidence(work);
+  assert.equal(report.run_valid, false);
+  assert.equal(report.job_passed, false);
+  assert.ok(report.refusals.some((line) => /declares no target files/.test(line)), report.refusals.join('\n'));
+});
+
+test('fail-then-pass: a target with findings after the run fails the job, named with its count', async (t) => {
+  const work = makeWork(t);
+  work.gate.reports.merge = withFindings(work.gate.reports.merge, [gateFinding('app/page.tsx')]);
+  const report = await passingEvidence(work);
+  assert.equal(report.targets_after['app/page.tsx'], 1);
+  assert.equal(report.run_valid, true);
+  assert.equal(report.job_passed, false);
+  assert.ok(report.refusals.some((line) => /app\/page\.tsx has 1 finding after the run/.test(line)), report.refusals.join('\n'));
+});
+
+test('fail-then-pass: a touched file outside the targets with findings after the run fails the job', async (t) => {
+  const work = makeWork(t);
+  writeFileSync(path.join(work.app, 'app/extra.css'), '.extra { padding: 5px; }\n');
+  const appCommit = commit(work.app, 'touch a second file');
+  work.gate.reports.merge = withFindings(work.gate.reports.merge, [gateFinding('app/extra.css', 'spacing')]);
+  const report = await passingEvidence(work, { appCommit });
+  assert.equal(report.targets_after['app/extra.css'], 1);
+  assert.equal(report.job_passed, false);
+  assert.ok(report.refusals.some((line) => /app\/extra\.css has 1 finding after the run/.test(line)), report.refusals.join('\n'));
+});
+
+test('fail-then-pass: a declared target the job did not touch must still read 0 after the run', async (t) => {
+  const work = makeWork(t, { targets: ['app/page.tsx', 'app/untouched.css'] });
+  const report = await passingEvidence(work);
+  assert.equal(report.run_valid, true);
+  assert.equal(report.targets_after['app/untouched.css'], 3);
+  assert.equal(report.job_passed, false);
+  assert.ok(report.refusals.some((line) => /app\/untouched\.css has 3 findings after the run/.test(line)), report.refusals.join('\n'));
+});
+
+test('fail-then-pass: an app total that is not lower than before fails the job', async (t) => {
+  const work = makeWork(t);
+  work.gate.reports.merge = withFindings(work.gate.reports.merge, [gateFinding('(project)', 'kit'), gateFinding('(project)', 'kit')]);
+  const report = await passingEvidence(work);
+  assert.deepEqual([report.app_total_before, report.app_total_after], [5, 5]);
+  assert.equal(report.job_passed, false);
+  assert.ok(report.refusals.some((line) => /app total 5 after the run is not lower than 5 before/.test(line)), report.refusals.join('\n'));
+});
+
+test('fail-then-pass: a tolerance file whose total rises fails the job', async (t) => {
+  const work = makeWork(t);
+  writeFileSync(path.join(work.app, 'gate-baseline.json'), `${JSON.stringify({ 'app/untouched.css': { spacing: 6 } }, null, 2)}\n`);
+  const appCommit = commit(work.app, 'raise a tolerance');
+  storeOutputHashes(work);
+  const report = await passingEvidence(work, { appCommit });
+  assert.equal(report.engine_output_edited_after_run, false);
+  assert.deepEqual([report.app_tolerated_before, report.app_tolerated_after], [5, 6]);
+  assert.equal(report.job_passed, false);
+  assert.ok(report.refusals.some((line) => /gate-baseline\.json.*rose from 5 to 6/.test(line)), report.refusals.join('\n'));
+});
+
+test('fail-then-pass binds apply-try jobs as well', async (t) => {
+  const work = makeWork(t, { chain: 'apply-try', targets: null });
+  const report = await passingEvidence(work);
+  assert.equal(report.run_valid, false);
+  assert.equal(report.job_passed, false);
+});
+
+test('an Assemble job keeps the changed-file gate and needs no targets: a new screen cannot fail first', async (t) => {
+  const work = makeWork(t, { chain: 'assemble', targets: null });
+  const passing = await passingEvidence(work);
+  assert.equal(passing.job_passed, true);
+  assert.equal(passing.targets_before, null);
+  assert.deepEqual(work.gate.calls, []);
+  writeFileSync(path.join(work.jobFolder, 'gate-results.json'), JSON.stringify({ errors: 1, namesNotReachingTier0: [] }));
+  const failing = await passingEvidence(work, { designCommit: command(work.designSystem, 'git', 'rev-parse', 'HEAD') });
+  assert.equal(failing.job_passed, false);
+  assert.ok(failing.refusals.some((line) => /1 gate error/.test(line)), failing.refusals.join('\n'));
+});
+
+// CLS-168: a job that drafts no catalog entry is signed off state by state
+// (Daniel, 2026-12-15, signoff_route_no_draft).
+
+const fixtureWireframe = {
+  container: 'sheet',
+  arrangement: [{ region: 'main', needs: ['sheet', 'close-button'] }],
+  needs: [
+    { id: 'sheet', role: 'surface', states: [] },
+    { id: 'close-button', role: 'button', states: ['hover', 'focus-visible'] },
+  ],
+};
+
+function stateRecord(jobId, states = [
+  ['sheet', 'default'], ['close-button', 'default'], ['close-button', 'hover'], ['close-button', 'focus-visible'],
+]) {
+  return {
+    jobId, route: 'states', status: 'approved', signedAt: '2026-11-26T10:00:00.000Z',
+    signerWords: 'each state looks right', viewer: 'https://viewer.example.invalid/#job',
+    states: states.map(([need, state, approved = true]) => ({ need, state, approved })),
+  };
+}
+
+function noDraftWork(t, record) {
+  const work = makeWork(t, { id: 'job-nodraft' });
+  writeFileSync(path.join(work.jobFolder, 'wireframe.json'), `${JSON.stringify(fixtureWireframe, null, 2)}\n`);
+  if (record !== undefined) writeFileSync(path.join(work.jobFolder, 'signoff.json'), `${JSON.stringify(record, null, 2)}\n`);
+  return work;
+}
+
+test('no-draft route: finish opens both pull requests and passes a job signed off state by state', async (t) => {
+  const work = noDraftWork(t, stateRecord('job-nodraft'));
+  const interfaces = makeInterfaces(work);
+  const { options, appPull } = await advanceThroughPullRequests(work, interfaces, () => work.designBase);
+  interfaces.setDeploy(deployRecord(work, appPull.mergeCommit));
+  assert.equal((await finishJob(options)).status, 'complete');
+  const report = readJson(path.join(work.evidenceFolder, 'job-apply.json'));
+  assert.equal(report.signoff_route, 'states');
+  assert.deepEqual(report.draft_catalog_entries, []);
+  assert.equal(report.job_passed, true);
+  const signoffs = readJson(path.join(work.evidenceFolder, 'signoffs.json'));
+  assert.deepEqual(signoffs.jobs, [{ job: 'job-nodraft', promote_records: 1 }]);
+  assert.equal(signoffs.jobs_with_more_than_one_signoff, 0);
+});
+
+test('no-draft route: a job that drafts nothing and has no state list does not pass', async (t) => {
+  const work = noDraftWork(t);
+  const report = await passingEvidence(work, { designCommit: work.designBase });
+  assert.equal(report.signoff_route, 'states');
+  assert.equal(report.job_passed, false);
+  assert.ok(report.refusals.some((line) => /drafts no catalog entry.*state/.test(line)), report.refusals.join('\n'));
+});
+
+test('no-draft route: a state list that misses a state or holds a rejected one fails, naming each', async (t) => {
+  const work = noDraftWork(t, stateRecord('job-nodraft', [
+    ['sheet', 'default'], ['close-button', 'default'], ['close-button', 'hover', false],
+  ]));
+  const report = await passingEvidence(work, { designCommit: work.designBase });
+  assert.equal(report.job_passed, false);
+  assert.ok(report.refusals.some((line) => /close-button focus-visible.*not in the sign-off/.test(line)), report.refusals.join('\n'));
+  assert.ok(report.refusals.some((line) => /close-button hover.*not approved/.test(line)), report.refusals.join('\n'));
+});
+
+test('with drafts, the promote route stands: a state list cannot stand in for promotion', async (t) => {
+  const work = makeWork(t);
+  writeFileSync(path.join(work.jobFolder, 'wireframe.json'), `${JSON.stringify(fixtureWireframe, null, 2)}\n`);
+  writeFileSync(path.join(work.jobFolder, 'signoff.json'), `${JSON.stringify(stateRecord('job-apply'), null, 2)}\n`);
+  const report = await passingEvidence(work);
+  assert.equal(report.signoff_route, 'promote');
+  assert.equal(report.job_passed, false);
+  assert.ok(report.refusals.some((line) => /promote record/.test(line)), report.refusals.join('\n'));
+});
+
+test('no-draft route: the sign-off script validates the state list against the job wireframe', (t) => {
+  const valid = noDraftWork(t, stateRecord('job-nodraft'));
+  const script = path.join(repository, 'scripts', 'check-state-signoff.mjs');
+  const pass = spawnSync(process.execPath, [script, '--job', valid.jobFolder], { encoding: 'utf8' });
+  assert.equal(pass.status, 0, pass.stderr);
+  assert.deepEqual(JSON.parse(pass.stdout).problems, []);
+  const invalid = noDraftWork(t, stateRecord('job-nodraft', [['sheet', 'default']]));
+  const fail = spawnSync(process.execPath, [script, '--job', invalid.jobFolder], { encoding: 'utf8' });
+  assert.equal(fail.status, 1);
+  assert.deepEqual(JSON.parse(fail.stdout).problems, [
+    'close-button default is not in the sign-off',
+    'close-button hover is not in the sign-off',
+    'close-button focus-visible is not in the sign-off',
+  ]);
+});
+
+// K15: every gap ends in a reference draft, the nearest entry, or a placeholder.
+// A gap that ends as a deferral with no draft fails the job (S2 enforces it in
+// the gap-repair run and its recount; this is the job-level half).
+
+const canonToken = (type, value) => ({ $type: type, $value: value, $extensions: { 'app.caelos': { lifecycle: 'promoted', status: 'canon' } } });
+const gapTiers = {
+  '00-foundations.tokens.json': { base: {
+    radius: { md: canonToken('dimension', { value: 12, unit: 'px' }) },
+    space: { 'px-12': canonToken('dimension', { value: 12, unit: 'px' }) },
+  } },
+  '01-primitives.tokens.json': { primitives: { shared: {
+    surface: { $extensions: { 'app.caelos': { lifecycle: 'promoted', status: 'canon', kind: 'surface' } } },
+  } } },
+};
+const gapHosts = { colour: 'primitives.shared.surface', radius: 'primitives.shared.surface', shadow: 'primitives.shared.surface',
+  type: null, spacing: null, motion: null, icon: 'primitives.shared.surface' };
+
+function gapRecords(rows) {
+  const declarations = rows.map(([property, value], n) => ({ occurrence: `css:components/chat/sheet.module.css:${n}:40`, property, value, raw: `${property}: ${value}` }));
+  return {
+    scopes: { scopes: [{ frame: { platform: 'mobile', declarations } }] },
+    predictions: [{ results: declarations.map(({ occurrence, property }, n) => ({ occurrence,
+      assignment: { component: 'Sheet', target: rows[n][2], role: 'shape', property, platform: 'mobile', aliases: [] } })) }],
+  };
+}
+
+async function gapRepairMerge(work, rows) {
+  promoteFixture(work);
+  for (const [file, value] of Object.entries(gapTiers)) {
+    writeFileSync(path.join(work.designSystem, 'token_catalog', file), `${JSON.stringify(value, null, 2)}\n`);
+  }
+  const out = mkdtempSync(path.join(tmpdir(), 'engine-finish-gap-repair-'));
+  t_after(work, () => rmSync(out, { recursive: true, force: true }));
+  const run = await runGapRepair({
+    checkout: work.designSystem, records: gapRecords(rows), hosts: gapHosts, guide: null, out, now: '2026-11-26T09:30:00Z',
+  });
+  return { run, designCommit: commit(work.designSystem, 'gap repair') };
+}
+
+function t_after(work, cleanup) {
+  work.cleanups ??= [];
+  work.cleanups.push(cleanup);
+}
+
+test('K15: a gap whose draft lands in the merge catalog leaves the job passing', async (t) => {
+  const work = makeWork(t);
+  t.after(() => (work.cleanups ?? []).forEach((cleanup) => cleanup()));
+  const { run, designCommit } = await gapRepairMerge(work, [['border-radius', 'var(--base-radius-md)', 'dialog']]);
+  assert.deepEqual(run.signoff.gaps.map((gap) => gap.fill), ['reference']);
+  const report = await passingEvidence(work, { designCommit });
+  assert.equal(report.gap_repair_fills_outside_k15, 0);
+  assert.equal(report.gap_repair_drafts_not_in_catalog, 0);
+  assert.equal(report.job_passed, true, report.refusals.join('\n'));
+});
+
+test('K15: a gap that ends as a deferral with no draft fails the job, naming the gap', async (t) => {
+  const work = makeWork(t);
+  t.after(() => (work.cleanups ?? []).forEach((cleanup) => cleanup()));
+  const { run, designCommit } = await gapRepairMerge(work, [['background', 'var(--sheet-mystery)', 'dialog']]);
+  assert.deepEqual(run.signoff.gaps.map((gap) => gap.fill), ['placeholder-refused']);
+  assert.deepEqual(run.signoff.drafts, []);
+  const report = await passingEvidence(work, { designCommit });
+  assert.equal(report.gap_repair_fills_outside_k15, 1);
+  assert.equal(report.job_passed, false);
+  assert.ok(report.refusals.some((line) => /dialog background.*placeholder-refused/.test(line)), report.refusals.join('\n'));
+});
+
+test('fail-then-pass: the default runner runs the real enforcer gate on each commit with the base commit gate config', async (t) => {
+  const { runGateAtCommit } = await import('../atelier-engine/lib/gate-at-commit.mjs');
+  const app = mkdtempSync(path.join(tmpdir(), 'engine-finish-gate-'));
+  t.after(() => rmSync(app, { recursive: true, force: true }));
+  command(app, 'git', 'init', '-q');
+  mkdirSync(path.join(app, 'app'));
+  const config = { name: 'fixture-app', scan: { include: ['app/**'], types: ['css'] }, tokens: { css: ['tokens.css'] } };
+  writeFileSync(path.join(app, 'design-system-enforcer-gate.config.json'), `${JSON.stringify(config)}\n`);
+  writeFileSync(path.join(app, 'tokens.css'), ':root {\n  --base-radius-md: 12px;\n  --base-space-px-4: 4px;\n}\n');
+  writeFileSync(path.join(app, 'app/card.css'), '.card {\n  border-radius: 7px;\n  padding: 5px;\n}\n');
+  const base = commit(app, 'base fails the gate');
+  writeFileSync(path.join(app, 'app/card.css'), '.card {\n  border-radius: var(--base-radius-md);\n  padding: var(--base-space-px-4);\n}\n');
+  const fixed = commit(app, 'fix');
+  writeFileSync(path.join(app, 'app/card.css'), '.card {\n  border-radius: 7px;\n}\n');
+  writeFileSync(path.join(app, 'design-system-enforcer-gate.config.json'), `${JSON.stringify({ ...config, scan: { ...config.scan, include: ['none/**'] } })}\n`);
+  const loosened = commit(app, 'regress and loosen the gate config');
+
+  const before = await runGateAtCommit({ folder: app, commit: base, configCommit: base });
+  assert.deepEqual([before.files, before.errors, before.findings.map(({ file, rule }) => `${file} ${rule}`)],
+    [1, 2, ['app/card.css radius', 'app/card.css spacing']]);
+  const after = await runGateAtCommit({ folder: app, commit: fixed, configCommit: base });
+  assert.equal(after.errors, 0);
+  const pinned = await runGateAtCommit({ folder: app, commit: loosened, configCommit: base });
+  assert.equal(pinned.errors, 1, 'the base commit config is used, so loosening the config does not hide the finding');
+  assert.equal(command(app, 'git', 'worktree', 'list').split('\n').length, 1, 'the temporary worktree is removed');
+  assert.equal(command(app, 'git', 'status', '--porcelain'), '');
+  await assert.rejects(runGateAtCommit({ folder: app, commit: 'f'.repeat(40), configCommit: base }), /fatal|invalid reference|not a valid/);
+});
+
+// Run 7's gate: identification (semantic-ownership score) and catalog-owned
+// (live recount), printed together; either half failing fails the script.
+
+function ownershipFixture(t, score) {
+  const root = mkdtempSync(path.join(tmpdir(), 'engine-finish-ownership-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const checkout = path.join(root, 'checkout');
+  mkdirSync(path.join(checkout, 'token_catalog'), { recursive: true });
+  for (const [file, value] of Object.entries(gapTiers)) {
+    writeFileSync(path.join(checkout, 'token_catalog', file), `${JSON.stringify(value, null, 2)}\n`);
+  }
+  const records = path.join(root, 'records');
+  mkdirSync(records);
+  const { scopes, predictions } = gapRecords([['border-radius', 'var(--base-radius-md)', 'dialog']]);
+  writeFileSync(path.join(records, 'semantic-scopes.json'), JSON.stringify(scopes));
+  writeFileSync(path.join(records, 'semantic-predictions.json'), JSON.stringify(predictions));
+  const ownership = path.join(root, 'semantic-ownership.json');
+  writeFileSync(ownership, JSON.stringify({ score }));
+  return { root, checkout, records, ownership };
+}
+
+function ownershipGateRun({ checkout, records, ownership }) {
+  const run = spawnSync(process.execPath, [path.join(repository, 'scripts', 'ownership-gate.mjs'),
+    '--ownership', ownership, '--checkout', checkout, '--records', records], { encoding: 'utf8' });
+  return { status: run.status, verdict: run.stdout ? JSON.parse(run.stdout) : null, stderr: run.stderr };
+}
+
+test('ownership gate: prints both halves and fails when the catalog-owned half is below its bar', async (t) => {
+  const fixture = ownershipFixture(t, { denominator: 91, required: 64, correct: 90 });
+  await runGapRepair({
+    checkout: fixture.checkout, records: gapRecords([['border-radius', 'var(--base-radius-md)', 'dialog']]),
+    hosts: gapHosts, guide: null, out: path.join(fixture.root, 'out'), now: '2026-11-26T09:30:00Z',
+  });
+  const { status, verdict } = ownershipGateRun(fixture);
+  assert.equal(status, 1);
+  assert.deepEqual(verdict.identification, { correct: 90, required: 64, denominator: 91, passed: true, source: fixture.ownership });
+  assert.deepEqual(verdict.catalog_owned, { owned: 1, owned_required: 41, denominator: 1, passed: false, checkout: fixture.checkout });
+  assert.equal(verdict.passed, false);
+});
+
+test('ownership gate: an identification score below its bar fails, and both halves passing passes', async () => {
+  const { identificationHalf, catalogOwnedHalf } = await import('../scripts/ownership-gate.mjs');
+  assert.equal(identificationHalf({ score: { correct: 63, required: 64, denominator: 91 } }, 'fixture').passed, false);
+  assert.equal(identificationHalf({ score: { correct: 64, required: 64, denominator: 91 } }, 'fixture').passed, true);
+  assert.equal(catalogOwnedHalf({ owned: 49, owned_required: 41, denominator: 58 }, 'fixture').passed, true);
+  assert.equal(catalogOwnedHalf({ owned: 40, owned_required: 41, denominator: 58 }, 'fixture').passed, false);
+  assert.throws(() => catalogOwnedHalf({ owned: 41.5, owned_required: 41, denominator: 58 }, 'fixture'), /owned is missing or not a whole number/);
+});
+
+test('ownership gate: a missing or non-integer identification score exits 2', (t) => {
+  for (const score of [{ required: 64, denominator: 91 }, { correct: '90', required: 64, denominator: 91 }]) {
+    const { status, verdict, stderr } = ownershipGateRun(ownershipFixture(t, score));
+    assert.equal(status, 2);
+    assert.equal(verdict, null);
+    assert.match(stderr, /score\.correct is missing or not a whole number/);
+  }
 });

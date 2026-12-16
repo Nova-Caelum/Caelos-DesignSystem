@@ -1,0 +1,38 @@
+{
+ "files": 3,
+ "tokens": 12,
+ "errors": 3,
+ "warnings": 0,
+ "namesNotReachingTier0": null,
+ "tierZeroUnavailable": "tierZero.css is not configured",
+ "byRule": {
+  "spacing": 3
+ },
+ "findings": [
+  {
+   "file": "app/untouched.css",
+   "line": 3,
+   "idx": 52,
+   "rule": "spacing",
+   "severity": "error",
+   "message": "margin: -1px is a hand-written spacing value — nearest token var(--base-space-px-0) (0px)"
+  },
+  {
+   "file": "app/untouched.css",
+   "line": 9,
+   "idx": 170,
+   "rule": "spacing",
+   "severity": "error",
+   "message": "padding: 5px is a hand-written spacing value — nearest token var(--base-space-px-4) (4px)"
+  },
+  {
+   "file": "app/untouched.css",
+   "line": 14,
+   "idx": 233,
+   "rule": "spacing",
+   "severity": "error",
+   "message": "gap: 3px is a hand-written spacing value — nearest token var(--base-space-px-4) (4px)"
+  }
+ ],
+ "exempt": []
+}

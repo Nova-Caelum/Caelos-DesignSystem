@@ -431,7 +431,10 @@ function promote(options, recordPath) {
   const catalog = readCatalog(options.catalog);
   const records = catalog.flatMap((input) => input.records);
   const drafted = records.filter((entry) => recordField(entry, 'draftedBy')?.value === options.job);
-  if (!drafted.length) fail(`nothing was drafted by that job: ${options.job}`);
+  if (!drafted.length) {
+    fail(`nothing was drafted by that job: ${options.job}. A job that drafts no catalog entry is signed off state by state; `
+      + 'write its states record and check it with node scripts/check-state-signoff.mjs --job <job folder>');
+  }
 
   const placeholders = drafted.filter(isPlaceholder);
   const skipped = placeholders.map((entry) => ({ ...recordedEntry(entry), reason: 'placeholder' }));

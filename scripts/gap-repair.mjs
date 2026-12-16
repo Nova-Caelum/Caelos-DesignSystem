@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { tokenName } from '../atelier-engine/lib/openeasel-lint.mjs';
 import { VALUE_KINDS, draftRepairs, platformOf, readRepairs } from '../atelier-engine/lib/openeasel-project.mjs';
 import { GUIDE_MODEL, createLiveGuide } from '../atelier-engine/adapters/guide-pydantic.mjs';
+import { K15_FILLS, LAYOUT_FILL, endsInK15 } from '../atelier-engine/lib/gap-fills.mjs';
 // The gate config require()s style-dictionary, which openeasel-lint loads with
 // import(). Loading it only after the static imports settle keeps Node 24 from
 // requiring a module that is still loading.
@@ -38,8 +39,7 @@ export const CATALOG_HOSTS = Object.freeze({
   type: 'primitives.shared.typography', spacing: null, motion: null,
 });
 const OWNED_FILLS = new Set(['canon', 'reference']);
-export const K15_FILLS = Object.freeze(['canon', 'reference', 'nearest', 'placeholder']);
-export const LAYOUT_FILL = 'excluded-layout';
+export { K15_FILLS, LAYOUT_FILL };
 export const LAYOUT_REASON = 'structural; owned by the generator\'s templates; listed at sign-off';
 // A design value is a record in one of the six value kinds with a number in it.
 export const isDesign = fact => Boolean(fact.valueKind && fact.ingredients.length);
@@ -452,7 +452,7 @@ export async function runGapRepair({ checkout, records, hosts = CATALOG_HOSTS, g
   let settled, installed = null;
   for (let round = 1; ; round++) {
     settled = settle(tiers, drafts, vetoes, signoff);
-    const unfilled = settled.rows.filter(r => r.fill !== LAYOUT_FILL && !K15_FILLS.includes(r.fill)).length;
+    const unfilled = settled.rows.filter(r => !endsInK15(r.fill)).length;
     const k15 = unfilled ? [{ flag: 'k15-unfilled', detail: `${unfilled} design value${unfilled === 1 ? ' has' : 's have'} no draft, nearest entry or placeholder`, at: now }] : [];
     const result = {
       status: unfilled ? 'incomplete' : 'complete', model: GUIDE_MODEL, at: now, guide: { calls, spendUsd: Number(spend.toFixed(6)), capUsd: cap, down: guideDown },
@@ -522,15 +522,23 @@ function settle(tiers, drafts, vetoes, rows) {
   }
 }
 
+// The repository's build checks need no credential, so they never get one: every
+// variable whose name holds KEY, TOKEN, SECRET, PASSWORD, AUTH or BEARER is
+// removed before the repository's own scripts run.
+const CREDENTIAL_NAME = /KEY|TOKEN|SECRET|PASSWORD|AUTH|BEARER/i;
+export const cleanEnvironment = (env = process.env) =>
+  Object.fromEntries(Object.entries(env).filter(([name]) => !CREDENTIAL_NAME.test(name)));
+
 // The repository's own checks on a written catalog: the generated stylesheet
 // carries every draft, the recipe check passes, the viewer builds. A draft the
 // recipe or viewer check names comes back as a veto with that check's reason.
 export function repoInstallCheck(checkout, drafts) {
-  const node = args => spawnSync(process.execPath, args, { cwd: checkout, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const env = cleanEnvironment();
+  const node = args => spawnSync(process.execPath, args, { cwd: checkout, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const failures = [];
   const vetoes = new Map();
   for (const script of ['build:tokens', 'build:lock']) {
-    if (spawnSync('npm', ['run', '-s', script], { cwd: checkout, stdio: 'ignore' }).status !== 0) failures.push(`npm run ${script} failed`);
+    if (spawnSync('npm', ['run', '-s', script], { cwd: checkout, env, stdio: 'ignore' }).status !== 0) failures.push(`npm run ${script} failed`);
   }
   if (failures.length) return { ok: false, failures, vetoes };
   const css = readFileSync(path.join(checkout, 'generated/tokens.css'), 'utf8');

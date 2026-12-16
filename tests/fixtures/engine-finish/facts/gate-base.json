@@ -1,0 +1,64 @@
+{
+ "files": 3,
+ "tokens": 12,
+ "errors": 5,
+ "warnings": 1,
+ "namesNotReachingTier0": null,
+ "tierZeroUnavailable": "tierZero.css is not configured",
+ "byRule": {
+  "radius": 2,
+  "spacing": 3,
+  "missing-motion": 1
+ },
+ "findings": [
+  {
+   "file": "app/page.tsx",
+   "line": 1,
+   "idx": 41,
+   "rule": "radius",
+   "severity": "error",
+   "message": "border-radius: 7px is a hand-written radius value — nearest token var(--base-radius-sm) (8px)"
+  },
+  {
+   "file": "app/page.tsx",
+   "line": 1,
+   "idx": 63,
+   "rule": "radius",
+   "severity": "error",
+   "message": "border-radius: 13px is a hand-written radius value — nearest token var(--base-radius-md) (12px)"
+  },
+  {
+   "file": "app/untouched.css",
+   "line": 3,
+   "idx": 52,
+   "rule": "spacing",
+   "severity": "error",
+   "message": "margin: -1px is a hand-written spacing value — nearest token var(--base-space-px-0) (0px)"
+  },
+  {
+   "file": "app/untouched.css",
+   "line": 9,
+   "idx": 170,
+   "rule": "spacing",
+   "severity": "error",
+   "message": "padding: 5px is a hand-written spacing value — nearest token var(--base-space-px-4) (4px)"
+  },
+  {
+   "file": "app/untouched.css",
+   "line": 14,
+   "idx": 233,
+   "rule": "spacing",
+   "severity": "error",
+   "message": "gap: 3px is a hand-written spacing value — nearest token var(--base-space-px-4) (4px)"
+  },
+  {
+   "file": "app/page.tsx",
+   "line": 1,
+   "idx": 20,
+   "rule": "missing-motion",
+   "severity": "warn",
+   "message": "<button> is interactive with no motion token — give it a transition using var(--base-motion-duration-…) and var(--base-motion-easing-…)"
+  }
+ ],
+ "exempt": []
+}

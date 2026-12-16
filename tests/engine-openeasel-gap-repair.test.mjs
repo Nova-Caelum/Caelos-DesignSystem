@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { VALUE_KINDS, draftRepairs, readRepairs, repairHosts } from '../atelier-engine/lib/openeasel-project.mjs';
 import { createLiveGuide } from '../atelier-engine/adapters/guide-pydantic.mjs';
-import { runGapRepair } from '../scripts/gap-repair.mjs';
+import { repoInstallCheck, runGapRepair } from '../scripts/gap-repair.mjs';
 import { recount } from '../scripts/gap-repair-recount.mjs';
 
 const at = '2026-12-15T12:00:00Z';
@@ -252,6 +252,64 @@ for (const [name, script] of [['dies', "process.kill(process.pid,'SIGKILL')"], [
     assert.equal(run.drafts.proposed, run.drafts.readBack);
   });
 }
+
+// S2 review (PR #195): a guide reply that names another model is refused with
+// the visible flag, and the run falls back to the engine's own names. The
+// worker below is a stand-in: no live call is made.
+test('guide on the wrong model: a reply naming another model is refused with the visible flag', async () => {
+  const root = catalogDir(fixtureTiers());
+  const out = mkdtempSync(join(tmpdir(), 'gap-repair-run-'));
+  const worker = "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const {gaps}=JSON.parse(JSON.parse(s).prompt);"
+    + "process.stdout.write(JSON.stringify({proposals:gaps.map(g=>({gap:g.gap,owner:'overlays.shared.sheet',part:g.part,"
+    + "bindings:g.ingredients.map((_,i)=>({ingredient:i,role:'sheet-corner'}))})),"
+    + "usage:{model:'qwen/qwen3-max',input_tokens:1,output_tokens:1,cost_usd:0}}))})";
+  const guide = createLiveGuide({ command: process.execPath, args: ['-e', worker], timeout: 5000, env: {} });
+  const run = await runGapRepair({ checkout: root, records: fixtureRecords(), hosts, guide, out, now: at });
+  const flag = JSON.parse(readFileSync(join(out, 'GUIDE_FLAG.json'), 'utf8'));
+  assert.deepEqual([flag.flag, flag.model, flag.detail], ['guide-unavailable', 'qwen/qwen4-max', 'off-contract reply']);
+  assert.equal(run.signoff.gaps[0].proposedBy, 'engine-fallback');
+  assert.notEqual(run.signoff.gaps[0].bindings[0].role, 'primitives.shared.surface.sheet.sheet-corner', 'the wrong-model proposal is not used');
+  const calls = readFileSync(join(out, 'guide-calls.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
+  assert.deepEqual(calls.map(({ error }) => error), ['off-contract reply'], 'the worker answered once and its reply was refused');
+});
+
+// S2 review (PR #195): the repository's own build checks never receive a
+// credential. Each check below reports only whether the variable is set.
+test('the repository checks after a write run without credential variables', (t) => {
+  const root = catalogDir(fixtureTiers());
+  const report = join(root, 'env-report.jsonl');
+  const probe = (check) => "import { appendFileSync } from 'node:fs';\n"
+    + `appendFileSync(${JSON.stringify(report)}, JSON.stringify({ check: ${check}, keySet: 'OPENROUTER_API_KEY' in process.env, `
+    + "tokenSet: 'GITHUB_TOKEN' in process.env, pathSet: Boolean(process.env.PATH) }) + '\\n');\n";
+  writeFileSync(join(root, 'probe.mjs'), probe('process.argv[2]'));
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'env-fixture', private: true, scripts: {
+    'build:tokens': 'node probe.mjs build:tokens', 'build:lock': 'node probe.mjs build:lock',
+  } }));
+  mkdirSync(join(root, 'generated'));
+  writeFileSync(join(root, 'generated/tokens.css'), ':root {}\n');
+  mkdirSync(join(root, 'scripts'));
+  writeFileSync(join(root, 'scripts/check-recipes.mjs'), probe("'check:recipes'"));
+  mkdirSync(join(root, 'viewer'));
+  writeFileSync(join(root, 'viewer/build.mjs'), probe("'build:viewer'"));
+  const saved = { key: process.env.OPENROUTER_API_KEY, token: process.env.GITHUB_TOKEN };
+  process.env.OPENROUTER_API_KEY = 'fixture-not-a-key';
+  process.env.GITHUB_TOKEN = 'fixture-not-a-token';
+  t.after(() => {
+    for (const [name, value] of [['OPENROUTER_API_KEY', saved.key], ['GITHUB_TOKEN', saved.token]]) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  });
+  const verdict = repoInstallCheck(root, []);
+  assert.deepEqual(verdict.failures, []);
+  const rows = readFileSync(report, 'utf8').trim().split('\n').map((line) => JSON.parse(line));
+  assert.deepEqual(rows.map(({ check }) => check), ['build:tokens', 'build:lock', 'check:recipes', 'build:viewer']);
+  for (const row of rows) {
+    assert.equal(row.keySet, false, `${row.check} must not see OPENROUTER_API_KEY`);
+    assert.equal(row.tokenSet, false, `${row.check} must not see GITHUB_TOKEN`);
+    assert.equal(row.pathSet, true, `${row.check} keeps PATH`);
+  }
+});
 
 // Round 2 (2026-12-15 gate ruling): every design value ends in a K15 fill, a
 // direct reference to canon counts as owned, and a mobile size never binds to a

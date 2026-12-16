@@ -7,6 +7,8 @@ import {
   jobFoldersUnder, readEngineOutputHashes, writeCompleteEvidenceSet,
 } from './evidence.mjs';
 import { pinApp } from '../steps/pin-app.mjs';
+import { runGateAtCommit } from './gate-at-commit.mjs';
+import { isStateRecord, jobStateSignoffProblems } from './state-signoff.mjs';
 
 const stateName = 'finish-state.json';
 
@@ -105,21 +107,29 @@ function result(jobFolder, state, status) {
   return value;
 }
 
-function requirePromoteRecord(jobFolder) {
+// A job is signed off by its promote record, or, when it drafts no catalog
+// entry, by Daniel's state-by-state approval (atelier-engine/lib/state-signoff.mjs).
+// The evidence checks which route the merged catalog calls for.
+function requireSignoff(jobFolder, job) {
   const file = path.join(jobFolder, 'signoff.json');
-  if (!existsSync(file)) throw new Error('finish refuses to open a pull request until the job folder holds a promote record');
+  if (!existsSync(file)) throw new Error('finish refuses to open a pull request until the job folder holds a promote record or a state-by-state sign-off');
   const record = json(file, 'signoff.json');
+  if (isStateRecord(record)) {
+    const problems = jobStateSignoffProblems(jobFolder, record, job.id);
+    if (problems.length) throw new Error(`finish refuses to open a pull request until the state-by-state sign-off is complete: ${problems.join('; ')}`);
+    return record;
+  }
   if (record.status !== 'promoted') throw new Error('finish refuses to open a pull request until the promote record is complete');
   return record;
 }
 
 export async function finishJob({
   jobFolder, evidenceFolder, github = defaultGithub, git = defaultGit,
-  deployReader = defaultDeployReader, pin = pinApp,
+  deployReader = defaultDeployReader, pin = pinApp, gateRunner = runGateAtCommit,
 }) {
   const job = json(path.join(jobFolder, 'job.json'), 'job.json');
   if (!job.finish || !job.finish.designSystem) throw new Error('job.json must contain finish.designSystem configuration');
-  requirePromoteRecord(jobFolder);
+  requireSignoff(jobFolder, job);
   if (job.finish.blockers?.length) throw new Error(`finish refused: ${job.finish.blockers.join('; ')}`);
   const evidence = evidenceFolder || job.finish.evidenceFolder;
   if (!evidence) throw new Error('finish requires an evidence folder argument or job.finish.evidenceFolder');
@@ -153,7 +163,7 @@ export async function finishJob({
 
   async function recordOutcome(deployRecord) {
     state.report = await writeCompleteEvidenceSet({
-      jobFolders, jobFolder, evidenceFolder: evidence, snapshot: outputHashes, state, git, deployRecord,
+      jobFolders, jobFolder, evidenceFolder: evidence, snapshot: outputHashes, state, git, deployRecord, gateRunner,
     });
     save();
     return result(jobFolder, state, state.report.job_passed === true ? 'complete' : 'failed');
