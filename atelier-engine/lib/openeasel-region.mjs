@@ -46,12 +46,14 @@ function bindingFor(name, expr) {
   }
 }
 
-export function readRegion(source, region) {
+// The recipe states the platform its caller read from the job; readRegion never
+// chooses one.
+export function readRegion(source, region, platform) {
   const file = ts.createSourceFile('practice.jsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JSX);
-  return extractRegion(file, region);
+  return extractRegion(file, region, platform);
 }
 
-function extractRegion(file, { id, offset, collection = 'items' }) {
+function extractRegion(file, { id, offset, collection = 'items' }, platform) {
   if (file.parseDiagnostics.length) throw new Error('malformed JSX');
   if (!/^[a-zA-Z][a-zA-Z0-9]*$/.test(collection) || collection === 'item') throw new Error('collection');
   let region;
@@ -124,7 +126,7 @@ function extractRegion(file, { id, offset, collection = 'items' }) {
     }
     return node;
   }
-  const recipe = { id, version: 1, platform: 'desktop', root: element(region) };
+  const recipe = { id, version: 1, platform, root: element(region) };
   resolve(recipe);
   return { recipe, evidence, gaps, end: region.end };
 }
@@ -156,7 +158,7 @@ export function checkModule({ entry, stylesheet, source, region }, conversion) {
       param.questionToken || param.type || param.modifiers) return false;
   const body = ungroup(fn.body);
   if (!ts.isJsxElement(body) || body.getStart(file) !== region.offset || body.end !== conversion.end ||
-      !isDeepStrictEqual(extractRegion(file, region), conversion)) return false;
+      !isDeepStrictEqual(extractRegion(file, region, conversion.recipe.platform), conversion)) return false;
   const required = new Set(conversion.evidence.map(row => hostProps.get(row.kind)).filter(Boolean));
   for (const prop of param.name.elements) {
     if (!ts.isIdentifier(prop.name) || prop.propertyName || prop.initializer || prop.dotDotDotToken ||

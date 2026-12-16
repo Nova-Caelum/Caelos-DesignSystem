@@ -12,6 +12,16 @@ import {bindAnalysis} from '../atelier-engine/lib/openeasel-delta.mjs'
 import {hash} from '../atelier-engine/lib/openeasel-lint.mjs'
 import {approvalScope} from '../atelier-engine/lib/openeasel-signoff.mjs'
 
+// Convert reads the platform from the job: a mobile job converts a mobile recipe, and
+// the desktop-only catalog then has no value that serves it.
+test('a mobile job converts a mobile recipe and finds no desktop value to integrate',async()=>{
+  const {analysis}=practice()
+  const report=await analyze({...analysis,platform:'mobile'})
+  assert.equal(report.status,'failed')
+  assert.equal(report.recipe.platform,'mobile')
+  assert.deepEqual(report.gaps,[{reason:'no compatible sibling for paint.desktop.title'}])
+})
+
 test('analyze replays the module and its CSS before matching, never trusting a supplied DOM',async()=>{
   const {analysis}=practice()
   const request=JSON.stringify(analysis)
@@ -39,7 +49,7 @@ test('analyze replays the module and its CSS before matching, never trusting a s
   for (const mutate of [
     a=>a.source.files['other.css']='',a=>a.catalogPin='wrong',
     a=>a.source.files['view.jsx']+='; sideEffect()',
-    a=>a.environment.samples[0].root={},a=>a.platform='mobile',a=>a.environment.browser='stale',
+    a=>a.environment.samples[0].root={},a=>a.region.platform='mobile',a=>a.environment.browser='stale',
     a=>a.source.files['view.css']+='.orphan{color:#123456}'
   ]) {
     const a=JSON.parse(request)

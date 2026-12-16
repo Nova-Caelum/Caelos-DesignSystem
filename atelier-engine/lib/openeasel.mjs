@@ -1,4 +1,7 @@
-// Desktop practice grammar. The recipe contains only data. Target code comes from this table.
+// Practice grammar. The recipe contains only data. Target code comes from this table.
+// What each platform may hold comes from openeasel-platform.mjs.
+import { fieldRefusal, platformRefusal } from './openeasel-platform.mjs';
+
 const expressions = new Map([
   ['name', ['"aria-label"', 'label']],
   ['title', ['title', 'item.hint']],
@@ -20,11 +23,14 @@ function fields(object, allowed, path) {
 // A parent reference reuses a complete recipe. Overrides are outside this experiment.
 export function resolve(recipe, parents = new Map()) {
   const seen = new Set();
+  const platform = recipe?.platform;
   while (recipe) {
     fields(recipe, ['id', 'version', 'platform', 'parent', 'root', 'kind'], 'recipe');
     if (Object.hasOwn(recipe, 'kind')) check(typeof recipe.kind === 'string', 'invalid label');
     check(typeof recipe.id === 'string' && recipe.id.trim(), 'recipe.id');
-    check(recipe.version === 1 && recipe.platform === 'desktop', 'unsupported version or platform');
+    check(recipe.version === 1, 'unsupported version');
+    check(!platformRefusal(recipe.platform), platformRefusal(recipe.platform));
+    check(recipe.platform === platform, 'parent ' + recipe.id + ' has platform ' + recipe.platform + '; a ' + platform + ' recipe cannot reuse it');
     check(!seen.has(recipe.id), 'parent cycle: ' + [...seen, recipe.id].join(' -> '));
     seen.add(recipe.id);
     if (!Object.hasOwn(recipe, 'parent')) break;
@@ -48,6 +54,7 @@ export function resolve(recipe, parents = new Map()) {
     check(Array.isArray(bindings) && new Set(bindings).size === bindings.length, id + ': bindings');
     for (const binding of bindings) {
       check(expressions.has(binding), id + ': unknown binding');
+      check(!fieldRefusal(platform, binding), id + ': ' + fieldRefusal(platform, binding));
       check(binding === 'name' || scoped, id + ': unbound item');
       check(!['activate', 'disabled'].includes(binding) || tag === 'button', id + ': button required');
     }

@@ -1,0 +1,1143 @@
+{
+ "$comment": "The chat-list sheet gaps from the S2 Integrate sign-off (token_catalog/gap-repair.signoff.json at b070d07, equal to the live-r2 capture run.json signoff.gaps), cut to the fields the OpenEasel template step reads.",
+ "source": "token_catalog/gap-repair.signoff.json@b070d07",
+ "gaps": [
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:14:116",
+   "component": "ChatListSheet",
+   "part": "backdrop",
+   "property": "--files-border-subtle",
+   "value": "color-mix(in srgb, var(--primitives-foundation-separator-ink) 18%, transparent)",
+   "bindings": [
+    {
+     "use": "colour",
+     "role": "primitives.shared.surface.chat-list-sheet.subtle-border-ink",
+     "action": "draft"
+    },
+    {
+     "use": "alpha",
+     "role": "primitives.shared.surface.chat-list-sheet.subtle-border-alpha",
+     "action": "draft"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:226:356",
+   "component": "ChatListSheet",
+   "part": "backdrop",
+   "property": "--files-shadow-menu",
+   "value": "0 var(--base-space-px-15) var(--base-size-px-48) color-mix(in srgb, var(--sys-color-chrome) 70%, transparent)",
+   "bindings": [
+    {
+     "use": "shadow",
+     "role": "primitives.shared.surface.shadow.top",
+     "action": "nearest"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:360:491",
+   "component": "ChatListSheet",
+   "part": "backdrop",
+   "property": "--files-shadow-sheet",
+   "value": "0 var(--base-space-px-24) var(--base-size-px-60) color-mix(in srgb, var(--sys-color-chrome) 70%, transparent)",
+   "bindings": [
+    {
+     "use": "shadow",
+     "role": "primitives.shared.surface.shadow.top",
+     "action": "nearest"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:495:550",
+   "component": "ChatListSheet",
+   "part": "backdrop",
+   "property": "--files-duration-in",
+   "value": "var(--base-motion-duration-ms-220)",
+   "bindings": [
+    {
+     "use": "duration",
+     "role": "base.motion.duration.ms-220",
+     "action": "direct"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:554:611",
+   "component": "ChatListSheet",
+   "part": "backdrop",
+   "property": "--files-duration-move",
+   "value": "var(--base-motion-duration-ms-260)",
+   "bindings": [
+    {
+     "use": "duration",
+     "role": "base.motion.duration.ms-260",
+     "action": "direct"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:615:673",
+   "component": "ChatListSheet",
+   "part": "backdrop",
+   "property": "--files-ease",
+   "value": "var(--base-motion-easing-curve-0-16-1-0-3-1)",
+   "bindings": [
+    {
+     "use": "easing",
+     "role": "base.motion.easing.curve-0-16-1-0-3-1",
+     "action": "direct"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:677:692",
+   "component": "ChatListSheet",
+   "part": "backdrop",
+   "property": "position",
+   "value": "fixed",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:696:704",
+   "component": "ChatListSheet",
+   "part": "backdrop",
+   "property": "inset",
+   "value": "0",
+   "bindings": [
+    {
+     "use": "inset",
+     "role": "base.space.px-0",
+     "action": "direct"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:708:720",
+   "component": "ChatListSheet",
+   "part": "backdrop",
+   "property": "z-index",
+   "value": "110",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:724:737",
+   "component": "ChatListSheet",
+   "part": "backdrop",
+   "property": "display",
+   "value": "flex",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:741:762",
+   "component": "ChatListSheet",
+   "part": "backdrop",
+   "property": "align-items",
+   "value": "flex-end",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:766:789",
+   "component": "ChatListSheet",
+   "part": "backdrop",
+   "property": "justify-content",
+   "value": "center",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:793:865",
+   "component": "ChatListSheet",
+   "part": "backdrop",
+   "property": "background",
+   "value": "color-mix(in srgb, var(--sys-color-ground) 68%, transparent)",
+   "bindings": [
+    {
+     "use": "colour",
+     "role": "primitives.shared.surface.layer.ground",
+     "action": "reuse"
+    },
+    {
+     "use": "alpha",
+     "role": "primitives.shared.surface.chat-list-sheet.backdrop-scrim-alpha",
+     "action": "draft"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:869:945",
+   "component": "ChatListSheet",
+   "part": "backdrop",
+   "property": "animation",
+   "value": "files-backdrop-in var(--files-duration-in) var(--files-ease) both",
+   "bindings": [
+    {
+     "use": "duration",
+     "role": "base.motion.duration.ms-220",
+     "action": "direct"
+    },
+    {
+     "use": "easing",
+     "role": "base.motion.easing.curve-0-16-1-0-3-1",
+     "action": "direct"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:14051:14066",
+   "component": "ChatListSheet",
+   "part": "backdrop",
+   "property": "animation",
+   "value": "none",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/chat-list-sheet.module.css:249:284",
+   "component": "ChatListSheet",
+   "part": "dialog",
+   "property": "background",
+   "value": "var(--sys-color-chrome)",
+   "bindings": [
+    {
+     "use": "colour",
+     "role": "primitives.shared.surface.layer.chrome",
+     "action": "reuse"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:961:979",
+   "component": "ChatListSheet",
+   "part": "dialog",
+   "property": "position",
+   "value": "relative",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:983:996",
+   "component": "ChatListSheet",
+   "part": "dialog",
+   "property": "display",
+   "value": "flex",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:1000:1022",
+   "component": "ChatListSheet",
+   "part": "dialog",
+   "property": "flex-direction",
+   "value": "column",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:1026:1067",
+   "component": "ChatListSheet",
+   "part": "dialog",
+   "property": "width",
+   "value": "min(100%, var(--base-size-px-460))",
+   "bindings": [
+    {
+     "use": "width",
+     "role": "base.size.px-460",
+     "action": "nearest"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:1071:1084",
+   "component": "ChatListSheet",
+   "part": "dialog",
+   "property": "height",
+   "value": "92dvh",
+   "bindings": [
+    {
+     "use": "height",
+     "role": "base.ratio.fraction-0-95",
+     "action": "nearest"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:1088:1104",
+   "component": "ChatListSheet",
+   "part": "dialog",
+   "property": "overflow",
+   "value": "hidden",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:1108:1172",
+   "component": "ChatListSheet",
+   "part": "dialog",
+   "property": "border-radius",
+   "value": "var(--base-size-px-44) var(--base-size-px-44) 0 0",
+   "bindings": [
+    {
+     "use": "border-radius",
+     "role": "primitives.shared.surface.chat-list-sheet.sheet-top-corner-radius",
+     "action": "draft"
+    },
+    {
+     "use": "border-radius",
+     "role": "primitives.shared.surface.chat-list-sheet.sheet-bottom-corner-radius",
+     "action": "draft"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:1176:1211",
+   "component": "ChatListSheet",
+   "part": "dialog",
+   "property": "background",
+   "value": "var(--sys-color-chrome)",
+   "bindings": [
+    {
+     "use": "colour",
+     "role": "primitives.shared.surface.layer.chrome",
+     "action": "reuse"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:1215:1252",
+   "component": "ChatListSheet",
+   "part": "dialog",
+   "property": "box-shadow",
+   "value": "var(--files-shadow-sheet)",
+   "bindings": [
+    {
+     "use": "shadow",
+     "role": "primitives.shared.surface.shadow.top",
+     "action": "nearest"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:1256:1336",
+   "component": "ChatListSheet",
+   "part": "dialog",
+   "property": "animation",
+   "value": "files-sheet-in var(--files-duration-move) var(--files-ease) backwards",
+   "bindings": [
+    {
+     "use": "duration",
+     "role": "base.motion.duration.ms-260",
+     "action": "direct"
+    },
+    {
+     "use": "easing",
+     "role": "base.motion.easing.curve-0-16-1-0-3-1",
+     "action": "direct"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:1340:1527",
+   "component": "ChatListSheet",
+   "part": "dialog",
+   "property": "transition",
+   "value": "width var(--files-duration-move) var(--files-ease),\n    height var(--files-duration-move) var(--files-ease),\n    border-radius var(--files-duration-move) var(--files-ease)",
+   "bindings": [
+    {
+     "use": "duration",
+     "role": "base.motion.duration.ms-260",
+     "action": "direct"
+    },
+    {
+     "use": "easing",
+     "role": "base.motion.easing.curve-0-16-1-0-3-1",
+     "action": "direct"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:12800:12853",
+   "component": "ChatListSheet",
+   "part": "dialog",
+   "property": "height",
+   "value": "min(92dvh, calc(var(--base-size-px-460) * 2))",
+   "bindings": [
+    {
+     "use": "height",
+     "role": "base.size.px-460",
+     "action": "nearest"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:1648:1658",
+   "component": "ChatListSheet",
+   "part": "grabber",
+   "property": "flex",
+   "value": "none",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:1662:1691",
+   "component": "ChatListSheet",
+   "part": "grabber",
+   "property": "width",
+   "value": "var(--base-size-px-34)",
+   "bindings": [
+    {
+     "use": "width",
+     "role": "primitives.shared.surface.chat-list-sheet.grabber-width",
+     "action": "draft"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:1695:1724",
+   "component": "ChatListSheet",
+   "part": "grabber",
+   "property": "height",
+   "value": "var(--base-size-px-6)",
+   "bindings": [
+    {
+     "use": "height",
+     "role": "primitives.shared.surface.chat-list-sheet.grabber-height",
+     "action": "draft"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:1728:1786",
+   "component": "ChatListSheet",
+   "part": "grabber",
+   "property": "margin",
+   "value": "var(--base-space-px-8) auto var(--base-space-px-5)",
+   "bindings": [
+    {
+     "use": "margin",
+     "role": "base.space.px-8",
+     "action": "direct"
+    },
+    {
+     "use": "margin",
+     "role": "base.space.px-5",
+     "action": "direct"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:1870:1918",
+   "component": "ChatListSheet",
+   "part": "grabber",
+   "property": "border-radius",
+   "value": "calc(var(--app-touch-target) / 2)",
+   "bindings": [
+    {
+     "use": "border-radius",
+     "role": "base.size.px-48",
+     "action": "nearest"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:1922:1960",
+   "component": "ChatListSheet",
+   "part": "grabber",
+   "property": "background",
+   "value": "var(--files-border-strong)",
+   "bindings": [
+    {
+     "use": "colour",
+     "role": "primitives.shared.surface.chat-list-sheet.subtle-border-ink",
+     "action": "draft"
+    },
+    {
+     "use": "alpha",
+     "role": "primitives.shared.surface.chat-list-sheet.files-border-strong-alpha",
+     "action": "draft"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:2091:2109",
+   "component": "ChatListSheet",
+   "part": "grabber",
+   "property": "touch-action",
+   "value": "none",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:2113:2130",
+   "component": "ChatListSheet",
+   "part": "grabber",
+   "property": "user-select",
+   "value": "none",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:4295:4308",
+   "component": "ChatListSheet",
+   "part": "list-area",
+   "property": "min-height",
+   "value": "0",
+   "bindings": [
+    {
+     "use": "min-height",
+     "role": "primitives.shared.surface.chat-list-sheet.list-min-height",
+     "action": "draft"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:4312:4319",
+   "component": "ChatListSheet",
+   "part": "list-area",
+   "property": "flex",
+   "value": "1",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:4323:4339",
+   "component": "ChatListSheet",
+   "part": "list-area",
+   "property": "overflow-y",
+   "value": "auto",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:4343:4371",
+   "component": "ChatListSheet",
+   "part": "list-area",
+   "property": "overscroll-behavior",
+   "value": "contain",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:4375:4394",
+   "component": "ChatListSheet",
+   "part": "list-area",
+   "property": "touch-action",
+   "value": "pan-y",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:4883:4941",
+   "component": "ChatListSheet",
+   "part": "list",
+   "property": "padding",
+   "value": "0 var(--base-space-px-12) var(--base-space-px-24)",
+   "bindings": [
+    {
+     "use": "padding",
+     "role": "base.space.px-0",
+     "action": "direct"
+    },
+    {
+     "use": "padding",
+     "role": "base.space.px-12",
+     "action": "direct"
+    },
+    {
+     "use": "padding",
+     "role": "base.space.px-24",
+     "action": "direct"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:4959:4972",
+   "component": "ChatListSheet",
+   "part": "button",
+   "property": "display",
+   "value": "flex",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:4976:4987",
+   "component": "ChatListSheet",
+   "part": "button",
+   "property": "width",
+   "value": "100%",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:4991:5003",
+   "component": "ChatListSheet",
+   "part": "button",
+   "property": "height",
+   "value": "auto",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:5007:5074",
+   "component": "ChatListSheet",
+   "part": "button",
+   "property": "min-height",
+   "value": "calc(var(--app-touch-target) + var(--base-space-px-24))",
+   "bindings": [
+    {
+     "use": "min-height",
+     "role": "base.size.px-48",
+     "action": "nearest"
+    },
+    {
+     "use": "min-height",
+     "role": "base.space.px-24",
+     "action": "nearest"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:5078:5097",
+   "component": "ChatListSheet",
+   "part": "button",
+   "property": "align-items",
+   "value": "center",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:5101:5129",
+   "component": "ChatListSheet",
+   "part": "button",
+   "property": "gap",
+   "value": "var(--base-space-px-12)",
+   "bindings": [
+    {
+     "use": "gap",
+     "role": "base.space.px-12",
+     "action": "direct"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:5133:5188",
+   "component": "ChatListSheet",
+   "part": "button",
+   "property": "padding",
+   "value": "var(--base-space-px-10) var(--base-space-px-8)",
+   "bindings": [
+    {
+     "use": "padding",
+     "role": "base.space.px-10",
+     "action": "direct"
+    },
+    {
+     "use": "padding",
+     "role": "base.space.px-8",
+     "action": "direct"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:5192:5263",
+   "component": "ChatListSheet",
+   "part": "button",
+   "property": "border-bottom",
+   "value": "var(--base-border-px-1) solid var(--files-border-subtle)",
+   "bindings": [
+    {
+     "use": "border-width",
+     "role": "primitives.shared.surface.chat-list-sheet.row-divider-width",
+     "action": "draft"
+    },
+    {
+     "use": "colour",
+     "role": "primitives.shared.surface.chat-list-sheet.subtle-border-ink",
+     "action": "draft"
+    },
+    {
+     "use": "alpha",
+     "role": "primitives.shared.surface.chat-list-sheet.subtle-border-alpha",
+     "action": "draft"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:5267:5283",
+   "component": "ChatListSheet",
+   "part": "button",
+   "property": "border-radius",
+   "value": "0",
+   "bindings": [
+    {
+     "use": "border-radius",
+     "role": "primitives.shared.surface.chat-list-sheet.sheet-bottom-corner-radius",
+     "action": "draft"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:5287:5303",
+   "component": "ChatListSheet",
+   "part": "button",
+   "property": "text-align",
+   "value": "left",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:5307:5326",
+   "component": "ChatListSheet",
+   "part": "button",
+   "property": "white-space",
+   "value": "normal",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:5428:5462",
+   "component": "ChatListSheet",
+   "part": "leading-icon",
+   "property": "width",
+   "value": "var(--app-icon-size-inline)",
+   "bindings": [
+    {
+     "use": "width",
+     "role": "primitives.shared.icon.size",
+     "action": "reuse"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:5466:5501",
+   "component": "ChatListSheet",
+   "part": "leading-icon",
+   "property": "height",
+   "value": "var(--app-icon-size-inline)",
+   "bindings": [
+    {
+     "use": "height",
+     "role": "primitives.shared.icon.size",
+     "action": "reuse"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:5505:5544",
+   "component": "ChatListSheet",
+   "part": "leading-icon",
+   "property": "color",
+   "value": "var(--sys-color-text-supporting)",
+   "bindings": [
+    {
+     "use": "colour",
+     "role": "primitives.shared.icon.chat-list-sheet.icon-supporting-tint",
+     "action": "draft"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:5566:5578",
+   "component": "ChatListSheet",
+   "part": "text-group",
+   "property": "min-width",
+   "value": "0",
+   "bindings": [
+    {
+     "use": "min-width",
+     "role": "primitives.shared.surface.chat-list-sheet.list-min-height",
+     "action": "draft"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:5582:5589",
+   "component": "ChatListSheet",
+   "part": "text-group",
+   "property": "flex",
+   "value": "1",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:5618:5632",
+   "component": "ChatListSheet",
+   "part": "title",
+   "property": "display",
+   "value": "block",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:5636:5652",
+   "component": "ChatListSheet",
+   "part": "title",
+   "property": "overflow",
+   "value": "hidden",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:5656:5692",
+   "component": "ChatListSheet",
+   "part": "title",
+   "property": "color",
+   "value": "var(--sys-color-text-primary)",
+   "bindings": [
+    {
+     "use": "colour",
+     "role": "primitives.shared.typography.tone.default",
+     "action": "reuse"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:5696:5727",
+   "component": "ChatListSheet",
+   "part": "title",
+   "property": "font-size",
+   "value": "var(--app-type-body)",
+   "bindings": [
+    {
+     "use": "font-size",
+     "role": "primitives.shared.typography.size.mobile-body",
+     "action": "draft"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:5731:5764",
+   "component": "ChatListSheet",
+   "part": "title",
+   "property": "line-height",
+   "value": "var(--app-line-body)",
+   "bindings": [
+    {
+     "use": "line-height",
+     "role": "primitives.shared.typography.line.mobile-body",
+     "action": "draft"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:5768:5811",
+   "component": "ChatListSheet",
+   "part": "title",
+   "property": "font-weight",
+   "value": "var(--base-type-weight-medium)",
+   "bindings": [
+    {
+     "use": "font-weight",
+     "role": "primitives.shared.typography.weight.mobile-title",
+     "action": "draft"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:5815:5838",
+   "component": "ChatListSheet",
+   "part": "title",
+   "property": "text-overflow",
+   "value": "ellipsis",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:5842:5861",
+   "component": "ChatListSheet",
+   "part": "title",
+   "property": "white-space",
+   "value": "nowrap",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:6182:6238",
+   "component": "ChatListSheet",
+   "part": "status-note",
+   "property": "padding",
+   "value": "var(--base-space-px-30) var(--base-space-px-15)",
+   "bindings": [
+    {
+     "use": "padding",
+     "role": "base.space.px-30",
+     "action": "direct"
+    },
+    {
+     "use": "padding",
+     "role": "base.space.px-15",
+     "action": "direct"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:6242:6281",
+   "component": "ChatListSheet",
+   "part": "status-note",
+   "property": "color",
+   "value": "var(--sys-color-text-supporting)",
+   "bindings": [
+    {
+     "use": "colour",
+     "role": "primitives.shared.typography.tone.muted",
+     "action": "reuse"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:6285:6317",
+   "component": "ChatListSheet",
+   "part": "status-note",
+   "property": "font-size",
+   "value": "var(--app-type-label)",
+   "bindings": [
+    {
+     "use": "font-size",
+     "role": "primitives.shared.typography.size.mobile-label",
+     "action": "draft"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:6321:6355",
+   "component": "ChatListSheet",
+   "part": "status-note",
+   "property": "line-height",
+   "value": "var(--app-line-label)",
+   "bindings": [
+    {
+     "use": "line-height",
+     "role": "primitives.shared.typography.line.mobile-label",
+     "action": "draft"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:6359:6377",
+   "component": "ChatListSheet",
+   "part": "status-note",
+   "property": "text-align",
+   "value": "center",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:19929:19966",
+   "component": "ChatListSheet",
+   "part": "button",
+   "property": "background",
+   "value": "var(--sys-color-elevated)",
+   "bindings": [
+    {
+     "use": "colour",
+     "role": "primitives.shared.surface.layer.elevated",
+     "action": "reuse"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:5888:5902",
+   "component": "ChatListSheet",
+   "part": "secondary",
+   "property": "display",
+   "value": "block",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:5906:5940",
+   "component": "ChatListSheet",
+   "part": "secondary",
+   "property": "margin-top",
+   "value": "var(--base-space-px-2)",
+   "bindings": [
+    {
+     "use": "margin-top",
+     "role": "base.space.px-2",
+     "action": "direct"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:5944:5983",
+   "component": "ChatListSheet",
+   "part": "secondary",
+   "property": "color",
+   "value": "var(--sys-color-text-supporting)",
+   "bindings": [
+    {
+     "use": "colour",
+     "role": "primitives.shared.typography.tone.muted",
+     "action": "reuse"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:5987:6040",
+   "component": "ChatListSheet",
+   "part": "secondary",
+   "property": "font-family",
+   "value": "var(--primitives-typography-family-mono)",
+   "bindings": [
+    {
+     "use": "font-family",
+     "role": "primitives.shared.typography.family.mono",
+     "action": "reuse"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:6044:6075",
+   "component": "ChatListSheet",
+   "part": "secondary",
+   "property": "font-size",
+   "value": "var(--app-type-code)",
+   "bindings": [
+    {
+     "use": "font-size",
+     "role": "primitives.shared.typography.size.mobile-label",
+     "action": "draft"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:6079:6113",
+   "component": "ChatListSheet",
+   "part": "secondary",
+   "property": "line-height",
+   "value": "var(--app-line-label)",
+   "bindings": [
+    {
+     "use": "line-height",
+     "role": "primitives.shared.typography.line.mobile-label",
+     "action": "draft"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:6117:6161",
+   "component": "ChatListSheet",
+   "part": "secondary",
+   "property": "font-weight",
+   "value": "var(--base-type-weight-regular)",
+   "bindings": [
+    {
+     "use": "font-weight",
+     "role": "primitives.shared.typography.weight.mobile-secondary",
+     "action": "draft"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/model-selector-sheet.module.css:8222:8232",
+   "component": "ChatListSheet",
+   "part": "current-mark",
+   "property": "flex",
+   "value": "none",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/model-selector-sheet.module.css:8236:8263",
+   "component": "ChatListSheet",
+   "part": "current-mark",
+   "property": "width",
+   "value": "var(--app-icon-size)",
+   "bindings": [
+    {
+     "use": "width",
+     "role": "primitives.shared.icon.chat-list-sheet.mark-icon-size",
+     "action": "draft"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/model-selector-sheet.module.css:8267:8295",
+   "component": "ChatListSheet",
+   "part": "current-mark",
+   "property": "height",
+   "value": "var(--app-icon-size)",
+   "bindings": [
+    {
+     "use": "height",
+     "role": "primitives.shared.icon.chat-list-sheet.mark-icon-size",
+     "action": "draft"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/model-selector-sheet.module.css:8299:8340",
+   "component": "ChatListSheet",
+   "part": "current-mark",
+   "property": "color",
+   "value": "var(--sys-color-action-blue-hover)",
+   "bindings": [
+    {
+     "use": "colour",
+     "role": "primitives.shared.icon.chat-list-sheet.mark-active-accent",
+     "action": "draft"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/model-selector-sheet.module.css:8344:8361",
+   "component": "ChatListSheet",
+   "part": "current-mark",
+   "property": "stroke-width",
+   "value": "1.5",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:2673:2687",
+   "component": "ChatListSheet",
+   "part": "done-badge",
+   "property": "display",
+   "value": "block",
+   "bindings": []
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:2691:2730",
+   "component": "ChatListSheet",
+   "part": "done-badge",
+   "property": "color",
+   "value": "var(--sys-color-text-supporting)",
+   "bindings": [
+    {
+     "use": "colour",
+     "role": "primitives.shared.typography.tone.muted",
+     "action": "reuse"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:2734:2787",
+   "component": "ChatListSheet",
+   "part": "done-badge",
+   "property": "font-family",
+   "value": "var(--primitives-typography-family-mono)",
+   "bindings": [
+    {
+     "use": "font-family",
+     "role": "primitives.shared.typography.family.mono",
+     "action": "reuse"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:2791:2822",
+   "component": "ChatListSheet",
+   "part": "done-badge",
+   "property": "font-size",
+   "value": "var(--app-type-code)",
+   "bindings": [
+    {
+     "use": "font-size",
+     "role": "primitives.shared.typography.size.mobile-label",
+     "action": "draft"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:2826:2860",
+   "component": "ChatListSheet",
+   "part": "done-badge",
+   "property": "line-height",
+   "value": "var(--app-line-label)",
+   "bindings": [
+    {
+     "use": "line-height",
+     "role": "primitives.shared.typography.line.mobile-label",
+     "action": "draft"
+    }
+   ]
+  },
+  {
+   "occurrence": "css:components/chat/files-sheet.module.css:2864:2920",
+   "component": "ChatListSheet",
+   "part": "done-badge",
+   "property": "letter-spacing",
+   "value": "calc(var(--base-type-tracking-ui) * 4em)",
+   "bindings": [
+    {
+     "use": "letter-spacing",
+     "role": "base.type.tracking.ui",
+     "action": "nearest"
+    }
+   ]
+  }
+ ]
+}

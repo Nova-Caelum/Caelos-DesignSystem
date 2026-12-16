@@ -3,6 +3,7 @@ import { emitV2, resolveV2 } from './openeasel-portable.mjs';
 import { createHash } from 'node:crypto';
 import { emitReact, resolve } from './openeasel.mjs';
 import { media, lint, tokenName, hash } from './openeasel-lint.mjs';
+import { stateRefusal } from './openeasel-platform.mjs';
 
 // Explicit review-only projection. No source text or application dependency.
 export function preview({ ir, catalog, bindings = [], policy }) {
@@ -30,6 +31,8 @@ function target({ recipe, styles }, bindings, parents) {
   const seen = new Set();
   const emitted = bindings.map((row, i) => {
     const { part, state, property, pointer } = row;
+    const refusal = states.has(state) && stateRefusal(recipe.platform, state);
+    if (refusal) throw Error('unsupported binding ' + i + ': ' + refusal);
     const node = nodes.get(part);
     const bound = key => modern ? Object.hasOwn(node, key) : node.bindings.includes(key);
     if (!node || !properties.has(property) || !states.has(state) ||
@@ -70,6 +73,11 @@ export function generate({ ir, recipe, catalog, bindings, policy, parents: refer
   if ((ir.gate?.structure !== undefined || (ir.recipe.version === 1 && ir.recipe.root && ir.gate?.status === 'clean')) &&
       ir.gate.structure !== hash(ir.recipe.root)) {
     return { status: 'failed', audit, gaps: ['converted structure changed'] };
+  }
+  // Convert states the job's platform once; no later caller can switch it.
+  if ((ir.gate?.platform !== undefined || (ir.recipe.version === 1 && ir.recipe.root && ir.gate?.status === 'clean')) &&
+      ir.gate.platform !== platform) {
+    return { status: 'failed', audit, gaps: ['converted platform changed'] };
   }
   if (ir.gate?.status !== 'clean') return {
     status: ir.gate?.status === 'failed' ? 'failed' : 'incomplete', audit, gaps: ['source validation'] };

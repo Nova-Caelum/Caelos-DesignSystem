@@ -49,7 +49,7 @@ test('source actions have one located owner, unsupported behavior stops extracti
   const action = 'onClick={() => onSelect(item.id)}';
   const source = '<div>{items.map(item => <button key={item.id} type="button" disabled={item.disabled} ' +
     action + '>{item.label}</button>)}</div>';
-  const read = text => readRegion(text, { offset: text.indexOf('<div>'), id: 'case' });
+  const read = text => readRegion(text, { offset: text.indexOf('<div>'), id: 'case' }, 'desktop');
   const found = read(source).evidence.filter(row => row.kind === 'activate');
   assert.equal(found.length, 1);
   assert.equal(source.slice(found[0].start, found[0].end), action);
@@ -74,7 +74,8 @@ test('missing capabilities, invalid keys, unbound data and executable fields fai
     assert.throws(() => expand(recipe, [{ ...items[0], id }, items[1]]), /invalid item key/);
   }
   assert.throws(() => expand(recipe, [{ ...items[0], disabled: 'false' }]), /item fields/);
-  assert.throws(() => resolve({ ...recipe, platform: 'mobile' }), /platform/);
+  assert.throws(() => resolve({ ...recipe, platform: 'shared' }), /platform/);
+  assert.throws(() => resolve({ ...recipe, platform: undefined }), /platform/);
   recipe.root.bindings.push('activate');
   assert.throws(() => resolve(recipe), /unbound/);
 });

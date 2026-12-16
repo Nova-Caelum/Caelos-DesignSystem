@@ -153,3 +153,16 @@ test("numeric tier zero is retained and malformed metadata cannot authorize a pr
     assert.deepEqual(only({owner}, {...place, condition: invalid}).proposals, [])
   }
 })
+
+// One platform rule (catalog-platform.mjs): a value takes the platform its nearest
+// declaring entry states, and a value nothing declares is unknown, never compatible.
+test("a value inherits its entry's platform, and an undeclared value is never compatible", () => {
+  const {platform: _, ...unstated} = metadata
+  const entry = (platform) => ({$extensions: {"app.caelos": platform ? {platform} : {}}, owner: sampleLeaf(unstated)})
+  assert.deepEqual(only({group: entry("shared")}).proposals.map(p => p.path), ["group.owner"])
+  assert.deepEqual(only({group: entry("desktop")}).proposals.map(p => p.path), ["group.owner"])
+  assert.deepEqual(only({group: entry("desktop")}, place, "mobile").proposals, [])
+  assert.deepEqual(only({group: entry(null)}).proposals, [])
+  const middle = {owner: sampleLeaf(metadata, "{middle}"), middle: sampleLeaf({})}
+  assert.match(only(middle).issues.map(i => i.reason).join(), /unknown or incompatible platform at middle/)
+})

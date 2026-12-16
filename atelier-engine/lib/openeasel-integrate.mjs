@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { match } from './openeasel-match.mjs';
 import { hash, tokenName, trace } from './openeasel-lint.mjs';
+import { platformOf, serves } from './catalog-platform.mjs';
 
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const text = value => typeof value === 'string' && value.trim().length > 0;
@@ -51,9 +52,10 @@ function indexCatalog(catalog, platform) {
     }
     names.add(tokenName(path));
     const info = meta(node);
-    if (![platform, 'shared'].includes(info.platform) || !text(info.property)) return;
+    const declared = platformOf(catalog, path);
+    if (!serves(declared, platform) || !text(info.property)) return;
     if (info.purpose || info.part) owners.add(roleKey(info));
-    if (info.tier !== 1 || !approved(info) || info.platform !== platform) return;
+    if (info.tier !== 1 || !approved(info) || declared !== platform) return;
     const key = node.$type + '/' + css(info.property);
     if (!siblings.has(key)) siblings.set(key, []);
     siblings.get(key).push(path.join('.'));
@@ -100,8 +102,7 @@ function dependencies(proposal, catalog, platform, draftPaths) {
   const paths = [];
   for (const [i, item] of chain.entries()) {
     const path = item.reference.slice(1, -1);
-    if (path !== proposal.chain[i].path || ![platform, 'shared'].includes(item.platform) ||
-        (item.namespace && ![platform, 'shared'].includes(item.namespace)) ||
+    if (path !== proposal.chain[i].path || !serves(item.platform, platform) ||
         (item.declaration != null && item.declaration !== item.platform) || item.type !== chain[0].type ||
         (!approved(item) && !(i === 0 && draftPaths.has(path)))) return null;
     paths.push(path);

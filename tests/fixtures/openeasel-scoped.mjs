@@ -8,6 +8,6 @@ export function scoped() {
     'key={item.id} disabled={item.disabled} onClick={() => onSelect(item.id)}>{item.label}</button>)}</nav>';
   const bindings = [{ part: 'n2', state: 'default', pointer: '/styles/0/role',
     selector: '.title', property: 'color', purpose: '/purposes/title' }];
-  return { source, css: '.title{color:var(--ink-shared-title)}', catalog, bindings,
+  return { source, css: '.title{color:var(--ink-shared-title)}', catalog, bindings, platform: 'desktop',
     revision: 'scoped-v1', region: { id: 'choices', offset: source.indexOf('<nav') } };
 }

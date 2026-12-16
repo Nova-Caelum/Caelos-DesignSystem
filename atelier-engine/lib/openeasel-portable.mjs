@@ -1,4 +1,6 @@
-// Closed desktop recipe grammar. Source, raw attributes and styling are never evaluated.
+// Closed recipe grammar. Source, raw attributes and styling are never evaluated.
+// What each platform may hold comes from openeasel-platform.mjs.
+import { fieldRefusal, platformRefusal } from './openeasel-platform.mjs';
 const tags = new Set(['div', 'nav', 'section', 'header', 'footer', 'aside', 'article',
   'h1', 'h2', 'h3', 'h4', 'kbd', 'p', 'ol', 'ul', 'li', 'span', 'small', 'strong', 'em', 'code', 'button']);
 const defaultSlotTags = ['span', 'small', 'strong', 'em', 'code'];
@@ -136,7 +138,7 @@ function validateSchema(recipe) {
 const typeOf = spec => spec.type === 'enum' ? 'string' : spec.type;
 const absent = spec => spec.optional && !('default' in spec);
 
-function validateTree({ props, actions, root }) {
+function validateTree({ platform, props, actions, root }) {
   const ids = new Set();
   const slots = new Set();
   function expression(expr, item, path, allowMissing = false) {
@@ -188,7 +190,10 @@ function validateTree({ props, actions, root }) {
       if (typeof expr === 'object') label(expr.literal, id);
     };
     if ('when' in node) check(parent && kind(node.when, 'when') === 'boolean', id + '.when');
-    if ('title' in node) check(kind(node.title, 'title', true) === 'string', id + '.title');
+    if ('title' in node) {
+      check(!fieldRefusal(platform, 'title'), id + '.title: ' + fieldRefusal(platform, 'title'));
+      check(kind(node.title, 'title', true) === 'string', id + '.title');
+    }
     if ('name' in node) accessible(node.name, 'name');
     if ('role' in node) check(tag === 'div' && node.role === 'group' && 'name' in node, id + '.role');
     // Only a static, noninteractive leaf may disappear from the accessibility tree.
@@ -242,10 +247,13 @@ function resolveTree(input, parents) {
   const seen = new Set();
   const chain = [];
   let recipe = plain(input);
+  const { platform } = recipe;
   for (;;) {
     stableId(recipe.id, 'recipe.id');
     if (Object.hasOwn(recipe, 'kind')) check(typeof recipe.kind === 'string', 'recipe.kind');
-    check(recipe.version === 2 && recipe.platform === 'desktop', 'version or platform');
+    check(recipe.version === 2, 'version');
+    check(!platformRefusal(recipe.platform), platformRefusal(recipe.platform));
+    check(recipe.platform === platform, 'parent ' + recipe.id + ' has platform ' + recipe.platform + '; a ' + platform + ' recipe cannot reuse it');
     check(!seen.has(recipe.id), 'parent cycle ' + recipe.id);
     seen.add(recipe.id);
     if (!('parent' in recipe)) break;

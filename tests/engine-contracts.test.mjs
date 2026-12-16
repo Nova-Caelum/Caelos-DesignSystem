@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { validateChain } from "../atelier-engine/lib/chain.mjs";
+import { chainSteps, validateChain } from "../atelier-engine/lib/chain.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const fixtures = path.join(root, "tests/fixtures/engine-contracts");
@@ -286,6 +286,11 @@ const chainOrders = {
   creative: ["craft", "match", "diagnose", "kind-gate", "template", "template-land", "integrate", "generate", "assemble", "count-handlers", "finish"],
   "creative-try": ["craft", "match", "diagnose", "kind-gate", "template", "template-land", "integrate", "generate", "assemble", "count-handlers", "land"],
 };
+// With job.json "generator": "openeasel", Integrate runs before generation.
+const openeaselOrders = {
+  apply: ["craft", "match", "diagnose", "observe", "classify", "kind-gate", "integrate", "openeasel-request", "template", "template-land", "generate", "assemble", "count-handlers", "land", "verify-diff", "finish"],
+  "apply-try": ["craft", "match", "diagnose", "observe", "classify", "kind-gate", "integrate", "openeasel-request", "template", "template-land", "generate", "assemble", "count-handlers", "land", "verify-diff"],
+};
 
 test("every chain validates and each job chain has its required order", async (t) => {
   const names = readdirSync(path.join(root, "atelier-engine/chains"), { withFileTypes: true })
@@ -298,7 +303,10 @@ test("every chain validates and each job chain has its required order", async (t
       assert.doesNotThrow(() => validateChain(chain, `chain ${name}`));
       assert.deepEqual(validate(readJson("atelier-engine/chain.schema.json"), chain), [], `chain ${name} must satisfy atelier-engine/chain.schema.json`);
       if (chainOrders[name]) {
-        assert.deepEqual(chain.steps.map((step) => step.step), chainOrders[name]);
+        assert.deepEqual(chainSteps(chain, "templates").map((step) => step.step), chainOrders[name]);
+      }
+      if (openeaselOrders[name]) {
+        assert.deepEqual(chainSteps(chain, "openeasel").map((step) => step.step), openeaselOrders[name]);
       }
     });
   }

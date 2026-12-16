@@ -2,6 +2,7 @@ import { createRequire } from 'node:module';
 import {validRenderer} from './openeasel-receipt.mjs'
 import { draft } from './openeasel-draft.mjs';
 import { hash } from './openeasel-lint.mjs';
+import { actionRefusal } from './openeasel-platform.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 
@@ -29,8 +30,36 @@ function validateSample({ id, width, height, root, action }, platform) {
     children.forEach(visit);
   }
   visit(root);
-  if (action !== undefined && (!parts.has(action?.part) || platform !== 'desktop' ||
-      !['hover', 'press', 'focus'].includes(action.type))) throw Error('Unsupported sample action');
+  if (action === undefined) return;
+  if (!parts.has(action?.part)) throw Error('Unsupported sample action: unknown part');
+  const refusal = actionRefusal(platform, action.type);
+  if (refusal) throw Error('Unsupported sample action: ' + refusal);
+}
+
+// Headless Chromium does not hold :active for an emulated touch: a CDP touchStart,
+// a held synthesized tap and touch-from-mouse all left it unmatched (159.0.8154.6,
+// 2026-12-15), and a pointer press also matches :hover. A mobile press therefore
+// forces the part's :active state through DevTools, the state a touch press holds,
+// and checks that a probe rule on :active applies to that part alone. The forced
+// state lasts as long as its DevTools session, so the session stays open until the
+// page closes.
+async function touchPress(page, part) {
+  const session = await page.context().newCDPSession(page);
+  await session.send('DOM.enable');
+  await session.send('CSS.enable');
+  await session.send('DOM.getDocument', { depth: 0 });
+  const { result } = await session.send('Runtime.evaluate', { expression: 'window.parts.get(' + JSON.stringify(part) + ')' });
+  const { nodeId } = await session.send('DOM.requestNode', { objectId: result.objectId });
+  await session.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['active'] });
+  return page.evaluate(part => {
+    const probe = new CSSStyleSheet();
+    probe.replaceSync(':active{--oe-pressed:yes}:hover{--oe-hovered:yes}');
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, probe];
+    const css = getComputedStyle(window.parts.get(part));
+    const pressed = css.getPropertyValue('--oe-pressed') === 'yes' && css.getPropertyValue('--oe-hovered') !== 'yes';
+    document.adoptedStyleSheets = document.adoptedStyleSheets.slice(0, -1);
+    return pressed;
+  }, part);
 }
 
 // Runs inside a fresh offline document. Never interpret fixture text as markup.
@@ -52,11 +81,13 @@ function mount({ root, sheets }) {
   });
 }
 
-export async function activate(page, action) {
+export async function activate(page, action, platform = 'desktop') {
   await page.mouse.move(-1, -1);
   if (!action) return;
   const node = await page.evaluateHandle(part => window.parts.get(part), action.part);
-  if (action.type === 'focus') {
+  if (platform === 'mobile' && action.type === 'press') {
+    if (await touchPress(page, action.part)) return;
+  } else if (action.type === 'focus') {
     for (let i = 0; i < 32; i++) {
       await page.keyboard.press('Tab');
       if (await node.evaluate(el => el.matches(':focus-visible'))) return;
@@ -153,7 +184,7 @@ async function observe(browser, platform, { width, height, root, action }, sheet
     await page.setContent('<!doctype html><meta name="viewport" content="width=device-width">' +
       '<meta http-equiv="Content-Security-Policy" content="default-src \'none\';style-src \'unsafe-inline\'"><body>');
     await page.evaluate(mount, { root, sheets });
-    await activate(page, action);
+    await activate(page, action, platform);
     return await page.evaluate(measure, sheets);
   } finally {
     await page.close();
