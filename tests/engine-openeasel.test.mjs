@@ -74,7 +74,8 @@ test('missing capabilities, invalid keys, unbound data and executable fields fai
     assert.throws(() => expand(recipe, [{ ...items[0], id }, items[1]]), /invalid item key/);
   }
   assert.throws(() => expand(recipe, [{ ...items[0], disabled: 'false' }]), /item fields/);
-  assert.throws(() => resolve({ ...recipe, platform: 'mobile' }), /platform/);
+  assert.throws(() => resolve({ ...recipe, platform: 'shared' }), /platform/);
+  assert.throws(() => resolve({ ...recipe, platform: undefined }), /platform/);
   recipe.root.bindings.push('activate');
   assert.throws(() => resolve(recipe), /unbound/);
 });

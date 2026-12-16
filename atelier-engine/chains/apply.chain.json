@@ -58,7 +58,13 @@
       "schema": "atelier-engine/contracts/template.schema.json",
       "inputs": ["kind-decisions.json", "kind-matches.json", "wireframe.json", "reference"],
       "outputs": ["template-drafts.json"],
-      "check": "npm run check:catalog"
+      "check": "npm run check:catalog",
+      "openeasel": {
+        "kind": "script",
+        "script": "atelier-engine/steps/openeasel-template.mjs",
+        "inputs": ["job.json", "openeasel.json"],
+        "outputs": ["template-drafts.json"]
+      }
     },
     {
       "step": "template-land",
@@ -66,7 +72,13 @@
       "script": "atelier-engine/steps/template-land.mjs",
       "inputs": ["template-drafts.json"],
       "outputs": ["template-land.json"],
-      "check": "npm run check:catalog"
+      "check": "npm run check:catalog",
+      "openeasel": {
+        "kind": "script",
+        "script": "atelier-engine/steps/openeasel-land.mjs",
+        "inputs": ["template-drafts.json"],
+        "outputs": ["template-land.json"]
+      }
     },
     {
       "step": "integrate",

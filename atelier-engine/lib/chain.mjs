@@ -91,8 +91,29 @@ export function validateChain(chain, label = 'chain') {
     if (row.check !== 'npm run check:catalog') {
       throw new Error(`${rowLabel} check must be npm run check:catalog; restore the repository check`);
     }
+    if (row.openeasel !== undefined) validateOpenEaselRow(row, rowLabel);
   }
   return chain;
+}
+
+// The row a step runs instead when job.json selects OpenEasel generation. It is a
+// script that writes the same outputs, so every later step reads the same files.
+function validateOpenEaselRow(row, rowLabel) {
+  const label = `${rowLabel} openeasel row`;
+  const { openeasel } = row;
+  if (!object(openeasel)) throw new Error(`${label} must be an object; fix the chain`);
+  const unknown = Object.keys(openeasel).find((key) => !['kind', 'script', 'inputs', 'outputs'].includes(key));
+  if (unknown) throw new Error(`${label} has unknown field ${unknown}; keep kind, script, inputs and outputs`);
+  if (openeasel.kind !== 'script') throw new Error(`${label} kind must be script; fix the chain`);
+  safeRelative(openeasel.script, `${label} script`);
+  if (!openeasel.script.endsWith('.mjs')) throw new Error(`${label} script must name an .mjs file; fix the chain`);
+  if (!nonEmptyStrings(openeasel.inputs) || new Set(openeasel.inputs).size !== openeasel.inputs.length) {
+    throw new Error(`${label} inputs must be a list of unique strings; fix the chain`);
+  }
+  for (const input of openeasel.inputs) safeRelative(input, `${label} input`);
+  if (!nonEmptyStrings(openeasel.outputs) || openeasel.outputs.join('\n') !== row.outputs.join('\n')) {
+    throw new Error(`${label} must write the step's outputs (${row.outputs.join(', ')}) so later steps read the same files`);
+  }
 }
 
 export function readJob(folder) {
@@ -118,6 +139,22 @@ export function jobPlatform(job) {
   return platform;
 }
 
+// The one switch: "openeasel" runs each step's OpenEasel row; absent or "templates"
+// keeps today's template path.
+export function jobGenerator(job) {
+  const generator = job.generator ?? 'templates';
+  if (!['templates', 'openeasel'].includes(generator)) {
+    throw new Error(`job.json generator ${JSON.stringify(job.generator)} is not "templates" or "openeasel"; fix it, or remove it for the template path`);
+  }
+  return generator;
+}
+
+function resolveGenerator(steps, generator) {
+  return steps.map(({ openeasel, ...row }) => (
+    generator === 'openeasel' && openeasel ? { step: row.step, ...openeasel, check: row.check } : row
+  ));
+}
+
 function sourceChainPath(name) {
   return path.join(chainsRoot, `${name}.chain.json`);
 }
@@ -134,7 +171,11 @@ function currentCommit() {
   }
 }
 
-export function materializeChain(folder, chainName) {
+// The snapshot holds plain rows: the switch is resolved once, here, so chain.json
+// records which path the job runs and a switch-off snapshot equals today's.
+export function materializeChain(folder, job) {
+  const chainName = job.chain;
+  const generator = jobGenerator(job);
   const snapshotFile = path.join(folder, 'chain.json');
   if (existsSync(snapshotFile)) {
     const snapshot = validateChain(readJson(snapshotFile, 'chain.json'), 'chain.json');
@@ -142,6 +183,9 @@ export function materializeChain(folder, chainName) {
       throw new Error(`chain.json records ${snapshot.chain}, but job.json names ${chainName}; restore the original job`);
     }
     if (!snapshot.commit) throw new Error('chain.json has no commit; restore the recorded chain snapshot');
+    if ((snapshot.generator ?? 'templates') !== generator) {
+      throw new Error(`chain.json was recorded for generator ${snapshot.generator ?? 'templates'}, but job.json selects ${generator}; restore job.json or start a new job`);
+    }
     return snapshot;
   }
 
@@ -153,7 +197,13 @@ export function materializeChain(folder, chainName) {
   if (source.chain !== chainName) {
     throw new Error(`chain ${chainName} declares itself as ${source.chain}; make the names match`);
   }
-  const snapshot = { chain: source.chain, commit: currentCommit(), steps: source.steps };
+  if (generator === 'openeasel' && !source.steps.some(({ openeasel }) => openeasel)) {
+    throw new Error(`chain ${chainName} has no OpenEasel generation; remove "generator" from job.json or use a chain that has it`);
+  }
+  const snapshot = {
+    chain: source.chain, commit: currentCommit(), ...(generator === 'openeasel' && { generator }),
+    steps: resolveGenerator(source.steps, generator),
+  };
   const temporary = `${snapshotFile}.tmp`;
   writeFileSync(temporary, `${JSON.stringify(snapshot, null, 2)}\n`);
   renameSync(temporary, snapshotFile);

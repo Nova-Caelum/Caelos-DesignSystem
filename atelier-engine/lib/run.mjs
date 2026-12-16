@@ -217,7 +217,7 @@ function currentPause(events) {
 export function rewindJob(folder, step) {
   const jobFolder = path.resolve(folder);
   const job = readJob(jobFolder);
-  const chain = materializeChain(jobFolder, job.chain);
+  const chain = materializeChain(jobFolder, job);
   const index = chain.steps.findIndex((row) => row.step === step);
   if (index < 0) {
     throw new Error(`step ${step} is not in chain ${chain.chain}; choose a named step from chain.json and try again`);
@@ -256,7 +256,7 @@ export function runJob(folder, options = {}) {
   const harnessCheck = options.harnessCheck || assertCodexAvailable;
   const jobFolder = path.resolve(folder);
   const job = readJob(jobFolder);
-  const chain = materializeChain(jobFolder, job.chain);
+  const chain = materializeChain(jobFolder, job);
   const hasModelStep = chain.steps.some(({ kind }) => kind === 'model');
   const requestedModel = hasModelStep ? requireAllowedModel(selectedModel(options.model)) : '';
   const replaySource = isReplayModel(requestedModel) ? replaySourceFolder(requestedModel) : null;

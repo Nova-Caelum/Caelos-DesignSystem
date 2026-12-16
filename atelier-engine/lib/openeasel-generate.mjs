@@ -3,6 +3,7 @@ import { emitV2, resolveV2 } from './openeasel-portable.mjs';
 import { createHash } from 'node:crypto';
 import { emitReact, resolve } from './openeasel.mjs';
 import { media, lint, tokenName, hash } from './openeasel-lint.mjs';
+import { stateRefusal } from './openeasel-platform.mjs';
 
 // Explicit review-only projection. No source text or application dependency.
 export function preview({ ir, catalog, bindings = [], policy }) {
@@ -30,6 +31,8 @@ function target({ recipe, styles }, bindings, parents) {
   const seen = new Set();
   const emitted = bindings.map((row, i) => {
     const { part, state, property, pointer } = row;
+    const refusal = states.has(state) && stateRefusal(recipe.platform, state);
+    if (refusal) throw Error('unsupported binding ' + i + ': ' + refusal);
     const node = nodes.get(part);
     const bound = key => modern ? Object.hasOwn(node, key) : node.bindings.includes(key);
     if (!node || !properties.has(property) || !states.has(state) ||
