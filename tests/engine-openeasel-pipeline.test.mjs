@@ -65,9 +65,16 @@ test('source holds survive serialization and a later caller cannot switch purpos
   const { catalog, bindings, css, source } = input;
   const request = props => ({ catalog, bindings, ir: JSON.parse(JSON.stringify(convert({ ...input, ...props }).ir)) });
   for (const props of [{ css: css + '.other{color:red}' }, { source: source.replace('title', 'other') },
-    { platform: 'mobile' }, { region: { ...input.region, platform: 'mobile' } }]) {
+    { region: { ...input.region, platform: 'mobile' } }]) {
     assert.equal(generate(request(props)).files, undefined);
   }
+  // Convert reads the platform from the job: a mobile job converts a mobile recipe,
+  // and no later caller can switch the converted platform.
+  assert.equal(request({ platform: 'mobile' }).ir.recipe.platform, 'mobile');
+  assert.throws(() => convert({ ...input, platform: undefined }), /convert needs the job platform: desktop or mobile/);
+  const switched = request({});
+  switched.ir.recipe.platform = 'mobile';
+  assert.deepEqual(generate(switched).gaps, ['converted platform changed']);
   const clean = request({});
   for (const edit of [{ state: 'hover' }, { property: 'gap' }, { selector: '.other' }]) {
     assert.equal(generate({ ...clean, bindings: [{ ...bindings[0], ...edit }] }).status, 'failed');

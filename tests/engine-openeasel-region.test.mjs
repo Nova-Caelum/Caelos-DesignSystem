@@ -77,7 +77,7 @@ test('alternate quotes, comments and multiline binding forms preserve all five v
   assert.deepEqual(result.ir.recipe.root.bindings, ['name']);
   assert.deepEqual(result.ir.recipe.root.children[0].bindings, ['title', 'current', 'disabled', 'activate']);
   const prefix = '// 🎼\r\n';
-  const { evidence, end } = readRegion(prefix + variation, { id: 'notes', offset: prefix.length });
+  const { evidence, end } = readRegion(prefix + variation, { id: 'notes', offset: prefix.length }, 'desktop');
   assert.equal(end, prefix.length + variation.length);
   assert.deepEqual(evidence, result.evidence.map(row =>
     ({ ...row, start: row.start + prefix.length, end: row.end + prefix.length })));
@@ -110,7 +110,7 @@ test('reject changes to behavior, scope, conditional meaning or rendered content
   ]) {
     const source = base.replace(from, to);
     assert.notEqual(source, base);
-    assert.throws(() => readRegion(source, notes), /unsupported syntax at \d+/, to);
+    assert.throws(() => readRegion(source, notes, 'desktop'), /unsupported syntax at \d+/, to);
   }
 });
 
@@ -124,7 +124,7 @@ function moduleInput(edit = value => value) {
 test('a named module pins both files, replays its import and preserves the selected JSX', () => {
   const input = moduleInput();
   const { entry, stylesheet, source, css, region, catalog, bindings } = input;
-  const selected = readRegion(source, region);
+  const selected = readRegion(source, region, 'desktop');
   assert.equal(checkModule(input, selected), true);
   const result = convert(input);
   assert.equal(result.status, 'clean', JSON.stringify(result.gaps));
@@ -166,7 +166,7 @@ test('unproven imports, surrounding behavior and incomplete hosts cannot authori
     ['=> <nav', '=> shown && <nav'], ['=> <nav', '=> { return <nav'], ['</nav>', '</nav>; track()'],
   ]) {
     const input = moduleInput(s => s.replace(from, to) + (to.includes('return') ? ' }' : ''));
-    const selected = readRegion(input.source, input.region);
+    const selected = readRegion(input.source, input.region, input.platform);
     assert.equal(checkModule(input, selected), false, to);
     const result = convert(input);
     assert.notEqual(result.status, 'clean', to);

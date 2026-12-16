@@ -9,6 +9,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { chainSteps } from '../atelier-engine/lib/chain.mjs';
 import { parseJsonSchema, validateJsonOutput } from '../atelier-engine/lib/clean-run.mjs';
 import { declareShared } from './fixtures/declared-catalog.mjs';
 
@@ -184,7 +185,7 @@ test('apply-try runs the real Apply script steps end to end', async (t) => {
   assert.ok(integrate.inputs.includes('kind-decisions.json'));
   assert.ok(integrate.inputs.includes('template-land.json'));
   assert.ok(integrate.inputs.includes('dispositions.json'));
-  for (const step of chain.steps) {
+  for (const step of chainSteps(chain, 'templates')) {
     for (const output of step.outputs) {
       assert.equal(existsSync(path.join(job, output)), true, `${step.step} did not write ${output}`);
     }

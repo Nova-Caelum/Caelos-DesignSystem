@@ -14,7 +14,7 @@ function request(recipe = tag, parents = {}) {
   return { platform: 'desktop', catalog, parents, bindings, ir: { recipe,
     styles: [{ node: 'note', role: catalog.purposes.caption }],
     gate: { status: 'clean', catalog: hash(catalog), bindings: hash(bindings), parents: hash(parents),
-      ...(recipe.version===1 && recipe.root && {structure:hash(recipe.root)}) } } };
+      ...(recipe.version===1 && recipe.root && {structure:hash(recipe.root),platform:recipe.platform}) } } };
 }
 
 function delivery(...args) {

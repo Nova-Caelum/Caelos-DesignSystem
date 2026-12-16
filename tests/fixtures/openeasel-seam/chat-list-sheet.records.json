@@ -1,0 +1,2030 @@
+{
+  "$source": {
+    "file": "oe-cls185-P2B574/semantic-scopes.json (Run 7 records)",
+    "sha256": "ebd8d828630336239eb1f473f2e350342b00e20e1e60cc90a458def74f7a494a",
+    "kept": "the declarations of the occurrences token_catalog/gap-repair.signoff.json names, verbatim"
+  },
+  "scopes": [
+    {
+      "frame": {
+        "declarations": [
+          {
+            "part": ".surface",
+            "variant": [
+              ".surface"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".surface"
+            ],
+            "file": "components/chat/chat-list-sheet.module.css",
+            "start": 249,
+            "end": 284,
+            "property": "background",
+            "value": "var(--sys-color-chrome)",
+            "raw": "background: var(--sys-color-chrome)",
+            "kind": "css",
+            "occurrence": "css:components/chat/chat-list-sheet.module.css:249:284",
+            "dynamic": false,
+            "valueStart": 261,
+            "valueEnd": 284
+          },
+          {
+            "part": ".backdrop",
+            "variant": [
+              ".backdrop"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".backdrop"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 14,
+            "end": 116,
+            "property": "--files-border-subtle",
+            "value": "color-mix(in srgb, var(--primitives-foundation-separator-ink) 18%, transparent)",
+            "raw": "--files-border-subtle: color-mix(in srgb, var(--primitives-foundation-separator-ink) 18%, transparent)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:14:116",
+            "dynamic": false,
+            "valueStart": 37,
+            "valueEnd": 116
+          },
+          {
+            "part": ".backdrop",
+            "variant": [
+              ".backdrop"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".backdrop"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 120,
+            "end": 222,
+            "property": "--files-border-strong",
+            "value": "color-mix(in srgb, var(--primitives-foundation-separator-ink) 34%, transparent)",
+            "raw": "--files-border-strong: color-mix(in srgb, var(--primitives-foundation-separator-ink) 34%, transparent)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:120:222",
+            "dynamic": false,
+            "valueStart": 143,
+            "valueEnd": 222
+          },
+          {
+            "part": ".backdrop",
+            "variant": [
+              ".backdrop"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".backdrop"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 226,
+            "end": 356,
+            "property": "--files-shadow-menu",
+            "value": "0 var(--base-space-px-15) var(--base-size-px-48) color-mix(in srgb, var(--sys-color-chrome) 70%, transparent)",
+            "raw": "--files-shadow-menu: 0 var(--base-space-px-15) var(--base-size-px-48) color-mix(in srgb, var(--sys-color-chrome) 70%, transparent)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:226:356",
+            "dynamic": false,
+            "valueStart": 247,
+            "valueEnd": 356
+          },
+          {
+            "part": ".backdrop",
+            "variant": [
+              ".backdrop"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".backdrop"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 360,
+            "end": 491,
+            "property": "--files-shadow-sheet",
+            "value": "0 var(--base-space-px-24) var(--base-size-px-60) color-mix(in srgb, var(--sys-color-chrome) 70%, transparent)",
+            "raw": "--files-shadow-sheet: 0 var(--base-space-px-24) var(--base-size-px-60) color-mix(in srgb, var(--sys-color-chrome) 70%, transparent)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:360:491",
+            "dynamic": false,
+            "valueStart": 382,
+            "valueEnd": 491
+          },
+          {
+            "part": ".backdrop",
+            "variant": [
+              ".backdrop"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".backdrop"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 495,
+            "end": 550,
+            "property": "--files-duration-in",
+            "value": "var(--base-motion-duration-ms-220)",
+            "raw": "--files-duration-in: var(--base-motion-duration-ms-220)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:495:550",
+            "dynamic": false,
+            "valueStart": 516,
+            "valueEnd": 550
+          },
+          {
+            "part": ".backdrop",
+            "variant": [
+              ".backdrop"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".backdrop"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 554,
+            "end": 611,
+            "property": "--files-duration-move",
+            "value": "var(--base-motion-duration-ms-260)",
+            "raw": "--files-duration-move: var(--base-motion-duration-ms-260)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:554:611",
+            "dynamic": false,
+            "valueStart": 577,
+            "valueEnd": 611
+          },
+          {
+            "part": ".backdrop",
+            "variant": [
+              ".backdrop"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".backdrop"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 615,
+            "end": 673,
+            "property": "--files-ease",
+            "value": "var(--base-motion-easing-curve-0-16-1-0-3-1)",
+            "raw": "--files-ease: var(--base-motion-easing-curve-0-16-1-0-3-1)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:615:673",
+            "dynamic": false,
+            "valueStart": 629,
+            "valueEnd": 673
+          },
+          {
+            "part": ".backdrop",
+            "variant": [
+              ".backdrop"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".backdrop"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 677,
+            "end": 692,
+            "property": "position",
+            "value": "fixed",
+            "raw": "position: fixed",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:677:692",
+            "dynamic": false,
+            "valueStart": 687,
+            "valueEnd": 692
+          },
+          {
+            "part": ".backdrop",
+            "variant": [
+              ".backdrop"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".backdrop"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 696,
+            "end": 704,
+            "property": "inset",
+            "value": "0",
+            "raw": "inset: 0",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:696:704",
+            "dynamic": false,
+            "valueStart": 703,
+            "valueEnd": 704
+          },
+          {
+            "part": ".backdrop",
+            "variant": [
+              ".backdrop"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".backdrop"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 708,
+            "end": 720,
+            "property": "z-index",
+            "value": "110",
+            "raw": "z-index: 110",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:708:720",
+            "dynamic": false,
+            "valueStart": 717,
+            "valueEnd": 720
+          },
+          {
+            "part": ".backdrop",
+            "variant": [
+              ".backdrop"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".backdrop"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 724,
+            "end": 737,
+            "property": "display",
+            "value": "flex",
+            "raw": "display: flex",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:724:737",
+            "dynamic": false,
+            "valueStart": 733,
+            "valueEnd": 737
+          },
+          {
+            "part": ".backdrop",
+            "variant": [
+              ".backdrop"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".backdrop"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 741,
+            "end": 762,
+            "property": "align-items",
+            "value": "flex-end",
+            "raw": "align-items: flex-end",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:741:762",
+            "dynamic": false,
+            "valueStart": 754,
+            "valueEnd": 762
+          },
+          {
+            "part": ".backdrop",
+            "variant": [
+              ".backdrop"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".backdrop"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 766,
+            "end": 789,
+            "property": "justify-content",
+            "value": "center",
+            "raw": "justify-content: center",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:766:789",
+            "dynamic": false,
+            "valueStart": 783,
+            "valueEnd": 789
+          },
+          {
+            "part": ".backdrop",
+            "variant": [
+              ".backdrop"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".backdrop"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 793,
+            "end": 865,
+            "property": "background",
+            "value": "color-mix(in srgb, var(--sys-color-ground) 68%, transparent)",
+            "raw": "background: color-mix(in srgb, var(--sys-color-ground) 68%, transparent)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:793:865",
+            "dynamic": false,
+            "valueStart": 805,
+            "valueEnd": 865
+          },
+          {
+            "part": ".backdrop",
+            "variant": [
+              ".backdrop"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".backdrop"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 869,
+            "end": 945,
+            "property": "animation",
+            "value": "files-backdrop-in var(--files-duration-in) var(--files-ease) both",
+            "raw": "animation: files-backdrop-in var(--files-duration-in) var(--files-ease) both",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:869:945",
+            "dynamic": false,
+            "valueStart": 880,
+            "valueEnd": 945
+          },
+          {
+            "part": ".sheet",
+            "variant": [
+              ".sheet"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".sheet"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 961,
+            "end": 979,
+            "property": "position",
+            "value": "relative",
+            "raw": "position: relative",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:961:979",
+            "dynamic": false,
+            "valueStart": 971,
+            "valueEnd": 979
+          },
+          {
+            "part": ".sheet",
+            "variant": [
+              ".sheet"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".sheet"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 983,
+            "end": 996,
+            "property": "display",
+            "value": "flex",
+            "raw": "display: flex",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:983:996",
+            "dynamic": false,
+            "valueStart": 992,
+            "valueEnd": 996
+          },
+          {
+            "part": ".sheet",
+            "variant": [
+              ".sheet"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".sheet"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 1000,
+            "end": 1022,
+            "property": "flex-direction",
+            "value": "column",
+            "raw": "flex-direction: column",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:1000:1022",
+            "dynamic": false,
+            "valueStart": 1016,
+            "valueEnd": 1022
+          },
+          {
+            "part": ".sheet",
+            "variant": [
+              ".sheet"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".sheet"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 1026,
+            "end": 1067,
+            "property": "width",
+            "value": "min(100%, var(--base-size-px-460))",
+            "raw": "width: min(100%, var(--base-size-px-460))",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:1026:1067",
+            "dynamic": false,
+            "valueStart": 1033,
+            "valueEnd": 1067
+          },
+          {
+            "part": ".sheet",
+            "variant": [
+              ".sheet"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".sheet"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 1071,
+            "end": 1084,
+            "property": "height",
+            "value": "92dvh",
+            "raw": "height: 92dvh",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:1071:1084",
+            "dynamic": false,
+            "valueStart": 1079,
+            "valueEnd": 1084
+          },
+          {
+            "part": ".sheet",
+            "variant": [
+              ".sheet"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".sheet"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 1088,
+            "end": 1104,
+            "property": "overflow",
+            "value": "hidden",
+            "raw": "overflow: hidden",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:1088:1104",
+            "dynamic": false,
+            "valueStart": 1098,
+            "valueEnd": 1104
+          },
+          {
+            "part": ".sheet",
+            "variant": [
+              ".sheet"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".sheet"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 1108,
+            "end": 1172,
+            "property": "border-radius",
+            "value": "var(--base-size-px-44) var(--base-size-px-44) 0 0",
+            "raw": "border-radius: var(--base-size-px-44) var(--base-size-px-44) 0 0",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:1108:1172",
+            "dynamic": false,
+            "valueStart": 1123,
+            "valueEnd": 1172
+          },
+          {
+            "part": ".sheet",
+            "variant": [
+              ".sheet"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".sheet"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 1176,
+            "end": 1211,
+            "property": "background",
+            "value": "var(--sys-color-chrome)",
+            "raw": "background: var(--sys-color-chrome)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:1176:1211",
+            "dynamic": false,
+            "valueStart": 1188,
+            "valueEnd": 1211
+          },
+          {
+            "part": ".sheet",
+            "variant": [
+              ".sheet"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".sheet"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 1215,
+            "end": 1252,
+            "property": "box-shadow",
+            "value": "var(--files-shadow-sheet)",
+            "raw": "box-shadow: var(--files-shadow-sheet)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:1215:1252",
+            "dynamic": false,
+            "valueStart": 1227,
+            "valueEnd": 1252
+          },
+          {
+            "part": ".sheet",
+            "variant": [
+              ".sheet"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".sheet"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 1256,
+            "end": 1336,
+            "property": "animation",
+            "value": "files-sheet-in var(--files-duration-move) var(--files-ease) backwards",
+            "raw": "animation: files-sheet-in var(--files-duration-move) var(--files-ease) backwards",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:1256:1336",
+            "dynamic": false,
+            "valueStart": 1267,
+            "valueEnd": 1336
+          },
+          {
+            "part": ".sheet",
+            "variant": [
+              ".sheet"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".sheet"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 1340,
+            "end": 1527,
+            "property": "transition",
+            "value": "width var(--files-duration-move) var(--files-ease),\n    height var(--files-duration-move) var(--files-ease),\n    border-radius var(--files-duration-move) var(--files-ease)",
+            "raw": "transition:\n    width var(--files-duration-move) var(--files-ease),\n    height var(--files-duration-move) var(--files-ease),\n    border-radius var(--files-duration-move) var(--files-ease)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:1340:1527",
+            "dynamic": false,
+            "valueStart": 1356,
+            "valueEnd": 1527
+          },
+          {
+            "part": ".grabber",
+            "variant": [
+              ".grabber"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".grabber"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 1648,
+            "end": 1658,
+            "property": "flex",
+            "value": "none",
+            "raw": "flex: none",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:1648:1658",
+            "dynamic": false,
+            "valueStart": 1654,
+            "valueEnd": 1658
+          },
+          {
+            "part": ".grabber",
+            "variant": [
+              ".grabber"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".grabber"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 1662,
+            "end": 1691,
+            "property": "width",
+            "value": "var(--base-size-px-34)",
+            "raw": "width: var(--base-size-px-34)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:1662:1691",
+            "dynamic": false,
+            "valueStart": 1669,
+            "valueEnd": 1691
+          },
+          {
+            "part": ".grabber",
+            "variant": [
+              ".grabber"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".grabber"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 1695,
+            "end": 1724,
+            "property": "height",
+            "value": "var(--base-size-px-6)",
+            "raw": "height: var(--base-size-px-6)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:1695:1724",
+            "dynamic": false,
+            "valueStart": 1703,
+            "valueEnd": 1724
+          },
+          {
+            "part": ".grabber",
+            "variant": [
+              ".grabber"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".grabber"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 1728,
+            "end": 1786,
+            "property": "margin",
+            "value": "var(--base-space-px-8) auto var(--base-space-px-5)",
+            "raw": "margin: var(--base-space-px-8) auto var(--base-space-px-5)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:1728:1786",
+            "dynamic": false,
+            "valueStart": 1736,
+            "valueEnd": 1786
+          },
+          {
+            "part": ".grabber",
+            "variant": [
+              ".grabber"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".grabber"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 1870,
+            "end": 1918,
+            "property": "border-radius",
+            "value": "calc(var(--app-touch-target) / 2)",
+            "raw": "border-radius: calc(var(--app-touch-target) / 2)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:1870:1918",
+            "dynamic": false,
+            "valueStart": 1885,
+            "valueEnd": 1918
+          },
+          {
+            "part": ".grabber",
+            "variant": [
+              ".grabber"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".grabber"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 1922,
+            "end": 1960,
+            "property": "background",
+            "value": "var(--files-border-strong)",
+            "raw": "background: var(--files-border-strong)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:1922:1960",
+            "dynamic": false,
+            "valueStart": 1934,
+            "valueEnd": 1960
+          },
+          {
+            "part": ".grabber,\n.header",
+            "variant": [
+              ".grabber",
+              ".header"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".grabber,\n.header"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 2091,
+            "end": 2109,
+            "property": "touch-action",
+            "value": "none",
+            "raw": "touch-action: none",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:2091:2109",
+            "dynamic": false,
+            "valueStart": 2105,
+            "valueEnd": 2109
+          },
+          {
+            "part": ".grabber,\n.header",
+            "variant": [
+              ".grabber",
+              ".header"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".grabber,\n.header"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 2113,
+            "end": 2130,
+            "property": "user-select",
+            "value": "none",
+            "raw": "user-select: none",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:2113:2130",
+            "dynamic": false,
+            "valueStart": 2126,
+            "valueEnd": 2130
+          },
+          {
+            "part": ".eyebrow",
+            "variant": [
+              ".eyebrow"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".eyebrow"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 2673,
+            "end": 2687,
+            "property": "display",
+            "value": "block",
+            "raw": "display: block",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:2673:2687",
+            "dynamic": false,
+            "valueStart": 2682,
+            "valueEnd": 2687
+          },
+          {
+            "part": ".eyebrow",
+            "variant": [
+              ".eyebrow"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".eyebrow"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 2691,
+            "end": 2730,
+            "property": "color",
+            "value": "var(--sys-color-text-supporting)",
+            "raw": "color: var(--sys-color-text-supporting)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:2691:2730",
+            "dynamic": false,
+            "valueStart": 2698,
+            "valueEnd": 2730
+          },
+          {
+            "part": ".eyebrow",
+            "variant": [
+              ".eyebrow"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".eyebrow"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 2734,
+            "end": 2787,
+            "property": "font-family",
+            "value": "var(--primitives-typography-family-mono)",
+            "raw": "font-family: var(--primitives-typography-family-mono)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:2734:2787",
+            "dynamic": false,
+            "valueStart": 2747,
+            "valueEnd": 2787
+          },
+          {
+            "part": ".eyebrow",
+            "variant": [
+              ".eyebrow"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".eyebrow"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 2791,
+            "end": 2822,
+            "property": "font-size",
+            "value": "var(--app-type-code)",
+            "raw": "font-size: var(--app-type-code)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:2791:2822",
+            "dynamic": false,
+            "valueStart": 2802,
+            "valueEnd": 2822
+          },
+          {
+            "part": ".eyebrow",
+            "variant": [
+              ".eyebrow"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".eyebrow"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 2826,
+            "end": 2860,
+            "property": "line-height",
+            "value": "var(--app-line-label)",
+            "raw": "line-height: var(--app-line-label)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:2826:2860",
+            "dynamic": false,
+            "valueStart": 2839,
+            "valueEnd": 2860
+          },
+          {
+            "part": ".eyebrow",
+            "variant": [
+              ".eyebrow"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".eyebrow"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 2864,
+            "end": 2920,
+            "property": "letter-spacing",
+            "value": "calc(var(--base-type-tracking-ui) * 4em)",
+            "raw": "letter-spacing: calc(var(--base-type-tracking-ui) * 4em)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:2864:2920",
+            "dynamic": false,
+            "valueStart": 2880,
+            "valueEnd": 2920
+          },
+          {
+            "part": ".browser",
+            "variant": [
+              ".browser"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".browser"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 4295,
+            "end": 4308,
+            "property": "min-height",
+            "value": "0",
+            "raw": "min-height: 0",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:4295:4308",
+            "dynamic": false,
+            "valueStart": 4307,
+            "valueEnd": 4308
+          },
+          {
+            "part": ".browser",
+            "variant": [
+              ".browser"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".browser"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 4312,
+            "end": 4319,
+            "property": "flex",
+            "value": "1",
+            "raw": "flex: 1",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:4312:4319",
+            "dynamic": false,
+            "valueStart": 4318,
+            "valueEnd": 4319
+          },
+          {
+            "part": ".browser",
+            "variant": [
+              ".browser"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".browser"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 4323,
+            "end": 4339,
+            "property": "overflow-y",
+            "value": "auto",
+            "raw": "overflow-y: auto",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:4323:4339",
+            "dynamic": false,
+            "valueStart": 4335,
+            "valueEnd": 4339
+          },
+          {
+            "part": ".browser",
+            "variant": [
+              ".browser"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".browser"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 4343,
+            "end": 4371,
+            "property": "overscroll-behavior",
+            "value": "contain",
+            "raw": "overscroll-behavior: contain",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:4343:4371",
+            "dynamic": false,
+            "valueStart": 4364,
+            "valueEnd": 4371
+          },
+          {
+            "part": ".browser",
+            "variant": [
+              ".browser"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".browser"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 4375,
+            "end": 4394,
+            "property": "touch-action",
+            "value": "pan-y",
+            "raw": "touch-action: pan-y",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:4375:4394",
+            "dynamic": false,
+            "valueStart": 4389,
+            "valueEnd": 4394
+          },
+          {
+            "part": ".fileList",
+            "variant": [
+              ".fileList"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileList"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 4883,
+            "end": 4941,
+            "property": "padding",
+            "value": "0 var(--base-space-px-12) var(--base-space-px-24)",
+            "raw": "padding: 0 var(--base-space-px-12) var(--base-space-px-24)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:4883:4941",
+            "dynamic": false,
+            "valueStart": 4892,
+            "valueEnd": 4941
+          },
+          {
+            "part": ".fileRow",
+            "variant": [
+              ".fileRow"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileRow"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 4959,
+            "end": 4972,
+            "property": "display",
+            "value": "flex",
+            "raw": "display: flex",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:4959:4972",
+            "dynamic": false,
+            "valueStart": 4968,
+            "valueEnd": 4972
+          },
+          {
+            "part": ".fileRow",
+            "variant": [
+              ".fileRow"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileRow"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 4976,
+            "end": 4987,
+            "property": "width",
+            "value": "100%",
+            "raw": "width: 100%",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:4976:4987",
+            "dynamic": false,
+            "valueStart": 4983,
+            "valueEnd": 4987
+          },
+          {
+            "part": ".fileRow",
+            "variant": [
+              ".fileRow"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileRow"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 4991,
+            "end": 5003,
+            "property": "height",
+            "value": "auto",
+            "raw": "height: auto",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:4991:5003",
+            "dynamic": false,
+            "valueStart": 4999,
+            "valueEnd": 5003
+          },
+          {
+            "part": ".fileRow",
+            "variant": [
+              ".fileRow"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileRow"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 5007,
+            "end": 5074,
+            "property": "min-height",
+            "value": "calc(var(--app-touch-target) + var(--base-space-px-24))",
+            "raw": "min-height: calc(var(--app-touch-target) + var(--base-space-px-24))",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:5007:5074",
+            "dynamic": false,
+            "valueStart": 5019,
+            "valueEnd": 5074
+          },
+          {
+            "part": ".fileRow",
+            "variant": [
+              ".fileRow"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileRow"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 5078,
+            "end": 5097,
+            "property": "align-items",
+            "value": "center",
+            "raw": "align-items: center",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:5078:5097",
+            "dynamic": false,
+            "valueStart": 5091,
+            "valueEnd": 5097
+          },
+          {
+            "part": ".fileRow",
+            "variant": [
+              ".fileRow"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileRow"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 5101,
+            "end": 5129,
+            "property": "gap",
+            "value": "var(--base-space-px-12)",
+            "raw": "gap: var(--base-space-px-12)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:5101:5129",
+            "dynamic": false,
+            "valueStart": 5106,
+            "valueEnd": 5129
+          },
+          {
+            "part": ".fileRow",
+            "variant": [
+              ".fileRow"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileRow"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 5133,
+            "end": 5188,
+            "property": "padding",
+            "value": "var(--base-space-px-10) var(--base-space-px-8)",
+            "raw": "padding: var(--base-space-px-10) var(--base-space-px-8)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:5133:5188",
+            "dynamic": false,
+            "valueStart": 5142,
+            "valueEnd": 5188
+          },
+          {
+            "part": ".fileRow",
+            "variant": [
+              ".fileRow"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileRow"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 5192,
+            "end": 5263,
+            "property": "border-bottom",
+            "value": "var(--base-border-px-1) solid var(--files-border-subtle)",
+            "raw": "border-bottom: var(--base-border-px-1) solid var(--files-border-subtle)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:5192:5263",
+            "dynamic": false,
+            "valueStart": 5207,
+            "valueEnd": 5263
+          },
+          {
+            "part": ".fileRow",
+            "variant": [
+              ".fileRow"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileRow"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 5267,
+            "end": 5283,
+            "property": "border-radius",
+            "value": "0",
+            "raw": "border-radius: 0",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:5267:5283",
+            "dynamic": false,
+            "valueStart": 5282,
+            "valueEnd": 5283
+          },
+          {
+            "part": ".fileRow",
+            "variant": [
+              ".fileRow"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileRow"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 5287,
+            "end": 5303,
+            "property": "text-align",
+            "value": "left",
+            "raw": "text-align: left",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:5287:5303",
+            "dynamic": false,
+            "valueStart": 5299,
+            "valueEnd": 5303
+          },
+          {
+            "part": ".fileRow",
+            "variant": [
+              ".fileRow"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileRow"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 5307,
+            "end": 5326,
+            "property": "white-space",
+            "value": "normal",
+            "raw": "white-space: normal",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:5307:5326",
+            "dynamic": false,
+            "valueStart": 5320,
+            "valueEnd": 5326
+          },
+          {
+            "part": ".fileRow > svg",
+            "variant": [
+              ".fileRow"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileRow > svg"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 5428,
+            "end": 5462,
+            "property": "width",
+            "value": "var(--app-icon-size-inline)",
+            "raw": "width: var(--app-icon-size-inline)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:5428:5462",
+            "dynamic": false,
+            "valueStart": 5435,
+            "valueEnd": 5462
+          },
+          {
+            "part": ".fileRow > svg",
+            "variant": [
+              ".fileRow"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileRow > svg"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 5466,
+            "end": 5501,
+            "property": "height",
+            "value": "var(--app-icon-size-inline)",
+            "raw": "height: var(--app-icon-size-inline)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:5466:5501",
+            "dynamic": false,
+            "valueStart": 5474,
+            "valueEnd": 5501
+          },
+          {
+            "part": ".fileRow > svg",
+            "variant": [
+              ".fileRow"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileRow > svg"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 5505,
+            "end": 5544,
+            "property": "color",
+            "value": "var(--sys-color-text-supporting)",
+            "raw": "color: var(--sys-color-text-supporting)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:5505:5544",
+            "dynamic": false,
+            "valueStart": 5512,
+            "valueEnd": 5544
+          },
+          {
+            "part": ".fileDetails",
+            "variant": [
+              ".fileDetails"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileDetails"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 5566,
+            "end": 5578,
+            "property": "min-width",
+            "value": "0",
+            "raw": "min-width: 0",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:5566:5578",
+            "dynamic": false,
+            "valueStart": 5577,
+            "valueEnd": 5578
+          },
+          {
+            "part": ".fileDetails",
+            "variant": [
+              ".fileDetails"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileDetails"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 5582,
+            "end": 5589,
+            "property": "flex",
+            "value": "1",
+            "raw": "flex: 1",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:5582:5589",
+            "dynamic": false,
+            "valueStart": 5588,
+            "valueEnd": 5589
+          },
+          {
+            "part": ".fileDetails strong",
+            "variant": [
+              ".fileDetails"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileDetails strong"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 5618,
+            "end": 5632,
+            "property": "display",
+            "value": "block",
+            "raw": "display: block",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:5618:5632",
+            "dynamic": false,
+            "valueStart": 5627,
+            "valueEnd": 5632
+          },
+          {
+            "part": ".fileDetails strong",
+            "variant": [
+              ".fileDetails"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileDetails strong"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 5636,
+            "end": 5652,
+            "property": "overflow",
+            "value": "hidden",
+            "raw": "overflow: hidden",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:5636:5652",
+            "dynamic": false,
+            "valueStart": 5646,
+            "valueEnd": 5652
+          },
+          {
+            "part": ".fileDetails strong",
+            "variant": [
+              ".fileDetails"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileDetails strong"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 5656,
+            "end": 5692,
+            "property": "color",
+            "value": "var(--sys-color-text-primary)",
+            "raw": "color: var(--sys-color-text-primary)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:5656:5692",
+            "dynamic": false,
+            "valueStart": 5663,
+            "valueEnd": 5692
+          },
+          {
+            "part": ".fileDetails strong",
+            "variant": [
+              ".fileDetails"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileDetails strong"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 5696,
+            "end": 5727,
+            "property": "font-size",
+            "value": "var(--app-type-body)",
+            "raw": "font-size: var(--app-type-body)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:5696:5727",
+            "dynamic": false,
+            "valueStart": 5707,
+            "valueEnd": 5727
+          },
+          {
+            "part": ".fileDetails strong",
+            "variant": [
+              ".fileDetails"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileDetails strong"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 5731,
+            "end": 5764,
+            "property": "line-height",
+            "value": "var(--app-line-body)",
+            "raw": "line-height: var(--app-line-body)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:5731:5764",
+            "dynamic": false,
+            "valueStart": 5744,
+            "valueEnd": 5764
+          },
+          {
+            "part": ".fileDetails strong",
+            "variant": [
+              ".fileDetails"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileDetails strong"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 5768,
+            "end": 5811,
+            "property": "font-weight",
+            "value": "var(--base-type-weight-medium)",
+            "raw": "font-weight: var(--base-type-weight-medium)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:5768:5811",
+            "dynamic": false,
+            "valueStart": 5781,
+            "valueEnd": 5811
+          },
+          {
+            "part": ".fileDetails strong",
+            "variant": [
+              ".fileDetails"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileDetails strong"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 5815,
+            "end": 5838,
+            "property": "text-overflow",
+            "value": "ellipsis",
+            "raw": "text-overflow: ellipsis",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:5815:5838",
+            "dynamic": false,
+            "valueStart": 5830,
+            "valueEnd": 5838
+          },
+          {
+            "part": ".fileDetails strong",
+            "variant": [
+              ".fileDetails"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileDetails strong"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 5842,
+            "end": 5861,
+            "property": "white-space",
+            "value": "nowrap",
+            "raw": "white-space: nowrap",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:5842:5861",
+            "dynamic": false,
+            "valueStart": 5855,
+            "valueEnd": 5861
+          },
+          {
+            "part": ".fileDetails span",
+            "variant": [
+              ".fileDetails"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileDetails span"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 5888,
+            "end": 5902,
+            "property": "display",
+            "value": "block",
+            "raw": "display: block",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:5888:5902",
+            "dynamic": false,
+            "valueStart": 5897,
+            "valueEnd": 5902
+          },
+          {
+            "part": ".fileDetails span",
+            "variant": [
+              ".fileDetails"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileDetails span"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 5906,
+            "end": 5940,
+            "property": "margin-top",
+            "value": "var(--base-space-px-2)",
+            "raw": "margin-top: var(--base-space-px-2)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:5906:5940",
+            "dynamic": false,
+            "valueStart": 5918,
+            "valueEnd": 5940
+          },
+          {
+            "part": ".fileDetails span",
+            "variant": [
+              ".fileDetails"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileDetails span"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 5944,
+            "end": 5983,
+            "property": "color",
+            "value": "var(--sys-color-text-supporting)",
+            "raw": "color: var(--sys-color-text-supporting)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:5944:5983",
+            "dynamic": false,
+            "valueStart": 5951,
+            "valueEnd": 5983
+          },
+          {
+            "part": ".fileDetails span",
+            "variant": [
+              ".fileDetails"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileDetails span"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 5987,
+            "end": 6040,
+            "property": "font-family",
+            "value": "var(--primitives-typography-family-mono)",
+            "raw": "font-family: var(--primitives-typography-family-mono)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:5987:6040",
+            "dynamic": false,
+            "valueStart": 6000,
+            "valueEnd": 6040
+          },
+          {
+            "part": ".fileDetails span",
+            "variant": [
+              ".fileDetails"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileDetails span"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 6044,
+            "end": 6075,
+            "property": "font-size",
+            "value": "var(--app-type-code)",
+            "raw": "font-size: var(--app-type-code)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:6044:6075",
+            "dynamic": false,
+            "valueStart": 6055,
+            "valueEnd": 6075
+          },
+          {
+            "part": ".fileDetails span",
+            "variant": [
+              ".fileDetails"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileDetails span"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 6079,
+            "end": 6113,
+            "property": "line-height",
+            "value": "var(--app-line-label)",
+            "raw": "line-height: var(--app-line-label)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:6079:6113",
+            "dynamic": false,
+            "valueStart": 6092,
+            "valueEnd": 6113
+          },
+          {
+            "part": ".fileDetails span",
+            "variant": [
+              ".fileDetails"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".fileDetails span"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 6117,
+            "end": 6161,
+            "property": "font-weight",
+            "value": "var(--base-type-weight-regular)",
+            "raw": "font-weight: var(--base-type-weight-regular)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:6117:6161",
+            "dynamic": false,
+            "valueStart": 6130,
+            "valueEnd": 6161
+          },
+          {
+            "part": ".emptyState",
+            "variant": [
+              ".emptyState"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".emptyState"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 6182,
+            "end": 6238,
+            "property": "padding",
+            "value": "var(--base-space-px-30) var(--base-space-px-15)",
+            "raw": "padding: var(--base-space-px-30) var(--base-space-px-15)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:6182:6238",
+            "dynamic": false,
+            "valueStart": 6191,
+            "valueEnd": 6238
+          },
+          {
+            "part": ".emptyState",
+            "variant": [
+              ".emptyState"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".emptyState"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 6242,
+            "end": 6281,
+            "property": "color",
+            "value": "var(--sys-color-text-supporting)",
+            "raw": "color: var(--sys-color-text-supporting)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:6242:6281",
+            "dynamic": false,
+            "valueStart": 6249,
+            "valueEnd": 6281
+          },
+          {
+            "part": ".emptyState",
+            "variant": [
+              ".emptyState"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".emptyState"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 6285,
+            "end": 6317,
+            "property": "font-size",
+            "value": "var(--app-type-label)",
+            "raw": "font-size: var(--app-type-label)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:6285:6317",
+            "dynamic": false,
+            "valueStart": 6296,
+            "valueEnd": 6317
+          },
+          {
+            "part": ".emptyState",
+            "variant": [
+              ".emptyState"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".emptyState"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 6321,
+            "end": 6355,
+            "property": "line-height",
+            "value": "var(--app-line-label)",
+            "raw": "line-height: var(--app-line-label)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:6321:6355",
+            "dynamic": false,
+            "valueStart": 6334,
+            "valueEnd": 6355
+          },
+          {
+            "part": ".emptyState",
+            "variant": [
+              ".emptyState"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".emptyState"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 6359,
+            "end": 6377,
+            "property": "text-align",
+            "value": "center",
+            "raw": "text-align: center",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:6359:6377",
+            "dynamic": false,
+            "valueStart": 6371,
+            "valueEnd": 6377
+          },
+          {
+            "part": ".sheet:not(.viewerSheet)",
+            "variant": [
+              ".sheet",
+              ".viewerSheet"
+            ],
+            "state": [
+              ":not"
+            ],
+            "condition": [
+              "@media (min-width: 600px)"
+            ],
+            "selectors": [
+              ".sheet:not(.viewerSheet)"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 12800,
+            "end": 12853,
+            "property": "height",
+            "value": "min(92dvh, calc(var(--base-size-px-460) * 2))",
+            "raw": "height: min(92dvh, calc(var(--base-size-px-460) * 2))",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:12800:12853",
+            "dynamic": false,
+            "valueStart": 12808,
+            "valueEnd": 12853
+          },
+          {
+            "part": ".backdrop,\n  .sheet,\n  .viewer",
+            "variant": [
+              ".backdrop",
+              ".sheet",
+              ".viewer"
+            ],
+            "state": [],
+            "condition": [
+              "@media (prefers-reduced-motion: reduce)"
+            ],
+            "selectors": [
+              ".backdrop,\n  .sheet,\n  .viewer"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 14051,
+            "end": 14066,
+            "property": "animation",
+            "value": "none",
+            "raw": "animation: none",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:14051:14066",
+            "dynamic": false,
+            "valueStart": 14062,
+            "valueEnd": 14066
+          },
+          {
+            "part": ".fileRow[aria-current=\"true\"]",
+            "variant": [
+              ".fileRow"
+            ],
+            "state": [
+              "[aria-current=\"true\"]"
+            ],
+            "condition": [],
+            "selectors": [
+              ".fileRow[aria-current=\"true\"]"
+            ],
+            "file": "components/chat/files-sheet.module.css",
+            "start": 19929,
+            "end": 19966,
+            "property": "background",
+            "value": "var(--sys-color-elevated)",
+            "raw": "background: var(--sys-color-elevated)",
+            "kind": "css",
+            "occurrence": "css:components/chat/files-sheet.module.css:19929:19966",
+            "dynamic": false,
+            "valueStart": 19941,
+            "valueEnd": 19966
+          },
+          {
+            "part": ".check",
+            "variant": [
+              ".check"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".check"
+            ],
+            "file": "components/chat/model-selector-sheet.module.css",
+            "start": 8222,
+            "end": 8232,
+            "property": "flex",
+            "value": "none",
+            "raw": "flex: none",
+            "kind": "css",
+            "occurrence": "css:components/chat/model-selector-sheet.module.css:8222:8232",
+            "dynamic": false,
+            "valueStart": 8228,
+            "valueEnd": 8232
+          },
+          {
+            "part": ".check",
+            "variant": [
+              ".check"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".check"
+            ],
+            "file": "components/chat/model-selector-sheet.module.css",
+            "start": 8236,
+            "end": 8263,
+            "property": "width",
+            "value": "var(--app-icon-size)",
+            "raw": "width: var(--app-icon-size)",
+            "kind": "css",
+            "occurrence": "css:components/chat/model-selector-sheet.module.css:8236:8263",
+            "dynamic": false,
+            "valueStart": 8243,
+            "valueEnd": 8263
+          },
+          {
+            "part": ".check",
+            "variant": [
+              ".check"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".check"
+            ],
+            "file": "components/chat/model-selector-sheet.module.css",
+            "start": 8267,
+            "end": 8295,
+            "property": "height",
+            "value": "var(--app-icon-size)",
+            "raw": "height: var(--app-icon-size)",
+            "kind": "css",
+            "occurrence": "css:components/chat/model-selector-sheet.module.css:8267:8295",
+            "dynamic": false,
+            "valueStart": 8275,
+            "valueEnd": 8295
+          },
+          {
+            "part": ".check",
+            "variant": [
+              ".check"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".check"
+            ],
+            "file": "components/chat/model-selector-sheet.module.css",
+            "start": 8299,
+            "end": 8340,
+            "property": "color",
+            "value": "var(--sys-color-action-blue-hover)",
+            "raw": "color: var(--sys-color-action-blue-hover)",
+            "kind": "css",
+            "occurrence": "css:components/chat/model-selector-sheet.module.css:8299:8340",
+            "dynamic": false,
+            "valueStart": 8306,
+            "valueEnd": 8340
+          },
+          {
+            "part": ".check",
+            "variant": [
+              ".check"
+            ],
+            "state": [],
+            "condition": [],
+            "selectors": [
+              ".check"
+            ],
+            "file": "components/chat/model-selector-sheet.module.css",
+            "start": 8344,
+            "end": 8361,
+            "property": "stroke-width",
+            "value": "1.5",
+            "raw": "stroke-width: 1.5",
+            "kind": "css",
+            "occurrence": "css:components/chat/model-selector-sheet.module.css:8344:8361",
+            "dynamic": false,
+            "valueStart": 8358,
+            "valueEnd": 8361
+          }
+        ]
+      }
+    }
+  ]
+}

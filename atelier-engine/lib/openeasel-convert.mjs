@@ -44,10 +44,12 @@ function census({ entry, source, stylesheet, css }, wrapped) {
 }
 
 export function convert(input) {
-  const { source, region, css, catalog, bindings = [], policy, revision, platform: requested } = input;
-  const conversion = readRegion(source, region);
+  // The platform comes from the job, once: the recipe states it and every later step
+  // checks the recipe against its own job's platform.
+  const { source, region, css, catalog, bindings = [], policy, revision, platform } = input;
+  if (!['desktop', 'mobile'].includes(platform)) throw new TypeError('convert needs the job platform: desktop or mobile');
+  const conversion = readRegion(source, region, platform);
   const { recipe, evidence, end: regionEnd } = conversion;
-  const platform = recipe.platform;
   const moduleRequested = input.entry !== undefined || input.stylesheet !== undefined;
   const wrapped = moduleRequested && checkModule(input, conversion);
   const { facts, replay, declarations } = census(input, wrapped);
@@ -73,7 +75,7 @@ export function convert(input) {
     !uses[i].variable || /^var\(\s*(--[\w-]+)\s*\)$/.exec(row.value)?.[1] !== uses[i].variable))) {
     gaps.push('stylesheet inventory');
   }
-  const conflict = [requested, region.platform].some(value => value !== undefined && value !== platform);
+  const conflict = region.platform !== undefined && region.platform !== platform;
   if (conflict) gaps.push('platform mismatch');
   if (typeof revision !== 'string' || !revision.trim()) gaps.push('source revision');
   if (!wrapped && (moduleRequested || source.slice(0, region.offset).trim() || source.slice(regionEnd).trim())) {
@@ -104,7 +106,7 @@ export function convert(input) {
   if (bindings.some((row, i) => media(row) !== media(uses[i]) ||
       row.selector !== uses[i]?.selector || row.property !== uses[i]?.property)) gaps.push('declaration order');
   if (sourceAudit.status !== 'clean') gaps.push('semantic ownership');
-  const gate = { catalog: manifest.catalog, bindings: manifest.bindings, structure: hash(recipe.root),
+  const gate = { catalog: manifest.catalog, bindings: manifest.bindings, structure: hash(recipe.root), platform,
     status: conflict || sourceAudit.status === 'failed' ? 'failed' : gaps.length ? 'incomplete' : 'clean' };
   const ir = { recipe, styles, gate };
   const irAudit = lint({ type: 'ir', artifact: ir, platform, catalog, bindings, policy });

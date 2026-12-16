@@ -74,17 +74,35 @@
           "check": {
             "const": "npm run check:catalog"
           },
+          "generator": {
+            "$comment": "A row that runs only when job.json sets \"generator\": \"openeasel\".",
+            "const": "openeasel"
+          },
           "openeasel": {
-            "$comment": "The row run instead when job.json sets \"generator\": \"openeasel\". It writes the step's own outputs.",
+            "$comment": "How the row runs when job.json sets \"generator\": \"openeasel\": the fields it names replace the row's (a new kind drops the old kind's fields), and after moves the row behind another step. Outputs, when named, are the step's own outputs.",
             "type": "object",
-            "required": ["kind", "script", "inputs", "outputs"],
+            "minProperties": 1,
             "additionalProperties": false,
             "properties": {
-              "kind": { "const": "script" },
+              "after": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+              },
+              "kind": { "enum": ["script", "model"] },
               "script": {
                 "type": "string",
                 "minLength": 5,
                 "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+\\.mjs$"
+              },
+              "instructions": {
+                "type": "string",
+                "minLength": 4,
+                "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+\\.md$"
+              },
+              "schema": {
+                "type": "string",
+                "minLength": 6,
+                "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+\\.json$"
               },
               "inputs": {
                 "type": "array",

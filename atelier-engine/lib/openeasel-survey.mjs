@@ -10,9 +10,9 @@ import {hash} from './openeasel-lint.mjs'
 
 // The script host cannot accept stylesheets. Its single missing import must
 // correspond exactly to the literal edge resolved by the two-file closure.
-export function reconcileSource({entry,files},stylesheet,region,closure) {
+export function reconcileSource({entry,files},stylesheet,region,closure,platform) {
   const source=files[entry]
-  const conversion=readRegion(source,region)
+  const conversion=readRegion(source,region,platform)
   if (!checkModule({source,entry,stylesheet,region},conversion)) throw Error('unsupported module boundary')
   const facts=closure.inventory
   if (!replayModule({entry,files},stylesheet,closure).ok) throw Error('source closure mismatch')
@@ -70,8 +70,8 @@ export async function survey(request) {
     }
     const closure=out.closure=extract({entry,files})
     if (closure.gaps.length) {out.gaps=closure.gaps;return out}
-    const {places,context,conversion}=reconcileSource({entry,files},stylesheet,region,closure)
-    if (conversion.recipe.platform!==platform || (region.platform && region.platform!==platform))
+    const {places,context,conversion}=reconcileSource({entry,files},stylesheet,region,closure,platform)
+    if (region.platform && region.platform!==platform)
       throw Error('platform mismatch')
     out.context=context
     out.structure=conversion.evidence

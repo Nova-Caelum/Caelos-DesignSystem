@@ -60,6 +60,7 @@
       "outputs": ["template-drafts.json"],
       "check": "npm run check:catalog",
       "openeasel": {
+        "after": "openeasel-request",
         "kind": "script",
         "script": "atelier-engine/steps/openeasel-template.mjs",
         "inputs": ["job.json", "openeasel.json"],
@@ -74,9 +75,10 @@
       "outputs": ["template-land.json"],
       "check": "npm run check:catalog",
       "openeasel": {
+        "after": "template",
         "kind": "script",
         "script": "atelier-engine/steps/openeasel-land.mjs",
-        "inputs": ["template-drafts.json"],
+        "inputs": ["job.json", "template-drafts.json", "openeasel.json"],
         "outputs": ["template-land.json"]
       }
     },
@@ -87,6 +89,18 @@
       "schema": "atelier-engine/contracts/integrate.schema.json",
       "inputs": ["job.json", "wireframe.json", "match.json", "dispositions.json", "recipe-requirements.json", "kind-matches.json", "kind-decisions.json", "template-land.json", "reference"],
       "outputs": ["integrate.json"],
+      "check": "npm run check:catalog",
+      "openeasel": {
+        "inputs": ["job.json", "wireframe.json", "match.json", "dispositions.json", "recipe-requirements.json", "kind-matches.json", "kind-decisions.json", "reference"]
+      }
+    },
+    {
+      "step": "openeasel-request",
+      "generator": "openeasel",
+      "kind": "script",
+      "script": "atelier-engine/steps/openeasel-request.mjs",
+      "inputs": ["job.json", "integrate.json", "semantic-scopes.json"],
+      "outputs": ["openeasel.json"],
       "check": "npm run check:catalog"
     },
     {

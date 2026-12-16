@@ -1,9 +1,12 @@
-// The one switch: job.json "generator": "openeasel" runs the Apply chain's Template
-// and Template-land steps through OpenEasel generation; absent, the template path
-// runs exactly as before.
+// The one switch: job.json "generator": "openeasel" runs Integrate before generation,
+// writes openeasel.json from Integrate's script row, generates through OpenEasel and
+// installs the output into the package; absent, the template path runs exactly as before.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import {
+  cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -11,8 +14,10 @@ import { fileURLToPath } from 'node:url';
 
 import { platformOf } from '../atelier-engine/lib/catalog-platform.mjs';
 import { chainSteps, jobGenerator, materializeChain, validateChain } from '../atelier-engine/lib/chain.mjs';
+import { captureEngineOutputHashes } from '../atelier-engine/lib/evidence.mjs';
 import { executeStep } from '../atelier-engine/lib/run.mjs';
 import { openeaselLand } from '../atelier-engine/steps/openeasel-land.mjs';
+import { buildRequest, openeaselRequest } from '../atelier-engine/steps/openeasel-request.mjs';
 import { openeaselTemplate } from '../atelier-engine/steps/openeasel-template.mjs';
 import { overline, overlineBindings, overlineStyles } from './fixtures/openeasel-mobile.mjs';
 import { scoped } from './fixtures/openeasel-scoped.mjs';
@@ -50,7 +55,7 @@ const practice = {
 function job(t, settings, components = [practice]) {
   const jobFolder = folder(t, 'engine-switch-job-');
   writeJson(path.join(jobFolder, 'job.json'), { id: 'switch-test', chain: 'apply', ...settings });
-  writeJson(path.join(jobFolder, 'openeasel.json'), { components });
+  if (components) writeJson(path.join(jobFolder, 'openeasel.json'), { components });
   return jobFolder;
 }
 
@@ -69,28 +74,67 @@ function scopedCheckout(t) {
   return checkout;
 }
 
+// A throwaway copy of this checkout as a Git repository, with the scoped catalog beside
+// the real one, so the land step can build and commit into a package. It is built from
+// the files on disk, so it works in the pre-commit hook's snapshot, which is not Git.
+function packageCheckout(t) {
+  const checkout = path.join(folder(t, 'engine-switch-package-'), 'repo');
+  cpSync(repository, checkout, { recursive: true, filter: (file) => !['node_modules', '.git'].includes(path.basename(file)) });
+  writeJson(path.join(checkout, 'token_catalog', '01-scoped.tokens.json'), scoped().catalog);
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
+  for (const args of [['init', '--quiet'], ['config', 'user.name', 'switch-test'], ['config', 'user.email', 'switch-test@example.invalid'],
+    ['config', 'gc.auto', '0'], ['add', '--all'], ['commit', '--quiet', '--no-verify', '-m', 'package fixture']]) {
+    const result = spawnSync('git', args, { cwd: checkout, env, encoding: 'utf8' });
+    assert.equal(result.status, 0, `git ${args[0]}: ${result.stderr}`);
+  }
+  const modules = [path.join(repository, 'node_modules'), process.env.NODE_PATH].find((place) => place && existsSync(place));
+  assert.ok(modules, 'no node_modules found next to the repository or in NODE_PATH');
+  symlinkSync(modules, path.join(checkout, 'node_modules'), 'dir');
+  return checkout;
+}
+
+const git = (checkout, ...args) => spawnSync('git', args, { cwd: checkout, encoding: 'utf8' }).stdout.trim();
+const installedFiles = (name) => [`openeasel/${name}.json`, ...['js', 'd.ts', 'css'].map((extension) => `generated/components/${name}.${extension}`)];
+
+// sha256 of JSON.stringify(steps) of each chain file on main at a7a5540, before the
+// switch rows existed. The switch-off rows must stay byte-for-byte today's rows.
+const mainRows = {
+  apply: '71e7b5a116e760ab413a2d40ba38f1527e30e8298770f7e7bc82e4fbea9747db',
+  'apply-try': '9a6ba60f54f9c448e2d81adab8882ea3579c072093a3cfaaef49144b6cbac35d',
+};
+
 test('switch off: the Apply chain resolves to today\'s rows, with no OpenEasel row', () => {
   for (const name of ['apply', 'apply-try']) {
+    const off = chainSteps(source(name), 'templates');
+    assert.equal(createHash('sha256').update(JSON.stringify(off)).digest('hex'), mainRows[name], name);
     const steps = chainSteps(source(name), jobGenerator({ chain: name }));
-    assert.deepEqual(steps, source(name).steps.map(({ openeasel, ...row }) => row));
+    assert.deepEqual(steps, source(name).steps.filter(({ generator }) => !generator).map(({ openeasel, ...row }) => row));
     assert.equal(steps.find(({ step }) => step === 'template').kind, 'model');
     assert.deepEqual(chainSteps(source(name), jobGenerator({ chain: name, generator: 'templates' })), steps);
   }
 });
 
-test('switch on: Template and Template-land run OpenEasel scripts with the same outputs; nothing else changes', () => {
-  const snapshot = { chain: 'apply', commit: fixtureCommit, generator: 'openeasel', steps: chainSteps(source('apply'), 'openeasel') };
-  const off = source('apply').steps.map(({ openeasel, ...row }) => row);
-  for (const [index, row] of snapshot.steps.entries()) {
-    if (row.step === 'template') {
-      assert.deepEqual(row, { step: 'template', kind: 'script', script: 'atelier-engine/steps/openeasel-template.mjs',
-        inputs: ['job.json', 'openeasel.json'], outputs: ['template-drafts.json'], check: 'npm run check:catalog' });
-    } else if (row.step === 'template-land') {
-      assert.deepEqual(row, { step: 'template-land', kind: 'script', script: 'atelier-engine/steps/openeasel-land.mjs',
-        inputs: ['template-drafts.json'], outputs: ['template-land.json'], check: 'npm run check:catalog' });
-    } else assert.deepEqual(row, off[index]);
+test('switch on: Integrate runs before generation, its script row writes openeasel.json, and Template and Template-land run OpenEasel', () => {
+  for (const name of ['apply', 'apply-try']) {
+    const steps = chainSteps(source(name), 'openeasel');
+    const off = chainSteps(source(name), 'templates');
+    const at = (step) => steps.findIndex((row) => row.step === step);
+    assert.ok(at('integrate') < at('openeasel-request') && at('openeasel-request') < at('template') &&
+      at('template') < at('template-land') && at('template-land') < at('generate'), name);
+    assert.deepEqual(steps[at('openeasel-request')], { step: 'openeasel-request', kind: 'script',
+      script: 'atelier-engine/steps/openeasel-request.mjs', inputs: ['job.json', 'integrate.json', 'semantic-scopes.json'],
+      outputs: ['openeasel.json'], check: 'npm run check:catalog' });
+    assert.deepEqual(steps[at('template')], { step: 'template', kind: 'script', script: 'atelier-engine/steps/openeasel-template.mjs',
+      inputs: ['job.json', 'openeasel.json'], outputs: ['template-drafts.json'], check: 'npm run check:catalog' });
+    assert.deepEqual(steps[at('template-land')], { step: 'template-land', kind: 'script', script: 'atelier-engine/steps/openeasel-land.mjs',
+      inputs: ['job.json', 'template-drafts.json', 'openeasel.json'], outputs: ['template-land.json'], check: 'npm run check:catalog' });
+    // Integrate is still the model step; it no longer reads template-land.json, which is now written after it.
+    const integrate = off.find(({ step }) => step === 'integrate');
+    assert.deepEqual(steps[at('integrate')], { ...integrate, inputs: integrate.inputs.filter((input) => input !== 'template-land.json') });
+    const moved = new Set(['integrate', 'openeasel-request', 'template', 'template-land']);
+    assert.deepEqual(steps.filter(({ step }) => !moved.has(step)), off.filter(({ step }) => !moved.has(step)));
+    assert.doesNotThrow(() => validateChain({ chain: name, commit: fixtureCommit, generator: 'openeasel', steps }, 'chain.json'));
   }
-  assert.doesNotThrow(() => validateChain(snapshot, 'chain.json'));
 });
 
 test('the switch is read once per job and refuses an unknown value or a chain without OpenEasel', (t) => {
@@ -106,42 +150,136 @@ test('the switch is read once per job and refuses an unknown value or a chain wi
   assert.throws(() => chainSteps(source('propagate'), 'openeasel'), /chain propagate has no OpenEasel generation/);
 });
 
-test('an OpenEasel row must be a script that writes the step\'s own outputs', () => {
-  const chain = source('apply');
-  const template = chain.steps.find(({ step }) => step === 'template');
-  for (const [change, message] of [
-    [{ outputs: ['other.json'] }, /must write the step's outputs \(template-drafts\.json\)/],
-    [{ kind: 'model' }, /openeasel row kind must be script/],
-    [{ script: 'steps/x.js' }, /openeasel row script must name an \.mjs file/],
-    [{ schema: 'x.json' }, /openeasel row has unknown field schema/],
-  ]) {
-    const broken = structuredClone(chain);
-    Object.assign(broken.steps.find(({ step }) => step === 'template').openeasel, change);
-    assert.throws(() => validateChain(broken, 'apply'), message);
-  }
-  assert.ok(template.openeasel);
+test('a switch row is checked: its fields, its place, and that no row reads a file a later row writes', () => {
+  const broken = (change) => {
+    const chain = structuredClone(source('apply'));
+    change(chain.steps, (step) => chain.steps.find((row) => row.step === step));
+    return () => validateChain(chain, 'apply');
+  };
+  assert.throws(broken((_, row) => { row('template').openeasel.outputs = ['other.json']; }), /must write the step's outputs \(template-drafts\.json\)/);
+  assert.throws(broken((_, row) => { row('template').openeasel.check = 'npm test'; }), /openeasel row has unknown field check/);
+  assert.throws(broken((_, row) => { row('template').openeasel.after = 'nowhere'; }), /after must name another step of the chain/);
+  assert.throws(broken((_, row) => { row('template').openeasel.script = 'steps/x.js'; }), /with the switch on step \d+ script must name an \.mjs file/);
+  assert.throws(broken((_, row) => { row('openeasel-request').generator = 'templates'; }), /generator must be openeasel/);
+  assert.throws(broken((_, row) => { row('openeasel-request').openeasel = { inputs: [] }; }), /runs only with the switch on; write that row whole/);
+  // Integrate must not read template-land.json once generation moves after it.
+  assert.throws(broken((_, row) => { delete row('integrate').openeasel; }),
+    /with the switch on: step integrate reads template-land\.json, which step template-land writes later/);
+  assert.throws(broken((_, row) => { delete row('template').openeasel.after; }),
+    /with the switch on: step template reads openeasel\.json, which step openeasel-request writes later/);
 });
 
-test('switch on: a mobile component generates and lands with its manifest, and a repeat build is byte-identical', (t) => {
-  const checkout = scopedCheckout(t);
-  const hashes = [];
-  for (let build = 0; build < 2; build += 1) {
-    const jobFolder = job(t, { platform: 'mobile', generator: 'openeasel' });
-    const drafts = openeaselTemplate({ jobFolder, checkout });
-    assert.equal(drafts.components[0].status, 'clean');
-    const landed = openeaselLand({ jobFolder });
-    assert.deepEqual(landed.landed, []);
-    assert.equal(landed.components[0].folder, path.join('openeasel', 'Practice'));
-    const css = readFileSync(path.join(jobFolder, 'openeasel', 'Practice', 'components.css'), 'utf8');
-    assert.match(css, /:active\{color:var\(--ink-shared-title\)\}/);
-    hashes.push(['template-drafts.json', 'template-land.json', ...['components.js', 'components.d.ts', 'components.css', 'manifest.json']
-      .map((file) => path.join('openeasel', 'Practice', file))].map((file) => sha(path.join(jobFolder, file))));
-  }
-  assert.deepEqual(hashes[0], hashes[1]);
+// The Run 7 records, cut to the declarations of the occurrences the committed sign-off
+// names (tests/fixtures/openeasel-seam, verbatim, with the source file's sha256).
+const seamRecords = new URL('./fixtures/openeasel-seam/chat-list-sheet.records.json', import.meta.url);
+const signoff = JSON.parse(readFileSync(path.join(repository, 'token_catalog', 'gap-repair.signoff.json'), 'utf8'));
+
+test('the request joins each sign-off role with the state its records state, and a purpose only where the catalog signs one off', () => {
+  const records = { scopes: [{ frame: { declarations: [
+    { occurrence: 'a', selectors: ['.item'], state: [], condition: [] },
+    { occurrence: 'b', selectors: ['.item:active'], state: [':active'], condition: ['@media (min-width: 600px)'] },
+    { occurrence: 'c', selectors: ['.item:not(.x)'], state: [':not'], condition: [] },
+  ] } }] };
+  const gaps = [
+    { occurrence: 'a', component: 'Row', part: 'item', property: 'color', bindings: [{ role: 'ink.a' }, { role: null }] },
+    { occurrence: 'b', component: 'Row', part: 'item', property: 'color', bindings: [{ role: 'ink.b' }] },
+    { occurrence: 'c', component: 'Row', part: 'item', property: 'color', bindings: [{ role: 'ink.c' }] },
+    { occurrence: 'd', component: 'Row', part: 'item', property: 'color', bindings: [{ role: 'ink.d' }] },
+    { occurrence: 'a', component: null, part: 'item', property: 'color', bindings: [{ role: 'ink.e' }] },
+  ];
+  const request = buildRequest({ platform: 'mobile', signoff: { gaps }, records,
+    catalog: { purposes: { Row: { 'item-pressed-color': '{ink.b}' } } } });
+  assert.deepEqual(request.components, [{ name: 'Row', styles: [{ node: 'item', role: '{ink.a}' }, { node: 'item', role: '{ink.b}' }], bindings: [
+    { part: 'item', state: 'default', property: 'color', selector: '.item', pointer: '/styles/0/role' },
+    { part: 'item', state: 'pressed', property: 'color', selector: '.item:active', condition: ['@media (min-width: 600px)'],
+      pointer: '/styles/1/role', purpose: '/purposes/Row/item-pressed-color' },
+  ] }]);
+  assert.deepEqual(request.unplaced, [
+    { occurrence: 'c', reason: 'its selector [".item:not(.x)"] states no generation state' },
+    { occurrence: 'd', reason: 'the records hold no declaration for it' },
+    { occurrence: 'a', reason: 'the sign-off names no component' },
+  ]);
 });
 
-test('switch on: a component is refused with every reason named, and nothing lands', (t) => {
-  const checkout = scopedCheckout(t);
+// The seam: the switch-on rows after the model Integrate step, on the Run 7 records and
+// the committed sign-off. The request row writes openeasel.json; the sheet has no
+// reviewed recipe and no signed-off purpose, so generation refuses it with every reason
+// named, and nothing is installed.
+test('seam: on the Run 7 records the request row writes openeasel.json and generation refuses the sheet with named reasons', (t) => {
+  const jobFolder = job(t, { platform: 'mobile', generator: 'openeasel' }, null);
+  writeJson(path.join(jobFolder, 'integrate.json'), { jobId: 'switch-test', drafts: [], gaps: [] });
+  writeFileSync(path.join(jobFolder, 'semantic-scopes.json'), readFileSync(seamRecords));
+  record(jobFolder);
+  executeStep('openeasel-request', jobFolder);
+  const request = JSON.parse(readFileSync(path.join(jobFolder, 'openeasel.json'), 'utf8'));
+  assert.equal(request.platform, 'mobile');
+  assert.deepEqual(request.pins, { integrate: sha(path.join(jobFolder, 'integrate.json')), records: sha(seamRecords),
+    signoff: sha(path.join(repository, 'token_catalog', 'gap-repair.signoff.json')) });
+  const [sheet] = request.components;
+  assert.deepEqual(request.components.map(({ name }) => name), ['ChatListSheet']);
+  // Every sign-off occurrence is placed or listed. A selector the generation grammar
+  // cannot state (a descendant, a group, an attribute, :not) is listed, not guessed.
+  const placed = new Set(signoff.gaps.map(({ occurrence }) => occurrence));
+  for (const { occurrence } of request.unplaced) placed.delete(occurrence);
+  const roles = signoff.gaps.filter(({ occurrence }) => placed.has(occurrence)).flatMap(({ bindings }) => bindings).filter(({ role }) => role);
+  assert.equal(sheet.bindings.length, roles.length);
+  assert.ok(sheet.bindings.length > 50, String(sheet.bindings.length));
+  assert.ok(sheet.bindings.every(({ purpose }) => purpose === undefined), 'the real catalog signs off no purpose yet');
+  assert.equal(request.unplaced.filter(({ reason }) => reason === 'the sign-off names no component').length, 1);
+  const selectors = request.unplaced.filter(({ reason }) => reason !== 'the sign-off names no component');
+  assert.ok(selectors.length > 0);
+  for (const { reason } of selectors) assert.match(reason, /^its selector \[".+"\] states no generation state$/s);
+
+  assert.throws(() => executeStep('template', jobFolder),
+    /OpenEasel refused 1 of 1 component\(s\): ChatListSheet: no recipe JSON: \d+ bound value\(s\) but nothing states the parts to generate/);
+  const [drafted] = JSON.parse(readFileSync(path.join(jobFolder, 'template-drafts.json'), 'utf8')).components;
+  assert.equal(drafted.status, 'refused');
+  assert.ok(drafted.reasons.includes('missing-purpose backdrop (review)'));
+  // A value's platform is known only from a declaration (CLS-177). Lint refuses exactly
+  // the links of these chains that the real catalog leaves undeclared, and no others.
+  const tiers = readTiers(repository);
+  const tokens = tokenIndex(tiers);
+  const undeclared = [...new Set(sheet.styles.flatMap(({ role }) => resolveChain(tokens, role.slice(1, -1)).chain)
+    .filter((link) => platformOf(Object.values(tiers), link) === null))].sort();
+  assert.ok(undeclared.length > 0);
+  assert.deepEqual(drafted.reasons.filter((reason) => reason.startsWith('unknown-platform')).sort(),
+    undeclared.map((link) => `unknown-platform {${link}} (incomplete)`));
+  assert.equal(existsSync(path.join(jobFolder, 'template-land.json')), false);
+});
+
+test('switch on: land installs a clean component where template-land installs, commits it, and the build reproduces it byte for byte', (t) => {
+  const checkout = packageCheckout(t);
+  const base = git(checkout, 'rev-parse', 'HEAD');
+  const jobFolder = job(t, { platform: 'mobile', generator: 'openeasel' });
+  const drafts = openeaselTemplate({ jobFolder, checkout });
+  assert.equal(drafts.components[0].status, 'clean');
+  const landed = openeaselLand({ jobFolder, checkout });
+  assert.deepEqual(landed, { generator: 'openeasel', platform: 'mobile', landed: [], components: [{ name: 'Practice',
+    source: 'openeasel/Practice.json', installed: installedFiles('Practice').slice(1) }] });
+  assert.equal(git(checkout, 'log', '-1', '--format=%s'), 'engine: switch-test openeasel Practice');
+  assert.deepEqual(git(checkout, 'diff', '--name-only', base, 'HEAD').split('\n').sort(),
+    [...installedFiles('Practice'), 'generated/components/index.ts'].sort());
+  assert.equal(git(checkout, 'status', '--porcelain'), '');
+  for (const extension of ['js', 'd.ts', 'css']) {
+    assert.equal(readFileSync(path.join(checkout, 'generated', 'components', `Practice.${extension}`), 'utf8'),
+      drafts.components[0].files[`components.${extension}`]);
+  }
+  assert.match(readFileSync(path.join(checkout, 'generated', 'components', 'index.ts'), 'utf8'),
+    /export \{ Button \} from '\.\/Button';\nimport '\.\/Practice\.css';\nexport \{ default as Practice \} from '\.\/Practice';\n/);
+  // check:generated rebuilds from the committed sources: a second build changes nothing.
+  assert.equal(spawnSync('npm', ['run', 'build:components'], { cwd: checkout, encoding: 'utf8' }).status, 0);
+  assert.equal(git(checkout, 'status', '--porcelain'), '');
+  // The installed files are engine output: the edit check hashes them with the declared outputs.
+  const finish = { designSystem: { folder: checkout, outputs: [] } };
+  assert.deepEqual(captureEngineOutputHashes(finish, jobFolder).designSystem, Object.fromEntries(installedFiles('Practice')
+    .map((file) => [file, { hash: sha(path.join(checkout, file)), tierFile: false }])));
+  writeJson(path.join(jobFolder, 'template-land.json'), { landed: [], refused: [] });
+  assert.deepEqual(captureEngineOutputHashes(finish, jobFolder).designSystem, {});
+});
+
+test('switch on: a refused or unsourced component lands nothing, and a literal in an installed source is refused by the build', (t) => {
+  const checkout = packageCheckout(t);
+  const base = git(checkout, 'rev-parse', 'HEAD');
   const hover = structuredClone(practice);
   hover.bindings[1].state = 'hover';
   const desktop = { ...structuredClone(practice), name: 'Desktop' };
@@ -154,10 +292,25 @@ test('switch on: a component is refused with every reason named, and nothing lan
     assert.match(error.message, /Missing: no recipe JSON: 1 bound value\(s\) but nothing states the parts to generate/);
     return true;
   });
-  assert.equal(JSON.parse(readFileSync(path.join(jobFolder, 'template-drafts.json'), 'utf8')).components.length, 3);
-  assert.throws(() => openeaselLand({ jobFolder }), /Practice was refused at generation; there is nothing to land/);
+  assert.throws(() => openeaselLand({ jobFolder, checkout }), /Practice was refused at generation; there is nothing to land/);
+  const clean = job(t, { platform: 'mobile', generator: 'openeasel' });
+  openeaselTemplate({ jobFolder: clean, checkout });
+  writeJson(path.join(clean, 'openeasel.json'), { components: [] });
+  assert.throws(() => openeaselLand({ jobFolder: clean, checkout }), /openeasel\.json has no source for Practice/);
   writeJson(path.join(jobFolder, 'template-drafts.json'), { generator: 'openeasel', components: [{ name: '../escape', status: 'clean' }] });
-  assert.throws(() => openeaselLand({ jobFolder }), /component name "\.\.\/escape" is not PascalCase/);
+  assert.throws(() => openeaselLand({ jobFolder, checkout }), /component name "\.\.\/escape" is not PascalCase/);
+  assert.equal(git(checkout, 'rev-parse', 'HEAD'), base);
+  assert.equal(git(checkout, 'status', '--porcelain'), '');
+
+  // The catalog is the one source of values: a literal in openeasel/<Name>.json is refused.
+  const literal = { ...structuredClone(practice), name: 'Literal' };
+  literal.styles[0].role = '#51369a';
+  mkdirSync(path.join(checkout, 'openeasel'));
+  writeJson(path.join(checkout, 'openeasel', 'Literal.json'), literal);
+  const build = spawnSync('node', ['scripts/generate-components.mjs'], { cwd: checkout, encoding: 'utf8' });
+  assert.equal(build.status, 0, build.stderr);
+  assert.match(build.stdout, /- openeasel\/Literal\.json: literal n2 \(error\)/);
+  assert.equal(existsSync(path.join(checkout, 'generated', 'components', 'Literal.js')), false);
 });
 
 test('switch on: the job must declare a generation platform', (t) => {
@@ -175,41 +328,4 @@ test('switch on through the chain: the recorded Template row runs OpenEasel on t
   const drafts = JSON.parse(readFileSync(path.join(jobFolder, 'template-drafts.json'), 'utf8'));
   assert.equal(drafts.generator, 'openeasel');
   assert.equal(drafts.components[0].status, 'refused');
-});
-
-// The seam: the switch-on Template step fed the real Match and Integrate output for
-// the chat-list sheet (the S2 sign-off). Integrate settles a catalog role per part
-// and property but no recipe, so the step must refuse and name every reason.
-test('seam: the S2 chat-list sheet sign-off reaches the switch-on Template step and is refused with named reasons', (t) => {
-  const { gaps } = JSON.parse(readFileSync(new URL('./fixtures/openeasel-seam/chat-list-sheet.signoff.json', import.meta.url), 'utf8'));
-  const styles = [];
-  const bindings = [];
-  for (const gap of gaps) {
-    for (const { role } of gap.bindings) {
-      if (!role) continue;
-      bindings.push({ part: gap.part, state: 'default', property: gap.property, pointer: `/styles/${styles.length}/role` });
-      styles.push({ node: gap.part, role: `{${role}}` });
-    }
-  }
-  assert.ok(bindings.length > 50);
-  const jobFolder = job(t, { platform: 'mobile', generator: 'openeasel' }, [{ name: 'ChatListSheet', styles, bindings }]);
-  record(jobFolder);
-  assert.throws(() => executeStep('template', jobFolder), /OpenEasel refused 1 of 1 component\(s\): ChatListSheet: no recipe JSON: \d+ bound value\(s\) but nothing states the parts to generate/);
-  const [sheet] = JSON.parse(readFileSync(path.join(jobFolder, 'template-drafts.json'), 'utf8')).components;
-  assert.equal(sheet.status, 'refused');
-  for (const reason of [
-    'draft {primitives.shared.surface.chat-list-sheet.subtle-border-ink} (error)',
-    'missing-purpose backdrop (review)',
-  ]) assert.ok(sheet.reasons.includes(reason), reason);
-  // A value's platform is known only from a declaration (CLS-177). Lint refuses exactly
-  // the links of these chains that the real catalog leaves undeclared, and no others;
-  // the three surface layers wait for Daniel's ruling.
-  const tiers = readTiers(repository);
-  const tokens = tokenIndex(tiers);
-  const undeclared = [...new Set(gaps.flatMap(({ bindings: bound }) => bound.filter(({ role }) => role)
-    .flatMap(({ role }) => resolveChain(tokens, role).chain)
-    .filter((link) => platformOf(Object.values(tiers), link) === null)))].sort();
-  for (const layer of ['chrome', 'elevated', 'ground']) assert.ok(undeclared.includes(`primitives.shared.surface.layer.${layer}`), layer);
-  assert.deepEqual(sheet.reasons.filter((reason) => reason.startsWith('unknown-platform')).sort(),
-    undeclared.map((link) => `unknown-platform {${link}} (incomplete)`));
 });

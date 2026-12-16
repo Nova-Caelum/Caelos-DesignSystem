@@ -74,6 +74,11 @@ export function generate({ ir, recipe, catalog, bindings, policy, parents: refer
       ir.gate.structure !== hash(ir.recipe.root)) {
     return { status: 'failed', audit, gaps: ['converted structure changed'] };
   }
+  // Convert states the job's platform once; no later caller can switch it.
+  if ((ir.gate?.platform !== undefined || (ir.recipe.version === 1 && ir.recipe.root && ir.gate?.status === 'clean')) &&
+      ir.gate.platform !== platform) {
+    return { status: 'failed', audit, gaps: ['converted platform changed'] };
+  }
   if (ir.gate?.status !== 'clean') return {
     status: ir.gate?.status === 'failed' ? 'failed' : 'incomplete', audit, gaps: ['source validation'] };
   if (ir.gate.catalog !== audit.catalogPin || ir.gate.bindings !== hash(bindings)) {

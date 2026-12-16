@@ -28,8 +28,8 @@ export function pinned(source, blob) {
 
 export function practice(first = actions, second = labels) {
   return [
-    readRegion(first, { id: 'actions', offset: first.indexOf('<nav') }),
-    readRegion(second, { id: 'labels', offset: second.indexOf('<ul>'), collection: 'navItems' }),
+    readRegion(first, { id: 'actions', offset: first.indexOf('<nav') }, 'desktop'),
+    readRegion(second, { id: 'labels', offset: second.indexOf('<ul>'), collection: 'navItems' }, 'desktop'),
   ];
 }
 

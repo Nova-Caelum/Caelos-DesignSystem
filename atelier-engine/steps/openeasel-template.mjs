@@ -26,7 +26,10 @@ function readJson(file, label) {
 
 // One merged catalog: Tier 0 to 5 with one theme. Records and recipes are dark mode.
 export function readCatalog(checkout = repositoryRoot, mode = 'dark') {
-  const directory = path.join(checkout, 'token_catalog');
+  return readCatalogDirectory(path.join(checkout, 'token_catalog'), mode);
+}
+
+export function readCatalogDirectory(directory, mode = 'dark') {
   const catalog = {};
   for (const file of readdirSync(directory).filter((name) => /^0[0-5]-[\w.-]+\.tokens\.json$/.test(name)).sort()) {
     const theme = /^00-semantic\.([\w-]+)\.tokens\.json$/.exec(file)?.[1];
@@ -60,7 +63,7 @@ export function generateComponent(component, { platform, catalog }) {
   if (recipe.platform !== platform) {
     return { name, status: 'refused', reasons: [`recipe platform ${JSON.stringify(recipe.platform)} is not the job's ${platform}`] };
   }
-  const gate = { catalog: hash(catalog), bindings: hash(bindings), parents: hash(parents), status: 'clean',
+  const gate = { catalog: hash(catalog), bindings: hash(bindings), parents: hash(parents), status: 'clean', platform,
     ...(recipe.root && { structure: hash(recipe.root) }) };
   let result;
   try {

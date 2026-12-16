@@ -26,7 +26,7 @@ function mobileChoices() {
 
 function request(recipe, styles, bindings, catalog) {
   const gate = { catalog: hash(catalog), bindings: hash(bindings), parents: hash({}), status: 'clean',
-    structure: hash(recipe.root) };
+    structure: hash(recipe.root), platform: recipe.platform };
   return { ir: { recipe, styles, gate }, catalog, bindings };
 }
 

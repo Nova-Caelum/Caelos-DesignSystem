@@ -26,6 +26,17 @@ const toleranceFile = 'gate-baseline.json';
 // writes wireframe.json, and the state list Daniel approves is built from it.
 const jobOutputs = ['wireframe.json'];
 
+// Engine-written files in the design-system package that the snapshot also covers:
+// with the switch on, the land step installs each openeasel/<Name>.json source and
+// its build output, and lists them in template-land.json.
+function installedOutputs(jobFolder) {
+  const file = jobFolder && path.join(jobFolder, 'template-land.json');
+  if (!file || !existsSync(file)) return [];
+  const land = readJson(file, 'template-land.json');
+  if (land?.generator !== 'openeasel') return [];
+  return land.components.flatMap(({ source, installed }) => [source, ...installed]);
+}
+
 function readJson(file, label = file) {
   let source;
   try {
@@ -78,7 +89,8 @@ export function captureEngineOutputHashes(finish, jobFolder = null) {
       throw new Error(`finish.${repository} must name a folder and declared outputs`);
     }
     snapshot[repository] = {};
-    for (const output of config.outputs.filter((entry) => includedOutput(repository, entry))) {
+    const installed = repository === 'designSystem' ? installedOutputs(jobFolder).map((file) => ({ path: file })) : [];
+    for (const output of [...config.outputs.filter((entry) => includedOutput(repository, entry)), ...installed]) {
       const file = path.join(config.folder, output.path);
       snapshot[repository][output.path] = { hash: hashBytes(readFileSync(file), output), tierFile: tierFile(output) };
     }

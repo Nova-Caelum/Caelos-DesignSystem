@@ -91,28 +91,51 @@ export function validateChain(chain, label = 'chain') {
     if (row.check !== 'npm run check:catalog') {
       throw new Error(`${rowLabel} check must be npm run check:catalog; restore the repository check`);
     }
-    if (row.openeasel !== undefined) validateOpenEaselRow(row, rowLabel);
+    if (row.generator !== undefined && row.generator !== 'openeasel') {
+      throw new Error(`${rowLabel} generator must be openeasel; remove it for a row that always runs`);
+    }
   }
+  for (const [index, row] of chain.steps.entries()) {
+    if (row.openeasel !== undefined) validateOpenEaselRow(row, `${label} step ${index + 1}`, names);
+  }
+  validateOrder(chainSteps(chain, 'templates'), label);
+  if (switchable(chain)) validateChain({ chain: chain.chain, steps: chainSteps(chain, 'openeasel') }, `${label} with the switch on`);
   return chain;
 }
 
-// The row a step runs instead when job.json selects OpenEasel generation. It is a
-// script that writes the same outputs, so every later step reads the same files.
-function validateOpenEaselRow(row, rowLabel) {
+// How a row runs when job.json selects OpenEasel generation. `openeasel` replaces the
+// fields it names (a new kind drops the old kind's fields) and `after` moves the row
+// behind another step. A row that sets "generator": "openeasel" runs only then.
+const rowFields = ['kind', 'script', 'instructions', 'schema', 'inputs', 'outputs'];
+const switchable = (chain) => chain.steps.some((row) => row.openeasel !== undefined || row.generator !== undefined);
+const kindFields = { script: ['script'], model: ['instructions', 'schema'] };
+
+function validateOpenEaselRow(row, rowLabel, names) {
   const label = `${rowLabel} openeasel row`;
   const { openeasel } = row;
   if (!object(openeasel)) throw new Error(`${label} must be an object; fix the chain`);
-  const unknown = Object.keys(openeasel).find((key) => !['kind', 'script', 'inputs', 'outputs'].includes(key));
-  if (unknown) throw new Error(`${label} has unknown field ${unknown}; keep kind, script, inputs and outputs`);
-  if (openeasel.kind !== 'script') throw new Error(`${label} kind must be script; fix the chain`);
-  safeRelative(openeasel.script, `${label} script`);
-  if (!openeasel.script.endsWith('.mjs')) throw new Error(`${label} script must name an .mjs file; fix the chain`);
-  if (!nonEmptyStrings(openeasel.inputs) || new Set(openeasel.inputs).size !== openeasel.inputs.length) {
-    throw new Error(`${label} inputs must be a list of unique strings; fix the chain`);
+  const unknown = Object.keys(openeasel).find((key) => ![...rowFields, 'after'].includes(key));
+  if (unknown) throw new Error(`${label} has unknown field ${unknown}; keep ${rowFields.join(', ')} and after`);
+  if (row.generator !== undefined) throw new Error(`${label} is on a row that runs only with the switch on; write that row whole`);
+  if (openeasel.after !== undefined && (openeasel.after === row.step || !names.has(openeasel.after))) {
+    throw new Error(`${label} after must name another step of the chain; fix the chain`);
   }
-  for (const input of openeasel.inputs) safeRelative(input, `${label} input`);
-  if (!nonEmptyStrings(openeasel.outputs) || openeasel.outputs.join('\n') !== row.outputs.join('\n')) {
+  if (openeasel.outputs !== undefined && openeasel.outputs.join('\n') !== row.outputs.join('\n')) {
     throw new Error(`${label} must write the step's outputs (${row.outputs.join(', ')}) so later steps read the same files`);
+  }
+}
+
+// A row reads only job inputs and files an earlier row wrote.
+function validateOrder(steps, label) {
+  const writer = new Map();
+  steps.forEach((row, index) => row.outputs.forEach((file) => writer.has(file) || writer.set(file, index)));
+  for (const [index, row] of steps.entries()) {
+    for (const input of row.inputs) {
+      const first = writer.get(input);
+      if (first > index) {
+        throw new Error(`${label}: step ${row.step} reads ${input}, which step ${steps[first].step} writes later; reorder the chain`);
+      }
+    }
   }
 }
 
@@ -152,12 +175,27 @@ export function jobGenerator(job) {
 // The rows a job runs with the switch resolved: plain rows, so a switch-off job
 // records exactly today's rows.
 export function chainSteps(source, generator) {
-  if (generator === 'openeasel' && !source.steps.some(({ openeasel }) => openeasel)) {
+  const on = generator === 'openeasel';
+  if (on && !switchable(source)) {
     throw new Error(`chain ${source.chain} has no OpenEasel generation; remove "generator" from job.json or use a chain that has it`);
   }
-  return source.steps.map(({ openeasel, ...row }) => (
-    generator === 'openeasel' && openeasel ? { step: row.step, ...openeasel, check: row.check } : row
-  ));
+  const rows = [];
+  const moved = [];
+  for (const { openeasel, generator: only, ...row } of source.steps) {
+    if (only && !on) continue;
+    if (!on || !openeasel) {
+      rows.push(row);
+      continue;
+    }
+    const { after, ...fields } = openeasel;
+    const kept = fields.kind && fields.kind !== row.kind
+      ? Object.fromEntries(Object.entries(row).filter(([key]) => !kindFields[row.kind].includes(key))) : row;
+    const resolved = { ...kept, ...fields, check: row.check };
+    if (after) moved.push({ after, row: resolved });
+    else rows.push(resolved);
+  }
+  for (const { after, row } of moved) rows.splice(rows.findIndex(({ step }) => step === after) + 1, 0, row);
+  return rows;
 }
 
 function sourceChainPath(name) {

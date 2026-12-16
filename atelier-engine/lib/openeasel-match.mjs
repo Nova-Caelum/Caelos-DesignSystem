@@ -4,6 +4,7 @@ import {attributeScope,attributePrepared} from './openeasel-attribution.mjs'
 import {ownershipIndex,variableIndex} from './openeasel-ownership.mjs'
 import {validSurvey} from './openeasel-receipt.mjs'
 import {hash} from "./openeasel-hash.mjs"
+import {platformOf,serves} from "./catalog-platform.mjs"
 
 // Only literal, typed values and whole-token aliases are supported. No substitutions.
 const words = value => typeof value === "string"
@@ -11,29 +12,29 @@ const words = value => typeof value === "string"
   : ""
 const includesPhrase = (text, phrase) => phrase && (" " + text + " ").includes(" " + phrase + " ")
 const cssProperty = key => key.startsWith("--") ? key : key.replace(/[A-Z]/g, c => "-" + c.toLowerCase())
-const compatible = (p, platform) => p === platform || p === "shared"
 
 function indexCatalog(catalog, platform, mode) {
   const groups = new Map()
   const entries = new Map()
-  function walk(node, path, type, tier) {
+  function walk(node, path, type, tier, segments) {
     if (!node || typeof node !== "object" || Array.isArray(node)) return
     const meta = node.$extensions?.["app.caelos"] ?? {}
     type = node.$type ?? type
     tier = meta.tier ?? tier
     if (Object.hasOwn(node, "$value")) {
-      entries.set(path, {path, type, tier, meta, description: node.$description, value: node.$value})
+      entries.set(path, {path, type, tier, meta, platform: platformOf(catalog, segments),
+        description: node.$description, value: node.$value})
       return
     }
     if (node.$extensions?.['app.caelos']) groups.set(path,meta)
     for (const key of Object.keys(node).sort()) {
-      if (key === "$root") walk(node[key], path, type, tier)
+      if (key === "$root") walk(node[key], path, type, tier, [...segments, key])
       else if (!key.startsWith("$") && !key.includes(".")) {
-        walk(node[key], path ? path + "." + key : key, type, tier)
+        walk(node[key], path ? path + "." + key : key, type, tier, [...segments, key])
       }
     }
   }
-  walk(catalog, "")
+  walk(catalog, "", undefined, undefined, [])
   return {entries, groups, discover:ownershipIndex(entries,groups,platform,mode,{resolve,scalar,plausibleType})}
 }
 
@@ -78,14 +79,15 @@ function resolve(entry, entries, platform) {
   while (current) {
     const {path, type, tier, meta, value} = current
     if (seen.has(path)) return {chain,error: "alias cycle at " + path}
-    if (!compatible(meta.platform, platform)) error ??= "unknown or incompatible platform at " + path
+    // A value serves the job only by its declared platform (catalog-platform.mjs).
+    if (!serves(current.platform, platform)) error ??= "unknown or incompatible platform at " + path
     if (typeof type !== "string" || !type.trim() || type !== entry.type) error ??= "missing or inconsistent type at " + path
     if ([meta.lifecycle, meta.status].some(s => s != null &&
         (typeof s !== "string" || ["retired", "deprecated"].includes(words(s))))) {
       error ??= "inactive token at " + path
     }
     seen.add(path)
-    chain.push({path, type, tier: tier ?? null, platform: meta.platform, value})
+    chain.push({path, type, tier: tier ?? null, platform: current.platform, value})
     const alias = typeof value === "string" && /^\{([^{}]+)\}$/.exec(value)
     if (!alias) return {chain, value, tier, error}
     current = entries.get(alias[1])
@@ -177,7 +179,7 @@ function matchPlace(place, {entries,discover}, platform, element) {
   })
   const role = words(place.purpose ?? place.part)
   if (!role || typeof place.property !== "string" || !place.property.trim() ||
-      place.state == null || (place.platform != null && !compatible(place.platform, platform))) {
+      place.state == null || (place.platform != null && !serves(place.platform, platform))) {
     return result("unmatched", "Missing role, property or state, or incompatible place platform.")
   }
 
@@ -185,7 +187,7 @@ function matchPlace(place, {entries,discover}, platform, element) {
   const source = Object.hasOwn(place, "value") ? place.value : place.raw
   for (const entry of entries.values()) {
     const {path, type, meta} = entry
-    if (!compatible(meta.platform, platform)) continue
+    if (!serves(entry.platform, platform)) continue
     const context = evidence(place, entry, role, part, property)
     if (!context) continue
     const resolved = resolve(entry, entries, platform)
