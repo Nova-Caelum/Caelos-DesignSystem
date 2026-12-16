@@ -1425,6 +1425,17 @@ test('with no draft, finish refuses a promote record before any pull request ope
   assert.deepEqual(pullRequestCalls(interfaces), []);
 });
 
+test('finish refuses to open a pull request when the catalog at the design-system head cannot be read', async (t) => {
+  const work = makeWork(t);
+  updateJob(work, { finish: { ...work.job.finish, designSystem: { ...work.job.finish.designSystem, head: 'no-such-branch' } } });
+  const interfaces = makeInterfaces(work);
+  await assert.rejects(
+    finishJob({ ...interfaces, jobFolder: work.jobFolder, evidenceFolder: work.evidenceFolder }),
+    /finish refuses to open a pull request: the catalog at design-system head no-such-branch cannot be read, so the sign-off route cannot be read/,
+  );
+  assert.deepEqual(pullRequestCalls(interfaces), []);
+});
+
 test('finish reads the route again at the design merge and refuses the app pull request when it changed', async (t) => {
   const work = noDraftWork(t, stateRecord('job-nodraft'));
   const interfaces = makeInterfaces(work);

@@ -55,7 +55,11 @@ export function errorsByFile(report) {
   return counts;
 }
 
-export async function runGateAtCommit({ folder, commit, configCommit = commit }) {
+// `script` is the enforcer gate script; a test passes a stub to feed the proof a
+// report it cannot read.
+export async function runGateAtCommit({
+  folder, commit, configCommit = commit, script = gateScript(),
+}) {
   const scratch = mkdtempSync(path.join(tmpdir(), 'gate-at-commit-'));
   const tree = path.join(scratch, 'tree');
   let added = false;
@@ -70,7 +74,7 @@ export async function runGateAtCommit({ folder, commit, configCommit = commit })
       if (config) writeFileSync(path.join(tree, CONFIG_FILE), config);
       else rmSync(path.join(tree, CONFIG_FILE), { force: true });
     }
-    const run = spawnSync(process.execPath, [gateScript(), '--json', tree], {
+    const run = spawnSync(process.execPath, [script, '--json', tree], {
       encoding: 'utf8', maxBuffer: 256 * 1024 * 1024,
     });
     if (run.status !== 0 && run.status !== 1) {
