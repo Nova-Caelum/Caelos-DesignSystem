@@ -2,7 +2,7 @@
 // its recount, lint and OpenEasel generation.
 //
 // Mobile and desktop are two interfaces, each with its own values (AGENTS.md; Daniel,
-// PR #156): a value whose platform is not stated is unknown, not shared.
+// pull request 156): a value whose platform is not stated is unknown, not shared.
 //   1. a platform declared on the value itself wins;
 //   2. else the nearest entry above it that declares one gives it its platform;
 //   3. else the value is unknown (null). Nothing is guessed: a step that needs the
