@@ -149,8 +149,13 @@ export function jobGenerator(job) {
   return generator;
 }
 
-function resolveGenerator(steps, generator) {
-  return steps.map(({ openeasel, ...row }) => (
+// The rows a job runs with the switch resolved: plain rows, so a switch-off job
+// records exactly today's rows.
+export function chainSteps(source, generator) {
+  if (generator === 'openeasel' && !source.steps.some(({ openeasel }) => openeasel)) {
+    throw new Error(`chain ${source.chain} has no OpenEasel generation; remove "generator" from job.json or use a chain that has it`);
+  }
+  return source.steps.map(({ openeasel, ...row }) => (
     generator === 'openeasel' && openeasel ? { step: row.step, ...openeasel, check: row.check } : row
   ));
 }
@@ -197,13 +202,8 @@ export function materializeChain(folder, job) {
   if (source.chain !== chainName) {
     throw new Error(`chain ${chainName} declares itself as ${source.chain}; make the names match`);
   }
-  if (generator === 'openeasel' && !source.steps.some(({ openeasel }) => openeasel)) {
-    throw new Error(`chain ${chainName} has no OpenEasel generation; remove "generator" from job.json or use a chain that has it`);
-  }
-  const snapshot = {
-    chain: source.chain, commit: currentCommit(), ...(generator === 'openeasel' && { generator }),
-    steps: resolveGenerator(source.steps, generator),
-  };
+  const steps = chainSteps(source, generator);
+  const snapshot = { chain: source.chain, commit: currentCommit(), ...(generator === 'openeasel' && { generator }), steps };
   const temporary = `${snapshotFile}.tmp`;
   writeFileSync(temporary, `${JSON.stringify(snapshot, null, 2)}\n`);
   renameSync(temporary, snapshotFile);

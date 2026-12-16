@@ -9,7 +9,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { materializeChain, validateChain } from '../atelier-engine/lib/chain.mjs';
+import { chainSteps, jobGenerator, materializeChain, validateChain } from '../atelier-engine/lib/chain.mjs';
 import { executeStep } from '../atelier-engine/lib/run.mjs';
 import { openeaselLand } from '../atelier-engine/steps/openeasel-land.mjs';
 import { openeaselTemplate } from '../atelier-engine/steps/openeasel-template.mjs';
@@ -19,6 +19,8 @@ import { scoped } from './fixtures/openeasel-scoped.mjs';
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const source = (name) => JSON.parse(readFileSync(path.join(repository, 'atelier-engine', 'chains', `${name}.chain.json`), 'utf8'));
 const sha = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
+// The pre-commit snapshot is not a Git checkout, so tests record chain.json themselves.
+const fixtureCommit = '1234567890abcdef1234567890abcdef12345678';
 
 function folder(t, prefix) {
   const made = mkdtempSync(path.join(tmpdir(), prefix));
@@ -50,6 +52,14 @@ function job(t, settings, components = [practice]) {
   return jobFolder;
 }
 
+// Records the job's chain.json as ae run would, with the switch resolved.
+function record(jobFolder) {
+  const settings = JSON.parse(readFileSync(path.join(jobFolder, 'job.json'), 'utf8'));
+  const generator = jobGenerator(settings);
+  writeJson(path.join(jobFolder, 'chain.json'), { chain: settings.chain, commit: fixtureCommit,
+    ...(generator === 'openeasel' && { generator }), steps: chainSteps(source(settings.chain), generator) });
+}
+
 function scopedCheckout(t) {
   const checkout = folder(t, 'engine-switch-checkout-');
   mkdirSync(path.join(checkout, 'token_catalog'));
@@ -57,21 +67,17 @@ function scopedCheckout(t) {
   return checkout;
 }
 
-test('switch off: the recorded Apply chain is today\'s rows, with no OpenEasel row and no generator', (t) => {
+test('switch off: the Apply chain resolves to today\'s rows, with no OpenEasel row', () => {
   for (const name of ['apply', 'apply-try']) {
-    const jobFolder = folder(t, 'engine-switch-off-');
-    const snapshot = materializeChain(jobFolder, { chain: name });
-    assert.equal(snapshot.generator, undefined);
-    assert.deepEqual(snapshot.steps, source(name).steps.map(({ openeasel, ...row }) => row));
-    assert.equal(snapshot.steps.find(({ step }) => step === 'template').kind, 'model');
-    const explicit = materializeChain(folder(t, 'engine-switch-off-'), { chain: name, generator: 'templates' });
-    assert.deepEqual(explicit.steps, snapshot.steps);
+    const steps = chainSteps(source(name), jobGenerator({ chain: name }));
+    assert.deepEqual(steps, source(name).steps.map(({ openeasel, ...row }) => row));
+    assert.equal(steps.find(({ step }) => step === 'template').kind, 'model');
+    assert.deepEqual(chainSteps(source(name), jobGenerator({ chain: name, generator: 'templates' })), steps);
   }
 });
 
-test('switch on: Template and Template-land run OpenEasel scripts with the same outputs; nothing else changes', (t) => {
-  const snapshot = materializeChain(folder(t, 'engine-switch-on-'), { chain: 'apply', generator: 'openeasel' });
-  assert.equal(snapshot.generator, 'openeasel');
+test('switch on: Template and Template-land run OpenEasel scripts with the same outputs; nothing else changes', () => {
+  const snapshot = { chain: 'apply', commit: fixtureCommit, generator: 'openeasel', steps: chainSteps(source('apply'), 'openeasel') };
   const off = source('apply').steps.map(({ openeasel, ...row }) => row);
   for (const [index, row] of snapshot.steps.entries()) {
     if (row.step === 'template') {
@@ -87,13 +93,15 @@ test('switch on: Template and Template-land run OpenEasel scripts with the same 
 
 test('the switch is read once per job and refuses an unknown value or a chain without OpenEasel', (t) => {
   const jobFolder = folder(t, 'engine-switch-once-');
-  materializeChain(jobFolder, { chain: 'apply' });
+  writeJson(path.join(jobFolder, 'job.json'), { chain: 'apply' });
+  record(jobFolder);
   assert.throws(() => materializeChain(jobFolder, { chain: 'apply', generator: 'openeasel' }),
     /chain\.json was recorded for generator templates, but job\.json selects openeasel/);
   assert.throws(() => materializeChain(folder(t, 'engine-switch-bad-'), { chain: 'apply', generator: 'model' }),
     /job\.json generator "model" is not "templates" or "openeasel"/);
   assert.throws(() => materializeChain(folder(t, 'engine-switch-none-'), { chain: 'propagate', generator: 'openeasel' }),
     /chain propagate has no OpenEasel generation/);
+  assert.throws(() => chainSteps(source('propagate'), 'openeasel'), /chain propagate has no OpenEasel generation/);
 });
 
 test('an OpenEasel row must be a script that writes the step\'s own outputs', () => {
@@ -159,7 +167,7 @@ test('switch on: the job must declare a generation platform', (t) => {
 test('switch on through the chain: the recorded Template row runs OpenEasel on the real catalog and names its refusal', (t) => {
   const jobFolder = job(t, { platform: 'mobile', generator: 'openeasel' },
     [{ name: 'Overline', recipe: overline, styles: overlineStyles, bindings: overlineBindings }]);
-  materializeChain(jobFolder, JSON.parse(readFileSync(path.join(jobFolder, 'job.json'), 'utf8')));
+  record(jobFolder);
   assert.throws(() => executeStep('template', jobFolder),
     /OpenEasel refused 1 of 1 component\(s\): Overline: .*unknown-platform \{sys\.color\.text-supporting\} \(incomplete\)/s);
   const drafts = JSON.parse(readFileSync(path.join(jobFolder, 'template-drafts.json'), 'utf8'));
@@ -183,7 +191,7 @@ test('seam: the S2 chat-list sheet sign-off reaches the switch-on Template step 
   }
   assert.ok(bindings.length > 50);
   const jobFolder = job(t, { platform: 'mobile', generator: 'openeasel' }, [{ name: 'ChatListSheet', styles, bindings }]);
-  materializeChain(jobFolder, JSON.parse(readFileSync(path.join(jobFolder, 'job.json'), 'utf8')));
+  record(jobFolder);
   assert.throws(() => executeStep('template', jobFolder), /OpenEasel refused 1 of 1 component\(s\): ChatListSheet: no recipe JSON: \d+ bound value\(s\) but nothing states the parts to generate/);
   const [sheet] = JSON.parse(readFileSync(path.join(jobFolder, 'template-drafts.json'), 'utf8')).components;
   assert.equal(sheet.status, 'refused');
