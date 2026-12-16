@@ -72,7 +72,7 @@ function deployRecord(work, commit = work.appRun) {
   return { id: commit.slice(0, 7) };
 }
 
-function storeOutputHashes(work, snapshot = captureEngineOutputHashes(work.job.finish)) {
+function storeOutputHashes(work, snapshot = captureEngineOutputHashes(work.job.finish, work.jobFolder)) {
   writeFileSync(path.join(work.jobFolder, outputHashesName), `${JSON.stringify(snapshot, null, 2)}\n`);
   return snapshot;
 }
@@ -567,10 +567,9 @@ test('E4: the runner stores output hashes immediately before entering finish', a
     },
   });
   assert.equal(result.complete, false);
-  assert.deepEqual(
-    readJson(path.join(work.jobFolder, outputHashesName)),
-    captureEngineOutputHashes(work.job.finish),
-  );
+  const stored = readJson(path.join(work.jobFolder, outputHashesName));
+  assert.deepEqual(stored, captureEngineOutputHashes(work.job.finish, work.jobFolder));
+  assert.ok(stored.job['wireframe.json'].hash, 'the snapshot covers the wireframe Craft wrote');
 });
 
 test('E4: an edit made after the run snapshot but before finish is detected', async (t) => {
@@ -1193,7 +1192,7 @@ test('fail-then-pass: a job that declares no targets is invalid', async (t) => {
   const report = await passingEvidence(work);
   assert.equal(report.run_valid, false);
   assert.equal(report.job_passed, false);
-  assert.ok(report.refusals.some((line) => /declares no target files/.test(line)), report.refusals.join('\n'));
+  assert.ok(report.refusals.some((line) => /declares no target files.*ae try with --target/.test(line)), report.refusals.join('\n'));
 });
 
 test('fail-then-pass: a target with findings after the run fails the job, named with its count', async (t) => {
@@ -1288,10 +1287,12 @@ function stateRecord(jobId, states = [
   };
 }
 
-function noDraftWork(t, record) {
-  const work = makeWork(t, { id: 'job-nodraft' });
+// The engine's run writes the wireframe before the snapshot at finish entry.
+function noDraftWork(t, record, options = {}) {
+  const work = makeWork(t, { id: 'job-nodraft', ...options });
   writeFileSync(path.join(work.jobFolder, 'wireframe.json'), `${JSON.stringify(fixtureWireframe, null, 2)}\n`);
   if (record !== undefined) writeFileSync(path.join(work.jobFolder, 'signoff.json'), `${JSON.stringify(record, null, 2)}\n`);
+  storeOutputHashes(work);
   return work;
 }
 
@@ -1315,7 +1316,7 @@ test('no-draft route: a job that drafts nothing and has no state list does not p
   const report = await passingEvidence(work, { designCommit: work.designBase });
   assert.equal(report.signoff_route, 'states');
   assert.equal(report.job_passed, false);
-  assert.ok(report.refusals.some((line) => /drafts no catalog entry.*state/.test(line)), report.refusals.join('\n'));
+  assert.ok(report.refusals.some((line) => /depends on no catalog draft.*state/.test(line)), report.refusals.join('\n'));
 });
 
 test('no-draft route: a state list that misses a state or holds a rejected one fails, naming each', async (t) => {
@@ -1365,6 +1366,36 @@ test('no-draft route: the sign-off script validates the state list against the j
   ]);
 });
 
+test('no-draft route: editing wireframe.json after the run is an engine-output edit', async (t) => {
+  const work = noDraftWork(t, stateRecord('job-nodraft', [['sheet', 'default']]));
+  // The state list shrinks to match a wireframe edited by hand after the snapshot.
+  writeFileSync(path.join(work.jobFolder, 'wireframe.json'), `${JSON.stringify({
+    ...fixtureWireframe, needs: [fixtureWireframe.needs[0]],
+  }, null, 2)}\n`);
+  const report = await passingEvidence(work, { designCommit: work.designBase });
+  assert.equal(report.engine_output_edited_after_run, true);
+  assert.equal(report.job_passed, false);
+});
+
+test('no-draft route: a snapshot with no wireframe hash cannot carry a state sign-off', async (t) => {
+  const work = noDraftWork(t, stateRecord('job-nodraft'));
+  const snapshot = readJson(path.join(work.jobFolder, outputHashesName));
+  delete snapshot.job;
+  storeOutputHashes(work, snapshot);
+  const report = await passingEvidence(work, { designCommit: work.designBase });
+  assert.equal(report.job_passed, false);
+  assert.ok(report.refusals.some((line) => /no wireframe\.json hash/.test(line)), report.refusals.join('\n'));
+});
+
+test('a promote record for another job does not sign this job off', async (t) => {
+  const work = makeWork(t, { signoff: false });
+  writeFileSync(path.join(work.jobFolder, 'signoff.json'), `${JSON.stringify(promoteRecord(undefined, 'job-other'), null, 2)}\n`);
+  const report = await passingEvidence(work);
+  assert.equal(report.signoff_route, 'promote');
+  assert.equal(report.job_passed, false);
+  assert.ok(report.refusals.some((line) => /not a complete promote record for this job.*job-other/.test(line)), report.refusals.join('\n'));
+});
+
 // K15: every gap ends in a reference draft, the nearest entry, or a placeholder.
 // A gap that ends as a deferral with no draft fails the job (S2 enforces it in
 // the gap-repair run and its recount; this is the job-level half).
@@ -1382,8 +1413,9 @@ const gapTiers = {
 const gapHosts = { colour: 'primitives.shared.surface', radius: 'primitives.shared.surface', shadow: 'primitives.shared.surface',
   type: null, spacing: null, motion: null, icon: 'primitives.shared.surface' };
 
-function gapRecords(rows) {
-  const declarations = rows.map(([property, value], n) => ({ occurrence: `css:components/chat/sheet.module.css:${n}:40`, property, value, raw: `${property}: ${value}` }));
+// Each gap sits in `file`, app-relative: app/page.tsx is the fixture job's target.
+function gapRecords(rows, file = 'app/page.tsx') {
+  const declarations = rows.map(([property, value], n) => ({ occurrence: `css:${file}:${n}:40`, property, value, raw: `${property}: ${value}` }));
   return {
     scopes: { scopes: [{ frame: { platform: 'mobile', declarations } }] },
     predictions: [{ results: declarations.map(({ occurrence, property }, n) => ({ occurrence,
@@ -1409,14 +1441,118 @@ function t_after(work, cleanup) {
   work.cleanups.push(cleanup);
 }
 
-test('K15: a gap whose draft lands in the merge catalog leaves the job passing', async (t) => {
+// The real promote script, run as the session runs it after Daniel's one
+// sign-off: the record is the job folder's signoff.json, beside job.json.
+function promoteJob(work) {
+  rmSync(path.join(work.jobFolder, 'signoff.json'), { force: true });
+  const result = spawnSync(process.execPath, [path.join(repository, 'scripts', 'promote.mjs'),
+    '--job', work.job.id, '--record', path.join(work.jobFolder, 'signoff.json'),
+    '--signer-words', 'approved', '--catalog', path.join(work.designSystem, 'token_catalog')], { encoding: 'utf8' });
+  assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
+  // The script stamps the wall clock; the fixture's merges are dated 2026-11-26.
+  const record = { ...readJson(path.join(work.jobFolder, 'signoff.json')), signedAt: '2026-11-26T10:00:00.000Z' };
+  writeFileSync(path.join(work.jobFolder, 'signoff.json'), `${JSON.stringify(record, null, 2)}\n`);
+  return record;
+}
+
+test('K15: a gap whose draft lands in the merge catalog leaves the job passing once promoted', async (t) => {
   const work = makeWork(t);
   t.after(() => (work.cleanups ?? []).forEach((cleanup) => cleanup()));
-  const { run, designCommit } = await gapRepairMerge(work, [['border-radius', 'var(--base-radius-md)', 'dialog']]);
+  const { run } = await gapRepairMerge(work, [['border-radius', 'var(--base-radius-md)', 'dialog']]);
   assert.deepEqual(run.signoff.gaps.map((gap) => gap.fill), ['reference']);
+  promoteJob(work);
+  const designCommit = commit(work.designSystem, 'promote the job and its gap-repair drafts');
   const report = await passingEvidence(work, { designCommit });
   assert.equal(report.gap_repair_fills_outside_k15, 0);
   assert.equal(report.gap_repair_drafts_not_in_catalog, 0);
+  assert.equal(report.signoff_route, 'promote');
+  assert.deepEqual(report.draft_catalog_entries, []);
+  assert.equal(report.job_passed, true, report.refusals.join('\n'));
+});
+
+// Run 7's shape: gap repair is already on main (the job's design base), and
+// the job's design change does not touch the gap-repair sign-off. Its screen
+// still depends on the drafts gap repair filed for the gaps in its files.
+async function committedGapRepair(t, rows, { file = 'app/page.tsx', id = 'job-run7' } = {}) {
+  const work = makeWork(t, { id });
+  t.after(() => (work.cleanups ?? []).forEach((cleanup) => cleanup()));
+  for (const [name, value] of Object.entries(gapTiers)) {
+    writeFileSync(path.join(work.designSystem, 'token_catalog', name), `${JSON.stringify(value, null, 2)}\n`);
+  }
+  const out = mkdtempSync(path.join(tmpdir(), 'engine-finish-gap-repair-'));
+  t_after(work, () => rmSync(out, { recursive: true, force: true }));
+  const run = await runGapRepair({
+    checkout: work.designSystem, records: gapRecords(rows, file), hosts: gapHosts, guide: null, out, now: '2026-11-26T09:30:00Z',
+  });
+  work.job.finish.designSystem.baseCommit = commit(work.designSystem, 'gap repair lands on main');
+  writeFileSync(path.join(work.jobFolder, 'job.json'), `${JSON.stringify(work.job, null, 2)}\n`);
+  return { work, run, base: work.job.finish.designSystem.baseCommit };
+}
+
+const dialogDraft = { file: 'token_catalog/01-primitives.tokens.json', id: 'primitives.shared.surface.sheet.dialog-border-radius' };
+
+test('screen drafts: a job whose only drafts come from gap repair takes the promote route and lists them', async (t) => {
+  const { work, run, base } = await committedGapRepair(t, [['border-radius', 'var(--base-radius-md)', 'dialog']]);
+  assert.deepEqual(run.signoff.drafts, [dialogDraft.id]);
+  const report = await passingEvidence(work, { designCommit: base });
+  assert.equal(report.signoff_route, 'promote');
+  assert.deepEqual(report.draft_catalog_entries, [dialogDraft]);
+  assert.equal(report.job_passed, false);
+  assert.ok(report.refusals.some((line) => /screen of job-run7 depends on still read draft.*dialog-border-radius/.test(line)), report.refusals.join('\n'));
+});
+
+test('screen drafts: the promote script promotes the gap-repair drafts the screen depends on, and the job passes', async (t) => {
+  const { work } = await committedGapRepair(t, [['border-radius', 'var(--base-radius-md)', 'dialog']]);
+  const record = promoteJob(work);
+  assert.deepEqual(record.promoted.map(({ id }) => id), [dialogDraft.id]);
+  const designCommit = commit(work.designSystem, 'promote the gap-repair drafts the screen depends on');
+  const report = await passingEvidence(work, { designCommit });
+  assert.equal(report.signoff_route, 'promote');
+  assert.deepEqual(report.draft_catalog_entries, []);
+  assert.equal(report.job_passed, true, report.refusals.join('\n'));
+});
+
+test('screen drafts: a job whose gap-repair drafts were promoted before its base depends on no draft', async (t) => {
+  const { work } = await committedGapRepair(t, [['border-radius', 'var(--base-radius-md)', 'dialog']]);
+  promoteJob(work);
+  work.job.finish.designSystem.baseCommit = commit(work.designSystem, 'an earlier job promoted the drafts');
+  writeFileSync(path.join(work.jobFolder, 'job.json'), `${JSON.stringify(work.job, null, 2)}\n`);
+  writeFileSync(path.join(work.jobFolder, 'wireframe.json'), `${JSON.stringify(fixtureWireframe, null, 2)}\n`);
+  writeFileSync(path.join(work.jobFolder, 'signoff.json'), `${JSON.stringify(stateRecord('job-run7'), null, 2)}\n`);
+  storeOutputHashes(work);
+  const report = await passingEvidence(work, { designCommit: work.job.finish.designSystem.baseCommit });
+  assert.equal(report.signoff_route, 'states');
+  assert.equal(report.job_passed, true, report.refusals.join('\n'));
+});
+
+test('K15: a job that relies on the committed gap-repair sign-off is checked against its own rows', async (t) => {
+  const { work, base } = await committedGapRepair(t, [['border-radius', 'var(--base-radius-md)', 'dialog']]);
+  const report = await passingEvidence(work, { designCommit: base });
+  assert.equal(report.gap_repair_fills_outside_k15, 0);
+  assert.equal(report.gap_repair_drafts_not_in_catalog, 0);
+});
+
+test('K15: a committed gap in the screen that ends with no draft fails the job, naming the gap', async (t) => {
+  const { work, run, base } = await committedGapRepair(t, [['background', 'var(--sheet-mystery)', 'dialog']]);
+  assert.deepEqual(run.signoff.gaps.map((gap) => gap.fill), ['placeholder-refused']);
+  writeFileSync(path.join(work.jobFolder, 'wireframe.json'), `${JSON.stringify(fixtureWireframe, null, 2)}\n`);
+  writeFileSync(path.join(work.jobFolder, 'signoff.json'), `${JSON.stringify(stateRecord('job-run7'), null, 2)}\n`);
+  storeOutputHashes(work);
+  const report = await passingEvidence(work, { designCommit: base });
+  assert.equal(report.gap_repair_fills_outside_k15, 1);
+  assert.equal(report.job_passed, false);
+  assert.ok(report.refusals.some((line) => /dialog background.*placeholder-refused/.test(line)), report.refusals.join('\n'));
+});
+
+test('K15: a job with no gap rows in its screen is not tied to the committed sign-off', async (t) => {
+  const { work, base } = await committedGapRepair(t, [['background', 'var(--sheet-mystery)', 'dialog']], { file: 'components/other/sheet.module.css' });
+  writeFileSync(path.join(work.jobFolder, 'wireframe.json'), `${JSON.stringify(fixtureWireframe, null, 2)}\n`);
+  writeFileSync(path.join(work.jobFolder, 'signoff.json'), `${JSON.stringify(stateRecord('job-run7'), null, 2)}\n`);
+  storeOutputHashes(work);
+  const report = await passingEvidence(work, { designCommit: base });
+  assert.equal(report.gap_repair_fills_outside_k15, null);
+  assert.equal(report.gap_repair_drafts_not_in_catalog, null);
+  assert.equal(report.signoff_route, 'states');
   assert.equal(report.job_passed, true, report.refusals.join('\n'));
 });
 

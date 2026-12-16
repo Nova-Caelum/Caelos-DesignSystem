@@ -1,7 +1,8 @@
-// The sign-off route for a job that drafts no catalog entry (CLS-168, Daniel
+// The sign-off route for a job whose screen depends on no catalog draft (CLS-168, Daniel
 // 2026-12-15): Daniel signs off the rebuilt screen state by state in the viewer,
-// and the record lists each state he approved. A job that drafts catalog
-// entries is signed off by the promote record instead (scripts/promote.mjs).
+// and the record lists each state he approved. A job whose screen depends on a
+// draft (atelier-engine/lib/screen-drafts.mjs) is signed off by the promote
+// record instead (scripts/promote.mjs).
 //
 // The record is the job folder's signoff.json:
 //

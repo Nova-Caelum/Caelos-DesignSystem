@@ -9,7 +9,7 @@ import { executeStep, rewindJob, runJob } from './lib/run.mjs';
 import { confirmKindAnswers } from './steps/kind-gate.mjs';
 
 function usage() {
-  return 'usage: ae run --job <folder> [--model <id> | --model replay:<job folder>] | ae rewind --job <folder> --to <step> | ae confirm --job <folder> <n>=<answer> ... | ae try (--screen <app-relative path> --observe <file> | --brief <file>) --id <job id> --jobs-root <folder> --app-repo <folder> --app-commit <sha> [--behaviours <file>] [--reference <folder>] [--model <id>] [--runs-root <folder>] | ae try --resume --id <job id> --jobs-root <folder> [--runs-root <folder>] [--model <id>] | ae step <name> --job <folder> [--model <id> | --model replay:<job folder>] | ae evidence (--job <folder> ... | --jobs-root <folder>) --evidence <folder>';
+  return 'usage: ae run --job <folder> [--model <id> | --model replay:<job folder>] | ae rewind --job <folder> --to <step> | ae confirm --job <folder> <n>=<answer> ... | ae try (--screen <app-relative path> --observe <file> [--target <app-relative path>]... | --brief <file>) --id <job id> --jobs-root <folder> --app-repo <folder> --app-commit <sha> [--behaviours <file>] [--reference <folder>] [--model <id>] [--runs-root <folder>] | ae try --resume --id <job id> --jobs-root <folder> [--runs-root <folder>] [--model <id>] | ae step <name> --job <folder> [--model <id> | --model replay:<job folder>] | ae evidence (--job <folder> ... | --jobs-root <folder>) --evidence <folder>';
 }
 
 function rewindSettings(args) {
@@ -60,6 +60,13 @@ function trySettings(args) {
       continue;
     }
     const value = args[index + 1];
+    // Repeatable: each Apply target file, written to job.targets (CLS-163).
+    if (flag === '--target') {
+      if (!value || value.startsWith('--')) throw Object.assign(new Error(usage()), { exitCode: 2 });
+      (settings.targets ??= []).push(value);
+      index += 2;
+      continue;
+    }
     const field = allowed.get(flag);
     if (!field || !value || value.startsWith('--') || Object.hasOwn(settings, field)) {
       throw Object.assign(new Error(usage()), { exitCode: 2 });
@@ -67,7 +74,7 @@ function trySettings(args) {
     settings[field] = value;
     index += 2;
   }
-  const freshOnly = ['screen', 'brief', 'appRepository', 'appCommit', 'behaviours', 'reference', 'observe'];
+  const freshOnly = ['screen', 'brief', 'appRepository', 'appCommit', 'behaviours', 'reference', 'observe', 'targets'];
   const invalidResume = settings.resume && freshOnly.some((field) => Object.hasOwn(settings, field));
   const missingFresh = !settings.resume && (!settings.appRepository || !settings.appCommit);
   if (!settings.id || !settings.jobsRoot || invalidResume || missingFresh) {

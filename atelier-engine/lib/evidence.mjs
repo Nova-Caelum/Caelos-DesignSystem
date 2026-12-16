@@ -5,6 +5,9 @@ import {
 import path from 'node:path';
 import { errorsByFile, runGateAtCommit, validateGateReport } from './gate-at-commit.mjs';
 import { endsInK15 } from './gap-fills.mjs';
+import {
+  GAP_REPAIR_SIGNOFF, catalogEntries, rowBindings, screenDrafts,
+} from './screen-drafts.mjs';
 import { isStateRecord, jobStateSignoffProblems } from './state-signoff.mjs';
 
 const refusedModelFamilies = JSON.parse(
@@ -19,7 +22,9 @@ const outputHashesName = 'output-hashes.json';
 // first; they keep the gate-results check.
 const failThenPassChains = new Set(['apply', 'apply-try']);
 const toleranceFile = 'gate-baseline.json';
-const gapRepairSignoff = 'token_catalog/gap-repair.signoff.json';
+// Engine-written files in the job folder that the snapshot also covers. Craft
+// writes wireframe.json, and the state list Daniel approves is built from it.
+const jobOutputs = ['wireframe.json'];
 
 function readJson(file, label = file) {
   let source;
@@ -66,7 +71,7 @@ function includedOutput(repository, output) {
   return !(repository === 'app' && pinFiles.has(output.path));
 }
 
-export function captureEngineOutputHashes(finish) {
+export function captureEngineOutputHashes(finish, jobFolder = null) {
   const snapshot = {};
   for (const [repository, config] of repositories(finish)) {
     if (!config?.folder || !Array.isArray(config.outputs)) {
@@ -78,13 +83,19 @@ export function captureEngineOutputHashes(finish) {
       snapshot[repository][output.path] = { hash: hashBytes(readFileSync(file), output), tierFile: tierFile(output) };
     }
   }
+  const job = jobFolder ? jobOutputs.filter((name) => existsSync(path.join(jobFolder, name))) : [];
+  if (job.length) {
+    snapshot.job = Object.fromEntries(job.map((name) => [name, {
+      hash: hashBytes(readFileSync(path.join(jobFolder, name)), { path: name }), tierFile: false,
+    }]));
+  }
   return snapshot;
 }
 
 export function storeEngineOutputHashes(jobFolder, finish) {
   const file = path.join(jobFolder, outputHashesName);
   if (existsSync(file)) return readJson(file, outputHashesName);
-  const snapshot = captureEngineOutputHashes(finish);
+  const snapshot = captureEngineOutputHashes(finish, jobFolder);
   writeFileSync(file, `${JSON.stringify(snapshot, null, 2)}\n`);
   return snapshot;
 }
@@ -93,7 +104,13 @@ export function readEngineOutputHashes(jobFolder) {
   return readJson(path.join(jobFolder, outputHashesName), outputHashesName);
 }
 
-async function outputWasEdited({ finish, snapshot, state, git }) {
+async function outputWasEdited({
+  finish, snapshot, state, git, jobFolder,
+}) {
+  for (const [file, recorded] of Object.entries(snapshot.job || {})) {
+    const current = path.join(jobFolder, file);
+    if (!existsSync(current) || hashBytes(readFileSync(current), { path: file }) !== recorded.hash) return true;
+  }
   for (const [repository, config] of repositories(finish)) {
     const commit = repository === 'designSystem' ? state.designSystemMergeCommit : state.appMergeCommit;
     if (!commit) continue;
@@ -145,29 +162,12 @@ function hasRefusedModel(models) {
 }
 
 async function readCatalog({ job, commit, git }) {
+  if (!commit) return [];
+  const folder = job.finish.designSystem.folder;
+  const files = await git.listFilesAt({ folder, commit, directory: 'token_catalog' });
   const entries = [];
-  if (!commit) return entries;
-  const visit = (value, keys, file) => {
-    if (Array.isArray(value)) {
-      value.forEach((child, index) => visit(child, [...keys, String(index)], file));
-      return;
-    }
-    if (!value || typeof value !== 'object') return;
-    const metadata = value.$extensions?.['app.caelos'];
-    const token = Object.hasOwn(value, '$value');
-    if (metadata || token) entries.push({ file, id: keys.join('.'), metadata: metadata ?? {}, token });
-    for (const [key, child] of Object.entries(value)) {
-      if (key !== '$extensions') visit(child, [...keys, key], file);
-    }
-  };
-  const files = await git.listFilesAt({
-    folder: job.finish.designSystem.folder, commit, directory: 'token_catalog',
-  });
   for (const file of files.filter((name) => /^token_catalog\/\d\d-[\w.-]+\.json$/.test(name))) {
-    const bytes = await git.readFileAt({
-      folder: job.finish.designSystem.folder, commit, file,
-    });
-    visit(JSON.parse(bytes.toString('utf8')), [], file);
+    entries.push(...catalogEntries(file, JSON.parse((await git.readFileAt({ folder, commit, file })).toString('utf8'))));
   }
   return entries;
 }
@@ -206,7 +206,7 @@ const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one :
 function declaredTargets(job) {
   const targets = job.targets;
   if (!Array.isArray(targets) || targets.length === 0) {
-    return { targets: [], problems: [`job ${job.id} declares no target files (job.targets): the proof needs each target failing the gate before the run`] };
+    return { targets: [], problems: [`job ${job.id} declares no target files (job.targets): pass each one to ae try with --target <app-relative path>; the proof needs each target failing the gate before the run`] };
   }
   const problems = targets
     .filter((target, index) => typeof target !== 'string' || !target || path.isAbsolute(target)
@@ -303,38 +303,47 @@ async function applyProof({ job, state, git, gateRunner, changed }) {
   return { proof, refusals };
 }
 
-// K15: every gap ends in a reference draft, the nearest entry or a placeholder.
-// When the job's design-system change carries a gap-repair sign-off, a gap that
-// ends in any other fill, or a draft the sign-off lists that is not in the merge
-// catalog, is a deferral with no draft and fails the job.
-async function gapRepairEvidence({ job, state, git, catalog }) {
+// The gap-repair sign-off at the design merge, and whether the job's own design
+// change wrote it. An unreadable file is a refusal only for the job that wrote
+// it; a job that did not write it is not tied to it.
+async function readGapRepair({ job, state, git }) {
   const design = job.finish.designSystem;
-  if (!state.designSystemMergeCommit || !design.baseCommit) return null;
-  const changed = await git.changedFiles({
-    folder: design.folder, baseCommit: design.baseCommit, commit: state.designSystemMergeCommit,
-  });
-  if (!changed.includes(gapRepairSignoff)) return null;
-  let signoff;
+  const merge = state.designSystemMergeCommit;
+  if (!merge) return { signoff: null, wrote: false, refusal: null };
+  const wrote = Boolean(design.baseCommit) && (await git.changedFiles({
+    folder: design.folder, baseCommit: design.baseCommit, commit: merge,
+  })).includes(GAP_REPAIR_SIGNOFF);
+  let signoff = null;
   try {
-    signoff = JSON.parse((await git.readFileAt({
-      folder: design.folder, commit: state.designSystemMergeCommit, file: gapRepairSignoff,
-    })).toString('utf8'));
+    signoff = JSON.parse((await git.readFileAt({ folder: design.folder, commit: merge, file: GAP_REPAIR_SIGNOFF })).toString('utf8'));
   } catch {
     signoff = null;
   }
-  if (!signoff || !Array.isArray(signoff.gaps) || !Array.isArray(signoff.drafts)) {
-    return { outside: [], missing: [], refusals: [`${gapRepairSignoff} at design merge ${short(state.designSystemMergeCommit)} has no gaps and drafts lists`] };
-  }
+  if (signoff && Array.isArray(signoff.gaps) && Array.isArray(signoff.drafts)) return { signoff, wrote, refusal: null };
+  return {
+    signoff: null,
+    wrote,
+    refusal: wrote ? `${GAP_REPAIR_SIGNOFF} at design merge ${short(merge)} has no gaps and drafts lists` : null,
+  };
+}
+
+// K15: every gap ends in a reference draft, the nearest entry or a placeholder.
+// It applies to the job's own gap rows (screen-drafts.mjs): a row that ends in
+// any other fill, or a draft its rows bind that is not in the merge catalog, is
+// a deferral with no draft and fails the job. A job with no rows on the
+// sign-off is not checked against it.
+function k15Evidence({ rows, gapRepair, wrote, catalog, merge }) {
   const tokens = new Set(catalog.filter((entry) => entry.token).map((entry) => entry.id));
+  const bound = new Set(rowBindings(rows));
   const name = (gap) => `${gap.part} ${gap.property} (${gap.occurrence})`;
-  const outside = signoff.gaps.filter((gap) => !endsInK15(gap.fill));
-  const missing = signoff.drafts.filter((draft) => !tokens.has(draft));
+  const outside = rows.filter((gap) => !endsInK15(gap.fill));
+  const missing = gapRepair.drafts.filter((draft) => (wrote || bound.has(draft)) && !tokens.has(draft));
   return {
     outside,
     missing,
     refusals: [
       ...outside.map((gap) => `gap ${name(gap)} ends as ${gap.fill} with no draft: K15 needs a reference draft, the nearest entry or a placeholder`),
-      ...missing.map((draft) => `gap-repair draft ${draft} is not in the catalog at design merge ${short(state.designSystemMergeCommit)}: the gap it fills has no draft`),
+      ...missing.map((draft) => `gap-repair draft ${draft} is not in the catalog at design merge ${short(merge)}: the gap it fills has no draft`),
     ],
   };
 }
@@ -355,17 +364,24 @@ async function collectJobEvidence({
     ? readJson(path.join(jobFolder, finish.gateResults), `job ${job.id} gate results ${finish.gateResults}`)
     : { errors: 0 };
   const tierZero = readTierZeroOwner(jobFolder, job, gate, signoffs);
-  const catalog = await readCatalog({ job, commit: state.designSystemMergeCommit, git });
-  const ownEntries = catalog.filter((entry) => entry.metadata.draftedBy === job.id);
-  const drafts = ownEntries.filter((entry) => entry.metadata.lifecycle === 'draft').map(({ file, id }) => ({ file, id }));
-  // CLS-168. The route follows the engine's own catalog read at the design merge:
-  // a job that drafted entries is signed off by its promote record; a job that
-  // drafted none is signed off state by state.
-  // With no design merge there is no catalog to read, so no route; the missing
-  // merge is refused below.
-  const signoffRoute = !state.designSystemMergeCommit ? null : ownEntries.length > 0 ? 'promote' : 'states';
+  const merge = state.designSystemMergeCommit;
+  const catalog = await readCatalog({ job, commit: merge, git });
+  const baseCatalog = merge && finish.designSystem.baseCommit
+    ? await readCatalog({ job, commit: finish.designSystem.baseCommit, git }) : null;
+  const gapRepair = await readGapRepair({ job, state, git });
+  // CLS-168. The route follows the engine's own catalog read at the design merge
+  // (screen-drafts.mjs): a job whose screen depends on a draft is signed off by
+  // its promote record, and every other job state by state. With no design merge
+  // there is no catalog to read, so no route; the missing merge is refused below.
+  const screen = screenDrafts({
+    job, catalog, baseCatalog, gapRepair: gapRepair.signoff, wroteSignoff: gapRepair.wrote,
+  });
+  const { drafts } = screen;
+  const signoffRoute = !merge ? null : screen.drafting ? 'promote' : 'states';
   const model = modelEvidence(jobFolder);
-  const engineOutputEdited = await outputWasEdited({ finish, snapshot, state, git });
+  const engineOutputEdited = await outputWasEdited({
+    finish, snapshot, state, git, jobFolder,
+  });
   const changed = finish.app && state.appMergeCommit
     ? await git.changedFiles({
       folder: finish.app.folder, baseCommit: finish.app.baseCommit, commit: state.appMergeCommit,
@@ -388,19 +404,24 @@ async function collectJobEvidence({
     }),
   );
   const apply = failThenPass ? await applyProof({ job, state, git, gateRunner, changed }) : null;
-  const gapRepair = await gapRepairEvidence({ job, state, git, catalog });
+  const k15 = gapRepair.refusal
+    ? { outside: [], missing: [], refusals: [gapRepair.refusal] }
+    : gapRepair.signoff && (gapRepair.wrote || screen.rows.length > 0)
+      ? k15Evidence({ rows: screen.rows, gapRepair: gapRepair.signoff, wrote: gapRepair.wrote, catalog, merge })
+      : null;
 
   // Each refusal names what failed and the numbers (Build Gospel rule 5).
   const refusals = [];
   const refuse = (failed, message) => { if (failed) refusals.push(message); };
   if (signoffRoute === 'promote') {
-    refuse(signoff.status !== 'promoted', `job ${job.id} drafted ${plural(ownEntries.length, 'catalog entry', 'catalog entries')} and signoff.json is not a complete promote record (status ${JSON.stringify(signoff.status)})`);
-    refuse(drafts.length > 0, `${plural(drafts.length, 'catalog entry', 'catalog entries')} drafted by ${job.id} still read draft at design merge: ${drafts.map(({ id }) => id).join(', ')}`);
+    refuse(signoff.status !== 'promoted' || signoff.jobId !== job.id, `job ${job.id} takes the promote route (its screen depends on drafted catalog entries) and signoff.json is not a complete promote record for this job (status ${JSON.stringify(signoff.status)}, jobId ${JSON.stringify(signoff.jobId)})`);
+    refuse(drafts.length > 0, `${plural(drafts.length, 'catalog entry', 'catalog entries')} the screen of ${job.id} depends on still read draft at design merge: ${drafts.map(({ id }) => id).join(', ')}`);
   } else if (signoffRoute === 'states') {
     if (!isStateRecord(signoff)) {
-      refusals.push(`job ${job.id} drafts no catalog entry and has no state-by-state sign-off: signoff.json must list each state Daniel approved (route "states")`);
+      refusals.push(`job ${job.id}'s screen depends on no catalog draft and has no state-by-state sign-off: signoff.json must list each state Daniel approved (route "states")`);
     } else {
       refusals.push(...jobStateSignoffProblems(jobFolder, signoff, job.id).map((problem) => `state sign-off: ${problem}`));
+      refuse(!snapshot.job?.['wireframe.json'], 'the engine-output snapshot holds no wireframe.json hash, so the state list cannot be tied to the run\'s wireframe');
     }
   }
   refuse(signoffAfterMerge, `sign-off signed at ${signoff.signedAt}, after the app merge at ${state.appMergedAt}`);
@@ -412,7 +433,7 @@ async function collectJobEvidence({
   else refuse(gate.errors !== 0, `gate results ${finish.gateResults} report ${plural(gate.errors, 'gate error')}`);
   refuse(tierZeroEntries.length > 0, `${plural(tierZeroEntries.length, 'name')} in changed files do not reach tier 0`);
   refuse(engineOutputEdited, 'an engine output was edited after the run');
-  if (gapRepair) refusals.push(...gapRepair.refusals);
+  if (k15) refusals.push(...k15.refusals);
   refuse(!state.designSystemMergeCommit, 'the design-system pull request has no merge commit');
   refuse(!designChecksPassed, 'the design-system merge has no successful check run');
   refuse(!appChecksPassed, 'the app merge has no successful check run');
@@ -444,8 +465,8 @@ async function collectJobEvidence({
     app_tolerated_before: apply?.proof.app_tolerated_before ?? null,
     app_tolerated_after: apply?.proof.app_tolerated_after ?? null,
     run_valid: apply ? apply.proof.run_valid : null,
-    gap_repair_fills_outside_k15: gapRepair ? gapRepair.outside.length : null,
-    gap_repair_drafts_not_in_catalog: gapRepair ? gapRepair.missing.length : null,
+    gap_repair_fills_outside_k15: k15 ? k15.outside.length : null,
+    gap_repair_drafts_not_in_catalog: k15 ? k15.missing.length : null,
     refusals,
   };
   return { file: finish.evidenceFile, report };

@@ -444,8 +444,39 @@ test('ae try fails by name when a zero-exit run has no terminal outcome event', 
   assert.match(result.stderr, /ae try failed at step land/iu);
 });
 
+function observeFile(context) {
+  const file = path.join(context.temporary, 'refusal-observe.json');
+  writeFileSync(file, JSON.stringify({
+    originalUrl: 'http://127.0.0.1:0/original', rebuiltUrl: 'http://127.0.0.1:0/rebuilt', pageStates: [{ name: 'rest', before: [] }],
+  }));
+  return file;
+}
+
+const screenWithTargets = (context, ...targets) => ['--screen', 'app/start/page.tsx', '--observe', observeFile(context),
+  ...targets.flatMap((target) => ['--target', target])];
+
 test('ae try refuses invalid or missing prerequisites before creating job or run folders', async (t) => {
   const cases = [
+    {
+      name: 'target on a brief job',
+      prepare: (context) => ({ context, mode: ['--brief', path.join(fixtures, 'brief.md'), '--target', 'app/page.tsx'] }),
+      message: /--target requires --screen/iu,
+    },
+    {
+      name: 'target given twice',
+      prepare: (context) => ({ context, mode: screenWithTargets(context, 'app/page.tsx', './app/page.tsx') }),
+      message: /--target app\/page\.tsx is given twice/iu,
+    },
+    {
+      name: 'target missing at commit',
+      prepare: (context) => ({ context, mode: screenWithTargets(context, 'app/missing.module.css') }),
+      message: /--target app\/missing\.module\.css is not a file at --app-commit/iu,
+    },
+    {
+      name: 'target with no path',
+      prepare: (context) => ({ context, mode: [...screenWithTargets(context), '--target'] }),
+      message: /usage/iu,
+    },
     {
       name: 'both screen and brief',
       prepare: (context) => ({ context, mode: ['--screen', 'app/start/page.tsx', '--brief', path.join(fixtures, 'brief.md')] }),
@@ -550,6 +581,21 @@ test('ae try copies --observe config with the original commit', async (t) => {
     commit: context.appCommit,
     pageStates: [{ name: 'rest', before: [] }],
   });
+});
+
+test('ae try writes each --target to job.targets, so the one command carries them (CLS-163)', async (t) => {
+  const context = setup(t);
+  const observe = path.join(context.temporary, 'observe-input.json');
+  writeFileSync(observe, JSON.stringify({
+    originalUrl: await fixtureServer(t), rebuiltUrl: await fixtureServer(t), pageStates: [{ name: 'rest', before: [] }],
+  }));
+  const result = tryCommand(context, 'targets', ['--screen', 'app/start/page.tsx'], {
+    args: ['--observe', observe, '--target', 'app/start/page.tsx', '--target', './app/page.tsx'],
+    env: { CAELOS_FAKE_FAIL_STEP: 'match' },
+  });
+  assert.notEqual(result.status, 0);
+  const job = JSON.parse(readFileSync(path.join(context.jobsRoot, 'targets', 'job.json'), 'utf8'));
+  assert.deepEqual(job.targets, ['app/start/page.tsx', 'app/page.tsx']);
 });
 
 test('ae try reports a failed step and keeps both worktrees', (t) => {

@@ -107,9 +107,9 @@ function result(jobFolder, state, status) {
   return value;
 }
 
-// A job is signed off by its promote record, or, when it drafts no catalog
-// entry, by Daniel's state-by-state approval (atelier-engine/lib/state-signoff.mjs).
-// The evidence checks which route the merged catalog calls for.
+// A job is signed off by its promote record, or, when its screen depends on no
+// catalog draft, by Daniel's state-by-state approval (atelier-engine/lib/state-signoff.mjs).
+// The evidence checks which route the merged catalog calls for (screen-drafts.mjs).
 function requireSignoff(jobFolder, job) {
   const file = path.join(jobFolder, 'signoff.json');
   if (!existsSync(file)) throw new Error('finish refuses to open a pull request until the job folder holds a promote record or a state-by-state sign-off');

@@ -1,6 +1,6 @@
 // Usage: node scripts/check-state-signoff.mjs --job <job folder> [--record <signoff.json>]
 //
-// Checks the state-by-state sign-off of a job that drafts no catalog entry
+// Checks the state-by-state sign-off of a job whose screen depends on no catalog draft
 // (CLS-168). The record shape and the rules are in
 // atelier-engine/lib/state-signoff.mjs. Prints the expected states and the
 // problems as JSON. Exit 0 when the record is valid, 1 when it has problems,
