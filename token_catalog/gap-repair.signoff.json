@@ -1,0 +1,1922 @@
+{
+  "at": "2026-12-16T04:46:45.173Z",
+  "model": "qwen/qwen4-max",
+  "flags": [],
+  "gaps": [
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:14:116",
+      "digest": "56ec4bbefdd2d3e3451257f2bb242787e8ea9876a60232fee15af9c38fde3458",
+      "component": "ChatListSheet",
+      "part": "backdrop",
+      "property": "--files-border-subtle",
+      "value": "color-mix(in srgb, var(--primitives-foundation-separator-ink) 18%, transparent)",
+      "valueKind": "colour",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "colour",
+          "tier0": "sys.material.grid",
+          "host": "primitives.shared.surface",
+          "role": "primitives.shared.surface.chat-list-sheet.subtle-border-ink",
+          "action": "draft"
+        },
+        {
+          "use": "alpha",
+          "tier0": "base.opacity.fraction-0-18",
+          "host": "primitives.shared.surface",
+          "role": "primitives.shared.surface.chat-list-sheet.subtle-border-alpha",
+          "action": "draft"
+        }
+      ],
+      "fill": "reference",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:120:222",
+      "digest": "8d0acdc29b3fef8de98a8512c98afec910ded372f2c5b36c0c84977820f6c72c",
+      "component": null,
+      "part": "border",
+      "property": "--files-border-strong",
+      "value": "color-mix(in srgb, var(--primitives-foundation-separator-ink) 34%, transparent)",
+      "valueKind": "colour",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "primitives.shared.surface",
+      "bindings": [
+        {
+          "use": "colour",
+          "tier0": "sys.material.grid",
+          "host": "primitives.shared.surface",
+          "role": "primitives.shared.surface.chat-list-sheet.subtle-border-ink",
+          "action": "draft"
+        },
+        {
+          "use": "alpha",
+          "tier0": "base.opacity.fraction-0-34",
+          "host": "primitives.shared.surface",
+          "role": "primitives.shared.surface.chat-list-sheet.files-border-strong-alpha",
+          "action": "draft"
+        }
+      ],
+      "fill": "reference",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:226:356",
+      "digest": "ad4d199fec58d80d94fd35d4ff5431c718463794e21c9f78389ed04d7728cb61",
+      "component": "ChatListSheet",
+      "part": "backdrop",
+      "property": "--files-shadow-menu",
+      "value": "0 var(--base-space-px-15) var(--base-size-px-48) color-mix(in srgb, var(--sys-color-chrome) 70%, transparent)",
+      "valueKind": "shadow",
+      "proposedBy": "engine",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "shadow",
+          "role": "primitives.shared.surface.shadow.top",
+          "tier0": null,
+          "host": "primitives.shared.surface",
+          "action": "nearest"
+        }
+      ],
+      "fill": "nearest",
+      "reason": "a shadow is the elevation layer's job (one shadow per layer, 2026-12-09); nearest is primitives.shared.surface.shadow.top (wide part 11px offset, 53px blur, alpha 0.23; the screen has 15px, 48px, alpha 0.7), flagged as a loose fit: the layer shadow has a wide and a close part and is provisional. Daniel decides",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:360:491",
+      "digest": "672cfaecf06d7589ece5453e2293c223ba413b7530cc6dd4cb665d627ef9718c",
+      "component": "ChatListSheet",
+      "part": "backdrop",
+      "property": "--files-shadow-sheet",
+      "value": "0 var(--base-space-px-24) var(--base-size-px-60) color-mix(in srgb, var(--sys-color-chrome) 70%, transparent)",
+      "valueKind": "shadow",
+      "proposedBy": "engine",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "shadow",
+          "role": "primitives.shared.surface.shadow.top",
+          "tier0": null,
+          "host": "primitives.shared.surface",
+          "action": "nearest"
+        }
+      ],
+      "fill": "nearest",
+      "reason": "a shadow is the elevation layer's job (one shadow per layer, 2026-12-09); nearest is primitives.shared.surface.shadow.top (wide part 11px offset, 53px blur, alpha 0.23; the screen has 24px, 60px, alpha 0.7), flagged as a loose fit: the layer shadow has a wide and a close part and is provisional. Daniel decides",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:495:550",
+      "digest": "bc82533e64aa5b7f9df1452fd803854b2ee13d720c4cdb740500def53ad69ee0",
+      "component": "ChatListSheet",
+      "part": "backdrop",
+      "property": "--files-duration-in",
+      "value": "var(--base-motion-duration-ms-220)",
+      "valueKind": "motion",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "duration",
+          "tier0": "base.motion.duration.ms-220",
+          "host": null,
+          "role": "base.motion.duration.ms-220",
+          "action": "direct"
+        }
+      ],
+      "fill": "canon",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:554:611",
+      "digest": "52c7d7692e0d507208c78f3b5b33c1156f741d9c1b30126f184490ac7f85ade9",
+      "component": "ChatListSheet",
+      "part": "backdrop",
+      "property": "--files-duration-move",
+      "value": "var(--base-motion-duration-ms-260)",
+      "valueKind": "motion",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "duration",
+          "tier0": "base.motion.duration.ms-260",
+          "host": null,
+          "role": "base.motion.duration.ms-260",
+          "action": "direct"
+        }
+      ],
+      "fill": "canon",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:615:673",
+      "digest": "e71603d42eb678f9b75841f023e0af6460b4e5ccd062c1ed4c76afc4b4f8b919",
+      "component": "ChatListSheet",
+      "part": "backdrop",
+      "property": "--files-ease",
+      "value": "var(--base-motion-easing-curve-0-16-1-0-3-1)",
+      "valueKind": "motion",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "easing",
+          "tier0": "base.motion.easing.curve-0-16-1-0-3-1",
+          "host": null,
+          "role": "base.motion.easing.curve-0-16-1-0-3-1",
+          "action": "direct"
+        }
+      ],
+      "fill": "canon",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:677:692",
+      "digest": "4b119e5a6ccdd80857e10a3312afab185cd623dfe272d95b63cedae8780d10bd",
+      "component": "ChatListSheet",
+      "part": "backdrop",
+      "property": "position",
+      "value": "fixed",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:696:704",
+      "digest": "0a11d2dce9088ed9d5ca9ace10c4a99158c36a5cefa19ee0398c852a9b10ddfe",
+      "component": "ChatListSheet",
+      "part": "backdrop",
+      "property": "inset",
+      "value": "0",
+      "valueKind": "spacing",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "inset",
+          "tier0": "base.space.px-0",
+          "host": null,
+          "role": "base.space.px-0",
+          "action": "direct"
+        }
+      ],
+      "fill": "canon",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:708:720",
+      "digest": "cfa85276cc19554263ed3d20b3f4860a46a14924a43d5167a1675520a94950f8",
+      "component": "ChatListSheet",
+      "part": "backdrop",
+      "property": "z-index",
+      "value": "110",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:724:737",
+      "digest": "adef78cad335bd59fb7336ae9242d651cb4570cf64642bffbd12123d2f74496c",
+      "component": "ChatListSheet",
+      "part": "backdrop",
+      "property": "display",
+      "value": "flex",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:741:762",
+      "digest": "ebd26bef82b847a229ca6e57a163224783a3c5b0a9a1b7489b86149e79d7e79f",
+      "component": "ChatListSheet",
+      "part": "backdrop",
+      "property": "align-items",
+      "value": "flex-end",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:766:789",
+      "digest": "f04c9f5e06246655c22b85d3cfad537ccaa2be09602afabdf9372b49c04ed8e4",
+      "component": "ChatListSheet",
+      "part": "backdrop",
+      "property": "justify-content",
+      "value": "center",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:793:865",
+      "digest": "7b2736aae83db0dd7078dab5dd2c777c722b5ff7fbee56d4d9c0f121b147c329",
+      "component": "ChatListSheet",
+      "part": "backdrop",
+      "property": "background",
+      "value": "color-mix(in srgb, var(--sys-color-ground) 68%, transparent)",
+      "valueKind": "colour",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "colour",
+          "tier0": "sys.color.ground",
+          "host": "primitives.shared.surface",
+          "role": "primitives.shared.surface.layer.ground",
+          "action": "reuse"
+        },
+        {
+          "use": "alpha",
+          "tier0": "base.opacity.fraction-0-68",
+          "host": "primitives.shared.surface",
+          "role": "primitives.shared.surface.chat-list-sheet.backdrop-scrim-alpha",
+          "action": "draft"
+        }
+      ],
+      "fill": "reference",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:869:945",
+      "digest": "4139be6a7b3eb828203d7da8d2c4351439c65521d7d81e6ffbf13105b1ce9ddd",
+      "component": "ChatListSheet",
+      "part": "backdrop",
+      "property": "animation",
+      "value": "files-backdrop-in var(--files-duration-in) var(--files-ease) both",
+      "valueKind": "motion",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "duration",
+          "tier0": "base.motion.duration.ms-220",
+          "host": null,
+          "role": "base.motion.duration.ms-220",
+          "action": "direct"
+        },
+        {
+          "use": "easing",
+          "tier0": "base.motion.easing.curve-0-16-1-0-3-1",
+          "host": null,
+          "role": "base.motion.easing.curve-0-16-1-0-3-1",
+          "action": "direct"
+        }
+      ],
+      "fill": "canon",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:14051:14066",
+      "digest": "95af7e93006c687a083d7cd7735acf0f8bbbd1d1b9390cf693a619d941993767",
+      "component": "ChatListSheet",
+      "part": "backdrop",
+      "property": "animation",
+      "value": "none",
+      "valueKind": "motion",
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/chat-list-sheet.module.css:249:284",
+      "digest": "26374ba6c15c5b948acbe10d8223c538b62a47f4e140a9a26b430b115434f0e6",
+      "component": "ChatListSheet",
+      "part": "dialog",
+      "property": "background",
+      "value": "var(--sys-color-chrome)",
+      "valueKind": "colour",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "colour",
+          "tier0": "sys.color.chrome",
+          "host": "primitives.shared.surface",
+          "role": "primitives.shared.surface.layer.chrome",
+          "action": "reuse"
+        }
+      ],
+      "fill": "canon",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:961:979",
+      "digest": "6eb318fc7842fe3eaa301765868634325fc8c9d6af3b520b1b07152be2c59fa1",
+      "component": "ChatListSheet",
+      "part": "dialog",
+      "property": "position",
+      "value": "relative",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:983:996",
+      "digest": "28643388e69b0af3ddf64828d92dd71864e0a1c5afe1fb1b287edc8d2ddc106f",
+      "component": "ChatListSheet",
+      "part": "dialog",
+      "property": "display",
+      "value": "flex",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:1000:1022",
+      "digest": "1445bd5abe303fc0265e757f823fbee33eef503fa7f615fc0ec27f3afa06d9f6",
+      "component": "ChatListSheet",
+      "part": "dialog",
+      "property": "flex-direction",
+      "value": "column",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:1026:1067",
+      "digest": "11210bfc1348e6e1850cccbc76375b53e42fdcacdb1695b270389bcd18df2fc2",
+      "component": "ChatListSheet",
+      "part": "dialog",
+      "property": "width",
+      "value": "min(100%, var(--base-size-px-460))",
+      "valueKind": "spacing",
+      "proposedBy": "engine",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "width",
+          "role": "base.size.px-460",
+          "tier0": "base.size.px-460",
+          "action": "nearest"
+        }
+      ],
+      "fill": "nearest",
+      "reason": "min(100%, var(--base-size-px-460)) is not one DTCG value; bound to the nearest entries (base.size.px-460), flagged as a loose fit. Daniel decides its token (K16)",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:1071:1084",
+      "digest": "79d43d1bb39a0471ee4abc813114e99aabd8653d0e2afcad41efa421e1f4cf78",
+      "component": "ChatListSheet",
+      "part": "dialog",
+      "property": "height",
+      "value": "92dvh",
+      "valueKind": "spacing",
+      "proposedBy": "engine",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "height",
+          "role": "base.ratio.fraction-0-95",
+          "tier0": "base.ratio.fraction-0-95",
+          "action": "nearest"
+        }
+      ],
+      "fill": "nearest",
+      "reason": "92dvh is not one DTCG value; bound to the nearest entries (base.ratio.fraction-0-95), flagged as a loose fit. Daniel decides its token (K16)",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:1088:1104",
+      "digest": "b8937d413a55e5000b8bf61fdb5ca91adab22fb2947227cef3f2000092c7f4e0",
+      "component": "ChatListSheet",
+      "part": "dialog",
+      "property": "overflow",
+      "value": "hidden",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:1108:1172",
+      "digest": "9a8386e04cca950ef8263961445ef735943b933e390ec8b56c86166df4251bf4",
+      "component": "ChatListSheet",
+      "part": "dialog",
+      "property": "border-radius",
+      "value": "var(--base-size-px-44) var(--base-size-px-44) 0 0",
+      "valueKind": "radius",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "border-radius",
+          "tier0": "base.radius.px-44",
+          "host": "primitives.shared.surface",
+          "role": "primitives.shared.surface.chat-list-sheet.sheet-top-corner-radius",
+          "action": "draft"
+        },
+        {
+          "use": "border-radius",
+          "tier0": "base.radius.px-0",
+          "host": "primitives.shared.surface",
+          "role": "primitives.shared.surface.chat-list-sheet.sheet-bottom-corner-radius",
+          "action": "draft"
+        }
+      ],
+      "fill": "reference",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:1176:1211",
+      "digest": "50093fea1ec5fde9ac292afd423101d969ae664868a383ad807a4c4f2fdf5762",
+      "component": "ChatListSheet",
+      "part": "dialog",
+      "property": "background",
+      "value": "var(--sys-color-chrome)",
+      "valueKind": "colour",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "colour",
+          "tier0": "sys.color.chrome",
+          "host": "primitives.shared.surface",
+          "role": "primitives.shared.surface.layer.chrome",
+          "action": "reuse"
+        }
+      ],
+      "fill": "canon",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:1215:1252",
+      "digest": "7e94e2acafa71b78bca3e806e106339c92f7980f32426e19866f404b9f102f42",
+      "component": "ChatListSheet",
+      "part": "dialog",
+      "property": "box-shadow",
+      "value": "var(--files-shadow-sheet)",
+      "valueKind": "shadow",
+      "proposedBy": "engine",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "shadow",
+          "role": "primitives.shared.surface.shadow.top",
+          "tier0": null,
+          "host": "primitives.shared.surface",
+          "action": "nearest"
+        }
+      ],
+      "fill": "nearest",
+      "reason": "a shadow is the elevation layer's job (one shadow per layer, 2026-12-09); nearest is primitives.shared.surface.shadow.top (wide part 11px offset, 53px blur, alpha 0.23; the screen has 24px, 60px, alpha 0.7), flagged as a loose fit: the layer shadow has a wide and a close part and is provisional. Daniel decides",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:1256:1336",
+      "digest": "98d781ffc76c86f83cca24a136c3a0275046da7943381d8937cffe9b128fdb5f",
+      "component": "ChatListSheet",
+      "part": "dialog",
+      "property": "animation",
+      "value": "files-sheet-in var(--files-duration-move) var(--files-ease) backwards",
+      "valueKind": "motion",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "duration",
+          "tier0": "base.motion.duration.ms-260",
+          "host": null,
+          "role": "base.motion.duration.ms-260",
+          "action": "direct"
+        },
+        {
+          "use": "easing",
+          "tier0": "base.motion.easing.curve-0-16-1-0-3-1",
+          "host": null,
+          "role": "base.motion.easing.curve-0-16-1-0-3-1",
+          "action": "direct"
+        }
+      ],
+      "fill": "canon",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:1340:1527",
+      "digest": "bf8746ab0f88dcd2f8196863fc17011ea44d6cb3bb3825e0fe07dc53f5c3f3ca",
+      "component": "ChatListSheet",
+      "part": "dialog",
+      "property": "transition",
+      "value": "width var(--files-duration-move) var(--files-ease),\n    height var(--files-duration-move) var(--files-ease),\n    border-radius var(--files-duration-move) var(--files-ease)",
+      "valueKind": "motion",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "duration",
+          "tier0": "base.motion.duration.ms-260",
+          "host": null,
+          "role": "base.motion.duration.ms-260",
+          "action": "direct"
+        },
+        {
+          "use": "easing",
+          "tier0": "base.motion.easing.curve-0-16-1-0-3-1",
+          "host": null,
+          "role": "base.motion.easing.curve-0-16-1-0-3-1",
+          "action": "direct"
+        }
+      ],
+      "fill": "canon",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:12800:12853",
+      "digest": "d4f77d1f0cd276905260fd9cbc24aa5559719b1e36172987a245b85da3ec6148",
+      "component": "ChatListSheet",
+      "part": "dialog",
+      "property": "height",
+      "value": "min(92dvh, calc(var(--base-size-px-460) * 2))",
+      "valueKind": "spacing",
+      "proposedBy": "engine",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "height",
+          "role": "base.size.px-460",
+          "tier0": "base.size.px-460",
+          "action": "nearest"
+        }
+      ],
+      "fill": "nearest",
+      "reason": "min(92dvh, calc(var(--base-size-px-460) * 2)) is not one DTCG value; bound to the nearest entries (base.size.px-460), flagged as a loose fit. Daniel decides its token (K16)",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:1648:1658",
+      "digest": "cde9d64e758d8c581b6be5b6b5efa412e4d878501e98020853f9dc458351c15d",
+      "component": "ChatListSheet",
+      "part": "grabber",
+      "property": "flex",
+      "value": "none",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:1662:1691",
+      "digest": "8d98792ba09ab1a624364646175feb0401dd28ef5fce9f18368cd92c807bfa33",
+      "component": "ChatListSheet",
+      "part": "grabber",
+      "property": "width",
+      "value": "var(--base-size-px-34)",
+      "valueKind": "spacing",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "width",
+          "tier0": "base.size.px-34",
+          "host": "primitives.shared.surface",
+          "role": "primitives.shared.surface.chat-list-sheet.grabber-width",
+          "action": "draft"
+        }
+      ],
+      "fill": "reference",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:1695:1724",
+      "digest": "eb5e95c7e3863f2e342df3412c6db3f82707b9381d3903b9e6c30cbf9998496d",
+      "component": "ChatListSheet",
+      "part": "grabber",
+      "property": "height",
+      "value": "var(--base-size-px-6)",
+      "valueKind": "spacing",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "height",
+          "tier0": "base.size.px-6",
+          "host": "primitives.shared.surface",
+          "role": "primitives.shared.surface.chat-list-sheet.grabber-height",
+          "action": "draft"
+        }
+      ],
+      "fill": "reference",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:1728:1786",
+      "digest": "1ed11d0df2e75e16800205a1f6665618b165cd04b8b7da225526b75545945c61",
+      "component": "ChatListSheet",
+      "part": "grabber",
+      "property": "margin",
+      "value": "var(--base-space-px-8) auto var(--base-space-px-5)",
+      "valueKind": "spacing",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "margin",
+          "tier0": "base.space.px-8",
+          "host": null,
+          "role": "base.space.px-8",
+          "action": "direct"
+        },
+        {
+          "use": "margin",
+          "tier0": "base.space.px-5",
+          "host": null,
+          "role": "base.space.px-5",
+          "action": "direct"
+        }
+      ],
+      "fill": "canon",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:1870:1918",
+      "digest": "b4388af3e5d8e35d780f94a93958b49971516284c9eb87e9c53c170e250402fc",
+      "component": "ChatListSheet",
+      "part": "grabber",
+      "property": "border-radius",
+      "value": "calc(var(--app-touch-target) / 2)",
+      "valueKind": "radius",
+      "proposedBy": "engine",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "border-radius",
+          "role": "base.size.px-48",
+          "tier0": "base.size.px-48",
+          "action": "nearest"
+        }
+      ],
+      "fill": "nearest",
+      "reason": "calc(var(--app-touch-target) / 2) is not one DTCG value; bound to the nearest entries (base.size.px-48), flagged as a loose fit. Daniel decides its token (K16)",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:1922:1960",
+      "digest": "6a96b0e71b1263b0680e289a6484859fbb2b03780823ff8ff08fa1be8b1cac98",
+      "component": "ChatListSheet",
+      "part": "grabber",
+      "property": "background",
+      "value": "var(--files-border-strong)",
+      "valueKind": "colour",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "colour",
+          "tier0": "sys.material.grid",
+          "host": "primitives.shared.surface",
+          "role": "primitives.shared.surface.chat-list-sheet.subtle-border-ink",
+          "action": "draft"
+        },
+        {
+          "use": "alpha",
+          "tier0": "base.opacity.fraction-0-34",
+          "host": "primitives.shared.surface",
+          "role": "primitives.shared.surface.chat-list-sheet.files-border-strong-alpha",
+          "action": "draft"
+        }
+      ],
+      "fill": "reference",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:2091:2109",
+      "digest": "fd98c508e823700cf8f1026c49e60879646a4195aa2953a023015a0e822bbee1",
+      "component": "ChatListSheet",
+      "part": "grabber",
+      "property": "touch-action",
+      "value": "none",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:2113:2130",
+      "digest": "f8a01b026fbc70b5c0523c7f10b805d38a7fbac5433194b038bc1cb63b87d9db",
+      "component": "ChatListSheet",
+      "part": "grabber",
+      "property": "user-select",
+      "value": "none",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:4295:4308",
+      "digest": "59162c6719d1a15666c1052f8a1241c5b3ddec478ad97e1e174e4fbc0477aeac",
+      "component": "ChatListSheet",
+      "part": "list-area",
+      "property": "min-height",
+      "value": "0",
+      "valueKind": "spacing",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "min-height",
+          "tier0": "base.size.px-0",
+          "host": "primitives.shared.surface",
+          "role": "primitives.shared.surface.chat-list-sheet.list-min-height",
+          "action": "draft"
+        }
+      ],
+      "fill": "reference",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:4312:4319",
+      "digest": "8988aa7e4b8a3cc849dc2d97ad002810635ea68f606ee5b810dd18e526939bff",
+      "component": "ChatListSheet",
+      "part": "list-area",
+      "property": "flex",
+      "value": "1",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:4323:4339",
+      "digest": "e841cc273acb03c74a77afbd25421593ea6eb521b0d6d89262c0b6343e8536b6",
+      "component": "ChatListSheet",
+      "part": "list-area",
+      "property": "overflow-y",
+      "value": "auto",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:4343:4371",
+      "digest": "16789f0544f3c4fd5fc2c5a9cd0ea3ee0d8649626d5404f9e54102a87dcfa68a",
+      "component": "ChatListSheet",
+      "part": "list-area",
+      "property": "overscroll-behavior",
+      "value": "contain",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:4375:4394",
+      "digest": "1e9120b30360fe0ae5694fc09a96aeeba4a6d056007806068245f9510f473863",
+      "component": "ChatListSheet",
+      "part": "list-area",
+      "property": "touch-action",
+      "value": "pan-y",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:4883:4941",
+      "digest": "24c95e9f990cb4f5f3f195d5afb23e7583b075e1978dbdadee4ba464f06c8e98",
+      "component": "ChatListSheet",
+      "part": "list",
+      "property": "padding",
+      "value": "0 var(--base-space-px-12) var(--base-space-px-24)",
+      "valueKind": "spacing",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "padding",
+          "tier0": "base.space.px-0",
+          "host": null,
+          "role": "base.space.px-0",
+          "action": "direct"
+        },
+        {
+          "use": "padding",
+          "tier0": "base.space.px-12",
+          "host": null,
+          "role": "base.space.px-12",
+          "action": "direct"
+        },
+        {
+          "use": "padding",
+          "tier0": "base.space.px-24",
+          "host": null,
+          "role": "base.space.px-24",
+          "action": "direct"
+        }
+      ],
+      "fill": "canon",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:4959:4972",
+      "digest": "0c759ca331e4e1a56d5a4c39230eb4c817d2b8983439c322ba8a1f08d1cdd914",
+      "component": "ChatListSheet",
+      "part": "button",
+      "property": "display",
+      "value": "flex",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:4976:4987",
+      "digest": "f6d57697785a3555811f85dc6d5ead3c139969b98d299d4ec40518f91ee2ea55",
+      "component": "ChatListSheet",
+      "part": "button",
+      "property": "width",
+      "value": "100%",
+      "valueKind": "spacing",
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:4991:5003",
+      "digest": "f38f5269a50b4cc2c2ce9d543d2184738abd14ad4fb201e72cc0f57a76770191",
+      "component": "ChatListSheet",
+      "part": "button",
+      "property": "height",
+      "value": "auto",
+      "valueKind": "spacing",
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:5007:5074",
+      "digest": "1e0c6bda11bc168d7c8b62ccf760312f04cf88e3c82f8ec4b8f794146fffce65",
+      "component": "ChatListSheet",
+      "part": "button",
+      "property": "min-height",
+      "value": "calc(var(--app-touch-target) + var(--base-space-px-24))",
+      "valueKind": "spacing",
+      "proposedBy": "engine",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "min-height",
+          "role": "base.size.px-48",
+          "tier0": "base.size.px-48",
+          "action": "nearest"
+        },
+        {
+          "use": "min-height",
+          "role": "base.space.px-24",
+          "tier0": "base.space.px-24",
+          "action": "nearest"
+        }
+      ],
+      "fill": "nearest",
+      "reason": "calc(var(--app-touch-target) + var(--base-space-px-24)) is not one DTCG value; bound to the nearest entries (base.size.px-48, base.space.px-24), flagged as a loose fit. Daniel decides its token (K16)",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:5078:5097",
+      "digest": "b14a092a345371dad193418554d920a1f0dac5e3b666e9e4ae907572d4340062",
+      "component": "ChatListSheet",
+      "part": "button",
+      "property": "align-items",
+      "value": "center",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:5101:5129",
+      "digest": "6a4fe55575916c957a26585181b1fa4f17a45b3a1ac6b50981cfda46bca2363d",
+      "component": "ChatListSheet",
+      "part": "button",
+      "property": "gap",
+      "value": "var(--base-space-px-12)",
+      "valueKind": "spacing",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "gap",
+          "tier0": "base.space.px-12",
+          "host": null,
+          "role": "base.space.px-12",
+          "action": "direct"
+        }
+      ],
+      "fill": "canon",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:5133:5188",
+      "digest": "489c87eaff092916e75dbab33b8b71f7896ad3bbc03ca5db9a3f319a6c04b4c7",
+      "component": "ChatListSheet",
+      "part": "button",
+      "property": "padding",
+      "value": "var(--base-space-px-10) var(--base-space-px-8)",
+      "valueKind": "spacing",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "padding",
+          "tier0": "base.space.px-10",
+          "host": null,
+          "role": "base.space.px-10",
+          "action": "direct"
+        },
+        {
+          "use": "padding",
+          "tier0": "base.space.px-8",
+          "host": null,
+          "role": "base.space.px-8",
+          "action": "direct"
+        }
+      ],
+      "fill": "canon",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:5192:5263",
+      "digest": "e7eeaa6f73ff5f771600e821285ed0317f34ed499df7f71efc18c66770ef2d8c",
+      "component": "ChatListSheet",
+      "part": "button",
+      "property": "border-bottom",
+      "value": "var(--base-border-px-1) solid var(--files-border-subtle)",
+      "valueKind": "colour",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "border-width",
+          "tier0": "base.border.px-1",
+          "host": "primitives.shared.surface",
+          "role": "primitives.shared.surface.chat-list-sheet.row-divider-width",
+          "action": "draft"
+        },
+        {
+          "use": "colour",
+          "tier0": "sys.material.grid",
+          "host": "primitives.shared.surface",
+          "role": "primitives.shared.surface.chat-list-sheet.subtle-border-ink",
+          "action": "draft"
+        },
+        {
+          "use": "alpha",
+          "tier0": "base.opacity.fraction-0-18",
+          "host": "primitives.shared.surface",
+          "role": "primitives.shared.surface.chat-list-sheet.subtle-border-alpha",
+          "action": "draft"
+        }
+      ],
+      "fill": "reference",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:5267:5283",
+      "digest": "9193e9a6f82dae7b5121acd029991ce7fd2b087a2f9fd02ada17336a1928e872",
+      "component": "ChatListSheet",
+      "part": "button",
+      "property": "border-radius",
+      "value": "0",
+      "valueKind": "radius",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "border-radius",
+          "tier0": "base.radius.px-0",
+          "host": "primitives.shared.surface",
+          "role": "primitives.shared.surface.chat-list-sheet.sheet-bottom-corner-radius",
+          "action": "draft"
+        }
+      ],
+      "fill": "reference",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:5287:5303",
+      "digest": "7cf834ac989dc4fe6b34898f0391d6a97793ee2e13570f7520e721166ca9c0ba",
+      "component": "ChatListSheet",
+      "part": "button",
+      "property": "text-align",
+      "value": "left",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:5307:5326",
+      "digest": "ff43967f93585da14b9d747a18158766806374ef8f304e4b901a6e0832c6389e",
+      "component": "ChatListSheet",
+      "part": "button",
+      "property": "white-space",
+      "value": "normal",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:5428:5462",
+      "digest": "78d2d4b0089ec69a7be301ae05bc4a3845df51026ed7427083e84bf1a91b37f6",
+      "component": "ChatListSheet",
+      "part": "leading-icon",
+      "property": "width",
+      "value": "var(--app-icon-size-inline)",
+      "valueKind": "spacing",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "primitives.shared.icon",
+      "bindings": [
+        {
+          "use": "width",
+          "tier0": "base.size.px-20",
+          "host": "primitives.shared.icon",
+          "role": "primitives.shared.icon.size",
+          "action": "reuse"
+        }
+      ],
+      "fill": "canon",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:5466:5501",
+      "digest": "f8a46cf360528f67fd0181bf61c0f47831a1a0feb6b2676d96a5b7ca43f65f06",
+      "component": "ChatListSheet",
+      "part": "leading-icon",
+      "property": "height",
+      "value": "var(--app-icon-size-inline)",
+      "valueKind": "spacing",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "primitives.shared.icon",
+      "bindings": [
+        {
+          "use": "height",
+          "tier0": "base.size.px-20",
+          "host": "primitives.shared.icon",
+          "role": "primitives.shared.icon.size",
+          "action": "reuse"
+        }
+      ],
+      "fill": "canon",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:5505:5544",
+      "digest": "9fe8fee59d4744705c30744ad24b307f3797f7cd47a566d1315b49d47c5438ac",
+      "component": "ChatListSheet",
+      "part": "leading-icon",
+      "property": "color",
+      "value": "var(--sys-color-text-supporting)",
+      "valueKind": "colour",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "primitives.shared.icon",
+      "bindings": [
+        {
+          "use": "colour",
+          "tier0": "sys.color.text-supporting",
+          "host": "primitives.shared.icon",
+          "role": "primitives.shared.icon.chat-list-sheet.icon-supporting-tint",
+          "action": "draft"
+        }
+      ],
+      "fill": "reference",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:5566:5578",
+      "digest": "6332a27c5094d85a6dabd6deb9189a91271e2c98e583d81ef8f6c4730fc8f68c",
+      "component": "ChatListSheet",
+      "part": "text-group",
+      "property": "min-width",
+      "value": "0",
+      "valueKind": "spacing",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "min-width",
+          "tier0": "base.size.px-0",
+          "host": "primitives.shared.surface",
+          "role": "primitives.shared.surface.chat-list-sheet.list-min-height",
+          "action": "draft"
+        }
+      ],
+      "fill": "reference",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:5582:5589",
+      "digest": "b6e2bb2f2fc0c91fa9b464fc6665ff06bab26a318557c8e1dea84a59aac49a0c",
+      "component": "ChatListSheet",
+      "part": "text-group",
+      "property": "flex",
+      "value": "1",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:5618:5632",
+      "digest": "d917e923dfbec7cc2975b16ecfde638ef2f8d464e8ef7bb009d20a3f23fb917d",
+      "component": "ChatListSheet",
+      "part": "title",
+      "property": "display",
+      "value": "block",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:5636:5652",
+      "digest": "31e96e827a8fd64512d5336247c63d0ef71dadaa318148b52862bc2bc0ffe5f6",
+      "component": "ChatListSheet",
+      "part": "title",
+      "property": "overflow",
+      "value": "hidden",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:5656:5692",
+      "digest": "db3b6754cc0a81776c7f20872fcab7d22180da7804b12f6928fb247782aab542",
+      "component": "ChatListSheet",
+      "part": "title",
+      "property": "color",
+      "value": "var(--sys-color-text-primary)",
+      "valueKind": "colour",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "colour",
+          "tier0": "sys.color.text-primary",
+          "host": "primitives.shared.typography",
+          "role": "primitives.shared.typography.tone.default",
+          "action": "reuse"
+        }
+      ],
+      "fill": "canon",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:5696:5727",
+      "digest": "fc9962ab9d35f1d83ddc9247e9a61ee1bec31ad4ba8a0192246882f4795b5abe",
+      "component": "ChatListSheet",
+      "part": "title",
+      "property": "font-size",
+      "value": "var(--app-type-body)",
+      "valueKind": "type",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "font-size",
+          "tier0": "base.type.size.px-20",
+          "host": "primitives.shared.typography",
+          "role": "primitives.shared.typography.size.mobile-body",
+          "action": "draft"
+        }
+      ],
+      "fill": "reference",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:5731:5764",
+      "digest": "fae2abd5fc2281bf2f5a0884a73333ab0fa20af1ca3b3772e00db25f4176c780",
+      "component": "ChatListSheet",
+      "part": "title",
+      "property": "line-height",
+      "value": "var(--app-line-body)",
+      "valueKind": "type",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "line-height",
+          "tier0": "base.type.line.px-30",
+          "host": "primitives.shared.typography",
+          "role": "primitives.shared.typography.line.mobile-body",
+          "action": "draft"
+        }
+      ],
+      "fill": "reference",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:5768:5811",
+      "digest": "4068592df3a5828b54d85f2206ee5c666eb0758edced0de900428ecc4f2d3a08",
+      "component": "ChatListSheet",
+      "part": "title",
+      "property": "font-weight",
+      "value": "var(--base-type-weight-medium)",
+      "valueKind": "type",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "font-weight",
+          "tier0": "base.type.weight.medium",
+          "host": "primitives.shared.typography",
+          "role": "primitives.shared.typography.weight.mobile-title",
+          "action": "draft"
+        }
+      ],
+      "fill": "reference",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:5815:5838",
+      "digest": "0f9f19fddd8e4929419345b57f7064d1a4c54d1605205d3bacf5c1f1a0eb9be2",
+      "component": "ChatListSheet",
+      "part": "title",
+      "property": "text-overflow",
+      "value": "ellipsis",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:5842:5861",
+      "digest": "6719d404d05d7f22e1dd1e24e12de3fdd47e9fda9be18cf5183dbd29c984dc27",
+      "component": "ChatListSheet",
+      "part": "title",
+      "property": "white-space",
+      "value": "nowrap",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:6182:6238",
+      "digest": "2e1d2d734d3167f3d7dd64210b24b1ea7f711440a9c1c679fc73db31c52f72aa",
+      "component": "ChatListSheet",
+      "part": "status-note",
+      "property": "padding",
+      "value": "var(--base-space-px-30) var(--base-space-px-15)",
+      "valueKind": "spacing",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.ChatListSheet",
+      "bindings": [
+        {
+          "use": "padding",
+          "tier0": "base.space.px-30",
+          "host": null,
+          "role": "base.space.px-30",
+          "action": "direct"
+        },
+        {
+          "use": "padding",
+          "tier0": "base.space.px-15",
+          "host": null,
+          "role": "base.space.px-15",
+          "action": "direct"
+        }
+      ],
+      "fill": "canon",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:6242:6281",
+      "digest": "70d8be92ed6147a8ac2253f0a5124de077a7c168d55557c2cb4eb67481bbe91f",
+      "component": "ChatListSheet",
+      "part": "status-note",
+      "property": "color",
+      "value": "var(--sys-color-text-supporting)",
+      "valueKind": "colour",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "primitives.shared.typography",
+      "bindings": [
+        {
+          "use": "colour",
+          "tier0": "sys.color.text-supporting",
+          "host": "primitives.shared.typography",
+          "role": "primitives.shared.typography.tone.muted",
+          "action": "reuse"
+        }
+      ],
+      "fill": "canon",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:6285:6317",
+      "digest": "e8ce20e7c1c20b932dafedae3855848cda07c60442e4dc48df18edc294887cff",
+      "component": "ChatListSheet",
+      "part": "status-note",
+      "property": "font-size",
+      "value": "var(--app-type-label)",
+      "valueKind": "type",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "primitives.shared.typography",
+      "bindings": [
+        {
+          "use": "font-size",
+          "tier0": "base.type.size.px-16",
+          "host": "primitives.shared.typography",
+          "role": "primitives.shared.typography.size.mobile-label",
+          "action": "draft"
+        }
+      ],
+      "fill": "reference",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:6321:6355",
+      "digest": "4ea8d23d0c9b66b9b41b82d6cfe33afa5c0ee3eb9cc004a4ca8630d6ca2c4461",
+      "component": "ChatListSheet",
+      "part": "status-note",
+      "property": "line-height",
+      "value": "var(--app-line-label)",
+      "valueKind": "type",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "primitives.shared.typography",
+      "bindings": [
+        {
+          "use": "line-height",
+          "tier0": "base.type.line.px-24",
+          "host": "primitives.shared.typography",
+          "role": "primitives.shared.typography.line.mobile-label",
+          "action": "draft"
+        }
+      ],
+      "fill": "reference",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:6359:6377",
+      "digest": "cbf9596450ee239a9fbc9565e1872357c3916d5924d8276062e92d5a842b772d",
+      "component": "ChatListSheet",
+      "part": "status-note",
+      "property": "text-align",
+      "value": "center",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:19929:19966",
+      "digest": "d084c56ad01e86b7f5b8b98691debf284592461fd03682dcb232659dd479037b",
+      "component": "ChatListSheet",
+      "part": "button",
+      "property": "background",
+      "value": "var(--sys-color-elevated)",
+      "valueKind": "colour",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "colour",
+          "tier0": "sys.color.elevated",
+          "host": "primitives.shared.surface",
+          "role": "primitives.shared.surface.layer.elevated",
+          "action": "reuse"
+        }
+      ],
+      "fill": "canon",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:5888:5902",
+      "digest": "13b9b6654cfbeabd12f98cbe18fdb0667cfc19ecb64dc8ac7658cba35fb4b159",
+      "component": "ChatListSheet",
+      "part": "secondary",
+      "property": "display",
+      "value": "block",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:5906:5940",
+      "digest": "b44dfa0ab07e805bde206b810c55de709a1b7a4a449b1952cbace54ad24caf64",
+      "component": "ChatListSheet",
+      "part": "secondary",
+      "property": "margin-top",
+      "value": "var(--base-space-px-2)",
+      "valueKind": "spacing",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "margin-top",
+          "tier0": "base.space.px-2",
+          "host": null,
+          "role": "base.space.px-2",
+          "action": "direct"
+        }
+      ],
+      "fill": "canon",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:5944:5983",
+      "digest": "1f4c5137135c2e8f758ea1c18c7804887d9d5fdca7b38d9e61e51a108349bf0f",
+      "component": "ChatListSheet",
+      "part": "secondary",
+      "property": "color",
+      "value": "var(--sys-color-text-supporting)",
+      "valueKind": "colour",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "primitives.shared.typography",
+      "bindings": [
+        {
+          "use": "colour",
+          "tier0": "sys.color.text-supporting",
+          "host": "primitives.shared.typography",
+          "role": "primitives.shared.typography.tone.muted",
+          "action": "reuse"
+        }
+      ],
+      "fill": "canon",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:5987:6040",
+      "digest": "f0ba4119e4b84eddb2c3f4d37572cb2d5e7339729e1617d41d2a280de60bf768",
+      "component": "ChatListSheet",
+      "part": "secondary",
+      "property": "font-family",
+      "value": "var(--primitives-typography-family-mono)",
+      "valueKind": "type",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "primitives.shared.typography",
+      "bindings": [
+        {
+          "use": "font-family",
+          "tier0": "base.type.family.mono",
+          "host": "primitives.shared.typography",
+          "role": "primitives.shared.typography.family.mono",
+          "action": "reuse"
+        }
+      ],
+      "fill": "canon",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:6044:6075",
+      "digest": "fa692eb1c98cbc171241b2d5ac03a0d511a753389327c495eda985805cd1e142",
+      "component": "ChatListSheet",
+      "part": "secondary",
+      "property": "font-size",
+      "value": "var(--app-type-code)",
+      "valueKind": "type",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "primitives.shared.typography",
+      "bindings": [
+        {
+          "use": "font-size",
+          "tier0": "base.type.size.px-16",
+          "host": "primitives.shared.typography",
+          "role": "primitives.shared.typography.size.mobile-label",
+          "action": "draft"
+        }
+      ],
+      "fill": "reference",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:6079:6113",
+      "digest": "f0e3ac48e0730208642ec6a23ddfb8c9e7963f294416675144302e2520b9099c",
+      "component": "ChatListSheet",
+      "part": "secondary",
+      "property": "line-height",
+      "value": "var(--app-line-label)",
+      "valueKind": "type",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "primitives.shared.typography",
+      "bindings": [
+        {
+          "use": "line-height",
+          "tier0": "base.type.line.px-24",
+          "host": "primitives.shared.typography",
+          "role": "primitives.shared.typography.line.mobile-label",
+          "action": "draft"
+        }
+      ],
+      "fill": "reference",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:6117:6161",
+      "digest": "5d25efa9104e790d1080a3bfa6b48279f79f4359fa2c86592d759c56e845c4db",
+      "component": "ChatListSheet",
+      "part": "secondary",
+      "property": "font-weight",
+      "value": "var(--base-type-weight-regular)",
+      "valueKind": "type",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "primitives.shared.typography",
+      "bindings": [
+        {
+          "use": "font-weight",
+          "tier0": "base.type.weight.regular",
+          "host": "primitives.shared.typography",
+          "role": "primitives.shared.typography.weight.mobile-secondary",
+          "action": "draft"
+        }
+      ],
+      "fill": "reference",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/model-selector-sheet.module.css:8222:8232",
+      "digest": "258d29ae3609f7da9638681924ece449f49964fdbfa37dd97ca3caf7231a8f22",
+      "component": "ChatListSheet",
+      "part": "current-mark",
+      "property": "flex",
+      "value": "none",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/model-selector-sheet.module.css:8236:8263",
+      "digest": "d4df83096b829774578409f894e90d6e57dcae924d1d87f3a716063ad9e3a5c0",
+      "component": "ChatListSheet",
+      "part": "current-mark",
+      "property": "width",
+      "value": "var(--app-icon-size)",
+      "valueKind": "spacing",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "width",
+          "tier0": "base.size.px-24",
+          "host": "primitives.shared.icon",
+          "role": "primitives.shared.icon.chat-list-sheet.mark-icon-size",
+          "action": "draft"
+        }
+      ],
+      "fill": "reference",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/model-selector-sheet.module.css:8267:8295",
+      "digest": "fb9d4b927cac4135b66da3a4556b906fc146ee9c0b01576b29a280a42bc2ea7d",
+      "component": "ChatListSheet",
+      "part": "current-mark",
+      "property": "height",
+      "value": "var(--app-icon-size)",
+      "valueKind": "spacing",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "height",
+          "tier0": "base.size.px-24",
+          "host": "primitives.shared.icon",
+          "role": "primitives.shared.icon.chat-list-sheet.mark-icon-size",
+          "action": "draft"
+        }
+      ],
+      "fill": "reference",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/model-selector-sheet.module.css:8299:8340",
+      "digest": "48a009e0e2db8df135169343c49f9fb439b51c7235eb00cae0e555666558ff99",
+      "component": "ChatListSheet",
+      "part": "current-mark",
+      "property": "color",
+      "value": "var(--sys-color-action-blue-hover)",
+      "valueKind": "colour",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "overlays.shared.Sheet",
+      "bindings": [
+        {
+          "use": "colour",
+          "tier0": "sys.color.action-blue-hover",
+          "host": "primitives.shared.icon",
+          "role": "primitives.shared.icon.chat-list-sheet.mark-active-accent",
+          "action": "draft"
+        }
+      ],
+      "fill": "reference",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/model-selector-sheet.module.css:8344:8361",
+      "digest": "9f79b185d06e81f8973fa879cbeec3ac95b54514fa5e1179e644bafd33e73d78",
+      "component": "ChatListSheet",
+      "part": "current-mark",
+      "property": "stroke-width",
+      "value": "1.5",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:2673:2687",
+      "digest": "f58e6c33c6b3f59469fd5b4c917e2ef3265a482f41418c574208d33662a6af90",
+      "component": "ChatListSheet",
+      "part": "done-badge",
+      "property": "display",
+      "value": "block",
+      "valueKind": null,
+      "proposedBy": "engine",
+      "owner": null,
+      "bindings": [],
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
+      "owned": false
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:2691:2730",
+      "digest": "5ab0210742a11c49557b61d938cd82439ec3613bfa01c3da0646611a904afde5",
+      "component": "ChatListSheet",
+      "part": "done-badge",
+      "property": "color",
+      "value": "var(--sys-color-text-supporting)",
+      "valueKind": "colour",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "primitives.shared.typography",
+      "bindings": [
+        {
+          "use": "colour",
+          "tier0": "sys.color.text-supporting",
+          "host": "primitives.shared.typography",
+          "role": "primitives.shared.typography.tone.muted",
+          "action": "reuse"
+        }
+      ],
+      "fill": "canon",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:2734:2787",
+      "digest": "14c2d6994e13a9f0110ea265fa83c422dfecd7ac4ee126ae0edf7d7bd2ec7065",
+      "component": "ChatListSheet",
+      "part": "done-badge",
+      "property": "font-family",
+      "value": "var(--primitives-typography-family-mono)",
+      "valueKind": "type",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "primitives.shared.typography",
+      "bindings": [
+        {
+          "use": "font-family",
+          "tier0": "base.type.family.mono",
+          "host": "primitives.shared.typography",
+          "role": "primitives.shared.typography.family.mono",
+          "action": "reuse"
+        }
+      ],
+      "fill": "canon",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:2791:2822",
+      "digest": "9f07958585aabd8cffad5186b09a4ebdf00272e57073d65a289b9f88f41fcef0",
+      "component": "ChatListSheet",
+      "part": "done-badge",
+      "property": "font-size",
+      "value": "var(--app-type-code)",
+      "valueKind": "type",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "primitives.shared.typography",
+      "bindings": [
+        {
+          "use": "font-size",
+          "tier0": "base.type.size.px-16",
+          "host": "primitives.shared.typography",
+          "role": "primitives.shared.typography.size.mobile-label",
+          "action": "draft"
+        }
+      ],
+      "fill": "reference",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:2826:2860",
+      "digest": "2e0de9c7cde845ea67292b486c879a8630263f6cb36378d87926b460737dc546",
+      "component": "ChatListSheet",
+      "part": "done-badge",
+      "property": "line-height",
+      "value": "var(--app-line-label)",
+      "valueKind": "type",
+      "proposedBy": "qwen/qwen4-max",
+      "owner": "primitives.shared.typography",
+      "bindings": [
+        {
+          "use": "line-height",
+          "tier0": "base.type.line.px-24",
+          "host": "primitives.shared.typography",
+          "role": "primitives.shared.typography.line.mobile-label",
+          "action": "draft"
+        }
+      ],
+      "fill": "reference",
+      "owned": true
+    },
+    {
+      "occurrence": "css:components/chat/files-sheet.module.css:2864:2920",
+      "digest": "bcfdb157cefc99378ed868fd2cbce4098ffaaa2371f292a500725f14aca2f4e9",
+      "component": "ChatListSheet",
+      "part": "done-badge",
+      "property": "letter-spacing",
+      "value": "calc(var(--base-type-tracking-ui) * 4em)",
+      "valueKind": "type",
+      "proposedBy": "engine",
+      "owner": "primitives.shared.typography",
+      "bindings": [
+        {
+          "use": "letter-spacing",
+          "role": "base.type.tracking.ui",
+          "tier0": "base.type.tracking.ui",
+          "action": "nearest"
+        }
+      ],
+      "fill": "nearest",
+      "reason": "calc(var(--base-type-tracking-ui) * 4em) is not one DTCG value; bound to the nearest entries (base.type.tracking.ui), flagged as a loose fit. Daniel decides its token (K16)",
+      "owned": false
+    }
+  ],
+  "drafts": [
+    "base.opacity.fraction-0-18",
+    "base.opacity.fraction-0-34",
+    "base.opacity.fraction-0-68",
+    "base.radius.px-0",
+    "base.radius.px-44",
+    "base.size.px-0",
+    "base.size.px-24",
+    "base.type.line.px-30",
+    "primitives.shared.icon.chat-list-sheet.icon-supporting-tint",
+    "primitives.shared.icon.chat-list-sheet.mark-active-accent",
+    "primitives.shared.icon.chat-list-sheet.mark-icon-size",
+    "primitives.shared.surface.chat-list-sheet.backdrop-scrim-alpha",
+    "primitives.shared.surface.chat-list-sheet.files-border-strong-alpha",
+    "primitives.shared.surface.chat-list-sheet.grabber-height",
+    "primitives.shared.surface.chat-list-sheet.grabber-width",
+    "primitives.shared.surface.chat-list-sheet.list-min-height",
+    "primitives.shared.surface.chat-list-sheet.row-divider-width",
+    "primitives.shared.surface.chat-list-sheet.sheet-bottom-corner-radius",
+    "primitives.shared.surface.chat-list-sheet.sheet-top-corner-radius",
+    "primitives.shared.surface.chat-list-sheet.subtle-border-alpha",
+    "primitives.shared.surface.chat-list-sheet.subtle-border-ink",
+    "primitives.shared.typography.line.mobile-body",
+    "primitives.shared.typography.line.mobile-label",
+    "primitives.shared.typography.size.mobile-body",
+    "primitives.shared.typography.size.mobile-label",
+    "primitives.shared.typography.weight.mobile-secondary",
+    "primitives.shared.typography.weight.mobile-title"
+  ],
+  "refused": []
+}

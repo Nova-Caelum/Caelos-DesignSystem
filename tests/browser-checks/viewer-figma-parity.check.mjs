@@ -526,8 +526,11 @@ for (const config of laterTiers) test(`${config.tier.replace('-', ' ').replace('
       for (const [extraIndex, familyName] of extraFamilies.entries()) {
         const shown = shownCategory.families[category.families.length + extraIndex];
         const prefix = `${catalogRoot}.shared.${familyName}`;
+        // The weight-and-ink family claims named paths; the two mobile weights are gap-repair drafts (CLS-192).
+        const weightAndInk = ['primitives.shared.typography.weight.reading', 'primitives.shared.typography.weight.mobile-title',
+          'primitives.shared.typography.weight.mobile-secondary', 'primitives.shared.typography.on-attention-alpha'];
         const expected = familyName === 'typography / weight and ink'
-          ? ['primitives.shared.typography.weight.reading', 'primitives.shared.typography.on-attention-alpha']
+          ? [...tokens.keys()].filter((id) => weightAndInk.includes(id))
           : [...tokens.keys(), ...records].filter((id) => id === prefix || id.startsWith(`${prefix}.`));
         const order = shown.items.flatMap((item) => item.kind === 'line' ? item.cards.map((card) => card.id) : item.kind === 'card' ? [item.id] : []);
         assert.equal(shown.kind, 'standard', `${category.name}/${familyName}: catalog-only family kind`);

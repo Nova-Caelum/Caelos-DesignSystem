@@ -264,3 +264,148 @@ export function palette({ root, project, dependency, authorize, install, publicK
   return { initialize, save, resume, discover, verify, track, decide,
     reviewScope: decision => scopeFor(current(), decision) };
 }
+
+// Gap repair: many pending drafts at once, for every value kind, written into the
+// catalog's tier files. A value is a number plus its use, so a draft names its
+// use (valueKind, part, property) and resolves straight to the Tier 0 token that
+// holds the number. Each draft is checked on its own; a refused draft never
+// blocks the others, except a placeholder set, which lands whole or not at all.
+export const VALUE_KINDS = Object.freeze(['colour', 'spacing', 'radius', 'type', 'shadow', 'motion']);
+const tierOf = file => Number(file.slice(0, 2));
+const tierFiles = tiers => Object.keys(tiers).filter(file => /^0[0-5]-[\w.-]+\.tokens\.json$/.test(file)).sort();
+const lookup = (obj, path) => path.split('.').reduce((o, k) => o && typeof o === 'object' && Object.hasOwn(o, k) ? o[k] : undefined, obj);
+const nodeAt = (tiers, path) => {
+  for (const file of tierFiles(tiers)) {
+    const node = lookup(tiers[file], path);
+    if (node !== undefined) return { file, tier: tierOf(file), node };
+  }
+};
+const aliasOf = value => typeof value === 'string' && /^\{([\w-]+(?:\.[\w-]+)*)\}$/.exec(value)?.[1];
+// The approved mobile size profile differs from the type scale's named roles
+// (label 14, body 16 are the desktop scale; mobile label is 16, body 20), so in
+// the size and line scales a role whose platform is not stated is a desktop
+// role. It never stands for a mobile value (AGENTS.md: unstated is not shared).
+export const TYPE_SCALES = Object.freeze(['primitives.shared.typography.size', 'primitives.shared.typography.line']);
+export const platformOf = (path, info) => info?.platform ?? (TYPE_SCALES.some(scale => path.startsWith(`${scale}.`)) ? 'desktop' : undefined);
+const leaves = (node, path, out = []) => {
+  if (Object.hasOwn(node, '$value')) out.push({ path, node });
+  else for (const [key, child] of Object.entries(node)) {
+    if (!key.startsWith('$') && child && typeof child === 'object') leaves(child, `${path}.${key}`, out);
+  }
+  return out;
+};
+
+// Tier 1 entries that can take new children under the catalog's recipe rules:
+// one with a kind, or an existing partial without one. Others wait on a ruling.
+export function repairHosts(tiers) {
+  const hosts = new Map();
+  for (const file of tierFiles(tiers).filter(file => tierOf(file) === 1)) {
+    for (const [root, scopes] of Object.entries(tiers[file])) {
+      if (root.startsWith('$')) continue;
+      for (const [scope, entries] of Object.entries(scopes)) {
+        if (scope.startsWith('$')) continue;
+        for (const [name, node] of Object.entries(entries)) {
+          const info = !name.startsWith('$') && node?.$extensions?.['app.caelos'];
+          if (info && !Object.hasOwn(node, '$value') && (typeof info.kind === 'string' || (info.status === 'partial' && !('kind' in info)))) {
+            hosts.set(`${root}.${scope}.${name}`, { file, kind: info.kind ?? null });
+          }
+        }
+      }
+    }
+  }
+  return hosts;
+}
+
+function refusal(tiers, hosts, draft, pending) {
+  const { path, token, record } = draft;
+  const segments = typeof path === 'string' ? path.split('.') : [];
+  if (!segments.length || segments.some(s => !/^[A-Za-z][\w-]*$/.test(s) || s === 'prototype' || s in Object.prototype)) return 'invalid path';
+  if (!schema(record) || !['draft', 'placeholder'].includes(record.lifecycle) || record.status !== 'draft' ||
+      (record.lifecycle === 'placeholder') !== (record.gapFill === 'placeholder') || !VALUE_KINDS.includes(record.valueKind) ||
+      !['mobile', 'desktop', 'shared'].includes(record.platform) || !Array.isArray(record.gaps) || !record.gaps.every(digest) ||
+      typeof token?.$type !== 'string') return 'schema: the record or token violates the draft contract';
+  if (segments[0] === 'base' && (record.family !== segments.slice(0, -1).join('.') || typeof record.figmaName !== 'string' ||
+      !Array.isArray(record.formerPaths) || typeof record.decision !== 'string')) {
+    return 'schema: a Tier 0 draft carries family, figmaName, formerPaths and decision, as every Tier 0 token does';
+  }
+  if (nodeAt(tiers, path) || pending.has(path)) return `duplicate path ${path}`;
+  const target = aliasOf(token.$value);
+  if (segments[0] === 'base') {
+    const family = segments.slice(0, -1).join('.');
+    const group = nodeAt(tiers, family);
+    if (target || segments.length < 3 || !group || group.tier !== 0 || Object.hasOwn(group.node, '$value')) return 'wrong tier: a Tier 0 draft is a raw value in an existing base family';
+    const same = leaves(group.node, family).find(leaf => leaf.node.$type === token.$type && equal(leaf.node.$value, token.$value));
+    return same ? `duplicate value; reuse ${same.path}` : undefined;
+  }
+  const host = segments.slice(0, 3).join('.');
+  const at = nodeAt(tiers, host);
+  if (!hosts.has(host)) return `wrong tier: ${host} (tier ${at?.tier ?? 'unknown'}) cannot hold a draft without a kind ruling`;
+  if (segments.length < 5) return 'invalid path: a draft sits in a named group under its host';
+  const queued = target && pending.get(target);
+  const resolved = target && (nodeAt(tiers, target) ||
+    (queued && { tier: target.startsWith('base.') ? 0 : 1, node: queued.token }));
+  if (!resolved) return 'wrong tier: a draft aliases one existing Tier 0 token';
+  if (resolved.tier !== 0) return `wrong tier: ${target} is tier ${resolved.tier}; reuse ${target} rather than wrap it`;
+  if (resolved.node.$type !== token.$type) return `wrong type: ${target} is ${resolved.node.$type}`;
+  // A placeholder stands in for a value Daniel has not decided, so it may repeat
+  // a held number; it is marked and replaced at sign-off.
+  if (record.lifecycle === 'placeholder') return;
+  const platforms = new Set([record.platform, 'shared', undefined]);
+  const same = leaves(at.node, host).find(leaf => leaf.node.$type === token.$type && aliasOf(leaf.node.$value) === target &&
+    (record.platform === 'shared' || platforms.has(platformOf(leaf.path, leaf.node.$extensions?.['app.caelos']))));
+  if (same) return `duplicate of ${same.path}; reuse it`;
+}
+
+export function draftRepairs(tiers, drafts) {
+  const next = structuredClone(tiers);
+  const hosts = repairHosts(next);
+  const pending = new Map();
+  const written = [], refused = [];
+  const ordered = [...drafts].sort((a, b) => Number(!String(a.path).startsWith('base.')) - Number(!String(b.path).startsWith('base.')));
+  const sets = new Map();
+  for (const draft of drafts) {
+    const set = draft.record?.lifecycle === 'placeholder' && draft.record.placeholderSet;
+    if (set) sets.set(set, [...(sets.get(set) ?? []), draft]);
+  }
+  const short = new Map([...sets].map(([set, members]) => {
+    const missing = VALUE_KINDS.filter(kind => !members.some(m => m.record.valueKind === kind));
+    return [set, missing.length ? `placeholder set ${set} is missing ${missing.join(', ')}` : undefined];
+  }));
+  for (const draft of ordered) {
+    const set = draft.record?.lifecycle === 'placeholder' && draft.record.placeholderSet;
+    const reason = draft.record?.lifecycle === 'placeholder' && !set ? 'a placeholder belongs to a named six-kind set' :
+      (set && short.get(set)) || refusal(next, hosts, draft, pending);
+    if (reason) { refused.push({ id: draft.id, path: draft.path, reason }); continue; }
+    pending.set(draft.path, draft);
+  }
+  // A set lands whole: drop every member when any member was refused.
+  for (const [set, members] of sets) {
+    const failed = refused.find(r => members.some(m => m.id === r.id));
+    if (!failed) continue;
+    for (const member of members.filter(m => pending.has(m.path))) {
+      pending.delete(member.path);
+      refused.push({ id: member.id, path: member.path, reason: `placeholder set ${set} lands whole; ${failed.reason}` });
+    }
+  }
+  for (const draft of ordered.filter(d => pending.get(d.path) === d)) {
+    const segments = draft.path.split('.');
+    const file = tierFiles(next).find(f => Object.hasOwn(next[f], segments[0]) &&
+      (segments[0] !== 'base' || tierOf(f) === 0) && nodeAt({ [f]: next[f] }, segments.slice(0, segments[0] === 'base' ? -1 : 3).join('.')));
+    let group = next[file];
+    for (const key of segments.slice(0, -1)) group = group[key] ??= {};
+    group[segments.at(-1)] = { ...structuredClone(draft.token), $extensions: { 'app.caelos': structuredClone(draft.record) } };
+    written.push({ id: draft.id, path: draft.path, file, token: structuredClone(draft.token) });
+  }
+  return { tiers: next, written, refused };
+}
+
+// Read every written draft back from the tiers it was written to: same type,
+// same value, still marked draft or placeholder.
+export function readRepairs(tiers, written) {
+  return written.map(({ id, path, file, token }) => {
+    const node = lookup(tiers[file], path);
+    const info = node?.$extensions?.['app.caelos'];
+    return { id, path, readBack: Boolean(node && node.$type === token.$type && equal(node.$value, token.$value) &&
+      ['draft', 'placeholder'].includes(info?.lifecycle)) };
+  });
+}

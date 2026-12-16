@@ -159,8 +159,8 @@
    "card": "base.type.weight.medium",
    "block": "used-by",
    "figma": "Used by\ncontrols.shared.input.text-weight\nunits.chat.composer-root.weight",
-   "viewer": "Used by\ncontrols.shared.input.text-weight\ncontrols.shared.tabTrigger.type-weight\nprimitives.shared.typography.weight.reading\nunits.chat.composer-root.weight",
-   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20). CLS-180 adds the following catalog references after the Figma clean page was drawn. primitives.shared.typography.weight.reading."
+   "viewer": "Used by\ncontrols.shared.input.text-weight\ncontrols.shared.tabTrigger.type-weight\nprimitives.shared.typography.weight.mobile-title\nprimitives.shared.typography.weight.reading\nunits.chat.composer-root.weight",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20). CLS-180 adds the following catalog references after the Figma clean page was drawn. primitives.shared.typography.weight.reading. Gap repair adds its mobile role: draft pending Daniel's sign-off (CLS-71)."
   },
   {
    "card": "base.radius.sm",
@@ -194,8 +194,8 @@
    "card": "base.border.px-1",
    "block": "used-by",
    "figma": "Used by\noverlays.shared.alert.edge-width\noverlays.shared.tooltip.edge-width\nprimitives.shared.foundation.separator.thickness\nprimitives.shared.graph.line\nunits.chat.composer-root.hairline",
-   "viewer": "Used by\noverlays.shared.alert.edge-width\noverlays.shared.tooltip.edge-width\nprimitives.shared.foundation.separator.thickness\nunits.chat.composer-root.hairline",
-   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
+   "viewer": "Used by\noverlays.shared.alert.edge-width\noverlays.shared.tooltip.edge-width\nprimitives.shared.foundation.separator.thickness\nprimitives.shared.surface.chat-list-sheet.row-divider-width\nunits.chat.composer-root.hairline",
+   "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20). Gap repair adds its mobile role: draft pending Daniel's sign-off (CLS-71)."
   },
   {
    "card": "base.border.px-2",
@@ -763,6 +763,48 @@
    "figma": "Used by\nprimitives.shared.glass.falloff-at",
    "viewer": "Used by\noverlays.shared.alert.wash-end\nprimitives.shared.glass.falloff-at",
    "reason": "CLS-180 adds the following catalog references after the Figma clean page was drawn. overlays.shared.alert.wash-end."
+  },
+  {
+   "card": "base.size.px-6",
+   "block": "used-by",
+   "figma": "Used by\nprimitives.shared.scrollArea.thumb",
+   "viewer": "Used by\nprimitives.shared.scrollArea.thumb\nprimitives.shared.surface.chat-list-sheet.grabber-height",
+   "reason": "Gap repair (CLS-192) adds a mobile role that aliases this value: draft pending Daniel's sign-off (CLS-71)."
+  },
+  {
+   "card": "base.size.px-34",
+   "block": "used-by",
+   "figma": "Used by\nunits.chat.composer-root.control-size",
+   "viewer": "Used by\nprimitives.shared.surface.chat-list-sheet.grabber-width\nunits.chat.composer-root.control-size",
+   "reason": "Gap repair (CLS-192) adds a mobile role that aliases this value: draft pending Daniel's sign-off (CLS-71)."
+  },
+  {
+   "card": "base.type.size.px-16",
+   "block": "used-by",
+   "figma": "Used by\nprimitives.shared.typography.size.body",
+   "viewer": "Used by\nprimitives.shared.typography.size.body\nprimitives.shared.typography.size.mobile-label",
+   "reason": "Gap repair (CLS-192) adds a mobile role that aliases this value: draft pending Daniel's sign-off (CLS-71)."
+  },
+  {
+   "card": "base.type.size.px-20",
+   "block": "used-by",
+   "figma": "Used by\nprimitives.shared.typography.size.subheading",
+   "viewer": "Used by\nprimitives.shared.typography.size.mobile-body\nprimitives.shared.typography.size.subheading",
+   "reason": "Gap repair (CLS-192) adds a mobile role that aliases this value: draft pending Daniel's sign-off (CLS-71)."
+  },
+  {
+   "card": "base.type.line.px-24",
+   "block": "used-by",
+   "figma": "Used by\nprimitives.shared.typography.line.body\nunits.chat.composer-root.editor-line",
+   "viewer": "Used by\nprimitives.shared.typography.line.body\nprimitives.shared.typography.line.mobile-label\nunits.chat.composer-root.editor-line",
+   "reason": "Gap repair (CLS-192) adds a mobile role that aliases this value: draft pending Daniel's sign-off (CLS-71)."
+  },
+  {
+   "card": "base.type.weight.regular",
+   "block": "used-by",
+   "figma": null,
+   "viewer": "Used by\nprimitives.shared.typography.weight.mobile-secondary",
+   "reason": "Gap repair (CLS-192) adds a mobile role that aliases this value: draft pending Daniel's sign-off (CLS-71)."
   }
  ]
 }
