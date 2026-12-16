@@ -37,8 +37,12 @@ function commit(cwd, message) {
   return command(cwd, 'git', 'rev-parse', 'HEAD');
 }
 
-function makeRepository(source, target) {
+function makeRepository(source, target, files = {}) {
   cpSync(source, target, { recursive: true });
+  for (const [file, text] of Object.entries(files)) {
+    mkdirSync(path.dirname(path.join(target, file)), { recursive: true });
+    writeFileSync(path.join(target, file), text);
+  }
   command(target, 'git', 'init', '-q');
   return commit(target, 'fixture base');
 }
@@ -111,8 +115,10 @@ function updateJob(work, patch) {
   writeFileSync(path.join(work.jobFolder, 'job.json'), `${JSON.stringify(work.job, null, 2)}\n`);
 }
 
+// The app's files at its base commit. app/untouched.css is the file the fixture
+// gate reports hold 3 errors against; `appFiles` adds more.
 function makeWork(t, {
-  signoff = true, chain = 'apply', id = 'job-apply', targets = ['app/page.tsx'],
+  signoff = true, chain = 'apply', id = 'job-apply', targets = ['app/page.tsx'], appFiles = {},
 } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'engine-finish-'));
   const designSystem = path.join(root, 'design-system');
@@ -122,7 +128,12 @@ function makeWork(t, {
   mkdirSync(jobFolder);
   mkdirSync(evidenceFolder);
   const designBase = makeRepository(path.join(fixtureRoot, 'design-system'), designSystem);
-  const appBase = makeRepository(path.join(fixtureRoot, 'app'), app);
+  // The run's design-system branch (finish.designSystem.head) is checked out, as
+  // in a real run worktree, so the fixture's later design commits land on it.
+  command(designSystem, 'git', 'checkout', '-q', '-b', 'job-apply-ds');
+  const appBase = makeRepository(path.join(fixtureRoot, 'app'), app, {
+    'app/untouched.css': '.untouched {\n  padding: 5px;\n}\n', ...appFiles,
+  });
   // The engine's run: the target is rebuilt and its tolerance leaves the file.
   writeFileSync(path.join(app, 'app/page.tsx'), 'export default function Page() { return "rebuilt"; }\n');
   writeFileSync(path.join(app, 'gate-baseline.json'), `${JSON.stringify({ 'app/untouched.css': { spacing: 3 } }, null, 2)}\n`);
@@ -1179,7 +1190,7 @@ test('fail-then-pass: the report records the gate before the run on the app base
 });
 
 test('fail-then-pass: a target that already passes before the run makes the run invalid', async (t) => {
-  const work = makeWork(t, { targets: ['app/page.tsx', 'app/clean.css'] });
+  const work = makeWork(t, { targets: ['app/page.tsx', 'app/clean.css'], appFiles: { 'app/clean.css': '.clean {}\n' } });
   const report = await passingEvidence(work);
   assert.deepEqual(report.targets_before, { 'app/page.tsx': 2, 'app/clean.css': 0 });
   assert.equal(report.run_valid, false);
@@ -1244,6 +1255,47 @@ test('fail-then-pass: a tolerance file whose total rises fails the job', async (
   assert.deepEqual([report.app_tolerated_before, report.app_tolerated_after], [5, 6]);
   assert.equal(report.job_passed, false);
   assert.ok(report.refusals.some((line) => /gate-baseline\.json.*rose from 5 to 6/.test(line)), report.refusals.join('\n'));
+});
+
+// A target the run deletes reads 0 at the merge only because it is gone.
+// app/legacy.css fails the gate at the base and sits outside the job's declared
+// outputs, as in a real try job (its outputs leave a deleted file out), so only
+// the proof can catch it.
+function legacyTargetWork(t) {
+  const work = makeWork(t, {
+    targets: ['app/page.tsx', 'app/legacy.css'], appFiles: { 'app/legacy.css': '.legacy {\n  border-radius: 7px;\n}\n' },
+  });
+  work.gate.reports.base = withFindings(work.gate.reports.base, [gateFinding('app/legacy.css')]);
+  return work;
+}
+
+const deletedTarget = (file, appCommit) => `target ${file} was deleted; fail-then-pass needs the file to exist and read 0 (absent at app merge ${appCommit.slice(0, 7)})`;
+
+test('fail-then-pass: a target the run deletes refuses the job, naming the file', async (t) => {
+  const work = legacyTargetWork(t);
+  rmSync(path.join(work.app, 'app/legacy.css'));
+  const appCommit = commit(work.app, 'the run deletes a target');
+  const report = await passingEvidence(work, { appCommit });
+  assert.deepEqual(report.targets_before, { 'app/page.tsx': 2, 'app/legacy.css': 1 });
+  assert.equal(report.run_valid, true);
+  assert.equal(report.engine_output_edited_after_run, false);
+  assert.deepEqual({ job_passed: report.job_passed, targets_after: report.targets_after, refusals: report.refusals }, {
+    job_passed: false,
+    targets_after: { 'app/page.tsx': 0, 'app/legacy.css': null, 'gate-baseline.json': 0 },
+    refusals: [deletedTarget('app/legacy.css', appCommit)],
+  });
+});
+
+test('fail-then-pass: a target the run renames refuses the job too', async (t) => {
+  const work = legacyTargetWork(t);
+  command(work.app, 'git', 'mv', 'app/legacy.css', 'app/sheet.css');
+  const appCommit = commit(work.app, 'the run renames a target');
+  const report = await passingEvidence(work, { appCommit });
+  assert.deepEqual({ job_passed: report.job_passed, targets_after: report.targets_after, refusals: report.refusals }, {
+    job_passed: false,
+    targets_after: { 'app/page.tsx': 0, 'app/legacy.css': null, 'app/sheet.css': 0, 'gate-baseline.json': 0 },
+    refusals: [deletedTarget('app/legacy.css', appCommit)],
+  });
 });
 
 test('fail-then-pass binds apply-try jobs as well', async (t) => {
@@ -1340,14 +1392,59 @@ test('with no design-system merge there is no route to read, and the refusal nam
   assert.deepEqual(report.refusals, ['the design-system pull request has no merge commit']);
 });
 
-test('with drafts, the promote route stands: a state list cannot stand in for promotion', async (t) => {
+// Before any pull request opens, finish reads the route with the evidence's own
+// predicate, and refuses the record the route does not call for.
+
+const pullRequestCalls = (interfaces) => interfaces.calls.filter(([kind]) => ['push', 'open'].includes(kind));
+
+test('with drafts, finish refuses a state list before any pull request opens, and the evidence refuses it too', async (t) => {
   const work = makeWork(t);
   writeFileSync(path.join(work.jobFolder, 'wireframe.json'), `${JSON.stringify(fixtureWireframe, null, 2)}\n`);
   writeFileSync(path.join(work.jobFolder, 'signoff.json'), `${JSON.stringify(stateRecord('job-apply'), null, 2)}\n`);
+  storeOutputHashes(work);
+  const interfaces = makeInterfaces(work);
+  await assert.rejects(
+    finishJob({ ...interfaces, jobFolder: work.jobFolder, evidenceFolder: work.evidenceFolder }),
+    /job job-apply's screen depends on drafted catalog entries at design-system head job-apply-ds \(still draft: controls\.button\), so it needs a promote record \(scripts\/promote\.mjs\), not a state-by-state sign-off/,
+  );
+  assert.deepEqual(pullRequestCalls(interfaces), []);
   const report = await passingEvidence(work);
   assert.equal(report.signoff_route, 'promote');
   assert.equal(report.job_passed, false);
-  assert.ok(report.refusals.some((line) => /promote record/.test(line)), report.refusals.join('\n'));
+  assert.ok(report.refusals.some((line) => /not a complete promote record for this job/.test(line)), report.refusals.join('\n'));
+});
+
+test('with no draft, finish refuses a promote record before any pull request opens, naming the state-by-state record', async (t) => {
+  const work = noDraftWork(t);
+  assert.equal(readJson(path.join(work.jobFolder, 'signoff.json')).status, 'promoted');
+  const interfaces = makeInterfaces(work);
+  await assert.rejects(
+    finishJob({ ...interfaces, jobFolder: work.jobFolder, evidenceFolder: work.evidenceFolder }),
+    /job job-nodraft's screen depends on no catalog draft at design-system head job-apply-ds, so it needs a state-by-state sign-off \(route "states"\) listing each state Daniel approved, not a promote record/,
+  );
+  assert.deepEqual(pullRequestCalls(interfaces), []);
+});
+
+test('finish reads the route again at the design merge and refuses the app pull request when it changed', async (t) => {
+  const work = noDraftWork(t, stateRecord('job-nodraft'));
+  const interfaces = makeInterfaces(work);
+  const options = { ...interfaces, jobFolder: work.jobFolder, evidenceFolder: work.evidenceFolder };
+  assert.equal((await finishJob(options)).status, 'waiting-design-system-merge');
+  // The merge carries a draft of this job's that the reviewed head did not.
+  const tierFile = path.join(work.designSystem, 'token_catalog', '02-controls.fixture.json');
+  const tier = readJson(tierFile);
+  tier.controls.button.$extensions['app.caelos'].draftedBy = 'job-nodraft';
+  writeFileSync(tierFile, `${JSON.stringify(tier, null, 2)}\n`);
+  const designPull = interfaces.pullRequests.get('fixture/design-system');
+  designPull.mergeCommit = commit(work.designSystem, 'design merge drafts an entry for the job');
+  designPull.mergedAt = '2026-11-26T11:00:00.000Z';
+  await assert.rejects(
+    finishJob(options),
+    new RegExp(`job job-nodraft's screen depends on drafted catalog entries at design merge ${designPull.mergeCommit.slice(0, 7)} \\(still draft: controls\\.button\\), so it needs a promote record`),
+  );
+  assert.deepEqual(interfaces.calls.filter(([kind]) => ['open', 'reinstall'].includes(kind)).map(([kind, target]) => [kind, target]), [
+    ['open', 'fixture/design-system'],
+  ]);
 });
 
 test('no-draft route: the sign-off script validates the state list against the job wireframe', (t) => {
@@ -1525,6 +1622,29 @@ test('screen drafts: a job whose gap-repair drafts were promoted before its base
   assert.equal(report.job_passed, true, report.refusals.join('\n'));
 });
 
+test('screen drafts: finish refuses a state list for a job whose only drafts come from gap repair, before any pull request opens', async (t) => {
+  const { work } = await committedGapRepair(t, [['border-radius', 'var(--base-radius-md)', 'dialog']]);
+  writeFileSync(path.join(work.jobFolder, 'wireframe.json'), `${JSON.stringify(fixtureWireframe, null, 2)}\n`);
+  writeFileSync(path.join(work.jobFolder, 'signoff.json'), `${JSON.stringify(stateRecord('job-run7'), null, 2)}\n`);
+  storeOutputHashes(work);
+  const interfaces = makeInterfaces(work);
+  await assert.rejects(
+    finishJob({ ...interfaces, jobFolder: work.jobFolder, evidenceFolder: work.evidenceFolder }),
+    /job job-run7's screen depends on drafted catalog entries at design-system head job-apply-ds \(still draft: primitives\.shared\.surface\.sheet\.dialog-border-radius\), so it needs a promote record/,
+  );
+  assert.deepEqual(pullRequestCalls(interfaces), []);
+});
+
+test('screen drafts: finish opens the design pull request once the promote script has promoted the gap-repair drafts', async (t) => {
+  const { work } = await committedGapRepair(t, [['border-radius', 'var(--base-radius-md)', 'dialog']]);
+  promoteJob(work);
+  commit(work.designSystem, 'promote the gap-repair drafts the screen depends on');
+  const interfaces = makeInterfaces(work);
+  const started = await finishJob({ ...interfaces, jobFolder: work.jobFolder, evidenceFolder: work.evidenceFolder });
+  assert.equal(started.status, 'waiting-design-system-merge');
+  assert.deepEqual(interfaces.calls.filter(([kind]) => kind === 'open'), [['open', 'fixture/design-system']]);
+});
+
 test('K15: a job that relies on the committed gap-repair sign-off is checked against its own rows', async (t) => {
   const { work, base } = await committedGapRepair(t, [['border-radius', 'var(--base-radius-md)', 'dialog']]);
   const report = await passingEvidence(work, { designCommit: base });
@@ -1668,6 +1788,48 @@ test('fail-then-pass: the default runner runs the real enforcer gate on each com
   assert.equal(command(app, 'git', 'status', '--porcelain'), '');
   await assert.rejects(runGateAtCommit({ folder: app, commit: 'f'.repeat(40), configCommit: base }), /fatal|invalid reference|not a valid/);
 });
+
+// A gate report the proof cannot read stops the proof with an error; it never
+// reads as 0. Each stub gate prints one defect on an otherwise valid report and
+// exits 0, so the report itself is the only thing wrong.
+
+const noCountGateReport = { files: 3, tokens: 12, findings: [], namesNotReachingTier0: [] };
+const cleanGateReport = { ...noCountGateReport, errors: 0 };
+
+function stubGateRunner(work, output, exitCode = 0) {
+  const script = path.join(work.root, 'stub-enforcer-gate.mjs');
+  writeFileSync(script, `process.stdout.write(${JSON.stringify(output)});\nprocess.exitCode = ${exitCode};\n`);
+  return async (options) => {
+    const { runGateAtCommit } = await import('../atelier-engine/lib/gate-at-commit.mjs');
+    return runGateAtCommit({ ...options, script });
+  };
+}
+
+test('gate report guard: the stub gate seam returns a readable report unchanged', async (t) => {
+  const work = makeWork(t);
+  const report = withFindings(cleanGateReport, [gateFinding('app/page.tsx')]);
+  const read = await stubGateRunner(work, JSON.stringify(report), 1)({ folder: work.app, commit: work.appBase, configCommit: work.appBase });
+  assert.deepEqual(read, report);
+});
+
+for (const [defect, output, message] of [
+  ['empty output', '', /enforcer gate on app commit \w{7} printed no JSON report/],
+  ['output that is not JSON', 'TypeError: cannot read the gate config\n', /enforcer gate on app commit \w{7} printed no JSON report/],
+  ['JSON with no error count', JSON.stringify(noCountGateReport), /the gate report has no error count; the Apply proof cannot read it/],
+  ['a negative error count', JSON.stringify({ ...cleanGateReport, errors: -1 }), /the gate report has no error count; the Apply proof cannot read it/],
+]) {
+  test(`gate report guard: ${defect} stops the proof with an error and never reads as 0`, async (t) => {
+    const work = makeWork(t);
+    const gateRunner = stubGateRunner(work, output);
+    await assert.rejects(gateRunner({ folder: work.app, commit: work.appBase, configCommit: work.appBase }), message);
+    await assert.rejects(writeJobEvidence({
+      jobFolder: work.jobFolder, evidenceFolder: work.evidenceFolder, snapshot: readJson(path.join(work.jobFolder, outputHashesName)),
+      state: passingState(work, promoteFixture(work)), git: makeInterfaces(work).git, gateRunner, deployRecord: deployRecord(work),
+    }), message);
+    assert.equal(existsSync(path.join(work.evidenceFolder, work.job.finish.evidenceFile)), false, 'no job report is written');
+    assert.equal(command(work.app, 'git', 'worktree', 'list').split('\n').length, 1, 'the temporary worktree is removed');
+  });
+}
 
 // Run 7's gate: identification (semantic-ownership score) and catalog-owned
 // (live recount), printed together; either half failing fails the script.
