@@ -281,6 +281,12 @@ const nodeAt = (tiers, path) => {
   }
 };
 const aliasOf = value => typeof value === 'string' && /^\{([\w-]+(?:\.[\w-]+)*)\}$/.exec(value)?.[1];
+// The approved mobile size profile differs from the type scale's named roles
+// (label 14, body 16 are the desktop scale; mobile label is 16, body 20), so in
+// the size and line scales a role whose platform is not stated is a desktop
+// role. It never stands for a mobile value (AGENTS.md: unstated is not shared).
+export const TYPE_SCALES = Object.freeze(['primitives.shared.typography.size', 'primitives.shared.typography.line']);
+export const platformOf = (path, info) => info?.platform ?? (TYPE_SCALES.some(scale => path.startsWith(`${scale}.`)) ? 'desktop' : undefined);
 const leaves = (node, path, out = []) => {
   if (Object.hasOwn(node, '$value')) out.push({ path, node });
   else for (const [key, child] of Object.entries(node)) {
@@ -346,7 +352,7 @@ function refusal(tiers, hosts, draft, pending) {
   if (record.lifecycle === 'placeholder') return;
   const platforms = new Set([record.platform, 'shared', undefined]);
   const same = leaves(at.node, host).find(leaf => leaf.node.$type === token.$type && aliasOf(leaf.node.$value) === target &&
-    (record.platform === 'shared' || platforms.has(leaf.node.$extensions?.['app.caelos']?.platform)));
+    (record.platform === 'shared' || platforms.has(platformOf(leaf.path, leaf.node.$extensions?.['app.caelos']))));
   if (same) return `duplicate of ${same.path}; reuse it`;
 }
 

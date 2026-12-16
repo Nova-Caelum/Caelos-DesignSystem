@@ -103,6 +103,7 @@
   --base-type-line-px-19-5: 19.5px;
   --base-type-line-ratio-1-45: 1.45;
   --base-type-line-ratio-1-5: 1.5;
+  --base-type-line-px-30: 30px;
   --base-type-weight-regular: 400; /** Reusable type weight value. Original applications and evidence are retained in provenance. */
   --base-type-weight-medium: 500; /** Reusable type weight value. Original applications and evidence are retained in provenance. */
   --base-type-weight-semibold: 600; /** Reusable type weight value. Original applications and evidence are retained in provenance. */
@@ -200,13 +201,19 @@
   --primitives-shared-typography-size-lead: var(--base-type-size-px-18);
   --primitives-shared-typography-size-subheading: var(--base-type-size-px-20);
   --primitives-shared-typography-size-code: var(--base-type-size-px-12);
+  --primitives-shared-typography-size-mobile-body: var(--base-type-size-px-20);
+  --primitives-shared-typography-size-mobile-label: var(--base-type-size-px-16);
   --primitives-shared-typography-line-label: var(--base-type-line-px-20);
   --primitives-shared-typography-line-body: var(--base-type-line-px-24);
   --primitives-shared-typography-line-title: var(--base-type-line-px-36);
+  --primitives-shared-typography-line-mobile-body: var(--base-type-line-px-30);
+  --primitives-shared-typography-line-mobile-label: var(--base-type-line-px-24);
   --primitives-shared-typography-family-ui: var(--base-type-family-ui);
   --primitives-shared-typography-family-mono: var(--base-type-family-mono);
   --primitives-shared-typography-family-display: var(--base-type-family-display);
   --primitives-shared-typography-weight-reading: var(--base-type-weight-medium);
+  --primitives-shared-typography-weight-mobile-title: var(--base-type-weight-medium);
+  --primitives-shared-typography-weight-mobile-secondary: var(--base-type-weight-regular);
   --primitives-shared-typography-on-attention-alpha: var(--base-opacity-fraction-0-9);
   --primitives-shared-foundation-separator-thickness: var(--base-border-px-1);
   --primitives-shared-scroll-area-thumb: var(--base-size-px-6);
@@ -257,11 +264,7 @@
   --primitives-shared-surface-command-fill-alpha: var(--base-opacity-fraction-0-55);
   --primitives-shared-surface-command-radius: var(--base-radius-sm);
   --primitives-shared-surface-chat-list-sheet-subtle-border-alpha: var(--base-opacity-fraction-0-18);
-  --primitives-shared-surface-chat-list-sheet-border-strong-alpha: var(--base-opacity-fraction-0-34);
-  --primitives-shared-surface-chat-list-sheet-menu-shadow-offset-y: var(--base-space-px-15);
-  --primitives-shared-surface-chat-list-sheet-menu-shadow-blur: var(--base-size-px-48);
-  --primitives-shared-surface-chat-list-sheet-sheet-shadow-offset-y: var(--base-space-px-24);
-  --primitives-shared-surface-chat-list-sheet-sheet-shadow-blur: var(--base-size-px-60);
+  --primitives-shared-surface-chat-list-sheet-files-border-strong-alpha: var(--base-opacity-fraction-0-34);
   --primitives-shared-surface-chat-list-sheet-backdrop-scrim-alpha: var(--base-opacity-fraction-0-68);
   --primitives-shared-surface-chat-list-sheet-sheet-top-corner-radius: var(--base-radius-px-44);
   --primitives-shared-surface-chat-list-sheet-sheet-bottom-corner-radius: var(--base-radius-px-0);
@@ -275,7 +278,7 @@
   --primitives-shared-icon-picker-size: var(--base-size-px-17);
   --primitives-shared-icon-harness-monogram-size: var(--base-space-px-30);
   --primitives-shared-icon-artwork-coverage: var(--base-ratio-fraction-0-95); /** Longest rendered artwork dimension divided by the glyph frame dimension. Includes stroke; preserves geometry proportions and source stroke weight. Not a tap-target ratio. */
-  --primitives-shared-icon-chat-list-sheet-current-mark-icon-width: var(--base-size-px-24);
+  --primitives-shared-icon-chat-list-sheet-mark-icon-size: var(--base-size-px-24);
   --primitives-shared-recipes-focus-glow-blur: var(--base-space-px-9);
   --primitives-shared-recipes-focus-glow-opacity: var(--base-opacity-fraction-0-23);
   --primitives-shared-graph-pitch: var(--base-space-px-27);
@@ -500,7 +503,7 @@
   --primitives-shared-surface-chat-list-sheet-subtle-border-ink: var(--sys-material-grid);
   --primitives-shared-icon-ink: var(--sys-color-text-primary);
   --primitives-shared-icon-chat-list-sheet-icon-supporting-tint: var(--sys-color-text-supporting);
-  --primitives-shared-icon-chat-list-sheet-current-mark-icon-tint: var(--sys-color-action-blue-hover);
+  --primitives-shared-icon-chat-list-sheet-mark-active-accent: var(--sys-color-action-blue-hover);
   --primitives-shared-recipes-focus-foreground: var(--sys-color-action-blue-hover); /** Focused text and icon ink on the owning surface. */
   --primitives-shared-recipes-focus-glow-ink: var(--sys-color-action-blue-hover);
   --primitives-shared-graph-ink: var(--sys-material-grid);

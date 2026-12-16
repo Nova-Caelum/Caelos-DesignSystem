@@ -9,14 +9,19 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { VALUE_KINDS } from '../atelier-engine/lib/openeasel-project.mjs';
-import { SIGNOFF_FILE, aliasOf, gapFacts, isOwned, meta, readRecords, readTiers, tokenIndex } from './gap-repair.mjs';
+import { VALUE_KINDS, platformOf } from '../atelier-engine/lib/openeasel-project.mjs';
+import { K15_FILLS, LAYOUT_REASON, SIGNOFF_FILE, aliasOf, gapFacts, isDesign, isOwned, meta, readRecords, readTiers, tokenIndex } from './gap-repair.mjs';
 
-export const OWNED_REQUIRED = 64;
-export const OWNED_DEFINITION = 'A gap is owned when the committed sign-off binds every ingredient of its screen value to a catalog token, ' +
+// Daniel, 2026-12-15 (catalog_owned_gate_denominator_2026_12_15): at least 41 of
+// the 58 design values are owned; layout records leave the denominator.
+export const OWNED_REQUIRED = 41;
+export const OWNED_DEFINITION = 'A design value is owned when the committed sign-off binds every ingredient of its screen value to a catalog token, ' +
   'the set of Tier 0 tokens those bindings resolve to in this checkout equals the set the records resolve to, and every link of each ' +
-  'chain is canon, or a draft with gapFill reference (made from the screen\'s real value), on a mobile or shared platform. ' +
-  'Placeholders, nearest fits and listed-only gaps never count.';
+  'chain is canon, or a draft with gapFill reference (made from the screen\'s real value). A binding straight to a canon Tier 0 token ' +
+  '(sys.* for colours) of the same value counts. Every role link is mobile or shared: a role in the typography size or line scale ' +
+  'whose platform is not stated is the desktop scale, so a mobile size bound to it does not count. ' +
+  'Placeholders, nearest fits and listed-only gaps never count. owned_strict also leaves out a direct binding whose number the screen ' +
+  'wrote as a literal (such as inset: 0) rather than read from a catalog variable.';
 
 export function recount({ checkout, records }) {
   const tiers = readTiers(checkout);
@@ -40,7 +45,7 @@ export function recount({ checkout, records }) {
     const host = p.split('.').slice(0, 3).join('.');
     return [...tokens].some(([q, u]) => q !== p && q.startsWith(host + '.') && u.node.$type === t.node.$type &&
       meta(u.node).lifecycle !== 'placeholder' && aliasOf(u.node.$value) === aliasOf(t.node.$value) &&
-      [info.platform, 'shared', undefined].includes(meta(u.node).platform));
+      [info.platform, 'shared', undefined].includes(platformOf(q, meta(u.node))));
   }).map(([p]) => p);
 
   const sets = new Map();
@@ -50,7 +55,8 @@ export function recount({ checkout, records }) {
   }
   const short = [...sets].filter(([, kinds]) => VALUE_KINDS.some(kind => !kinds.includes(kind))).map(([set]) => set);
 
-  const gaps = facts.map(fact => {
+  const excluded = facts.filter(fact => !isDesign(fact));
+  const gaps = facts.filter(isDesign).map(fact => {
     const row = rows.get(fact.id);
     if (!row) return { occurrence: fact.occurrence, listed: false, owned: false };
     const derived = new Set(fact.ingredients.map(i => i.tier0));
@@ -58,27 +64,31 @@ export function recount({ checkout, records }) {
     const sameValue = derived.size > 0 && !derived.has(null) && derived.size === bound.size && [...derived].every(t => bound.has(t));
     const owned = sameValue && isOwned(row, tokens);
     return { occurrence: fact.occurrence, part: row.part, property: fact.property, value: fact.value, valueKind: fact.valueKind,
-      fill: row.fill, owned, proposedBy: row.proposedBy, bindings: row.bindings.map(({ use, role, tier0, action }) => ({ use, role, tier0, action })),
+      fill: row.fill, owned, strict: owned && !row.bindings.some(b => b.action === 'direct' && fact.ingredients.some(i => i.literal && i.tier0 === b.tier0)), proposedBy: row.proposedBy, bindings: row.bindings.map(({ use, role, tier0, action }) => ({ use, role, tier0, action })),
       ...(row.reason && { reason: row.reason }) };
   });
   const fills = {};
   for (const g of gaps) if (g.fill) fills[g.fill] = (fills[g.fill] ?? 0) + 1;
   return {
     records: facts.length,
+    denominator: gaps.length,
     drafts_proposed: proposed.length,
     drafts_read_back: readBack.length,
     drafts_not_listed: ours.filter(([p]) => !proposed.includes(p)).length,
-    gaps_not_listed_at_signoff: gaps.filter(g => g.listed === false).length,
+    gaps_not_listed_at_signoff: facts.filter(fact => !rows.has(fact.id)).length,
     duplicate_tokens: duplicates.length,
     entries_not_marked: proposed.filter(p => tokens.has(p) && !['draft', 'placeholder'].includes(meta(tokens.get(p).node).lifecycle)).length,
     placeholder_sets: sets.size,
     placeholder_sets_missing_a_kind: short.length,
     owned: gaps.filter(g => g.owned).length,
+    owned_strict: gaps.filter(g => g.strict).length,
     owned_required: OWNED_REQUIRED,
+    fills_outside_k15: gaps.filter(g => !K15_FILLS.includes(g.fill)).length,
     owned_definition: OWNED_DEFINITION,
     fills,
     flags: (signoff.flags ?? []).map(f => f.flag),
     duplicates,
+    excluded_layout: excluded.map(({ occurrence, property, value }) => ({ occurrence, property, value, reason: LAYOUT_REASON })),
     gaps,
   };
 }

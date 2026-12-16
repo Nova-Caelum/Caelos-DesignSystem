@@ -652,7 +652,8 @@ const laterTierConfigs = {
     excludedExtraPrefixes: ['primitives.shared.canvas.', 'primitives.shared.menuFeather.'],
     catalogOnlyFamilies: [
       { category: 'Typography', name: 'typography / weight and ink', prefix: 'primitives.shared.typography',
-        paths: ['primitives.shared.typography.weight.reading', 'primitives.shared.typography.on-attention-alpha'] },
+        paths: ['primitives.shared.typography.weight.reading', 'primitives.shared.typography.weight.mobile-title',
+          'primitives.shared.typography.weight.mobile-secondary', 'primitives.shared.typography.on-attention-alpha'] },
       { category: 'Surfaces', name: 'canvas', prefix: 'primitives.shared.canvas' },
       { category: 'Materials', name: 'menuFeather', prefix: 'primitives.shared.menuFeather' },
     ],

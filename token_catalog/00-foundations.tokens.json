@@ -2465,7 +2465,7 @@
             "platform": "mobile",
             "valueKind": "spacing",
             "draftedBy": "openeasel-gap-repair",
-            "draftedAt": "2026-12-16T02:58:33.162Z",
+            "draftedAt": "2026-12-16T04:46:45.173Z",
             "gaps": [
               "59162c6719d1a15666c1052f8a1241c5b3ddec478ad97e1e174e4fbc0477aeac",
               "6332a27c5094d85a6dabd6deb9189a91271e2c98e583d81ef8f6c4730fc8f68c"
@@ -2491,7 +2491,7 @@
             "platform": "mobile",
             "valueKind": "spacing",
             "draftedBy": "openeasel-gap-repair",
-            "draftedAt": "2026-12-16T02:58:33.162Z",
+            "draftedAt": "2026-12-16T04:46:45.173Z",
             "gaps": [
               "d4df83096b829774578409f894e90d6e57dcae924d1d87f3a716063ad9e3a5c0",
               "fb9d4b927cac4135b66da3a4556b906fc146ee9c0b01576b29a280a42bc2ea7d"
@@ -2930,7 +2930,7 @@
             "platform": "mobile",
             "valueKind": "radius",
             "draftedBy": "openeasel-gap-repair",
-            "draftedAt": "2026-12-16T02:58:33.162Z",
+            "draftedAt": "2026-12-16T04:46:45.173Z",
             "gaps": [
               "9a8386e04cca950ef8263961445ef735943b933e390ec8b56c86166df4251bf4"
             ],
@@ -2955,7 +2955,7 @@
             "platform": "mobile",
             "valueKind": "radius",
             "draftedBy": "openeasel-gap-repair",
-            "draftedAt": "2026-12-16T02:58:33.162Z",
+            "draftedAt": "2026-12-16T04:46:45.173Z",
             "gaps": [
               "9a8386e04cca950ef8263961445ef735943b933e390ec8b56c86166df4251bf4",
               "9193e9a6f82dae7b5121acd029991ce7fd2b087a2f9fd02ada17336a1928e872"
@@ -3769,6 +3769,31 @@
               "family": "base.type.line",
               "figmaName": "type/line/ratio-1-5",
               "formerPaths": []
+            }
+          }
+        },
+        "px-30": {
+          "$type": "dimension",
+          "$value": {
+            "value": 30,
+            "unit": "px"
+          },
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "draft",
+              "gapFill": "reference",
+              "platform": "mobile",
+              "valueKind": "type",
+              "draftedBy": "openeasel-gap-repair",
+              "draftedAt": "2026-12-16T04:46:45.173Z",
+              "gaps": [
+                "fae2abd5fc2281bf2f5a0884a73333ab0fa20af1ca3b3772e00db25f4176c780"
+              ],
+              "family": "base.type.line",
+              "figmaName": "type/line/px-30",
+              "formerPaths": [],
+              "decision": "Pending sign-off: drafted by gap repair from the screen value (CLS-192); not approved"
             }
           }
         }
@@ -6232,7 +6257,7 @@
             "platform": "mobile",
             "valueKind": "colour",
             "draftedBy": "openeasel-gap-repair",
-            "draftedAt": "2026-12-16T02:58:33.162Z",
+            "draftedAt": "2026-12-16T04:46:45.173Z",
             "gaps": [
               "56ec4bbefdd2d3e3451257f2bb242787e8ea9876a60232fee15af9c38fde3458",
               "e7eeaa6f73ff5f771600e821285ed0317f34ed499df7f71efc18c66770ef2d8c"
@@ -6255,7 +6280,7 @@
             "platform": "mobile",
             "valueKind": "colour",
             "draftedBy": "openeasel-gap-repair",
-            "draftedAt": "2026-12-16T02:58:33.162Z",
+            "draftedAt": "2026-12-16T04:46:45.173Z",
             "gaps": [
               "8d0acdc29b3fef8de98a8512c98afec910ded372f2c5b36c0c84977820f6c72c",
               "6a96b0e71b1263b0680e289a6484859fbb2b03780823ff8ff08fa1be8b1cac98"
@@ -6278,7 +6303,7 @@
             "platform": "mobile",
             "valueKind": "colour",
             "draftedBy": "openeasel-gap-repair",
-            "draftedAt": "2026-12-16T02:58:33.162Z",
+            "draftedAt": "2026-12-16T04:46:45.173Z",
             "gaps": [
               "7b2736aae83db0dd7078dab5dd2c777c722b5ff7fbee56d4d9c0f121b147c329"
             ],

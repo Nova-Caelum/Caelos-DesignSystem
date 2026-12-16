@@ -193,6 +193,50 @@
                 "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity"
               }
             }
+          },
+          "mobile-body": {
+            "$type": "dimension",
+            "$value": "{base.type.size.px-20}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "draft",
+                "gapFill": "reference",
+                "platform": "mobile",
+                "valueKind": "type",
+                "draftedBy": "openeasel-gap-repair",
+                "draftedAt": "2026-12-16T04:46:45.173Z",
+                "gaps": [
+                  "fc9962ab9d35f1d83ddc9247e9a61ee1bec31ad4ba8a0192246882f4795b5abe"
+                ],
+                "part": "title",
+                "property": "font-size",
+                "owner": "overlays.shared.Sheet"
+              }
+            }
+          },
+          "mobile-label": {
+            "$type": "dimension",
+            "$value": "{base.type.size.px-16}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "draft",
+                "gapFill": "reference",
+                "platform": "mobile",
+                "valueKind": "type",
+                "draftedBy": "openeasel-gap-repair",
+                "draftedAt": "2026-12-16T04:46:45.173Z",
+                "gaps": [
+                  "e8ce20e7c1c20b932dafedae3855848cda07c60442e4dc48df18edc294887cff",
+                  "fa692eb1c98cbc171241b2d5ac03a0d511a753389327c495eda985805cd1e142",
+                  "9f07958585aabd8cffad5186b09a4ebdf00272e57073d65a289b9f88f41fcef0"
+                ],
+                "part": "status-note",
+                "property": "font-size",
+                "owner": "primitives.shared.typography"
+              }
+            }
           }
         },
         "line": {
@@ -229,6 +273,50 @@
                 "status": "canon",
                 "statusBefore": "provisional",
                 "statusRuling": "Daniel 2026-12-04"
+              }
+            }
+          },
+          "mobile-body": {
+            "$type": "dimension",
+            "$value": "{base.type.line.px-30}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "draft",
+                "gapFill": "reference",
+                "platform": "mobile",
+                "valueKind": "type",
+                "draftedBy": "openeasel-gap-repair",
+                "draftedAt": "2026-12-16T04:46:45.173Z",
+                "gaps": [
+                  "fae2abd5fc2281bf2f5a0884a73333ab0fa20af1ca3b3772e00db25f4176c780"
+                ],
+                "part": "title",
+                "property": "line-height",
+                "owner": "overlays.shared.Sheet"
+              }
+            }
+          },
+          "mobile-label": {
+            "$type": "dimension",
+            "$value": "{base.type.line.px-24}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "draft",
+                "gapFill": "reference",
+                "platform": "mobile",
+                "valueKind": "type",
+                "draftedBy": "openeasel-gap-repair",
+                "draftedAt": "2026-12-16T04:46:45.173Z",
+                "gaps": [
+                  "4ea8d23d0c9b66b9b41b82d6cfe33afa5c0ee3eb9cc004a4ca8630d6ca2c4461",
+                  "f0e3ac48e0730208642ec6a23ddfb8c9e7963f294416675144302e2520b9099c",
+                  "2e0de9c7cde845ea67292b486c879a8630263f6cb36378d87926b460737dc546"
+                ],
+                "part": "status-note",
+                "property": "line-height",
+                "owner": "primitives.shared.typography"
               }
             }
           }
@@ -317,6 +405,48 @@
                 "status": "canon",
                 "platform": "desktop",
                 "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity"
+              }
+            }
+          },
+          "mobile-title": {
+            "$type": "fontWeight",
+            "$value": "{base.type.weight.medium}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "draft",
+                "gapFill": "reference",
+                "platform": "mobile",
+                "valueKind": "type",
+                "draftedBy": "openeasel-gap-repair",
+                "draftedAt": "2026-12-16T04:46:45.173Z",
+                "gaps": [
+                  "4068592df3a5828b54d85f2206ee5c666eb0758edced0de900428ecc4f2d3a08"
+                ],
+                "part": "title",
+                "property": "font-weight",
+                "owner": "overlays.shared.Sheet"
+              }
+            }
+          },
+          "mobile-secondary": {
+            "$type": "fontWeight",
+            "$value": "{base.type.weight.regular}",
+            "$extensions": {
+              "app.caelos": {
+                "lifecycle": "draft",
+                "status": "draft",
+                "gapFill": "reference",
+                "platform": "mobile",
+                "valueKind": "type",
+                "draftedBy": "openeasel-gap-repair",
+                "draftedAt": "2026-12-16T04:46:45.173Z",
+                "gaps": [
+                  "5d25efa9104e790d1080a3bfa6b48279f79f4359fa2c86592d759c56e845c4db"
+                ],
+                "part": "secondary",
+                "property": "font-weight",
+                "owner": "primitives.shared.typography"
               }
             }
           }
@@ -1413,7 +1543,7 @@
                 "platform": "mobile",
                 "valueKind": "colour",
                 "draftedBy": "openeasel-gap-repair",
-                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "draftedAt": "2026-12-16T04:46:45.173Z",
                 "gaps": [
                   "56ec4bbefdd2d3e3451257f2bb242787e8ea9876a60232fee15af9c38fde3458",
                   "8d0acdc29b3fef8de98a8512c98afec910ded372f2c5b36c0c84977820f6c72c",
@@ -1437,7 +1567,7 @@
                 "platform": "mobile",
                 "valueKind": "colour",
                 "draftedBy": "openeasel-gap-repair",
-                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "draftedAt": "2026-12-16T04:46:45.173Z",
                 "gaps": [
                   "56ec4bbefdd2d3e3451257f2bb242787e8ea9876a60232fee15af9c38fde3458",
                   "e7eeaa6f73ff5f771600e821285ed0317f34ed499df7f71efc18c66770ef2d8c"
@@ -1448,7 +1578,7 @@
               }
             }
           },
-          "border-strong-alpha": {
+          "files-border-strong-alpha": {
             "$type": "number",
             "$value": "{base.opacity.fraction-0-34}",
             "$extensions": {
@@ -1459,100 +1589,14 @@
                 "platform": "mobile",
                 "valueKind": "colour",
                 "draftedBy": "openeasel-gap-repair",
-                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "draftedAt": "2026-12-16T04:46:45.173Z",
                 "gaps": [
                   "8d0acdc29b3fef8de98a8512c98afec910ded372f2c5b36c0c84977820f6c72c",
                   "6a96b0e71b1263b0680e289a6484859fbb2b03780823ff8ff08fa1be8b1cac98"
                 ],
-                "part": "border-strong",
+                "part": "border",
                 "property": "--files-border-strong",
-                "owner": "files.shared.Grid"
-              }
-            }
-          },
-          "menu-shadow-offset-y": {
-            "$type": "dimension",
-            "$value": "{base.space.px-15}",
-            "$extensions": {
-              "app.caelos": {
-                "lifecycle": "draft",
-                "status": "draft",
-                "gapFill": "reference",
-                "platform": "mobile",
-                "valueKind": "shadow",
-                "draftedBy": "openeasel-gap-repair",
-                "draftedAt": "2026-12-16T02:58:33.162Z",
-                "gaps": [
-                  "ad4d199fec58d80d94fd35d4ff5431c718463794e21c9f78389ed04d7728cb61"
-                ],
-                "part": "backdrop",
-                "property": "--files-shadow-menu",
-                "owner": "overlays.shared.Sheet"
-              }
-            }
-          },
-          "menu-shadow-blur": {
-            "$type": "dimension",
-            "$value": "{base.size.px-48}",
-            "$extensions": {
-              "app.caelos": {
-                "lifecycle": "draft",
-                "status": "draft",
-                "gapFill": "reference",
-                "platform": "mobile",
-                "valueKind": "shadow",
-                "draftedBy": "openeasel-gap-repair",
-                "draftedAt": "2026-12-16T02:58:33.162Z",
-                "gaps": [
-                  "ad4d199fec58d80d94fd35d4ff5431c718463794e21c9f78389ed04d7728cb61"
-                ],
-                "part": "backdrop",
-                "property": "--files-shadow-menu",
-                "owner": "overlays.shared.Sheet"
-              }
-            }
-          },
-          "sheet-shadow-offset-y": {
-            "$type": "dimension",
-            "$value": "{base.space.px-24}",
-            "$extensions": {
-              "app.caelos": {
-                "lifecycle": "draft",
-                "status": "draft",
-                "gapFill": "reference",
-                "platform": "mobile",
-                "valueKind": "shadow",
-                "draftedBy": "openeasel-gap-repair",
-                "draftedAt": "2026-12-16T02:58:33.162Z",
-                "gaps": [
-                  "672cfaecf06d7589ece5453e2293c223ba413b7530cc6dd4cb665d627ef9718c",
-                  "7e94e2acafa71b78bca3e806e106339c92f7980f32426e19866f404b9f102f42"
-                ],
-                "part": "backdrop",
-                "property": "--files-shadow-sheet",
-                "owner": "overlays.shared.Sheet"
-              }
-            }
-          },
-          "sheet-shadow-blur": {
-            "$type": "dimension",
-            "$value": "{base.size.px-60}",
-            "$extensions": {
-              "app.caelos": {
-                "lifecycle": "draft",
-                "status": "draft",
-                "gapFill": "reference",
-                "platform": "mobile",
-                "valueKind": "shadow",
-                "draftedBy": "openeasel-gap-repair",
-                "draftedAt": "2026-12-16T02:58:33.162Z",
-                "gaps": [
-                  "672cfaecf06d7589ece5453e2293c223ba413b7530cc6dd4cb665d627ef9718c",
-                  "7e94e2acafa71b78bca3e806e106339c92f7980f32426e19866f404b9f102f42"
-                ],
-                "part": "backdrop",
-                "property": "--files-shadow-sheet",
-                "owner": "overlays.shared.Sheet"
+                "owner": "primitives.shared.surface"
               }
             }
           },
@@ -1567,7 +1611,7 @@
                 "platform": "mobile",
                 "valueKind": "colour",
                 "draftedBy": "openeasel-gap-repair",
-                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "draftedAt": "2026-12-16T04:46:45.173Z",
                 "gaps": [
                   "7b2736aae83db0dd7078dab5dd2c777c722b5ff7fbee56d4d9c0f121b147c329"
                 ],
@@ -1588,7 +1632,7 @@
                 "platform": "mobile",
                 "valueKind": "radius",
                 "draftedBy": "openeasel-gap-repair",
-                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "draftedAt": "2026-12-16T04:46:45.173Z",
                 "gaps": [
                   "9a8386e04cca950ef8263961445ef735943b933e390ec8b56c86166df4251bf4"
                 ],
@@ -1609,7 +1653,7 @@
                 "platform": "mobile",
                 "valueKind": "radius",
                 "draftedBy": "openeasel-gap-repair",
-                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "draftedAt": "2026-12-16T04:46:45.173Z",
                 "gaps": [
                   "9a8386e04cca950ef8263961445ef735943b933e390ec8b56c86166df4251bf4",
                   "9193e9a6f82dae7b5121acd029991ce7fd2b087a2f9fd02ada17336a1928e872"
@@ -1631,7 +1675,7 @@
                 "platform": "mobile",
                 "valueKind": "spacing",
                 "draftedBy": "openeasel-gap-repair",
-                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "draftedAt": "2026-12-16T04:46:45.173Z",
                 "gaps": [
                   "8d98792ba09ab1a624364646175feb0401dd28ef5fce9f18368cd92c807bfa33"
                 ],
@@ -1652,7 +1696,7 @@
                 "platform": "mobile",
                 "valueKind": "spacing",
                 "draftedBy": "openeasel-gap-repair",
-                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "draftedAt": "2026-12-16T04:46:45.173Z",
                 "gaps": [
                   "eb5e95c7e3863f2e342df3412c6db3f82707b9381d3903b9e6c30cbf9998496d"
                 ],
@@ -1673,7 +1717,7 @@
                 "platform": "mobile",
                 "valueKind": "spacing",
                 "draftedBy": "openeasel-gap-repair",
-                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "draftedAt": "2026-12-16T04:46:45.173Z",
                 "gaps": [
                   "59162c6719d1a15666c1052f8a1241c5b3ddec478ad97e1e174e4fbc0477aeac",
                   "6332a27c5094d85a6dabd6deb9189a91271e2c98e583d81ef8f6c4730fc8f68c"
@@ -1695,7 +1739,7 @@
                 "platform": "mobile",
                 "valueKind": "colour",
                 "draftedBy": "openeasel-gap-repair",
-                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "draftedAt": "2026-12-16T04:46:45.173Z",
                 "gaps": [
                   "e7eeaa6f73ff5f771600e821285ed0317f34ed499df7f71efc18c66770ef2d8c"
                 ],
@@ -2692,7 +2736,7 @@
                 "platform": "mobile",
                 "valueKind": "colour",
                 "draftedBy": "openeasel-gap-repair",
-                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "draftedAt": "2026-12-16T04:46:45.173Z",
                 "gaps": [
                   "9fe8fee59d4744705c30744ad24b307f3797f7cd47a566d1315b49d47c5438ac"
                 ],
@@ -2702,7 +2746,7 @@
               }
             }
           },
-          "current-mark-icon-width": {
+          "mark-icon-size": {
             "$type": "dimension",
             "$value": "{base.size.px-24}",
             "$extensions": {
@@ -2713,7 +2757,7 @@
                 "platform": "mobile",
                 "valueKind": "spacing",
                 "draftedBy": "openeasel-gap-repair",
-                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "draftedAt": "2026-12-16T04:46:45.173Z",
                 "gaps": [
                   "d4df83096b829774578409f894e90d6e57dcae924d1d87f3a716063ad9e3a5c0",
                   "fb9d4b927cac4135b66da3a4556b906fc146ee9c0b01576b29a280a42bc2ea7d"
@@ -2724,7 +2768,7 @@
               }
             }
           },
-          "current-mark-icon-tint": {
+          "mark-active-accent": {
             "$type": "color",
             "$value": "{sys.color.action-blue-hover}",
             "$extensions": {
@@ -2735,7 +2779,7 @@
                 "platform": "mobile",
                 "valueKind": "colour",
                 "draftedBy": "openeasel-gap-repair",
-                "draftedAt": "2026-12-16T02:58:33.162Z",
+                "draftedAt": "2026-12-16T04:46:45.173Z",
                 "gaps": [
                   "48a009e0e2db8df135169343c49f9fb439b51c7235eb00cae0e555666558ff99"
                 ],

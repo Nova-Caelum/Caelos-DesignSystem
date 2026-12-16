@@ -134,13 +134,14 @@ test('many drafts land at once across every value kind and read back', () => {
 });
 
 // Fixture gaps: by default one sheet border-radius whose screen value is the
-// existing base.radius.md. Each entry is [property, value, part].
+// existing base.radius.md. Each entry is [property, value, part, aliases?], where
+// aliases are the screen's own custom properties the value reads ({ name, value }).
 function fixtureRecords(rows = [['border-radius', 'var(--base-radius-md)', 'dialog']]) {
   const declarations = rows.map(([property, value], n) => ({ occurrence: `css:components/chat/sheet.module.css:${n}:40`, property, value, raw: `${property}: ${value}` }));
   return {
     scopes: { scopes: [{ frame: { platform: 'mobile', declarations } }] },
     predictions: [{ results: declarations.map(({ occurrence, property }, n) => ({ occurrence,
-      assignment: { component: 'Sheet', target: rows[n][2], role: 'shape', property, platform: 'mobile', aliases: [] } })) }],
+      assignment: { component: 'Sheet', target: rows[n][2], role: 'shape', property, platform: 'mobile', aliases: rows[n][3] ?? [] } })) }],
   };
 }
 
@@ -193,7 +194,7 @@ test('a gap with no reference value gets a complete marked placeholder set, whic
   assert.deepEqual([count.placeholder_sets, count.placeholder_sets_missing_a_kind, count.entries_not_marked, count.owned], [1, 0, 0, 0]);
 });
 
-test('a draft the repository checks name is withdrawn, its gap listed with their reason, and its orphaned Tier 0 value with it', async () => {
+test('a draft the repository checks name is withdrawn with its orphaned Tier 0 value, and its gap falls to the nearest entry, flagged', async () => {
   const root = catalogDir(fixtureTiers());
   const out = mkdtempSync(join(tmpdir(), 'gap-repair-run-'));
   const records = fixtureRecords([['border-radius', 'var(--base-radius-md)', 'dialog'], ['border-radius', '44px', 'grabber']]);
@@ -206,8 +207,11 @@ test('a draft the repository checks name is withdrawn, its gap listed with their
   const run = await runGapRepair({ checkout: root, records, hosts, guide: null, out, now: at, installCheck });
   assert.equal(checks.length, 2, 'the checks run again after a withdrawal');
   const grabber = run.signoff.gaps.find(g => g.part === 'grabber');
-  assert.equal(grabber.fill, 'refused');
+  assert.equal(grabber.fill, 'nearest', 'a withdrawn draft falls to the nearest existing entry, flagged (K15)');
   assert.match(grabber.reason, /the viewer has no Figma family for it/);
+  assert.deepEqual(grabber.bindings.map(b => [b.action, b.role]), [['nearest', 'base.radius.md']]);
+  assert.equal(grabber.owned, false);
+  assert.equal(run.status, 'complete');
   assert.deepEqual(run.signoff.drafts, ['primitives.shared.surface.sheet.dialog-border-radius']);
   assert.equal(run.installed.ok, true);
   const foundations = JSON.parse(readFileSync(join(root, 'token_catalog/00-foundations.tokens.json'), 'utf8'));
@@ -248,3 +252,109 @@ for (const [name, script] of [['dies', "process.kill(process.pid,'SIGKILL')"], [
     assert.equal(run.drafts.proposed, run.drafts.readBack);
   });
 }
+
+// Round 2 (2026-12-15 gate ruling): every design value ends in a K15 fill, a
+// direct reference to canon counts as owned, and a mobile size never binds to a
+// desktop-named role.
+const runIn = async (tiers, records, extra = {}) => {
+  const root = catalogDir(tiers);
+  const out = mkdtempSync(join(tmpdir(), 'gap-repair-run-'));
+  return { root, out, run: await runGapRepair({ checkout: root, records, hosts, guide: null, out, now: at, ...extra }) };
+};
+
+test('a gap with no legal final fill ends the run incomplete, and the recount counts every non-K15 fill', async () => {
+  const records = fixtureRecords([['background', 'var(--sheet-mystery)', 'dialog']]);
+  const { root, run } = await runIn(fixtureTiers(), records, { hosts: { ...hosts, motion: null } });
+  assert.equal(run.signoff.gaps[0].fill, 'placeholder-refused');
+  assert.equal(run.status, 'incomplete');
+  assert.deepEqual(run.signoff.flags.filter(f => f.flag === 'k15-unfilled').map(f => f.detail), ['1 design value has no draft, nearest entry or placeholder']);
+  assert.equal(recount({ checkout: root, records }).fills_outside_k15, 1);
+  const file = join(root, 'token_catalog/gap-repair.signoff.json');
+  const signoff = JSON.parse(readFileSync(file, 'utf8'));
+  for (const fill of ['no-home', 'refused', 'not-expressible']) {
+    writeFileSync(file, JSON.stringify({ ...signoff, gaps: [{ ...signoff.gaps[0], fill }] }));
+    assert.equal(recount({ checkout: root, records }).fills_outside_k15, 1, fill);
+  }
+});
+
+test('a direct reference to an existing canon token counts as owned with no new role; layout leaves the denominator', async () => {
+  const records = fixtureRecords([['padding', 'var(--base-space-px-12)', 'list'], ['inset', '0', 'backdrop'], ['display', 'flex', 'list']]);
+  const { root, run } = await runIn(fixtureTiers(), records, { hosts: { ...hosts, spacing: null, motion: null } });
+  assert.equal(run.status, 'complete');
+  assert.deepEqual(run.signoff.gaps.map(g => [g.fill, g.bindings.map(b => [b.action, b.role])]),
+    [['canon', [['direct', 'base.space.px-12']]], ['canon', [['direct', 'base.space.px-0']]], ['excluded-layout', []]]);
+  assert.equal(run.drafts.planned, 0);
+  const count = recount({ checkout: root, records });
+  assert.deepEqual([count.records, count.denominator, count.owned, count.owned_strict, count.owned_required, count.fills_outside_k15],
+    [3, 2, 2, 1, 41, 0], 'the literal 0 is an exact canon match, outside the strict count');
+  assert.deepEqual(count.excluded_layout.map(g => [g.property, g.reason]), [['display', 'structural; owned by the generator\'s templates; listed at sign-off']]);
+});
+
+test('a mobile size never binds to a desktop-named role: the writer drafts a mobile role from the real value', async () => {
+  const label = [{ name: '--app-type-label', value: 'var(--base-type-size-px-16)' }];
+  const records = fixtureRecords([['font-size', 'var(--app-type-label)', 'status-note', label]]);
+  const { root, run } = await runIn(fixtureTiers(), records);
+  const [gap] = run.signoff.gaps;
+  assert.deepEqual([gap.fill, gap.owned, gap.bindings.map(b => [b.action, b.role])],
+    ['reference', true, [['draft', 'primitives.shared.typography.size.mobile-label']]]);
+  const tiers = JSON.parse(readFileSync(join(root, 'token_catalog/01-primitives.tokens.json'), 'utf8'));
+  const drafted = tiers.primitives.shared.typography.size['mobile-label'];
+  assert.deepEqual([drafted.$value, drafted.$extensions['app.caelos'].platform], ['{base.type.size.px-16}', 'mobile']);
+  assert.equal(recount({ checkout: root, records }).owned, 1);
+  const file = join(root, 'token_catalog/gap-repair.signoff.json');
+  const signoff = JSON.parse(readFileSync(file, 'utf8'));
+  signoff.gaps[0].bindings[0] = { ...signoff.gaps[0].bindings[0], role: 'primitives.shared.typography.size.body', action: 'reuse' };
+  writeFileSync(file, JSON.stringify(signoff));
+  assert.equal(recount({ checkout: root, records }).owned, 0, 'the desktop-named size.body does not own a mobile value');
+  // At the writer: a desktop-named role is no duplicate of a mobile draft; a second mobile role for one value is.
+  const mobileLabel = role('label', 'primitives.shared.typography.size.mobile-label', 'dimension', 'base.type.size.px-16', 'type');
+  assert.deepEqual(draftRepairs(fixtureTiers(), [mobileLabel]).written.map(w => w.id), ['label']);
+  const held = fixtureTiers();
+  held['01-primitives.tokens.json'].primitives.shared.typography.size['mobile-label'] = raw('dimension', '{base.type.size.px-16}', { platform: 'mobile' });
+  const { refused } = draftRepairs(held, [role('code', 'primitives.shared.typography.size.mobile-code', 'dimension', 'base.type.size.px-16', 'type')]);
+  assert.match(refused[0]?.reason ?? '', /duplicate of primitives\.shared\.typography\.size\.mobile-label; reuse it/);
+});
+
+test('a shadow is the elevation job: an inexact screen shadow takes the nearest layer shadow, flagged and not owned', async () => {
+  const tiers = fixtureTiers();
+  const surface = tiers['01-primitives.tokens.json'].primitives.shared.surface;
+  surface.$extensions['app.caelos'].layerShadow = { chrome: null, elevated: 'primitives.shared.surface.shadow.elevated', top: 'primitives.shared.surface.shadow.top' };
+  const layer = (offset, blur) => ({ 'wide-offset-y': raw('dimension', `{base.space.${offset}}`, { status: 'provisional' }),
+    'wide-blur': raw('dimension', `{base.size.${blur}}`, { status: 'provisional' }), 'wide-opacity': raw('number', '{base.opacity.fraction-0-5}', { status: 'provisional' }) });
+  tiers['00-foundations.tokens.json'].base.space['px-2'] = raw('dimension', px(2));
+  tiers['00-foundations.tokens.json'].base.size['px-4'] = raw('dimension', px(4));
+  surface.shadow = { elevated: layer('px-2', 'px-4'), top: layer('px-12', 'px-20') };
+  const records = fixtureRecords([['box-shadow', '0 var(--base-space-px-12) 30px color-mix(in srgb, var(--sys-color-chrome) 70%, transparent)', 'dialog']]);
+  const { root, run } = await runIn(tiers, records);
+  const [gap] = run.signoff.gaps;
+  assert.deepEqual([gap.fill, gap.owned, gap.bindings.map(b => [b.action, b.role])], ['nearest', false, [['nearest', 'primitives.shared.surface.shadow.top']]]);
+  assert.match(gap.reason, /elevation/);
+  assert.equal(run.drafts.planned, 0, 'no new owner of the shadow parts is drafted');
+  assert.equal(recount({ checkout: root, records }).owned, 0);
+});
+
+test('a value no single token can hold takes the entries it is built from, flagged; a bare viewport share takes the nearest proportion', async () => {
+  const tiers = fixtureTiers();
+  tiers['00-foundations.tokens.json'].base.ratio = { 'fraction-0-56': raw('number', 0.56), 'fraction-0-95': raw('number', 0.95) };
+  const touch = [{ name: '--app-touch-target', value: 'var(--base-size-px-20)' }];
+  const records = fixtureRecords([['width', 'min(100%, var(--base-size-px-20))', 'dialog'], ['height', '92dvh', 'dialog'],
+    ['min-height', 'calc(var(--app-touch-target) + var(--base-space-px-12))', 'button', touch]]);
+  const { root, run } = await runIn(tiers, records);
+  assert.equal(run.status, 'complete');
+  assert.deepEqual(run.signoff.gaps.map(g => [g.fill, g.owned, g.bindings.map(b => [b.action, b.role])]), [
+    ['nearest', false, [['nearest', 'base.size.px-20']]],
+    ['nearest', false, [['nearest', 'base.ratio.fraction-0-95']]],
+    ['nearest', false, [['nearest', 'base.size.px-20'], ['nearest', 'base.space.px-12']]],
+  ]);
+  for (const gap of run.signoff.gaps) assert.match(gap.reason, /Daniel decides/);
+  const count = recount({ checkout: root, records });
+  assert.deepEqual([count.owned, count.fills_outside_k15, count.fills.nearest], [0, 0, 3]);
+});
+
+test('a screen custom property with no assigned part is named after itself, so it never ends unassigned when the guide is down', async () => {
+  const records = fixtureRecords([['--sheet-edge-tint', 'var(--sys-color-chrome)', null]]);
+  const { run } = await runIn(fixtureTiers(), records);
+  const [gap] = run.signoff.gaps;
+  assert.deepEqual([gap.part, gap.fill, gap.proposedBy], ['edge-tint', 'canon', 'engine-fallback']);
+  assert.equal(run.status, 'complete');
+});

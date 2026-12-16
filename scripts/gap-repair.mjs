@@ -7,13 +7,18 @@
 // token_catalog/; (e) they are read back. The run never stops on a gap: a gap
 // that cannot be drafted is listed at sign-off with its reason. The engine never
 // invents a value: a draft carries the screen's own number, or it is a placeholder.
+//
+// Every design value ends in one K15 fill (Daniel, 2026-12-15): a reuse or direct
+// reference to canon, a draft from the screen's real value, the nearest existing
+// entry flagged as a loose fit, or a marked placeholder. Anything else makes the
+// run incomplete. Layout keywords leave the count; the generator's templates own them.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync, appendFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tokenName } from '../atelier-engine/lib/openeasel-lint.mjs';
-import { VALUE_KINDS, draftRepairs, readRepairs } from '../atelier-engine/lib/openeasel-project.mjs';
+import { VALUE_KINDS, draftRepairs, platformOf, readRepairs } from '../atelier-engine/lib/openeasel-project.mjs';
 import { GUIDE_MODEL, createLiveGuide } from '../atelier-engine/adapters/guide-pydantic.mjs';
 // The gate config require()s style-dictionary, which openeasel-lint loads with
 // import(). Loading it only after the static imports settle keeps Node 24 from
@@ -25,13 +30,21 @@ export const SPEND_CAP_USD = 5;
 const CHECK_ROUNDS = 4;
 const TIER0_DECISION = 'Pending sign-off: drafted by gap repair from the screen value (CLS-192); not approved';
 // Where each use may be drafted in the real catalog. Spacing and motion have no
-// tier 1 entry that can take children without a kind ruling, so they stay listed.
+// tier 1 entry that can take children without a kind ruling, so their values
+// reference the Tier 0 token straight.
 export const CATALOG_HOSTS = Object.freeze({
   colour: 'primitives.shared.surface', ink: 'primitives.shared.typography', icon: 'primitives.shared.icon',
   size: 'primitives.shared.surface', radius: 'primitives.shared.surface', shadow: 'primitives.shared.surface',
   type: 'primitives.shared.typography', spacing: null, motion: null,
 });
 const OWNED_FILLS = new Set(['canon', 'reference']);
+export const K15_FILLS = Object.freeze(['canon', 'reference', 'nearest', 'placeholder']);
+export const LAYOUT_FILL = 'excluded-layout';
+export const LAYOUT_REASON = 'structural; owned by the generator\'s templates; listed at sign-off';
+// A design value is a record in one of the six value kinds with a number in it.
+export const isDesign = fact => Boolean(fact.valueKind && fact.ingredients.length);
+// The type-scale roles a mobile value is drafted into, named by the screen's job.
+const SCALE_OF = { 'font-size': 'size', 'line-height': 'line', 'font-weight': 'weight' };
 const sha = text => createHash('sha256').update(text).digest('hex');
 const kebab = text => String(text).replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
 export const meta = node => node?.$extensions?.['app.caelos'] ?? {};
@@ -110,7 +123,10 @@ function atomsOf(text, context, seen = new Set()) {
     if (mix) { out.push(...atomsOf(mix[1], context, seen), { kind: 'alpha', number: Number(mix[2]) / 100 }); continue; }
     const literal = /^(-?\d*\.?\d+)(px|ms|dvh|em|rem)?$/.exec(part);
     if (literal) { out.push({ kind: 'literal', number: Number(literal[1]), unit: literal[2] ?? '' }); continue; }
-    out.push(/\(/.test(part) || /^#/.test(part) ? { kind: 'expr', text: part } : { kind: 'keyword', text: part });
+    // An expression keeps the catalog entries it is built from: its nearest entries.
+    const refs = () => [...part.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)]
+      .flatMap(([, name]) => atomsOf(`var(${name})`, context, seen)).filter(a => a.kind === 'path').map(a => a.path);
+    out.push(/\(/.test(part) ? { kind: 'expr', text: part, refs: refs() } : /^#/.test(part) ? { kind: 'expr', text: part, refs: [] } : { kind: 'keyword', text: part });
   }
   return out;
 }
@@ -132,6 +148,7 @@ function ingredientsOf(gap, atoms, tokens) {
   let lengths = 0;
   for (let atom of atoms) {
     let use, family, type = 'dimension', value;
+    const literal = atom.kind === 'literal' ? { literal: true } : {};
     if (atom.kind === 'path') {
       const resolved = resolveChain(tokens, atom.path);
       const token = tokens.get(resolved.tier0 ?? atom.path);
@@ -152,19 +169,22 @@ function ingredientsOf(gap, atoms, tokens) {
     if (atom.kind === 'alpha') { use = 'alpha'; family = 'base.opacity'; type = 'number'; value = atom.number; }
     else if (atom.kind === 'literal') {
       if (!['px', 'ms', ''].includes(atom.unit) || (atom.unit === '' && atom.number !== 0 && dimension !== 'opacity')) {
-        out.push({ use: property, unexpressible: `${atom.number}${atom.unit}` }); continue;
+        out.push({ use: property, unexpressible: `${atom.number}${atom.unit}`, near: [],
+          ...(atom.unit === 'dvh' && { proportion: atom.number / 100 }) }); continue;
       }
       use = dimension === 'shadow' ? shadowSlots[lengths++] ?? 'length' : property;
       family = atom.unit === 'ms' ? FAMILY.duration : dimension === 'shadow' ? (use === 'blur' ? 'base.size' : 'base.space') :
         dimension === 'typography' ? FAMILY[property] : dimension === 'opacity' ? FAMILY.opacity : FAMILY[dimension];
-      if (!family) { out.push({ use, unexpressible: `${atom.number}${atom.unit}` }); continue; }
+      if (!family) { out.push({ use, unexpressible: `${atom.number}${atom.unit}`, near: [] }); continue; }
       type = atom.unit === 'ms' ? 'duration' : family === 'base.opacity' ? 'number' : 'dimension';
       value = type === 'number' ? atom.number : { value: atom.number, unit: atom.unit || 'px' };
     } else if (atom.kind === 'unknown') { out.push({ use: property, unknown: atom.name }); continue; }
-    else if (atom.kind === 'expr') { out.push({ use: property, unexpressible: atom.text }); continue; }
+    else if (atom.kind === 'expr') {
+      out.push({ use: property, unexpressible: atom.text, near: atom.refs.map(p => resolveChain(tokens, p).tier0).filter(Boolean) }); continue;
+    }
     else continue;
     const tier0 = findRaw(tokens, family, type, value);
-    out.push({ use, type, tier0: tier0 ?? null, newTier0: tier0 ? null : { path: `${family}.${rawName(family, atom.number, atom.unit)}`, type, value, family } });
+    out.push({ use, type, tier0: tier0 ?? null, newTier0: tier0 ? null : { path: `${family}.${rawName(family, atom.number, atom.unit)}`, type, value, family }, ...literal });
   }
   const seen = new Set();
   return out.filter(i => { const key = JSON.stringify([i.use, i.tier0, i.newTier0?.path, i.unknown, i.unexpressible]); return !seen.has(key) && seen.add(key); });
@@ -197,8 +217,11 @@ export function gapFacts({ scopes, predictions }, tiers) {
       dimension = kinds.includes('color') && atoms.filter(x => x.kind === 'path' || x.kind === 'literal').length >= 3 ? 'shadow' :
         kinds.includes('color') ? 'colour' : kinds.some(k => k === 'duration' || k === 'cubicBezier') ? 'motion' : null;
     }
+    // The screen names a type-scale job through its own alias: --app-type-label is label.
+    const alias = /^var\(\s*(--[\w-]+)\s*\)$/.exec(d.value)?.[1];
+    const job = alias && !vars.has(alias) ? /-(?:type|line)-([a-z][\w-]*)$/.exec(alias)?.[1] ?? null : null;
     const gap = { id: sha(result.occurrence), occurrence: result.occurrence, component: a?.component ?? null, part: a?.target ?? null,
-      role: a?.role ?? null, property, value: d.value, dimension, valueKind: SIX[dimension] ?? null };
+      role: a?.role ?? null, property, value: d.value, dimension, valueKind: SIX[dimension] ?? null, job };
     gap.ingredients = gap.valueKind ? ingredientsOf(gap, atoms, tokens) : [];
     return gap;
   });
@@ -216,7 +239,66 @@ function hostFor(gap, ingredient, hosts) {
 function candidatesFor(tokens, host, ingredient) {
   if (!host || !ingredient.tier0) return [];
   return [...tokens].filter(([p, t]) => p.startsWith(host + '.') && t.node.$type === ingredient.type &&
-    aliasOf(t.node.$value) === ingredient.tier0 && ['mobile', 'shared', undefined].includes(meta(t.node).platform)).map(([p]) => p);
+    aliasOf(t.node.$value) === ingredient.tier0 && ['mobile', 'shared', undefined].includes(platformOf(p, meta(t.node)))).map(([p]) => p);
+}
+
+const numeric = value => typeof value === 'number' ? value : typeof value?.value === 'number' ? value.value : NaN;
+const numberAt = (tokens, p) => numeric(tokens.get(resolveChain(tokens, p).tier0 ?? p)?.node.$value);
+const nodeIn = (tiers, p) => Object.values(tiers).map(file => p.split('.').reduce((o, k) => o?.[k], file)).find(Boolean);
+
+// The closest existing Tier 0 entry to a number in one family, never a draft:
+// what a value binds to, flagged as a loose fit, when no draft can hold it.
+function nearestRaw(tokens, family, type, number) {
+  let best = null;
+  for (const [p, t] of tokens) {
+    if (t.tier !== 0 || !p.startsWith(family + '.') || p.split('.').length !== family.split('.').length + 1) continue;
+    const value = numeric(t.node.$value);
+    if (t.node.$type !== type || meta(t.node).gapFill || !Number.isFinite(value)) continue;
+    if (!best || Math.abs(value - number) < Math.abs(best.value - number)) best = { path: p, value };
+  }
+  return best;
+}
+
+// A value no single token can hold binds to the entries it is built from; a bare
+// viewport share binds to the nearest proportion. Null when neither exists.
+function nearestEntries(gap, tokens) {
+  const bindings = [];
+  const add = (use, p) => { if (!bindings.some(b => b.role === p)) bindings.push({ use, role: p, tier0: p, action: 'nearest' }); };
+  for (const i of gap.ingredients) {
+    if (i.unknown) return null;
+    if (i.tier0) add(i.use, i.tier0);
+    else if (i.newTier0) {
+      const near = nearestRaw(tokens, i.newTier0.family, i.type, numeric(i.newTier0.value));
+      if (!near) return null;
+      add(i.use, near.path);
+    } else if (i.near.length) i.near.forEach(p => add(i.use, p));
+    else if (i.proportion !== undefined) {
+      const near = nearestRaw(tokens, 'base.ratio', 'number', i.proportion);
+      if (!near) return null;
+      add(i.use, near.path);
+    } else return null;
+  }
+  return bindings.length ? bindings : null;
+}
+
+// A screen shadow is the elevation layer shadow's job (one shadow per layer,
+// Daniel 2026-12-09). The layer whose wide part is closest in offset and blur is
+// its nearest entry; it is flagged, since the layer shadows are two parts each.
+function nearestLayerShadow(gap, tokens, tiers, hosts) {
+  const layers = Object.values(meta(hosts.shadow && nodeIn(tiers, hosts.shadow)).layerShadow ?? {}).filter(Boolean);
+  const screen = use => { const i = gap.ingredients.find(x => x.use === use); return i && (i.tier0 ? numberAt(tokens, i.tier0) : numeric(i.newTier0?.value)); };
+  const [offset, blur, alpha] = ['offset-y', 'blur', 'alpha'].map(screen);
+  let best = null;
+  for (const layer of layers) {
+    const [o, b, a] = ['wide-offset-y', 'wide-blur', 'wide-opacity'].map(part => numberAt(tokens, `${layer}.${part}`));
+    const distance = Math.abs(offset - o) + Math.abs(blur - b);
+    if (Number.isFinite(distance) && (!best || distance < best.distance)) best = { layer, o, b, a, distance };
+  }
+  if (!best) return null;
+  return { fill: 'nearest', bindings: [{ use: 'shadow', role: best.layer, tier0: null, host: hosts.shadow, action: 'nearest' }],
+    reason: `a shadow is the elevation layer's job (one shadow per layer, 2026-12-09); nearest is ${best.layer} ` +
+      `(wide part ${best.o}px offset, ${best.b}px blur, alpha ${best.a}; the screen has ${offset}px, ${blur}px, alpha ${alpha}), ` +
+      'flagged as a loose fit: the layer shadow has a wide and a close part and is provisional. Daniel decides' };
 }
 
 // What the guide sees: the gaps of one part, their numbers and the reuse options.
@@ -291,43 +373,64 @@ export async function runGapRepair({ checkout, records, hosts = CATALOG_HOSTS, g
   const componentOfFile = new Map(gaps.filter(g => g.component).map(g => [fileOf(g), g.component]));
   const signoff = gaps.map(gap => {
     const proposal = proposals.get(gap.id);
-    const row = { occurrence: gap.occurrence, digest: gap.id, component: gap.component, part: gap.part ?? proposal?.part ?? null,
+    // A screen custom property with no assigned part is named after itself.
+    const ownName = gap.property.startsWith('--') ? gap.property.replace(/^--[a-z0-9]+-/, '') : null;
+    const row = { occurrence: gap.occurrence, digest: gap.id, component: gap.component, part: gap.part ?? proposal?.part ?? ownName,
       property: gap.property, value: gap.value, valueKind: gap.valueKind, proposedBy: proposal ? GUIDE_MODEL : 'engine-fallback',
       owner: proposal?.owner ?? null, bindings: [] };
-    if (!gap.valueKind) return { ...row, proposedBy: 'engine', fill: 'not-a-token-value', reason: 'layout keyword or a property outside the six value kinds' };
-    if (!gap.ingredients.length) return { ...row, proposedBy: 'engine', fill: 'not-a-token-value', reason: 'keyword value with no number' };
-    const odd = gap.ingredients.find(i => i.unexpressible);
-    if (odd) return { ...row, proposedBy: 'engine', fill: 'not-expressible', reason: `${odd.unexpressible} is not one DTCG value; Daniel decides its token` };
-    if (!row.part) return { ...row, fill: 'unassigned', reason: 'no owner was identified for this value' };
-    const unknown = gap.ingredients.some(i => i.unknown);
+    if (!isDesign(gap)) return { ...row, proposedBy: 'engine', fill: LAYOUT_FILL, reason: LAYOUT_REASON };
     const group = kebab(gap.component ?? componentOfFile.get(fileOf(gap)) ?? 'job');
-    if (unknown) {
-      // No reference value: a complete, marked placeholder set for this part,
-      // built only from numbers the part already uses or the catalog holds.
+    // No reference value: a complete, marked placeholder set for this part,
+    // built only from numbers the catalog holds.
+    const placeholder = why => {
+      if (!row.part) return { ...row, fill: 'unassigned', reason: `${why}; no owner was identified for a placeholder set` };
       const set = `${group}-${kebab(row.part)}`;
       const members = placeholderSet(tokens, hosts, set);
-      if (!members) return { ...row, fill: 'placeholder-refused', reason: 'no legal home holds all six kinds of a placeholder set' };
+      if (!members) return { ...row, fill: 'placeholder-refused', reason: `${why}; no legal home holds all six kinds of a placeholder set` };
       for (const m of members) addDraft(m.path, m.token, { ...record(m.valueKind, gap), lifecycle: 'placeholder', gapFill: 'placeholder', placeholderSet: set });
-      return { ...row, fill: 'placeholder', placeholderSet: set, bindings: members.map(m => ({ use: m.valueKind, role: m.path, action: 'placeholder' })) };
+      return { ...row, fill: 'placeholder', placeholderSet: set, reason: why, bindings: members.map(m => ({ use: m.valueKind, role: m.path, action: 'placeholder' })) };
+    };
+    if (gap.valueKind === 'shadow') {
+      const shadow = nearestLayerShadow(gap, tokens, tiers, hosts);
+      if (shadow) return { ...row, proposedBy: 'engine', ...shadow };
     }
+    const odd = gap.ingredients.find(i => i.unexpressible);
+    if (odd) {
+      const near = nearestEntries(gap, tokens);
+      const why = `${odd.unexpressible} is not one DTCG value`;
+      if (!near) return placeholder(why);
+      return { ...row, proposedBy: 'engine', fill: 'nearest', bindings: near,
+        reason: `${why}; bound to the nearest entries (${near.map(b => b.role).join(', ')}), flagged as a loose fit. Daniel decides its token (K16)` };
+    }
+    if (gap.ingredients.some(i => i.unknown)) return placeholder('the screen value reads no catalog entry');
+    if (!row.part) return { ...row, fill: 'unassigned', reason: 'no owner was identified for this value' };
     const bindings = [];
     for (const [index, ingredient] of gap.ingredients.entries()) {
       const host = hostFor(gap, ingredient, hosts);
       const tier0 = ingredient.tier0 ?? ingredient.newTier0.path;
       const binding = { use: ingredient.use, tier0, host };
-      if (!host) { bindings.push({ ...binding, action: 'no-home' }); continue; }
-      const offered = proposal?.bindings?.find(b => b.ingredient === index);
-      const reuse = candidatesFor(tokens, host, ingredient);
       if (ingredient.newTier0) addDraft(ingredient.newTier0.path, { $type: ingredient.type, $value: ingredient.newTier0.value },
         record(gap.valueKind, gap, { family: ingredient.newTier0.family, figmaName: ingredient.newTier0.path.slice(5).replaceAll('.', '/'),
           formerPaths: [], decision: TIER0_DECISION }));
+      // No tier 1 entry holds this job (spacing, motion): reference the Tier 0
+      // token straight, as catalog_paint_2026-12-12 allows for unowned jobs.
+      // Colours reference a theme role (sys.*) only.
+      if (!host) {
+        bindings.push(ingredient.type !== 'color' || tier0.startsWith('sys.') ? { ...binding, role: tier0, action: 'direct' } : { ...binding, action: 'no-home' });
+        continue;
+      }
+      const offered = proposal?.bindings?.find(b => b.ingredient === index);
+      const reuse = candidatesFor(tokens, host, ingredient);
       const key = `${host}|${tier0}|${ingredient.type}`;
       if (offered?.reuse && reuse.includes(offered.reuse)) { bindings.push({ ...binding, role: offered.reuse, action: 'reuse' }); continue; }
       if (reuse.length) { bindings.push({ ...binding, role: reuse[0], action: 'reuse' }); continue; }
       if (!roleFor.has(key)) {
-        const name = offered?.role && slug.test(offered.role) ? offered.role :
+        // A mobile type-scale value is drafted into its scale under a mobile name
+        // the engine gives it, so a re-run names it the same way.
+        const scale = host === hosts.type && SCALE_OF[gap.property];
+        const name = scale ? `mobile-${kebab(gap.job ?? row.part)}` : offered?.role && slug.test(offered.role) ? offered.role :
           `${kebab(row.part)}-${kebab(ingredient.use)}`;
-        let rolePath = `${host}.${group}.${name}`;
+        let rolePath = scale ? `${host}.${scale}.${name}` : `${host}.${group}.${name}`;
         for (let n = 2; drafts.has(rolePath) || tokens.has(rolePath); n++) rolePath = `${host}.${group}.${name}-${n}`;
         roleFor.set(key, rolePath);
         addDraft(rolePath, { $type: ingredient.type, $value: `{${tier0}}` },
@@ -337,7 +440,7 @@ export async function runGapRepair({ checkout, records, hosts = CATALOG_HOSTS, g
     }
     const homeless = bindings.filter(b => b.action === 'no-home');
     return { ...row, bindings, fill: homeless.length ? 'no-home' : 'pending',
-      ...(homeless.length && { reason: `no tier 1 entry can hold ${gap.valueKind} without a kind ruling (CLS-166)` }) };
+      ...(homeless.length && { reason: `no tier 1 entry can hold ${gap.valueKind} and a colour references sys.* only` }) };
   });
 
   // (c, d, e) Check, write and read back every draft at once. After a write the
@@ -348,10 +451,12 @@ export async function runGapRepair({ checkout, records, hosts = CATALOG_HOSTS, g
   let settled, installed = null;
   for (let round = 1; ; round++) {
     settled = settle(tiers, drafts, vetoes, signoff);
+    const unfilled = settled.rows.filter(r => r.fill !== LAYOUT_FILL && !K15_FILLS.includes(r.fill)).length;
+    const k15 = unfilled ? [{ flag: 'k15-unfilled', detail: `${unfilled} design value${unfilled === 1 ? ' has' : 's have'} no draft, nearest entry or placeholder`, at: now }] : [];
     const result = {
-      status: 'complete', model: GUIDE_MODEL, at: now, guide: { calls, spendUsd: Number(spend.toFixed(6)), capUsd: cap, down: guideDown },
+      status: unfilled ? 'incomplete' : 'complete', model: GUIDE_MODEL, at: now, guide: { calls, spendUsd: Number(spend.toFixed(6)), capUsd: cap, down: guideDown },
       drafts: { planned: drafts.size, proposed: settled.written.length, readBack: settled.landed.size, refused: settled.refused },
-      signoff: { at: now, model: GUIDE_MODEL, flags, gaps: settled.rows, drafts: settled.written.map(w => w.path).sort(), refused: settled.refused },
+      signoff: { at: now, model: GUIDE_MODEL, flags: [...flags, ...k15], gaps: settled.rows, drafts: settled.written.map(w => w.path).sort(), refused: settled.refused },
     };
     if (write) {
       for (const [file, value] of Object.entries(settled.next)) {
@@ -380,7 +485,8 @@ function settle(tiers, drafts, vetoes, rows) {
   for (;;) {
     const { tiers: next, written, refused } = draftRepairs(tiers, [...drafts.values()].filter(d => !withdrawn.has(d.path)));
     const landedRoles = new Set(written.filter(w => !w.path.startsWith('base.')).map(w => w.path));
-    const used = new Set([...drafts.values()].filter(d => landedRoles.has(d.path)).map(d => aliasOf(d.token.$value)));
+    const used = new Set([...[...drafts.values()].filter(d => landedRoles.has(d.path)).map(d => aliasOf(d.token.$value)),
+      ...rows.flatMap(r => r.bindings.filter(b => b.action === 'direct').map(b => b.tier0))]);
     const orphans = written.filter(w => w.path.startsWith('base.') && !used.has(w.path));
     if (orphans.length) { for (const o of orphans) withdrawn.set(o.path, 'withdrawn: no role that uses this value landed'); continue; }
     const back = readRepairs(next, written);
@@ -393,9 +499,20 @@ function settle(tiers, drafts, vetoes, rows) {
       if (row.fill === 'placeholder' && !row.bindings.every(b => landed.has(b.role))) {
         Object.assign(row, { fill: 'placeholder-refused', reason: reasonFor(row.bindings.map(b => b.role)) });
       } else if (row.fill === 'pending') {
-        const failed = row.bindings.find(b => !nextTokens.has(b.role) || !nextTokens.has(b.tier0));
-        if (failed) Object.assign(row, { fill: 'refused', reason: reasonFor([failed.role, failed.tier0]) ?? `missing ${failed.role}` });
-        else row.fill = row.bindings.every(b => b.action === 'reuse' && ownedChain(nextTokens, b.role, b.tier0, false)) ? 'canon' : 'reference';
+        const failed = row.bindings.filter(b => !nextTokens.has(b.role) || !nextTokens.has(b.tier0));
+        if (failed.length) {
+          // The draft is refused: the value binds to the nearest existing entry, flagged.
+          const why = reasonFor(failed.flatMap(b => [b.role, b.tier0])) ?? `missing ${failed[0].role}`;
+          const near = failed.map(b => {
+            if (nextTokens.has(b.tier0) && !meta(nextTokens.get(b.tier0).node).gapFill) return { path: b.tier0, value: numberAt(nextTokens, b.tier0) };
+            const raw = drafts.get(b.tier0);
+            return raw && nearestRaw(nextTokens, raw.record.family, raw.token.$type, numeric(raw.token.$value));
+          });
+          if (near.every(Boolean)) {
+            const bindings = row.bindings.map(b => failed.includes(b) ? { ...b, role: near[failed.indexOf(b)].path, tier0: near[failed.indexOf(b)].path, action: 'nearest' } : b);
+            Object.assign(row, { fill: 'nearest', bindings, reason: `${why}; bound to the nearest existing entry (${near.map(n => n.path).join(', ')}), flagged as a loose fit. Daniel decides` });
+          } else Object.assign(row, { fill: 'refused', reason: why });
+        } else row.fill = row.bindings.every(b => ['reuse', 'direct'].includes(b.action) && ownedChain(nextTokens, b.role, b.tier0, false)) ? 'canon' : 'reference';
       }
       row.owned = isOwned(row, nextTokens);
       return row;
@@ -458,7 +575,7 @@ export function ownedChain(tokens, role, tier0, allowDrafts = true) {
   return chain.every(p => {
     const info = meta(tokens.get(p).node);
     if (info.lifecycle === 'placeholder' || info.gapFill === 'placeholder' || info.gapFill === 'nearest') return false;
-    if (tokens.get(p).tier > 0 && !['mobile', 'shared', undefined].includes(info.platform)) return false;
+    if (tokens.get(p).tier > 0 && !['mobile', 'shared', undefined].includes(platformOf(p, info))) return false;
     return info.status === 'canon' || (allowDrafts && info.lifecycle === 'draft' && info.gapFill === 'reference');
   });
 }
@@ -491,6 +608,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   console.log(JSON.stringify({ status: run.status, gaps: run.signoff.gaps.length, owned: run.signoff.gaps.filter(g => g.owned).length,
     fills, drafts: { planned: run.drafts.planned, proposed: run.drafts.proposed, readBack: run.drafts.readBack, refused: run.drafts.refused.length },
     installed: run.installed, guide: run.guide, flags: run.signoff.flags.map(f => f.flag) }, null, 2));
+  if (run.status !== 'complete') process.exitCode = 5;
   if (run.installed && !run.installed.ok) process.exitCode = 4;
   if (run.signoff.flags.some(f => f.flag === 'spend-cap')) process.exitCode = 3;
 }

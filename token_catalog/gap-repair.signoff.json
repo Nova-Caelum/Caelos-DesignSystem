@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-16T02:58:33.162Z",
+  "at": "2026-12-16T04:46:45.173Z",
   "model": "qwen/qwen4-max",
   "flags": [],
   "gaps": [
@@ -36,12 +36,12 @@
       "occurrence": "css:components/chat/files-sheet.module.css:120:222",
       "digest": "8d0acdc29b3fef8de98a8512c98afec910ded372f2c5b36c0c84977820f6c72c",
       "component": null,
-      "part": "border-strong",
+      "part": "border",
       "property": "--files-border-strong",
       "value": "color-mix(in srgb, var(--primitives-foundation-separator-ink) 34%, transparent)",
       "valueKind": "colour",
       "proposedBy": "qwen/qwen4-max",
-      "owner": "files.shared.Grid",
+      "owner": "primitives.shared.surface",
       "bindings": [
         {
           "use": "colour",
@@ -54,7 +54,7 @@
           "use": "alpha",
           "tier0": "base.opacity.fraction-0-34",
           "host": "primitives.shared.surface",
-          "role": "primitives.shared.surface.chat-list-sheet.border-strong-alpha",
+          "role": "primitives.shared.surface.chat-list-sheet.files-border-strong-alpha",
           "action": "draft"
         }
       ],
@@ -69,47 +69,19 @@
       "property": "--files-shadow-menu",
       "value": "0 var(--base-space-px-15) var(--base-size-px-48) color-mix(in srgb, var(--sys-color-chrome) 70%, transparent)",
       "valueKind": "shadow",
-      "proposedBy": "qwen/qwen4-max",
+      "proposedBy": "engine",
       "owner": "overlays.shared.Sheet",
       "bindings": [
         {
-          "use": "offset-x",
-          "tier0": "base.space.px-0",
+          "use": "shadow",
+          "role": "primitives.shared.surface.shadow.top",
+          "tier0": null,
           "host": "primitives.shared.surface",
-          "role": "primitives.shared.surface.button.glow-offset",
-          "action": "reuse"
-        },
-        {
-          "use": "offset-y",
-          "tier0": "base.space.px-15",
-          "host": "primitives.shared.surface",
-          "role": "primitives.shared.surface.chat-list-sheet.menu-shadow-offset-y",
-          "action": "draft"
-        },
-        {
-          "use": "blur",
-          "tier0": "base.size.px-48",
-          "host": "primitives.shared.surface",
-          "role": "primitives.shared.surface.chat-list-sheet.menu-shadow-blur",
-          "action": "draft"
-        },
-        {
-          "use": "colour",
-          "tier0": "sys.color.chrome",
-          "host": "primitives.shared.surface",
-          "role": "primitives.shared.surface.shadow.ink",
-          "action": "reuse"
-        },
-        {
-          "use": "alpha",
-          "tier0": "base.opacity.fraction-0-7",
-          "host": "primitives.shared.surface",
-          "role": "primitives.shared.surface.chat-list-sheet.shadow-ink-alpha",
-          "action": "draft"
+          "action": "nearest"
         }
       ],
-      "fill": "refused",
-      "reason": "check:recipes: a tier 1 owner of base.opacity.fraction-0-7 breaks tier 3 entry overlays.shared.alert declares paint token overlays.shared.alert.shortcut-alpha, which paints it directly; needs a ruling",
+      "fill": "nearest",
+      "reason": "a shadow is the elevation layer's job (one shadow per layer, 2026-12-09); nearest is primitives.shared.surface.shadow.top (wide part 11px offset, 53px blur, alpha 0.23; the screen has 15px, 48px, alpha 0.7), flagged as a loose fit: the layer shadow has a wide and a close part and is provisional. Daniel decides",
       "owned": false
     },
     {
@@ -120,47 +92,19 @@
       "property": "--files-shadow-sheet",
       "value": "0 var(--base-space-px-24) var(--base-size-px-60) color-mix(in srgb, var(--sys-color-chrome) 70%, transparent)",
       "valueKind": "shadow",
-      "proposedBy": "qwen/qwen4-max",
+      "proposedBy": "engine",
       "owner": "overlays.shared.Sheet",
       "bindings": [
         {
-          "use": "offset-x",
-          "tier0": "base.space.px-0",
+          "use": "shadow",
+          "role": "primitives.shared.surface.shadow.top",
+          "tier0": null,
           "host": "primitives.shared.surface",
-          "role": "primitives.shared.surface.button.glow-offset",
-          "action": "reuse"
-        },
-        {
-          "use": "offset-y",
-          "tier0": "base.space.px-24",
-          "host": "primitives.shared.surface",
-          "role": "primitives.shared.surface.chat-list-sheet.sheet-shadow-offset-y",
-          "action": "draft"
-        },
-        {
-          "use": "blur",
-          "tier0": "base.size.px-60",
-          "host": "primitives.shared.surface",
-          "role": "primitives.shared.surface.chat-list-sheet.sheet-shadow-blur",
-          "action": "draft"
-        },
-        {
-          "use": "colour",
-          "tier0": "sys.color.chrome",
-          "host": "primitives.shared.surface",
-          "role": "primitives.shared.surface.shadow.ink",
-          "action": "reuse"
-        },
-        {
-          "use": "alpha",
-          "tier0": "base.opacity.fraction-0-7",
-          "host": "primitives.shared.surface",
-          "role": "primitives.shared.surface.chat-list-sheet.shadow-ink-alpha",
-          "action": "draft"
+          "action": "nearest"
         }
       ],
-      "fill": "refused",
-      "reason": "check:recipes: a tier 1 owner of base.opacity.fraction-0-7 breaks tier 3 entry overlays.shared.alert declares paint token overlays.shared.alert.shortcut-alpha, which paints it directly; needs a ruling",
+      "fill": "nearest",
+      "reason": "a shadow is the elevation layer's job (one shadow per layer, 2026-12-09); nearest is primitives.shared.surface.shadow.top (wide part 11px offset, 53px blur, alpha 0.23; the screen has 24px, 60px, alpha 0.7), flagged as a loose fit: the layer shadow has a wide and a close part and is provisional. Daniel decides",
       "owned": false
     },
     {
@@ -178,12 +122,12 @@
           "use": "duration",
           "tier0": "base.motion.duration.ms-220",
           "host": null,
-          "action": "no-home"
+          "role": "base.motion.duration.ms-220",
+          "action": "direct"
         }
       ],
-      "fill": "no-home",
-      "reason": "no tier 1 entry can hold motion without a kind ruling (CLS-166)",
-      "owned": false
+      "fill": "canon",
+      "owned": true
     },
     {
       "occurrence": "css:components/chat/files-sheet.module.css:554:611",
@@ -200,12 +144,12 @@
           "use": "duration",
           "tier0": "base.motion.duration.ms-260",
           "host": null,
-          "action": "no-home"
+          "role": "base.motion.duration.ms-260",
+          "action": "direct"
         }
       ],
-      "fill": "no-home",
-      "reason": "no tier 1 entry can hold motion without a kind ruling (CLS-166)",
-      "owned": false
+      "fill": "canon",
+      "owned": true
     },
     {
       "occurrence": "css:components/chat/files-sheet.module.css:615:673",
@@ -222,12 +166,12 @@
           "use": "easing",
           "tier0": "base.motion.easing.curve-0-16-1-0-3-1",
           "host": null,
-          "action": "no-home"
+          "role": "base.motion.easing.curve-0-16-1-0-3-1",
+          "action": "direct"
         }
       ],
-      "fill": "no-home",
-      "reason": "no tier 1 entry can hold motion without a kind ruling (CLS-166)",
-      "owned": false
+      "fill": "canon",
+      "owned": true
     },
     {
       "occurrence": "css:components/chat/files-sheet.module.css:677:692",
@@ -240,8 +184,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -259,12 +203,12 @@
           "use": "inset",
           "tier0": "base.space.px-0",
           "host": null,
-          "action": "no-home"
+          "role": "base.space.px-0",
+          "action": "direct"
         }
       ],
-      "fill": "no-home",
-      "reason": "no tier 1 entry can hold spacing without a kind ruling (CLS-166)",
-      "owned": false
+      "fill": "canon",
+      "owned": true
     },
     {
       "occurrence": "css:components/chat/files-sheet.module.css:708:720",
@@ -277,8 +221,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -292,8 +236,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -307,8 +251,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -322,8 +266,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -370,18 +314,19 @@
           "use": "duration",
           "tier0": "base.motion.duration.ms-220",
           "host": null,
-          "action": "no-home"
+          "role": "base.motion.duration.ms-220",
+          "action": "direct"
         },
         {
           "use": "easing",
           "tier0": "base.motion.easing.curve-0-16-1-0-3-1",
           "host": null,
-          "action": "no-home"
+          "role": "base.motion.easing.curve-0-16-1-0-3-1",
+          "action": "direct"
         }
       ],
-      "fill": "no-home",
-      "reason": "no tier 1 entry can hold motion without a kind ruling (CLS-166)",
-      "owned": false
+      "fill": "canon",
+      "owned": true
     },
     {
       "occurrence": "css:components/chat/files-sheet.module.css:14051:14066",
@@ -394,8 +339,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "keyword value with no number",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -431,8 +376,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -446,8 +391,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -461,8 +406,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -475,9 +420,16 @@
       "valueKind": "spacing",
       "proposedBy": "engine",
       "owner": "overlays.shared.Sheet",
-      "bindings": [],
-      "fill": "not-expressible",
-      "reason": "min(100%, var(--base-size-px-460)) is not one DTCG value; Daniel decides its token",
+      "bindings": [
+        {
+          "use": "width",
+          "role": "base.size.px-460",
+          "tier0": "base.size.px-460",
+          "action": "nearest"
+        }
+      ],
+      "fill": "nearest",
+      "reason": "min(100%, var(--base-size-px-460)) is not one DTCG value; bound to the nearest entries (base.size.px-460), flagged as a loose fit. Daniel decides its token (K16)",
       "owned": false
     },
     {
@@ -490,9 +442,16 @@
       "valueKind": "spacing",
       "proposedBy": "engine",
       "owner": "overlays.shared.Sheet",
-      "bindings": [],
-      "fill": "not-expressible",
-      "reason": "92dvh is not one DTCG value; Daniel decides its token",
+      "bindings": [
+        {
+          "use": "height",
+          "role": "base.ratio.fraction-0-95",
+          "tier0": "base.ratio.fraction-0-95",
+          "action": "nearest"
+        }
+      ],
+      "fill": "nearest",
+      "reason": "92dvh is not one DTCG value; bound to the nearest entries (base.ratio.fraction-0-95), flagged as a loose fit. Daniel decides its token (K16)",
       "owned": false
     },
     {
@@ -506,8 +465,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -569,47 +528,19 @@
       "property": "box-shadow",
       "value": "var(--files-shadow-sheet)",
       "valueKind": "shadow",
-      "proposedBy": "qwen/qwen4-max",
+      "proposedBy": "engine",
       "owner": "overlays.shared.Sheet",
       "bindings": [
         {
-          "use": "offset-x",
-          "tier0": "base.space.px-0",
+          "use": "shadow",
+          "role": "primitives.shared.surface.shadow.top",
+          "tier0": null,
           "host": "primitives.shared.surface",
-          "role": "primitives.shared.surface.button.glow-offset",
-          "action": "reuse"
-        },
-        {
-          "use": "offset-y",
-          "tier0": "base.space.px-24",
-          "host": "primitives.shared.surface",
-          "role": "primitives.shared.surface.chat-list-sheet.sheet-shadow-offset-y",
-          "action": "draft"
-        },
-        {
-          "use": "blur",
-          "tier0": "base.size.px-60",
-          "host": "primitives.shared.surface",
-          "role": "primitives.shared.surface.chat-list-sheet.sheet-shadow-blur",
-          "action": "draft"
-        },
-        {
-          "use": "colour",
-          "tier0": "sys.color.chrome",
-          "host": "primitives.shared.surface",
-          "role": "primitives.shared.surface.layer.chrome",
-          "action": "reuse"
-        },
-        {
-          "use": "alpha",
-          "tier0": "base.opacity.fraction-0-7",
-          "host": "primitives.shared.surface",
-          "role": "primitives.shared.surface.chat-list-sheet.shadow-ink-alpha",
-          "action": "draft"
+          "action": "nearest"
         }
       ],
-      "fill": "refused",
-      "reason": "check:recipes: a tier 1 owner of base.opacity.fraction-0-7 breaks tier 3 entry overlays.shared.alert declares paint token overlays.shared.alert.shortcut-alpha, which paints it directly; needs a ruling",
+      "fill": "nearest",
+      "reason": "a shadow is the elevation layer's job (one shadow per layer, 2026-12-09); nearest is primitives.shared.surface.shadow.top (wide part 11px offset, 53px blur, alpha 0.23; the screen has 24px, 60px, alpha 0.7), flagged as a loose fit: the layer shadow has a wide and a close part and is provisional. Daniel decides",
       "owned": false
     },
     {
@@ -627,18 +558,19 @@
           "use": "duration",
           "tier0": "base.motion.duration.ms-260",
           "host": null,
-          "action": "no-home"
+          "role": "base.motion.duration.ms-260",
+          "action": "direct"
         },
         {
           "use": "easing",
           "tier0": "base.motion.easing.curve-0-16-1-0-3-1",
           "host": null,
-          "action": "no-home"
+          "role": "base.motion.easing.curve-0-16-1-0-3-1",
+          "action": "direct"
         }
       ],
-      "fill": "no-home",
-      "reason": "no tier 1 entry can hold motion without a kind ruling (CLS-166)",
-      "owned": false
+      "fill": "canon",
+      "owned": true
     },
     {
       "occurrence": "css:components/chat/files-sheet.module.css:1340:1527",
@@ -655,18 +587,19 @@
           "use": "duration",
           "tier0": "base.motion.duration.ms-260",
           "host": null,
-          "action": "no-home"
+          "role": "base.motion.duration.ms-260",
+          "action": "direct"
         },
         {
           "use": "easing",
           "tier0": "base.motion.easing.curve-0-16-1-0-3-1",
           "host": null,
-          "action": "no-home"
+          "role": "base.motion.easing.curve-0-16-1-0-3-1",
+          "action": "direct"
         }
       ],
-      "fill": "no-home",
-      "reason": "no tier 1 entry can hold motion without a kind ruling (CLS-166)",
-      "owned": false
+      "fill": "canon",
+      "owned": true
     },
     {
       "occurrence": "css:components/chat/files-sheet.module.css:12800:12853",
@@ -678,9 +611,16 @@
       "valueKind": "spacing",
       "proposedBy": "engine",
       "owner": "overlays.shared.Sheet",
-      "bindings": [],
-      "fill": "not-expressible",
-      "reason": "min(92dvh, calc(var(--base-size-px-460) * 2)) is not one DTCG value; Daniel decides its token",
+      "bindings": [
+        {
+          "use": "height",
+          "role": "base.size.px-460",
+          "tier0": "base.size.px-460",
+          "action": "nearest"
+        }
+      ],
+      "fill": "nearest",
+      "reason": "min(92dvh, calc(var(--base-size-px-460) * 2)) is not one DTCG value; bound to the nearest entries (base.size.px-460), flagged as a loose fit. Daniel decides its token (K16)",
       "owned": false
     },
     {
@@ -694,8 +634,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -757,18 +697,19 @@
           "use": "margin",
           "tier0": "base.space.px-8",
           "host": null,
-          "action": "no-home"
+          "role": "base.space.px-8",
+          "action": "direct"
         },
         {
           "use": "margin",
           "tier0": "base.space.px-5",
           "host": null,
-          "action": "no-home"
+          "role": "base.space.px-5",
+          "action": "direct"
         }
       ],
-      "fill": "no-home",
-      "reason": "no tier 1 entry can hold spacing without a kind ruling (CLS-166)",
-      "owned": false
+      "fill": "canon",
+      "owned": true
     },
     {
       "occurrence": "css:components/chat/files-sheet.module.css:1870:1918",
@@ -780,9 +721,16 @@
       "valueKind": "radius",
       "proposedBy": "engine",
       "owner": "overlays.shared.Sheet",
-      "bindings": [],
-      "fill": "not-expressible",
-      "reason": "calc(var(--app-touch-target) / 2) is not one DTCG value; Daniel decides its token",
+      "bindings": [
+        {
+          "use": "border-radius",
+          "role": "base.size.px-48",
+          "tier0": "base.size.px-48",
+          "action": "nearest"
+        }
+      ],
+      "fill": "nearest",
+      "reason": "calc(var(--app-touch-target) / 2) is not one DTCG value; bound to the nearest entries (base.size.px-48), flagged as a loose fit. Daniel decides its token (K16)",
       "owned": false
     },
     {
@@ -807,7 +755,7 @@
           "use": "alpha",
           "tier0": "base.opacity.fraction-0-34",
           "host": "primitives.shared.surface",
-          "role": "primitives.shared.surface.chat-list-sheet.border-strong-alpha",
+          "role": "primitives.shared.surface.chat-list-sheet.files-border-strong-alpha",
           "action": "draft"
         }
       ],
@@ -825,8 +773,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -840,8 +788,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -877,8 +825,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -892,8 +840,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -907,8 +855,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -922,8 +870,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -941,24 +889,26 @@
           "use": "padding",
           "tier0": "base.space.px-0",
           "host": null,
-          "action": "no-home"
+          "role": "base.space.px-0",
+          "action": "direct"
         },
         {
           "use": "padding",
           "tier0": "base.space.px-12",
           "host": null,
-          "action": "no-home"
+          "role": "base.space.px-12",
+          "action": "direct"
         },
         {
           "use": "padding",
           "tier0": "base.space.px-24",
           "host": null,
-          "action": "no-home"
+          "role": "base.space.px-24",
+          "action": "direct"
         }
       ],
-      "fill": "no-home",
-      "reason": "no tier 1 entry can hold spacing without a kind ruling (CLS-166)",
-      "owned": false
+      "fill": "canon",
+      "owned": true
     },
     {
       "occurrence": "css:components/chat/files-sheet.module.css:4959:4972",
@@ -971,8 +921,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -986,8 +936,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "keyword value with no number",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -1001,8 +951,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "keyword value with no number",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -1015,9 +965,22 @@
       "valueKind": "spacing",
       "proposedBy": "engine",
       "owner": "overlays.shared.Sheet",
-      "bindings": [],
-      "fill": "not-expressible",
-      "reason": "calc(var(--app-touch-target) + var(--base-space-px-24)) is not one DTCG value; Daniel decides its token",
+      "bindings": [
+        {
+          "use": "min-height",
+          "role": "base.size.px-48",
+          "tier0": "base.size.px-48",
+          "action": "nearest"
+        },
+        {
+          "use": "min-height",
+          "role": "base.space.px-24",
+          "tier0": "base.space.px-24",
+          "action": "nearest"
+        }
+      ],
+      "fill": "nearest",
+      "reason": "calc(var(--app-touch-target) + var(--base-space-px-24)) is not one DTCG value; bound to the nearest entries (base.size.px-48, base.space.px-24), flagged as a loose fit. Daniel decides its token (K16)",
       "owned": false
     },
     {
@@ -1031,8 +994,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -1050,12 +1013,12 @@
           "use": "gap",
           "tier0": "base.space.px-12",
           "host": null,
-          "action": "no-home"
+          "role": "base.space.px-12",
+          "action": "direct"
         }
       ],
-      "fill": "no-home",
-      "reason": "no tier 1 entry can hold spacing without a kind ruling (CLS-166)",
-      "owned": false
+      "fill": "canon",
+      "owned": true
     },
     {
       "occurrence": "css:components/chat/files-sheet.module.css:5133:5188",
@@ -1072,18 +1035,19 @@
           "use": "padding",
           "tier0": "base.space.px-10",
           "host": null,
-          "action": "no-home"
+          "role": "base.space.px-10",
+          "action": "direct"
         },
         {
           "use": "padding",
           "tier0": "base.space.px-8",
           "host": null,
-          "action": "no-home"
+          "role": "base.space.px-8",
+          "action": "direct"
         }
       ],
-      "fill": "no-home",
-      "reason": "no tier 1 entry can hold spacing without a kind ruling (CLS-166)",
-      "owned": false
+      "fill": "canon",
+      "owned": true
     },
     {
       "occurrence": "css:components/chat/files-sheet.module.css:5192:5263",
@@ -1154,8 +1118,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -1169,8 +1133,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -1272,8 +1236,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -1287,8 +1251,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -1302,8 +1266,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -1343,11 +1307,11 @@
           "use": "font-size",
           "tier0": "base.type.size.px-20",
           "host": "primitives.shared.typography",
-          "role": "primitives.shared.typography.size.subheading",
-          "action": "reuse"
+          "role": "primitives.shared.typography.size.mobile-body",
+          "action": "draft"
         }
       ],
-      "fill": "canon",
+      "fill": "reference",
       "owned": true
     },
     {
@@ -1365,13 +1329,12 @@
           "use": "line-height",
           "tier0": "base.type.line.px-30",
           "host": "primitives.shared.typography",
-          "role": "primitives.shared.typography.chat-list-sheet.body-line-height",
+          "role": "primitives.shared.typography.line.mobile-body",
           "action": "draft"
         }
       ],
-      "fill": "refused",
-      "reason": "build:viewer: no Figma family in the viewer holds this token; needs a family",
-      "owned": false
+      "fill": "reference",
+      "owned": true
     },
     {
       "occurrence": "css:components/chat/files-sheet.module.css:5768:5811",
@@ -1388,13 +1351,12 @@
           "use": "font-weight",
           "tier0": "base.type.weight.medium",
           "host": "primitives.shared.typography",
-          "role": "primitives.shared.typography.chat-list-sheet.title-weight",
+          "role": "primitives.shared.typography.weight.mobile-title",
           "action": "draft"
         }
       ],
-      "fill": "refused",
-      "reason": "build:viewer: no Figma family in the viewer holds this token; needs a family",
-      "owned": false
+      "fill": "reference",
+      "owned": true
     },
     {
       "occurrence": "css:components/chat/files-sheet.module.css:5815:5838",
@@ -1407,8 +1369,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -1422,8 +1384,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -1435,24 +1397,25 @@
       "value": "var(--base-space-px-30) var(--base-space-px-15)",
       "valueKind": "spacing",
       "proposedBy": "qwen/qwen4-max",
-      "owner": "overlays.shared.Sheet",
+      "owner": "overlays.shared.ChatListSheet",
       "bindings": [
         {
           "use": "padding",
           "tier0": "base.space.px-30",
           "host": null,
-          "action": "no-home"
+          "role": "base.space.px-30",
+          "action": "direct"
         },
         {
           "use": "padding",
           "tier0": "base.space.px-15",
           "host": null,
-          "action": "no-home"
+          "role": "base.space.px-15",
+          "action": "direct"
         }
       ],
-      "fill": "no-home",
-      "reason": "no tier 1 entry can hold spacing without a kind ruling (CLS-166)",
-      "owned": false
+      "fill": "canon",
+      "owned": true
     },
     {
       "occurrence": "css:components/chat/files-sheet.module.css:6242:6281",
@@ -1491,11 +1454,11 @@
           "use": "font-size",
           "tier0": "base.type.size.px-16",
           "host": "primitives.shared.typography",
-          "role": "primitives.shared.typography.size.body",
-          "action": "reuse"
+          "role": "primitives.shared.typography.size.mobile-label",
+          "action": "draft"
         }
       ],
-      "fill": "canon",
+      "fill": "reference",
       "owned": true
     },
     {
@@ -1513,11 +1476,11 @@
           "use": "line-height",
           "tier0": "base.type.line.px-24",
           "host": "primitives.shared.typography",
-          "role": "primitives.shared.typography.line.body",
-          "action": "reuse"
+          "role": "primitives.shared.typography.line.mobile-label",
+          "action": "draft"
         }
       ],
-      "fill": "canon",
+      "fill": "reference",
       "owned": true
     },
     {
@@ -1531,8 +1494,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -1568,8 +1531,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -1587,12 +1550,12 @@
           "use": "margin-top",
           "tier0": "base.space.px-2",
           "host": null,
-          "action": "no-home"
+          "role": "base.space.px-2",
+          "action": "direct"
         }
       ],
-      "fill": "no-home",
-      "reason": "no tier 1 entry can hold spacing without a kind ruling (CLS-166)",
-      "owned": false
+      "fill": "canon",
+      "owned": true
     },
     {
       "occurrence": "css:components/chat/files-sheet.module.css:5944:5983",
@@ -1653,11 +1616,11 @@
           "use": "font-size",
           "tier0": "base.type.size.px-16",
           "host": "primitives.shared.typography",
-          "role": "primitives.shared.typography.size.body",
-          "action": "reuse"
+          "role": "primitives.shared.typography.size.mobile-label",
+          "action": "draft"
         }
       ],
-      "fill": "canon",
+      "fill": "reference",
       "owned": true
     },
     {
@@ -1675,11 +1638,11 @@
           "use": "line-height",
           "tier0": "base.type.line.px-24",
           "host": "primitives.shared.typography",
-          "role": "primitives.shared.typography.line.body",
-          "action": "reuse"
+          "role": "primitives.shared.typography.line.mobile-label",
+          "action": "draft"
         }
       ],
-      "fill": "canon",
+      "fill": "reference",
       "owned": true
     },
     {
@@ -1697,13 +1660,12 @@
           "use": "font-weight",
           "tier0": "base.type.weight.regular",
           "host": "primitives.shared.typography",
-          "role": "primitives.shared.typography.chat-list-sheet.text-weight-regular",
+          "role": "primitives.shared.typography.weight.mobile-secondary",
           "action": "draft"
         }
       ],
-      "fill": "refused",
-      "reason": "build:viewer: no Figma family in the viewer holds this token; needs a family",
-      "owned": false
+      "fill": "reference",
+      "owned": true
     },
     {
       "occurrence": "css:components/chat/model-selector-sheet.module.css:8222:8232",
@@ -1716,8 +1678,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -1735,7 +1697,7 @@
           "use": "width",
           "tier0": "base.size.px-24",
           "host": "primitives.shared.icon",
-          "role": "primitives.shared.icon.chat-list-sheet.current-mark-icon-width",
+          "role": "primitives.shared.icon.chat-list-sheet.mark-icon-size",
           "action": "draft"
         }
       ],
@@ -1757,7 +1719,7 @@
           "use": "height",
           "tier0": "base.size.px-24",
           "host": "primitives.shared.icon",
-          "role": "primitives.shared.icon.chat-list-sheet.current-mark-icon-width",
+          "role": "primitives.shared.icon.chat-list-sheet.mark-icon-size",
           "action": "draft"
         }
       ],
@@ -1779,7 +1741,7 @@
           "use": "colour",
           "tier0": "sys.color.action-blue-hover",
           "host": "primitives.shared.icon",
-          "role": "primitives.shared.icon.chat-list-sheet.current-mark-icon-tint",
+          "role": "primitives.shared.icon.chat-list-sheet.mark-active-accent",
           "action": "draft"
         }
       ],
@@ -1797,8 +1759,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -1812,8 +1774,8 @@
       "proposedBy": "engine",
       "owner": null,
       "bindings": [],
-      "fill": "not-a-token-value",
-      "reason": "layout keyword or a property outside the six value kinds",
+      "fill": "excluded-layout",
+      "reason": "structural; owned by the generator's templates; listed at sign-off",
       "owned": false
     },
     {
@@ -1825,7 +1787,7 @@
       "value": "var(--sys-color-text-supporting)",
       "valueKind": "colour",
       "proposedBy": "qwen/qwen4-max",
-      "owner": "overlays.shared.ChatListSheet",
+      "owner": "primitives.shared.typography",
       "bindings": [
         {
           "use": "colour",
@@ -1847,7 +1809,7 @@
       "value": "var(--primitives-typography-family-mono)",
       "valueKind": "type",
       "proposedBy": "qwen/qwen4-max",
-      "owner": "overlays.shared.ChatListSheet",
+      "owner": "primitives.shared.typography",
       "bindings": [
         {
           "use": "font-family",
@@ -1869,17 +1831,17 @@
       "value": "var(--app-type-code)",
       "valueKind": "type",
       "proposedBy": "qwen/qwen4-max",
-      "owner": "overlays.shared.ChatListSheet",
+      "owner": "primitives.shared.typography",
       "bindings": [
         {
           "use": "font-size",
           "tier0": "base.type.size.px-16",
           "host": "primitives.shared.typography",
-          "role": "primitives.shared.typography.size.body",
-          "action": "reuse"
+          "role": "primitives.shared.typography.size.mobile-label",
+          "action": "draft"
         }
       ],
-      "fill": "canon",
+      "fill": "reference",
       "owned": true
     },
     {
@@ -1891,17 +1853,17 @@
       "value": "var(--app-line-label)",
       "valueKind": "type",
       "proposedBy": "qwen/qwen4-max",
-      "owner": "overlays.shared.ChatListSheet",
+      "owner": "primitives.shared.typography",
       "bindings": [
         {
           "use": "line-height",
           "tier0": "base.type.line.px-24",
           "host": "primitives.shared.typography",
-          "role": "primitives.shared.typography.line.body",
-          "action": "reuse"
+          "role": "primitives.shared.typography.line.mobile-label",
+          "action": "draft"
         }
       ],
-      "fill": "canon",
+      "fill": "reference",
       "owned": true
     },
     {
@@ -1913,10 +1875,17 @@
       "value": "calc(var(--base-type-tracking-ui) * 4em)",
       "valueKind": "type",
       "proposedBy": "engine",
-      "owner": "overlays.shared.ChatListSheet",
-      "bindings": [],
-      "fill": "not-expressible",
-      "reason": "calc(var(--base-type-tracking-ui) * 4em) is not one DTCG value; Daniel decides its token",
+      "owner": "primitives.shared.typography",
+      "bindings": [
+        {
+          "use": "letter-spacing",
+          "role": "base.type.tracking.ui",
+          "tier0": "base.type.tracking.ui",
+          "action": "nearest"
+        }
+      ],
+      "fill": "nearest",
+      "reason": "calc(var(--base-type-tracking-ui) * 4em) is not one DTCG value; bound to the nearest entries (base.type.tracking.ui), flagged as a loose fit. Daniel decides its token (K16)",
       "owned": false
     }
   ],
@@ -1928,49 +1897,26 @@
     "base.radius.px-44",
     "base.size.px-0",
     "base.size.px-24",
-    "primitives.shared.icon.chat-list-sheet.current-mark-icon-tint",
-    "primitives.shared.icon.chat-list-sheet.current-mark-icon-width",
+    "base.type.line.px-30",
     "primitives.shared.icon.chat-list-sheet.icon-supporting-tint",
+    "primitives.shared.icon.chat-list-sheet.mark-active-accent",
+    "primitives.shared.icon.chat-list-sheet.mark-icon-size",
     "primitives.shared.surface.chat-list-sheet.backdrop-scrim-alpha",
-    "primitives.shared.surface.chat-list-sheet.border-strong-alpha",
+    "primitives.shared.surface.chat-list-sheet.files-border-strong-alpha",
     "primitives.shared.surface.chat-list-sheet.grabber-height",
     "primitives.shared.surface.chat-list-sheet.grabber-width",
     "primitives.shared.surface.chat-list-sheet.list-min-height",
-    "primitives.shared.surface.chat-list-sheet.menu-shadow-blur",
-    "primitives.shared.surface.chat-list-sheet.menu-shadow-offset-y",
     "primitives.shared.surface.chat-list-sheet.row-divider-width",
     "primitives.shared.surface.chat-list-sheet.sheet-bottom-corner-radius",
-    "primitives.shared.surface.chat-list-sheet.sheet-shadow-blur",
-    "primitives.shared.surface.chat-list-sheet.sheet-shadow-offset-y",
     "primitives.shared.surface.chat-list-sheet.sheet-top-corner-radius",
     "primitives.shared.surface.chat-list-sheet.subtle-border-alpha",
-    "primitives.shared.surface.chat-list-sheet.subtle-border-ink"
+    "primitives.shared.surface.chat-list-sheet.subtle-border-ink",
+    "primitives.shared.typography.line.mobile-body",
+    "primitives.shared.typography.line.mobile-label",
+    "primitives.shared.typography.size.mobile-body",
+    "primitives.shared.typography.size.mobile-label",
+    "primitives.shared.typography.weight.mobile-secondary",
+    "primitives.shared.typography.weight.mobile-title"
   ],
-  "refused": [
-    {
-      "id": "primitives.shared.surface.chat-list-sheet.shadow-ink-alpha",
-      "path": "primitives.shared.surface.chat-list-sheet.shadow-ink-alpha",
-      "reason": "check:recipes: a tier 1 owner of base.opacity.fraction-0-7 breaks tier 3 entry overlays.shared.alert declares paint token overlays.shared.alert.shortcut-alpha, which paints it directly; needs a ruling"
-    },
-    {
-      "id": "primitives.shared.typography.chat-list-sheet.body-line-height",
-      "path": "primitives.shared.typography.chat-list-sheet.body-line-height",
-      "reason": "build:viewer: no Figma family in the viewer holds this token; needs a family"
-    },
-    {
-      "id": "primitives.shared.typography.chat-list-sheet.title-weight",
-      "path": "primitives.shared.typography.chat-list-sheet.title-weight",
-      "reason": "build:viewer: no Figma family in the viewer holds this token; needs a family"
-    },
-    {
-      "id": "primitives.shared.typography.chat-list-sheet.text-weight-regular",
-      "path": "primitives.shared.typography.chat-list-sheet.text-weight-regular",
-      "reason": "build:viewer: no Figma family in the viewer holds this token; needs a family"
-    },
-    {
-      "id": "base.type.line.px-30",
-      "path": "base.type.line.px-30",
-      "reason": "withdrawn: no role that uses this value landed"
-    }
-  ]
+  "refused": []
 }
