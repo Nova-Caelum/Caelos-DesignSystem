@@ -433,6 +433,16 @@ test('a screen custom property with no assigned part is named after itself, so i
   assert.equal(run.status, 'complete');
 });
 
+test('the writer never reuses a held role with no platform: its draft is refused, listed with the declaration to add', async () => {
+  const tiers = fixtureTiers();
+  delete tiers['01-primitives.tokens.json'].primitives.$extensions;
+  const records = fixtureRecords([['background', 'var(--sys-color-chrome)', 'dialog']]);
+  const { run } = await runIn(tiers, records);
+  assert.ok(!run.signoff.gaps[0].bindings.some(b => b.role === 'primitives.shared.surface.layer.chrome'));
+  assert.deepEqual(run.signoff.refused.map(r => r.reason), ['duplicate of primitives.shared.surface.layer.chrome; primitives.shared.surface.layer.chrome has no platform: ' +
+    'declare "platform" (mobile, desktop or shared) in its $extensions["app.caelos"] or on an entry above it, then reuse it']);
+});
+
 test('the recount refuses a role link with no declared platform and lists the declaration to add', async () => {
   const label = [{ name: '--app-type-label', value: 'var(--base-type-size-px-16)' }];
   const records = fixtureRecords([['font-size', 'var(--app-type-label)', 'status-note', label]]);
