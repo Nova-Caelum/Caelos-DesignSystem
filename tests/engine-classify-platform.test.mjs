@@ -139,3 +139,19 @@ test('a mobile job never applies a desktop type-scale role; a desktop job still 
   assert.ok(!labelSize(onMobile).tokens.includes('primitives.shared.typography.size.label'));
   assert.ok(labelSize(onMobile).tokens.includes('base.type.size.px-14'), 'the shared raw value still matches');
 });
+
+// Real shapes (Build Gospel rule 9): the real catalog, not a fixture copy. The composer's
+// role links have desktop-staging evidence only, so they declare no platform: a mobile
+// job lists each one with the declaration to add and applies none of their values.
+test('a mobile job on the real catalog lists the composer\'s undeclared links and applies none of their values', (t) => {
+  const folder = makeJob(t, { platform: 'mobile' });
+  const result = classify({ jobFolder: folder });
+  const listed = new Map(result.unknownPlatform.map(({ token, declare }) => [token, declare]));
+  for (const token of ['units.chat.composer-root.send-fill', 'units.chat.composer-root.disabled']) {
+    assert.match(listed.get(token) ?? '', new RegExp(`^${token.replaceAll('.', '\\.')} has no platform: declare "platform"`), token);
+  }
+  for (const row of result.rows.filter(({ need }) => ['send-message-button', 'live-conversation-button'].includes(need))) {
+    assert.equal(row.canon, undefined, `${row.need} ${row.property}`);
+    assert.ok(!['apply', 'match'].includes(row.outcome), `${row.need} ${row.property}`);
+  }
+});

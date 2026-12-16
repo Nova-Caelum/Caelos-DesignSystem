@@ -193,7 +193,8 @@ function ineligibleLink(catalog, token, platform) {
 }
 
 // Tokens whose value equals the observed value and that serve the job's platform. A
-// matching token refused only because a link has no platform goes to `unknown`.
+// matching token refused only because a link has no platform goes to `unknown`, the
+// one list of every catalog value classify refused for having no platform.
 function exactTokens(catalog, observed, platform, unknown) {
   const wanted = normalise(observed);
   return [...new Set(catalog.tokens
@@ -315,6 +316,7 @@ export function classify({
           const result = resolveRole(catalog, matchRow, rolePath, platform);
           if (result.gap) {
             catalogGaps.push(result.gap);
+            if (result.gap.declare) unknown.add(result.gap.token);
             resolved.set(rolePath, undefined);
           } else {
             resolved.set(rolePath, result);
@@ -419,9 +421,8 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
     const { catalogGaps = [], unknownPlatform = [] } = classify(parseArguments(process.argv.slice(2)));
     const unnamed = catalogGaps.filter(({ token }) => !token);
     const otherPlatform = catalogGaps.filter(({ platform }) => platform);
-    const undeclared = [...catalogGaps.filter(({ declare }) => declare), ...unknownPlatform];
-    if (undeclared.length) {
-      console.log(`classify: refused ${undeclared.length} catalog value(s) with no platform; those properties fall back to tokenize or fill: ${undeclared.map(({ declare }) => declare).join('; ')}`);
+    if (unknownPlatform.length) {
+      console.log(`classify: refused ${unknownPlatform.length} catalog value(s) with no platform; those properties fall back to tokenize or fill: ${unknownPlatform.map(({ declare }) => declare).join('; ')}`);
     }
     if (unnamed.length) {
       console.log(`classify: ${unnamed.length} role(s) name a Figma variable no catalog token carries; those properties fall back to tokenize or fill: ${unnamed.map(({ need, role, figmaName }) => `${need} ${role} -> ${figmaName}`).join('; ')}`);

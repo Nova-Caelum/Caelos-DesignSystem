@@ -1557,8 +1557,7 @@
             ],
             "decision": "Unrecorded",
             "statusBefore": "composer-derived",
-            "statusRuling": "Daniel 2026-12-04",
-            "platform": "shared"
+            "statusRuling": "Daniel 2026-12-04"
           }
         },
         "$description": "Reusable space value. Original applications and evidence are retained in provenance."
@@ -1732,8 +1731,7 @@
                   "decision": "D30"
                 }
               }
-            ],
-            "platform": "shared"
+            ]
           }
         },
         "$description": "Reusable space value. Original applications and evidence are retained in provenance."
@@ -2199,8 +2197,7 @@
                   "naming": "Named after its value; a role name is owed (D02, D48, G03)."
                 }
               }
-            ],
-            "platform": "shared"
+            ]
           }
         },
         "$description": "Reusable size value. Original applications and evidence are retained in provenance."
@@ -3213,8 +3210,7 @@
                     "figmaName": "type/family/display"
                   }
                 }
-              ],
-              "platform": "shared"
+              ]
             }
           },
           "$description": "Reusable type family value. Original applications and evidence are retained in provenance."
@@ -3495,8 +3491,7 @@
               ],
               "decision": "Unrecorded",
               "statusBefore": "provisional",
-              "statusRuling": "Daniel 2026-12-04",
-              "platform": "shared"
+              "statusRuling": "Daniel 2026-12-04"
             }
           },
           "$description": "Reusable type size value. Original applications and evidence are retained in provenance."
@@ -3792,8 +3787,7 @@
                     "figmaName": "type/line/picker-reply"
                   }
                 }
-              ],
-              "platform": "shared"
+              ]
             }
           },
           "$description": "Reusable type line value. Original applications and evidence are retained in provenance."
@@ -5430,8 +5424,7 @@
               }
             ],
             "statusBefore": "provisional",
-            "statusRuling": "Daniel 2026-12-04",
-            "platform": "shared"
+            "statusRuling": "Daniel 2026-12-04"
           }
         }
       },
@@ -5535,8 +5528,7 @@
                   "note": "Backdrop blur."
                 }
               }
-            ],
-            "platform": "shared"
+            ]
           }
         },
         "$description": "Reusable blur value. Original applications and evidence are retained in provenance."
@@ -5571,8 +5563,7 @@
                   "note": "Backdrop blur."
                 }
               }
-            ],
-            "platform": "shared"
+            ]
           }
         },
         "$description": "Reusable blur value. Original applications and evidence are retained in provenance."
@@ -5605,8 +5596,7 @@
                   "decision": "D30"
                 }
               }
-            ],
-            "platform": "shared"
+            ]
           }
         },
         "$description": "Reusable blur value. Original applications and evidence are retained in provenance."
@@ -5820,8 +5810,7 @@
                 }
               ],
               "reason": "Consolidate adjacent opacity values into one reusable foundation."
-            },
-            "platform": "shared"
+            }
           }
         },
         "$description": "Reusable opacity value. Original applications and evidence are retained in provenance."
@@ -5927,8 +5916,7 @@
             ],
             "decision": "Unrecorded",
             "statusBefore": "provisional",
-            "statusRuling": "Daniel 2026-12-04",
-            "platform": "shared"
+            "statusRuling": "Daniel 2026-12-04"
           }
         },
         "$description": "Reusable opacity value. Original applications and evidence are retained in provenance."
@@ -5991,8 +5979,7 @@
             ],
             "decision": "Unrecorded",
             "statusBefore": "provisional",
-            "statusRuling": "Daniel 2026-12-04",
-            "platform": "shared"
+            "statusRuling": "Daniel 2026-12-04"
           }
         },
         "$description": "Reusable opacity value. Original applications and evidence are retained in provenance."
@@ -6023,8 +6010,7 @@
             ],
             "decision": "Unrecorded",
             "statusBefore": "provisional",
-            "statusRuling": "Daniel 2026-12-04",
-            "platform": "shared"
+            "statusRuling": "Daniel 2026-12-04"
           }
         },
         "$description": "Reusable opacity value. Original applications and evidence are retained in provenance."
@@ -6055,8 +6041,7 @@
             ],
             "decision": "Unrecorded",
             "statusBefore": "provisional",
-            "statusRuling": "Daniel 2026-12-04",
-            "platform": "shared"
+            "statusRuling": "Daniel 2026-12-04"
           }
         },
         "$description": "Reusable opacity value. Original applications and evidence are retained in provenance."
@@ -6127,8 +6112,7 @@
                   "decision": "D29"
                 }
               }
-            ],
-            "platform": "shared"
+            ]
           }
         },
         "$description": "Reusable opacity value. Original applications and evidence are retained in provenance."
@@ -6260,8 +6244,7 @@
                   "note": "The tint gradient falls to 20% strength..."
                 }
               }
-            ],
-            "platform": "shared"
+            ]
           }
         },
         "$description": "Reusable opacity value. Original applications and evidence are retained in provenance."
@@ -6449,8 +6432,7 @@
                   "note": "Unfiltered backdrop saturation."
                 }
               }
-            ],
-            "platform": "shared"
+            ]
           }
         },
         "$description": "Reusable saturation value. Original applications and evidence are retained in provenance."
@@ -6531,8 +6513,7 @@
                   "note": "...at 72%."
                 }
               }
-            ],
-            "platform": "shared"
+            ]
           }
         },
         "$description": "Reusable position value. Original applications and evidence are retained in provenance."
@@ -6581,11 +6562,6 @@
       }
     },
     "coverage": {
-      "$extensions": {
-        "app.caelos": {
-          "platform": "shared"
-        }
-      },
       "clear": {
         "$type": "number",
         "$value": 0,
@@ -6678,8 +6654,7 @@
             ],
             "decision": "Unrecorded",
             "statusBefore": "provisional",
-            "statusRuling": "Daniel 2026-12-04",
-            "platform": "shared"
+            "statusRuling": "Daniel 2026-12-04"
           }
         },
         "$description": "Reusable angle value. Original applications and evidence are retained in provenance."
@@ -6716,11 +6691,6 @@
       }
     },
     "stack": {
-      "$extensions": {
-        "app.caelos": {
-          "platform": "shared"
-        }
-      },
       "below": {
         "$type": "number",
         "$value": -1,

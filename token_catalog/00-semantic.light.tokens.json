@@ -67,8 +67,7 @@
             "lifecycle": "promoted",
             "status": "canon",
             "statusBefore": "provisional",
-            "statusRuling": "Daniel 2026-12-04",
-            "platform": "shared"
+            "statusRuling": "Daniel 2026-12-04"
           }
         }
       },
@@ -80,8 +79,7 @@
             "lifecycle": "promoted",
             "status": "canon",
             "statusBefore": "provisional",
-            "statusRuling": "Daniel 2026-12-04",
-            "platform": "shared"
+            "statusRuling": "Daniel 2026-12-04"
           }
         }
       },
@@ -93,8 +91,7 @@
             "lifecycle": "promoted",
             "status": "canon",
             "statusBefore": "provisional",
-            "statusRuling": "Daniel 2026-12-04",
-            "platform": "shared"
+            "statusRuling": "Daniel 2026-12-04"
           }
         }
       },
@@ -151,8 +148,7 @@
               "figmaPreviousNames": [
                 "sys/material/panel/blur",
                 "sys/material/menu/blur"
-              ],
-              "platform": "shared"
+              ]
             }
           }
         },

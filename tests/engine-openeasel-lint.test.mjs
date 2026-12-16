@@ -46,12 +46,12 @@ for (const [type, artifactFor, location] of cases) {
     assert.equal(wrong[0].evidence.role.paint, 'cloud-rest');
     const repaired = audit(approved, '--primitives-shared-typography-tone-default');
     assert.deepEqual(errors(repaired), []);
-    // The theme role and raw value are declared shared (CLS-177); the tonal text role has
-    // desktop use only and no declaration, so it is unknown and refused, never shared.
-    assert.equal(repaired.status, 'incomplete');
-    assert.deepEqual(repaired.missingChecks, ['unknown-platform']);
-    assert.deepEqual(repaired.unresolved.map(item => item.subject), [approved]);
-    assert.match(repaired.unresolved[0].remedy, /primitives\.shared\.typography\.tone\.default has no platform: declare "platform"/);
+    // Every link of the text colour chain is declared shared from evidence of use on both
+    // interfaces (CLS-177), so the repair is clean. The refusal of an undeclared link is
+    // covered in engine-catalog-platform.test.mjs.
+    assert.equal(repaired.status, 'clean');
+    assert.deepEqual(repaired.missingChecks, []);
+    assert.deepEqual(repaired.unresolved, []);
   });
 }
 
