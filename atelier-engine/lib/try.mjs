@@ -337,6 +337,22 @@ function preflight(options) {
     requireFile(brief, 'brief', 'fix --brief and try again');
   }
 
+  // Apply proves fail, then pass on its target files (CLS-163): each one is a
+  // file at --app-commit, written to job.targets so the one command carries them.
+  const targets = [];
+  for (const target of options.targets ?? []) {
+    if (!hasScreen) {
+      throw new Error('--target requires --screen; only an Apply job has targets; remove --target or choose a screen and try again');
+    }
+    const file = safeRelative(target, '--target');
+    if (targets.includes(file)) throw new Error(`--target ${file} is given twice; give each target once and try again`);
+    const kind = processResult('git', ['-C', appRepository, 'cat-file', '-t', `${appCommit}:${file}`], repositoryRoot);
+    if (kind.status !== 0 || kind.stdout.trim() !== 'blob') {
+      throw new Error(`--target ${file} is not a file at --app-commit ${appCommit}; fix --target or --app-commit and try again`);
+    }
+    targets.push(file);
+  }
+
   let behaviours = null;
   if (options.behaviours !== undefined) {
     const listFile = path.resolve(options.behaviours);
@@ -384,6 +400,7 @@ function preflight(options) {
     runsRoot,
     screen,
     screenSource,
+    targets,
   };
 }
 
@@ -478,6 +495,7 @@ function prepareFreshJob(prepared, options, worktrees, copyMethods, runner) {
   writeFileSync(path.join(prepared.jobFolder, 'job.json'), `${JSON.stringify({
     id: options.id,
     chain: prepared.chain,
+    ...(prepared.targets.length ? { targets: prepared.targets } : {}),
     behaviourVerified,
     kindAnswers: path.join(prepared.jobsRoot, 'kind-answers.json'),
     appRepository: prepared.appRepository,

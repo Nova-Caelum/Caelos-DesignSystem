@@ -57,9 +57,12 @@ export async function turn({ history, prompt, instructions, tools, reply, respon
 }
 
 // The live guide: one worker process per proposal batch, on the pinned
-// OpenRouter model. The key reaches the worker from this process's environment
-// and nowhere else. Stderr is never read. A failure is reported as a category
-// and the class the worker names, never as a message body.
+// OpenRouter model. The worker's environment is PATH, the two Pydantic AI quiet
+// flags and OPENROUTER_API_KEY taken from `env` (this process's environment by
+// default); nothing else is passed. Gap repair's own repository checks run with
+// every credential variable removed (cleanEnvironment, scripts/gap-repair.mjs).
+// Stderr is never read. A failure is reported as a category and the class the
+// worker names, never as a message body.
 export const GUIDE_MODEL = 'qwen/qwen4-max';
 
 export function createLiveGuide({ command, args, timeout = 120_000, env = process.env } = {}) {

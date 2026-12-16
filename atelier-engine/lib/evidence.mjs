@@ -3,12 +3,28 @@ import {
   existsSync, readFileSync, readdirSync, writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
+import { errorsByFile, runGateAtCommit, validateGateReport } from './gate-at-commit.mjs';
+import { endsInK15 } from './gap-fills.mjs';
+import {
+  GAP_REPAIR_SIGNOFF, catalogEntries, rowBindings, screenDrafts,
+} from './screen-drafts.mjs';
+import { isStateRecord, jobStateSignoffProblems } from './state-signoff.mjs';
 
 const refusedModelFamilies = JSON.parse(
   readFileSync(new URL('../refused-models.json', import.meta.url), 'utf8'),
 ).models.map((model) => model.toLowerCase());
 const pinFiles = new Set(['package.json', 'package-lock.json', 'npm-shrinkwrap.json', 'pnpm-lock.yaml', 'yarn.lock']);
 const outputHashesName = 'output-hashes.json';
+// Apply rebuilds an existing screen, so its proof is fail, then pass (Daniel,
+// 2026-12-15): each declared target fails the enforcer gate on the app base
+// commit, and after the run every target and touched file reads 0 and the app
+// total is lower. Assemble and other chains make new screens that cannot fail
+// first; they keep the gate-results check.
+const failThenPassChains = new Set(['apply', 'apply-try']);
+const toleranceFile = 'gate-baseline.json';
+// Engine-written files in the job folder that the snapshot also covers. Craft
+// writes wireframe.json, and the state list Daniel approves is built from it.
+const jobOutputs = ['wireframe.json'];
 
 function readJson(file, label = file) {
   let source;
@@ -55,7 +71,7 @@ function includedOutput(repository, output) {
   return !(repository === 'app' && pinFiles.has(output.path));
 }
 
-export function captureEngineOutputHashes(finish) {
+export function captureEngineOutputHashes(finish, jobFolder = null) {
   const snapshot = {};
   for (const [repository, config] of repositories(finish)) {
     if (!config?.folder || !Array.isArray(config.outputs)) {
@@ -67,13 +83,19 @@ export function captureEngineOutputHashes(finish) {
       snapshot[repository][output.path] = { hash: hashBytes(readFileSync(file), output), tierFile: tierFile(output) };
     }
   }
+  const job = jobFolder ? jobOutputs.filter((name) => existsSync(path.join(jobFolder, name))) : [];
+  if (job.length) {
+    snapshot.job = Object.fromEntries(job.map((name) => [name, {
+      hash: hashBytes(readFileSync(path.join(jobFolder, name)), { path: name }), tierFile: false,
+    }]));
+  }
   return snapshot;
 }
 
 export function storeEngineOutputHashes(jobFolder, finish) {
   const file = path.join(jobFolder, outputHashesName);
   if (existsSync(file)) return readJson(file, outputHashesName);
-  const snapshot = captureEngineOutputHashes(finish);
+  const snapshot = captureEngineOutputHashes(finish, jobFolder);
   writeFileSync(file, `${JSON.stringify(snapshot, null, 2)}\n`);
   return snapshot;
 }
@@ -82,7 +104,13 @@ export function readEngineOutputHashes(jobFolder) {
   return readJson(path.join(jobFolder, outputHashesName), outputHashesName);
 }
 
-async function outputWasEdited({ finish, snapshot, state, git }) {
+async function outputWasEdited({
+  finish, snapshot, state, git, jobFolder,
+}) {
+  for (const [file, recorded] of Object.entries(snapshot.job || {})) {
+    const current = path.join(jobFolder, file);
+    if (!existsSync(current) || hashBytes(readFileSync(current), { path: file }) !== recorded.hash) return true;
+  }
   for (const [repository, config] of repositories(finish)) {
     const commit = repository === 'designSystem' ? state.designSystemMergeCommit : state.appMergeCommit;
     if (!commit) continue;
@@ -133,33 +161,15 @@ function hasRefusedModel(models) {
   return models.some(isRefusedModel);
 }
 
-async function catalogDrafts({ job, commit, git }) {
+async function readCatalog({ job, commit, git }) {
   if (!commit) return [];
-  const drafts = [];
-  const visit = (value, keys, file) => {
-    if (Array.isArray(value)) {
-      value.forEach((child, index) => visit(child, [...keys, String(index)], file));
-      return;
-    }
-    if (!value || typeof value !== 'object') return;
-    const metadata = value.$extensions?.['app.caelos'];
-    if (metadata?.lifecycle === 'draft' && metadata.draftedBy === job.id) {
-      drafts.push({ file, id: keys.join('.') });
-    }
-    for (const [key, child] of Object.entries(value)) {
-      if (key !== '$extensions') visit(child, [...keys, key], file);
-    }
-  };
-  const files = await git.listFilesAt({
-    folder: job.finish.designSystem.folder, commit, directory: 'token_catalog',
-  });
+  const folder = job.finish.designSystem.folder;
+  const files = await git.listFilesAt({ folder, commit, directory: 'token_catalog' });
+  const entries = [];
   for (const file of files.filter((name) => /^token_catalog\/\d\d-[\w.-]+\.json$/.test(name))) {
-    const bytes = await git.readFileAt({
-      folder: job.finish.designSystem.folder, commit, file,
-    });
-    visit(JSON.parse(bytes.toString('utf8')), [], file);
+    entries.push(...catalogEntries(file, JSON.parse((await git.readFileAt({ folder, commit, file })).toString('utf8'))));
   }
-  return drafts;
+  return entries;
 }
 
 function backendFile(file) {
@@ -190,14 +200,164 @@ function readTierZeroOwner(jobFolder, job, gate = null, signoffs = []) {
   return { owner, file: relative, entries };
 }
 
+const short = (commit) => String(commit).slice(0, 7);
+const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+
+function declaredTargets(job) {
+  const targets = job.targets;
+  if (!Array.isArray(targets) || targets.length === 0) {
+    return { targets: [], problems: [`job ${job.id} declares no target files (job.targets): pass each one to ae try with --target <app-relative path>; the proof needs each target failing the gate before the run`] };
+  }
+  const problems = targets
+    .filter((target, index) => typeof target !== 'string' || !target || path.isAbsolute(target)
+      || target.split(/[\\/]/).includes('..') || targets.indexOf(target) !== index)
+    .map((target) => `job.targets entry ${JSON.stringify(target)} is not a unique app-relative file path`);
+  return { targets: problems.length ? [] : targets, problems };
+}
+
+// A tolerance file the proof cannot read is a refusal, not a zero.
+async function toleratedTotal({ git, folder, commit, refusals }) {
+  try {
+    return await readToleratedTotal({ git, folder, commit });
+  } catch (error) {
+    refusals.push(error.message);
+    return null;
+  }
+}
+
+async function readToleratedTotal({ git, folder, commit }) {
+  let bytes;
+  try {
+    bytes = await git.readFileAt({ folder, commit, file: toleranceFile });
+  } catch {
+    return 0;
+  }
+  let counts;
+  try {
+    counts = JSON.parse(bytes.toString('utf8'));
+  } catch {
+    throw new Error(`${toleranceFile} at app commit ${short(commit)} is not valid JSON`);
+  }
+  if (!counts || typeof counts !== 'object' || Array.isArray(counts)) {
+    throw new Error(`${toleranceFile} at app commit ${short(commit)} must hold counts by file and rule`);
+  }
+  let total = 0;
+  for (const [file, rules] of Object.entries(counts)) {
+    if (!rules || typeof rules !== 'object' || Array.isArray(rules)) {
+      throw new Error(`${toleranceFile} at app commit ${short(commit)} has no rule counts for ${file}`);
+    }
+    for (const [rule, count] of Object.entries(rules)) {
+      if (!Number.isSafeInteger(count) || count < 0) {
+        throw new Error(`${toleranceFile} at app commit ${short(commit)} has an invalid count for ${file} (${rule})`);
+      }
+      total += count;
+    }
+  }
+  return total;
+}
+
+// CLS-163. The engine runs the gate itself on the app base commit and on the app
+// merge commit; it never uses gate-baseline.json or the executor's numbers for
+// the counts. The tolerance file is read only to refuse a rise in its total.
+async function applyProof({ job, state, git, gateRunner, changed }) {
+  const app = job.finish.app;
+  const { targets, problems } = declaredTargets(job);
+  const refusals = [...problems];
+  const before = validateGateReport(
+    await gateRunner({ folder: app.folder, commit: app.baseCommit, configCommit: app.baseCommit }),
+    `enforcer gate on app base ${short(app.baseCommit)}`,
+  );
+  const beforeCounts = errorsByFile(before);
+  const targetsBefore = Object.fromEntries(targets.map((target) => [target, beforeCounts.get(target) ?? 0]));
+  const passingBefore = targets.filter((target) => targetsBefore[target] === 0);
+  for (const target of passingBefore) {
+    refusals.push(`${target} has 0 findings before the run on app base ${short(app.baseCommit)}: a target must fail the gate first, so the run is invalid`);
+  }
+  const proof = {
+    targets_before: targetsBefore, targets_after: null, app_total_before: before.errors, app_total_after: null,
+    app_tolerated_before: await toleratedTotal({ git, folder: app.folder, commit: app.baseCommit, refusals }),
+    app_tolerated_after: null, run_valid: targets.length > 0 && passingBefore.length === 0,
+  };
+  if (!state.appMergeCommit) return { proof, refusals };
+  const after = validateGateReport(
+    await gateRunner({ folder: app.folder, commit: state.appMergeCommit, configCommit: app.baseCommit }),
+    `enforcer gate on app merge ${short(state.appMergeCommit)}`,
+  );
+  const afterCounts = errorsByFile(after);
+  proof.targets_after = Object.fromEntries([...new Set([...targets, ...changed])]
+    .map((file) => [file, afterCounts.get(file) ?? 0]));
+  for (const [file, count] of Object.entries(proof.targets_after)) {
+    if (count > 0) {
+      refusals.push(`${file} has ${plural(count, 'finding')} after the run at app merge ${short(state.appMergeCommit)}: every target and touched file must read 0`);
+    }
+  }
+  proof.app_total_after = after.errors;
+  if (!(after.errors < before.errors)) {
+    refusals.push(`app total ${after.errors} after the run is not lower than ${before.errors} before (gate errors at app merge ${short(state.appMergeCommit)} and app base ${short(app.baseCommit)})`);
+  }
+  proof.app_tolerated_after = await toleratedTotal({ git, folder: app.folder, commit: state.appMergeCommit, refusals });
+  if (proof.app_tolerated_after !== null && proof.app_tolerated_before !== null
+    && proof.app_tolerated_after > proof.app_tolerated_before) {
+    refusals.push(`${toleranceFile} tolerated total rose from ${proof.app_tolerated_before} to ${proof.app_tolerated_after}: tolerances may only shrink`);
+  }
+  return { proof, refusals };
+}
+
+// The gap-repair sign-off at the design merge, and whether the job's own design
+// change wrote it. With no file there, a job is not tied to it (unless the job
+// removed it); a file that is there but has no gaps and drafts lists refuses
+// every job, because no job's rows can be read from it.
+async function readGapRepair({ job, state, git }) {
+  const design = job.finish.designSystem;
+  const merge = state.designSystemMergeCommit;
+  if (!merge) return { signoff: null, wrote: false, refusal: null };
+  const wrote = Boolean(design.baseCommit) && (await git.changedFiles({
+    folder: design.folder, baseCommit: design.baseCommit, commit: merge,
+  })).includes(GAP_REPAIR_SIGNOFF);
+  const refusal = `${GAP_REPAIR_SIGNOFF} at design merge ${short(merge)} has no gaps and drafts lists`;
+  const present = (await git.listFilesAt({ folder: design.folder, commit: merge, directory: 'token_catalog' }))
+    .includes(GAP_REPAIR_SIGNOFF);
+  if (!present) return { signoff: null, wrote, refusal: wrote ? refusal : null };
+  let signoff = null;
+  try {
+    signoff = JSON.parse((await git.readFileAt({ folder: design.folder, commit: merge, file: GAP_REPAIR_SIGNOFF })).toString('utf8'));
+  } catch {
+    signoff = null;
+  }
+  if (signoff && Array.isArray(signoff.gaps) && Array.isArray(signoff.drafts)) return { signoff, wrote, refusal: null };
+  return { signoff: null, wrote, refusal };
+}
+
+// K15: every gap ends in a reference draft, the nearest entry or a placeholder.
+// It applies to the job's own gap rows (screen-drafts.mjs), and to every row
+// when the job wrote the sign-off: a row that ends in any other fill, or a draft
+// the rows bind that is not in the merge catalog, is a deferral with no draft
+// and fails the job. A job with no rows on the sign-off is not checked against it.
+function k15Evidence({ rows, gapRepair, wrote, catalog, merge }) {
+  const tokens = new Set(catalog.filter((entry) => entry.token).map((entry) => entry.id));
+  const bound = new Set(rowBindings(rows));
+  const name = (gap) => `${gap.part} ${gap.property} (${gap.occurrence})`;
+  const outside = rows.filter((gap) => !endsInK15(gap.fill));
+  const missing = gapRepair.drafts.filter((draft) => (wrote || bound.has(draft)) && !tokens.has(draft));
+  return {
+    outside,
+    missing,
+    refusals: [
+      ...outside.map((gap) => `gap ${name(gap)} ends as ${gap.fill} with no draft: K15 needs a reference draft, the nearest entry or a placeholder`),
+      ...missing.map((draft) => `gap-repair draft ${draft} is not in the catalog at design merge ${short(merge)}: the gap it fills has no draft`),
+    ],
+  };
+}
+
 async function collectJobEvidence({
-  jobFolder, evidenceFolder, snapshot, state, git, deployRecord,
+  jobFolder, evidenceFolder, snapshot, state, git, deployRecord, gateRunner = runGateAtCommit,
 }) {
   const job = readJson(path.join(jobFolder, 'job.json'), 'job.json');
   const finish = job.finish;
   const signoff = readJson(path.join(jobFolder, 'signoff.json'), 'signoff.json');
   const signoffs = signoffRecords(jobFolder);
   const appRequired = Boolean(finish.app);
+  const failThenPass = appRequired && failThenPassChains.has(job.chain);
   const behaviour = appRequired
     ? readJson(path.join(jobFolder, finish.behaviourResults), 'behaviour results')
     : { summary: { failed: 0 } };
@@ -205,9 +365,24 @@ async function collectJobEvidence({
     ? readJson(path.join(jobFolder, finish.gateResults), `job ${job.id} gate results ${finish.gateResults}`)
     : { errors: 0 };
   const tierZero = readTierZeroOwner(jobFolder, job, gate, signoffs);
-  const drafts = await catalogDrafts({ job, commit: state.designSystemMergeCommit, git });
+  const merge = state.designSystemMergeCommit;
+  const catalog = await readCatalog({ job, commit: merge, git });
+  const baseCatalog = merge && finish.designSystem.baseCommit
+    ? await readCatalog({ job, commit: finish.designSystem.baseCommit, git }) : null;
+  const gapRepair = await readGapRepair({ job, state, git });
+  // CLS-168. The route follows the engine's own catalog read at the design merge
+  // (screen-drafts.mjs): a job whose screen depends on a draft is signed off by
+  // its promote record, and every other job state by state. With no design merge
+  // there is no catalog to read, so no route; the missing merge is refused below.
+  const screen = screenDrafts({
+    job, catalog, baseCatalog, gapRepair: gapRepair.signoff,
+  });
+  const { drafts } = screen;
+  const signoffRoute = !merge ? null : screen.drafting ? 'promote' : 'states';
   const model = modelEvidence(jobFolder);
-  const engineOutputEdited = await outputWasEdited({ finish, snapshot, state, git });
+  const engineOutputEdited = await outputWasEdited({
+    finish, snapshot, state, git, jobFolder,
+  });
   const changed = finish.app && state.appMergeCommit
     ? await git.changedFiles({
       folder: finish.app.folder, baseCommit: finish.app.baseCommit, commit: state.appMergeCommit,
@@ -215,12 +390,12 @@ async function collectJobEvidence({
   const tierZeroEntries = tierZero.owner === 'enforcer gate'
     ? tierZero.entries.filter((entry) => changed.includes(entry.file))
     : tierZero.entries;
-  const backendChanged = changed.filter(backendFile).length;
+  const backendFiles = changed.filter(backendFile);
   const behavioursFailed = behaviour.summary.failed;
   if (!Number.isInteger(behavioursFailed)) throw new Error('behaviour results have no integer summary.failed');
   if (!Number.isInteger(gate.errors)) throw new Error('gate results have no integer errors count');
   const signedAt = Date.parse(signoff.signedAt);
-  if (!Number.isFinite(signedAt)) throw new Error('promote record has no valid signedAt timestamp');
+  if (!Number.isFinite(signedAt)) throw new Error('sign-off record has no valid signedAt timestamp');
   const signoffAfterMerge = Boolean(state.appMergedAt) && signedAt > Date.parse(state.appMergedAt);
   const designChecksPassed = successfulIds(state.designSystemCheckRunIds).length > 0;
   const appChecksPassed = !appRequired || successfulIds(state.appCheckRunIds).length > 0;
@@ -229,24 +404,50 @@ async function collectJobEvidence({
       folder: finish.app.folder, ancestor: state.appMergeCommit, commit: deployRecord.id,
     }),
   );
-  const passed = signoff.status === 'promoted'
-    && drafts.length === 0
-    && !signoffAfterMerge
-    && model.missing.length === 0
-    && !hasRefusedModel(model.models)
-    && behavioursFailed === 0
-    && backendChanged === 0
-    && gate.errors === 0
-    && tierZeroEntries.length === 0
-    && !engineOutputEdited
-    && Boolean(state.designSystemMergeCommit)
-    && designChecksPassed
-    && appChecksPassed
-    && (!appRequired || (Boolean(state.appMergeCommit) && Boolean(deployRecord) && deployMatchesAppMerge));
+  const apply = failThenPass ? await applyProof({ job, state, git, gateRunner, changed }) : null;
+  const k15Rows = gapRepair.wrote ? gapRepair.signoff?.gaps ?? [] : screen.rows;
+  const k15 = gapRepair.refusal
+    ? { outside: [], missing: [], refusals: [gapRepair.refusal] }
+    : gapRepair.signoff && (gapRepair.wrote || k15Rows.length > 0)
+      ? k15Evidence({ rows: k15Rows, gapRepair: gapRepair.signoff, wrote: gapRepair.wrote, catalog, merge })
+      : null;
+
+  // Each refusal names what failed and the numbers (Build Gospel rule 5).
+  const refusals = [];
+  const refuse = (failed, message) => { if (failed) refusals.push(message); };
+  if (signoffRoute === 'promote') {
+    refuse(signoff.status !== 'promoted' || signoff.jobId !== job.id, `job ${job.id} takes the promote route (its screen depends on drafted catalog entries) and signoff.json is not a complete promote record for this job (status ${JSON.stringify(signoff.status)}, jobId ${JSON.stringify(signoff.jobId)})`);
+    refuse(drafts.length > 0, `${plural(drafts.length, 'catalog entry', 'catalog entries')} the screen of ${job.id} depends on still read draft at design merge: ${drafts.map(({ id }) => id).join(', ')}`);
+  } else if (signoffRoute === 'states') {
+    if (!isStateRecord(signoff)) {
+      refusals.push(`job ${job.id}'s screen depends on no catalog draft and has no state-by-state sign-off: signoff.json must list each state Daniel approved (route "states")`);
+    } else {
+      refusals.push(...jobStateSignoffProblems(jobFolder, signoff, job.id).map((problem) => `state sign-off: ${problem}`));
+      refuse(!snapshot.job?.['wireframe.json'], 'the engine-output snapshot holds no wireframe.json hash, so the state list cannot be tied to the run\'s wireframe');
+    }
+  }
+  refuse(signoffAfterMerge, `sign-off signed at ${signoff.signedAt}, after the app merge at ${state.appMergedAt}`);
+  refuse(model.missing.length > 0, `model ${plural(model.missing.length, 'step')} with no run-setting record: ${model.missing.join(', ')}`);
+  refuse(hasRefusedModel(model.models), `a refused model ran: ${model.models.filter(isRefusedModel).join(', ')}`);
+  refuse(behavioursFailed !== 0, `${plural(behavioursFailed, 'behaviour')} failed`);
+  refuse(backendFiles.length > 0, `${plural(backendFiles.length, 'backend file')} changed: ${backendFiles.join(', ')}`);
+  if (apply) refusals.push(...apply.refusals);
+  else refuse(gate.errors !== 0, `gate results ${finish.gateResults} report ${plural(gate.errors, 'gate error')}`);
+  refuse(tierZeroEntries.length > 0, `${plural(tierZeroEntries.length, 'name')} in changed files do not reach tier 0`);
+  refuse(engineOutputEdited, 'an engine output was edited after the run');
+  if (k15) refusals.push(...k15.refusals);
+  refuse(!state.designSystemMergeCommit, 'the design-system pull request has no merge commit');
+  refuse(!designChecksPassed, 'the design-system merge has no successful check run');
+  refuse(!appChecksPassed, 'the app merge has no successful check run');
+  if (appRequired) {
+    refuse(!state.appMergeCommit, 'the app pull request has no merge commit');
+    refuse(!deployRecord, 'there is no deploy record');
+    refuse(Boolean(deployRecord) && !deployMatchesAppMerge, `deploy ${deployRecord?.id} does not descend from the app merge ${state.appMergeCommit ? short(state.appMergeCommit) : '(none)'}`);
+  }
   const report = {
-    job_passed: passed,
+    job_passed: refusals.length === 0,
     behaviours_failed: behavioursFailed,
-    backend_files_changed: backendChanged,
+    backend_files_changed: backendFiles.length,
     engine_output_edited_after_run: engineOutputEdited,
     design_system_merge_commit: state.designSystemMergeCommit || null,
     app_merge_commit: state.appMergeCommit || null,
@@ -258,6 +459,17 @@ async function collectJobEvidence({
     model_steps_missing_records: model.missing,
     names_not_reaching_tier_0: tierZeroEntries.length,
     names_not_reaching_tier_0_entries: tierZeroEntries,
+    signoff_route: signoffRoute,
+    targets_before: apply?.proof.targets_before ?? null,
+    targets_after: apply?.proof.targets_after ?? null,
+    app_total_before: apply?.proof.app_total_before ?? null,
+    app_total_after: apply?.proof.app_total_after ?? null,
+    app_tolerated_before: apply?.proof.app_tolerated_before ?? null,
+    app_tolerated_after: apply?.proof.app_tolerated_after ?? null,
+    run_valid: apply ? apply.proof.run_valid : null,
+    gap_repair_fills_outside_k15: k15 ? k15.outside.length : null,
+    gap_repair_drafts_not_in_catalog: k15 ? k15.missing.length : null,
+    refusals,
   };
   return { file: finish.evidenceFile, report };
 }
@@ -273,7 +485,7 @@ function signoffRecords(jobFolder) {
     .filter((name) => /^signoff(?:[-.].*)?\.json$/.test(name) || name === 'signoff.json')
     .sort()
     .map((name) => readJson(path.join(jobFolder, name), name))
-    .filter((record) => record.status === 'promoted');
+    .filter((record) => record.status === 'promoted' || (isStateRecord(record) && record.status === 'approved'));
 }
 
 function entryKey(file, id) {

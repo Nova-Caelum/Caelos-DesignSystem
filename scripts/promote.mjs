@@ -1,5 +1,7 @@
 // Recommended: node scripts/promote.mjs --job <job-id> --record <path-to-signoff.json> --signer-words-file <path> [--catalog <dir>]
 // Alternative:  node scripts/promote.mjs --job <job-id> --record <path-to-signoff.json> --signer-words "<words>" [--catalog <dir>]
+// The record is the job folder's signoff.json. The job.json beside it names the screen, and every
+// draft that screen depends on is promoted with the job's own drafts (atelier-engine/lib/screen-drafts.mjs).
 import { randomUUID } from 'node:crypto';
 import {
   existsSync,
@@ -12,6 +14,7 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { catalogEntries, screenDrafts } from '../atelier-engine/lib/screen-drafts.mjs';
 
 const usage = 'Usage: node scripts/promote.mjs --job <job-id> --record <path-to-signoff.json> (--signer-words-file <path> | --signer-words <text>) [--catalog <dir>] (the file form is recommended)';
 const tierFile = /^\d\d-[\w.-]+\.tokens\.json$/;
@@ -359,7 +362,39 @@ function targetKey(file, id) {
   return `${file}\0${id}`;
 }
 
-function promotionsForPending(catalog, pending) {
+// The entries the job's screen depends on (atelier-engine/lib/screen-drafts.mjs),
+// so one sign-off promotes every draft the screen needs, including gap repair's.
+// The record lives in the job folder, so the job record sits beside it; with no
+// job record only the job's own drafts are read.
+function screenOf(options, recordPath, catalog) {
+  const jobFile = path.join(path.dirname(recordPath), 'job.json');
+  if (!existsSync(jobFile)) return { ids: new Set(), read: false };
+  let job;
+  try {
+    job = JSON.parse(readFileSync(jobFile, 'utf8'));
+  } catch {
+    fail(`${jobFile}: cannot read the job record`);
+  }
+  if (job?.id !== options.job) fail(`${jobFile} names job ${JSON.stringify(job?.id)}, not ${options.job}`);
+  const signoffFile = path.join(options.catalog, 'gap-repair.signoff.json');
+  let gapRepair = null;
+  if (existsSync(signoffFile)) {
+    try {
+      gapRepair = JSON.parse(readFileSync(signoffFile, 'utf8'));
+    } catch {
+      fail(`${signoffFile}: invalid JSON`);
+    }
+  }
+  const entries = catalog.flatMap((input) => catalogEntries(path.basename(input.file), JSON.parse(input.source)));
+  const { dependencies } = screenDrafts({ job, catalog: entries, gapRepair });
+  return { ids: new Set(dependencies.map(({ id }) => id)), read: true };
+}
+
+function signedOffBy(entry, jobId, screen) {
+  return recordField(entry, 'draftedBy')?.value === jobId || screen.ids.has(entry.id);
+}
+
+function promotionsForPending(catalog, pending, screen) {
   if (!Array.isArray(pending.promoted) || !pending.promoted.every((entry) =>
     entry && typeof entry.file === 'string' && typeof entry.id === 'string')) {
     fail('pending sign-off record has invalid promoted entries');
@@ -370,7 +405,7 @@ function promotionsForPending(catalog, pending) {
   if (matches.length !== targets.size) fail('pending sign-off record names entries that are missing from the catalog');
   const promotions = [];
   for (const entry of matches) {
-    if (recordField(entry, 'draftedBy')?.value !== pending.jobId || isPlaceholder(entry)) {
+    if (!signedOffBy(entry, pending.jobId, screen) || isPlaceholder(entry)) {
       fail(`pending sign-off target is no longer promotable: ${path.basename(entry.file)}:${entry.id}`);
     }
     const lifecycle = recordField(entry, 'lifecycle');
@@ -394,8 +429,8 @@ function verifyPromoted(directory, pending) {
   if (verified.size !== targets.size) fail('promotion verification failed: not every recorded entry is promoted');
 }
 
-function finishPending(catalog, recordPath, pendingBytes, pending) {
-  const promotions = promotionsForPending(catalog, pending);
+function finishPending(catalog, recordPath, pendingBytes, pending, screen) {
+  const promotions = promotionsForPending(catalog, pending, screen);
   const writes = promotionWrites(catalog, promotions);
   const completed = [];
   try {
@@ -423,15 +458,25 @@ function promote(options, recordPath) {
     if (prior.value.jobId !== options.job) fail(`${options.record}: sign-off record already exists`);
     if (prior.value.status !== 'pending') fail(`job ${options.job} was already signed off`);
     const catalog = readCatalog(options.catalog);
-    const count = finishPending(catalog, recordPath, prior.bytes, prior.value);
+    const count = finishPending(catalog, recordPath, prior.bytes, prior.value, screenOf(options, recordPath, catalog));
     console.log(`finished pending promotion for ${count} entries`);
     return;
   }
 
   const catalog = readCatalog(options.catalog);
   const records = catalog.flatMap((input) => input.records);
-  const drafted = records.filter((entry) => recordField(entry, 'draftedBy')?.value === options.job);
-  if (!drafted.length) fail(`nothing was drafted by that job: ${options.job}`);
+  const screen = screenOf(options, recordPath, catalog);
+  const drafted = records.filter((entry) => recordField(entry, 'draftedBy')?.value === options.job
+    || (screen.ids.has(entry.id) && ['draft', 'placeholder'].includes(recordField(entry, 'lifecycle')?.value)));
+  if (!screen.read) {
+    console.error(`notice: no job.json sits beside ${options.record}; only drafts stamped with ${options.job} are read, `
+      + 'not the drafts its screen depends on. Pass the job folder\'s signoff.json as --record to sign the screen off.');
+  }
+  if (!drafted.length) {
+    fail(`nothing was drafted by that job and its screen depends on no draft: ${options.job}. `
+      + 'A job whose screen depends on no draft is signed off state by state; '
+      + 'write its states record and check it with node scripts/check-state-signoff.mjs --job <job folder>');
+  }
 
   const placeholders = drafted.filter(isPlaceholder);
   const skipped = placeholders.map((entry) => ({ ...recordedEntry(entry), reason: 'placeholder' }));
@@ -459,7 +504,7 @@ function promote(options, recordPath) {
   };
   const pendingBytes = Buffer.from(`${JSON.stringify(pending, null, 2)}\n`);
   atomicInstall(recordPath, pendingBytes);
-  const count = finishPending(catalog, recordPath, pendingBytes, pending);
+  const count = finishPending(catalog, recordPath, pendingBytes, pending, screen);
   console.log(`promoted ${count} entries; skipped ${skipped.length} placeholders`);
 }
 

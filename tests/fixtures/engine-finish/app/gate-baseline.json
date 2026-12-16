@@ -1,3 +1,8 @@
 {
-  "raw-value": 1
+  "app/page.tsx": {
+    "radius": 2
+  },
+  "app/untouched.css": {
+    "spacing": 3
+  }
 }
