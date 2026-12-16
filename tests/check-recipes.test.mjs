@@ -490,6 +490,7 @@ const schemaCases = [
   ['minItems', { madeOf: [] }, /madeOf violates its schema; list at least one lower-tier entry/],
   ['uniqueItems', { madeOf: ['primitives.shared.ink', 'primitives.shared.ink'] }, /madeOf violates its schema; remove duplicate items/],
   ['items', { madeOf: [3] }, /madeOf violates its schema; expected string/],
+  ['platform enum', { platform: 'tablet' }, /platform violates its schema; use one of/],
 ];
 
 for (const [keyword, fields, message] of schemaCases) {

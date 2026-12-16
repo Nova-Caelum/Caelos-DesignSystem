@@ -149,6 +149,7 @@ function tryCommand(context, id, modeArgs, extra = {}) {
   return run(process.execPath, [
     path.join(context.designSystem, 'atelier-engine', 'cli.mjs'), 'try',
     ...modeArgs,
+    ...(extra.platform === null ? [] : ['--platform', extra.platform ?? 'mobile']),
     '--id', id,
     '--jobs-root', context.jobsRoot,
     '--app-repo', context.app,
@@ -343,6 +344,7 @@ test('ae try runs a brief job and copies hook shims into both fresh worktrees', 
   assert.match(readFileSync(path.join(summary.jobFolder, 'reference', 'NONE.md'), 'utf8'), /no reference was supplied/iu);
   const job = JSON.parse(readFileSync(path.join(summary.jobFolder, 'job.json'), 'utf8'));
   assert.equal(job.chain, 'creative-try');
+  assert.equal(job.platform, 'mobile');
   assert.equal(job.behaviourVerified, false);
   assert.equal(existsSync(path.join(summary.designSystemWorktree, '.husky', '_')), true);
   assert.equal(existsSync(path.join(summary.appWorktree, '.husky', '_')), true);
@@ -488,6 +490,16 @@ test('ae try refuses invalid or missing prerequisites before creating job or run
       message: /choose exactly one.*--screen.*--brief/iu,
     },
     {
+      name: 'no platform',
+      prepare: (context) => ({ context, mode: ['--brief', path.join(fixtures, 'brief.md')], extra: { platform: null } }),
+      message: /--platform must be mobile, desktop or shared: mobile and desktop use different catalog values/u,
+    },
+    {
+      name: 'unknown platform',
+      prepare: (context) => ({ context, mode: ['--brief', path.join(fixtures, 'brief.md')], extra: { platform: 'tablet' } }),
+      message: /--platform must be mobile, desktop or shared/u,
+    },
+    {
       name: 'missing screen at commit',
       prepare: (context) => ({
         context,
@@ -531,7 +543,7 @@ test('ae try refuses invalid or missing prerequisites before creating job or run
     await t.test(refusal.name, (subtest) => {
       const context = setup(subtest, refusal.setup);
       const prepared = refusal.prepare(context);
-      const result = tryCommand(prepared.context, 'refusal', prepared.mode);
+      const result = tryCommand(prepared.context, 'refusal', prepared.mode, prepared.extra);
       assert.notEqual(result.status, 0);
       assert.match(result.stderr, refusal.message);
       const expected = new Set(refusal.expected?.(context) ?? []);

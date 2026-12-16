@@ -12,6 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { parseJsonSchema, validateJsonOutput } from '../atelier-engine/lib/clean-run.mjs';
 import { renderRebuilt } from './fixtures/apply-hard/render-rebuilt.mjs';
+import { declareShared } from './fixtures/declared-catalog.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const fixtures = path.join(repository, 'tests', 'fixtures', 'apply-hard');
@@ -85,6 +86,8 @@ test('hard-case screen runs through Apply and verifies the real rebuilt page', a
     recursive: true,
     filter: (source) => !['node_modules', '.git'].includes(path.basename(source)),
   });
+  // The fixture tests Apply's wiring, not the platform rule: its catalog copy declares every group.
+  declareShared(path.join(clone, 'token_catalog'));
   const gitEnv = cleanGitEnvironment();
   requireSuccess(run('git', ['init', '--quiet'], clone, gitEnv), 'git init');
   requireSuccess(run('git', ['config', 'gc.auto', '0'], clone, gitEnv), 'git config gc.auto');

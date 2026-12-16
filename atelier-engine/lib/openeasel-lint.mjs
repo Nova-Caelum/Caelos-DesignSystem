@@ -1,5 +1,6 @@
 import {selectorState} from './openeasel-states.mjs'
 import {canonical,hash} from './openeasel-hash.mjs';
+import { declarationFor, platformOf } from './catalog-platform.mjs';
 export {hash};
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
@@ -89,9 +90,9 @@ export function trace(catalog, reference) {
     const leaf = get(catalog, keys);
     if (leaf?.$value == null) return { chain, missing: reference };
     const entry = meta(leaf) ?? {};
-    const namespace = platforms.has(keys[1]) ? keys[1] : null;
-    const scope = Object.hasOwn(entry, 'platform') ? entry.platform : leaf.platform ?? namespace;
-    chain.push({ reference, platform: scope, namespace, status: entry.status, lifecycle: entry.lifecycle, type: leaf.$type,
+    // A path segment such as `shared` names a product area, not a platform.
+    const scope = platformOf(catalog, keys);
+    chain.push({ reference, platform: scope, status: entry.status, lifecycle: entry.lifecycle, type: leaf.$type,
       ...(Object.hasOwn(leaf, 'platform') ? { declaration: leaf.platform } : {}) });
     reference = leaf.$value;
   }
@@ -194,7 +195,9 @@ function audit(use, binding, catalog, platform, report, type) {
     actual: reference ?? raw, expected: expected ?? null, subject, evidence, remedy,
   });
   function checkPlatform(scope, subject) {
-    if (!platforms.has(scope)) issue('unknown-platform', 'incomplete', 'Declare the dependency platform.', subject);
+    if (!platforms.has(scope)) {
+      issue('unknown-platform', 'incomplete', `Refused: ${declarationFor(subject.replace(/^\{|\}$/g, ''))}.`, subject);
+    }
     else if (platforms.has(platform) && scope !== 'shared' && scope !== platform) {
       issue('platform-mismatch', 'error', 'Select a dependency for the requested platform.', subject);
     }
@@ -276,9 +279,6 @@ function audit(use, binding, catalog, platform, report, type) {
       if (Object.hasOwn(token, 'declaration') && token.declaration !== token.platform) {
         checkPlatform(token.declaration, token.reference);
         issue('conflicting-platform', 'incomplete', 'Reconcile the platform declarations.', token.reference);
-      }
-      if (token.namespace && token.namespace !== 'shared' && token.namespace !== token.platform) {
-        checkPlatform(token.namespace, token.reference);
       }
       if ([token.status, token.lifecycle].includes('draft')) {
         issue('draft', 'error', 'Use an approved dependency.', token.reference);

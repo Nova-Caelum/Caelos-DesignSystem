@@ -62,7 +62,23 @@
         "properties": {
           "need": {"type": "string", "minLength": 1},
           "role": {"type": "string", "minLength": 1},
-          "figmaName": {"type": "string", "minLength": 1}
+          "figmaName": {"type": "string", "minLength": 1},
+          "token": {"type": "string", "minLength": 1},
+          "platform": {"type": "string", "enum": ["mobile", "desktop", "shared"]},
+          "declare": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "unknownPlatform": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["token", "declare"],
+        "additionalProperties": false,
+        "properties": {
+          "token": {"type": "string", "minLength": 1},
+          "declare": {"type": "string", "minLength": 1}
         }
       }
     }

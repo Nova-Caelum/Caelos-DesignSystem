@@ -5,6 +5,8 @@ import {
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { PLATFORMS } from './catalog-platform.mjs';
+
 export const engineRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 export const repositoryRoot = path.dirname(engineRoot);
 export const chainsRoot = path.join(engineRoot, 'chains');
@@ -100,6 +102,20 @@ export function readJob(folder) {
     throw new Error('job.json must name a chain; add a valid "chain" and try again');
   }
   return job;
+}
+
+// Mobile and desktop are two interfaces with their own catalog values (Daniel,
+// 2026-12-08), so a step that compares or generates values reads the job's
+// platform and never guesses one.
+export function jobPlatform(job) {
+  const { platform } = job;
+  if (platform === undefined) {
+    throw new Error('job.json declares no platform. Mobile and desktop use different catalog values, so the engine never guesses: add "platform": "mobile", "desktop" or "shared" to job.json and run again');
+  }
+  if (!PLATFORMS.includes(platform)) {
+    throw new Error(`job.json platform ${JSON.stringify(platform)} is not mobile, desktop or shared; set one of those and run again`);
+  }
+  return platform;
 }
 
 function sourceChainPath(name) {

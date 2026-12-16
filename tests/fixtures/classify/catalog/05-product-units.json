@@ -1,5 +1,10 @@
 {
   "units": {
+    "$extensions": {
+      "app.caelos": {
+        "platform": "shared"
+      }
+    },
     "chat": {
       "composer-root": {
         "$extensions": {

@@ -46,16 +46,20 @@ for (const [type, artifactFor, location] of cases) {
     assert.equal(wrong[0].evidence.role.paint, 'cloud-rest');
     const repaired = audit(approved, '--primitives-shared-typography-tone-default');
     assert.deepEqual(errors(repaired), []);
-    assert.equal(repaired.status, 'incomplete');
-    assert.deepEqual(repaired.missingChecks, ['unknown-platform']);
-    assert.deepEqual(repaired.unresolved.map(item => item.subject).sort(),
-      ['{base.color.text-primary}', '{sys.color.text-primary}']);
+    // Every link of the text colour chain is declared shared from evidence of use on both
+    // interfaces (CLS-177), so the repair is clean. The refusal of an undeclared link is
+    // covered in engine-catalog-platform.test.mjs.
+    assert.equal(repaired.status, 'clean');
+    assert.deepEqual(repaired.missingChecks, []);
+    assert.deepEqual(repaired.unresolved, []);
   });
 }
 
 const title = '{ink.shared.title}';
 const other = '{ink.shared.symbol}';
-const fixtureLeaf = ($value, status = 'canon') => ({ $type: 'color', $value, $extensions: { 'app.caelos': { status } } });
+// Every fixture value declares its platform: a path segment such as `shared` is a product area, not a platform.
+const fixtureLeaf = ($value, status = 'canon', platform = 'shared') => ({
+  $type: 'color', $value, $extensions: { 'app.caelos': { status, platform } } });
 function sample() {
   return {
     type: 'ir', artifact: { styles: [{ node: 'title', role: title }] }, platform: 'desktop',
@@ -151,7 +155,7 @@ test('unknown dependencies remain incomplete, cycles, drafts and cross-platform 
   input.catalog.ink.shared.symbol = fixtureLeaf('#abc', 'draft');
   assert.deepEqual(rules(lint(input)), ['draft']);
   input.catalog.ink.shared.title.$value = '{ink.mobile.label}';
-  input.catalog.ink.mobile = { label: fixtureLeaf('#abc') };
+  input.catalog.ink.mobile = { label: fixtureLeaf('#abc', 'canon', 'mobile') };
   assert.deepEqual(rules(lint(input)), ['platform-mismatch']);
   assert.equal(lint({ ...input, platform: 'mobile' }).status, 'clean');
   assert.equal(lint({ ...input, platform: 'shared' }).status, 'failed');
@@ -264,7 +268,9 @@ test('conflicting metadata cannot grant approval or erase a platform restriction
   entry.platform = null;
   assert.deepEqual(lint(input).missingChecks, ['unknown-platform']);
   entry.platform = 'shared';
-  input.catalog.ink.mobile = { title: structuredClone(leaf) };
+  const mobileTitle = structuredClone(leaf);
+  mobileTitle.$extensions['app.caelos'].platform = 'mobile';
+  input.catalog.ink.mobile = { title: mobileTitle };
   leaf.$value = '{ink.mobile.title}';
   assert.deepEqual(rules(lint(input)), ['platform-mismatch']);
 });

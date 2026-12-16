@@ -1,6 +1,7 @@
 {
   "id": "try-apply-chat-6",
   "chain": "apply-try",
+  "platform": "mobile",
   "behaviourVerified": true,
   "appRepository": "/Users/danieleghdami/NovaCaelum_code/caelos-mobile-prototype",
   "app": {

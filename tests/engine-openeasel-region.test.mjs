@@ -10,7 +10,7 @@ import { hash } from '../atelier-engine/lib/openeasel-lint.mjs';
 
 const base = '<div>{items.map(item => <button className="pitch" key={item.id} type="button" disabled={item.disabled} onClick={() => onSelect(item.id)}>{item.label}</button>)}</div>';
 const catalog = { ink: { desktop: { pitch: { $type: 'color', $value: '#51369a',
-  $extensions: { 'app.caelos': { status: 'canon' } } } } }, purposes: { pitch: '{ink.desktop.pitch}' } };
+  $extensions: { 'app.caelos': { status: 'canon', platform: 'desktop' } } } } }, purposes: { pitch: '{ink.desktop.pitch}' } };
 const bindings = [{ part: 'n2', state: 'default', selector: '.pitch', property: 'color',
   pointer: '/styles/0/role', purpose: '/purposes/pitch' }];
 const policy = { catalogPin: hash(catalog) };

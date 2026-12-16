@@ -1,5 +1,5 @@
 import {
-  readFileSync, readdirSync, realpathSync, writeFileSync,
+  existsSync, readFileSync, readdirSync, realpathSync, writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import {
   buildTokenIndex, catalogStatus, isApplicableCatalogStatus, parseComparable, traceTokenToTierZero,
 } from '../../scripts/design-system-enforcer-gate/lib/tokens.mjs';
+import { declarationFor, platformOf, serves } from '../lib/catalog-platform.mjs';
+import { jobPlatform } from '../lib/chain.mjs';
 
 const repositoryRoot = realpathSync(fileURLToPath(new URL('../..', import.meta.url)));
 const defaultCatalogDirectory = path.join(repositoryRoot, 'token_catalog');
@@ -83,6 +85,8 @@ function loadCatalog(catalogDirectory) {
     flattenTokens(root, [], file, tier, tokens);
   }
   const index = buildTokenIndex(tokens, tokens);
+  const trees = roots.map(({ root }) => root);
+  for (const token of tokens) token.platform = platformOf(trees, token.path);
   const tokensByPath = new Map(tokens.map((token) => [token.path, token]));
   return { roots, tokens, tokensByPath, index };
 }
@@ -174,18 +178,37 @@ function normalise(value) {
   return source;
 }
 
-function exactTokens(catalog, observed) {
+// A job compares against its own platform's values: every link of a token's alias
+// chain must serve the job's platform. Returns the first link that does not; a link
+// with no declared platform is unknown and never serves.
+function ineligibleLink(catalog, token, platform) {
+  const seen = new Set();
+  for (let current = token; current && !seen.has(current.path);) {
+    seen.add(current.path);
+    if (!serves(current.platform, platform)) return current;
+    const alias = typeof current.node.$value === 'string' ? /^\{([^}]+)\}$/u.exec(current.node.$value)?.[1] : null;
+    current = alias ? catalog.tokensByPath.get(alias) : null;
+  }
+  return null;
+}
+
+// Tokens whose value equals the observed value and that serve the job's platform. A
+// matching token refused only because a link has no platform goes to `unknown`, the
+// one list of every catalog value classify refused for having no platform.
+function exactTokens(catalog, observed, platform, unknown) {
   const wanted = normalise(observed);
   return [...new Set(catalog.tokens
     .filter((token) => {
       const indexed = catalog.index.byName.get(token.name);
-      return indexed?.value !== null && indexed?.value !== undefined
-        && normalise(indexed.value) === wanted;
+      if (indexed?.value === null || indexed?.value === undefined || normalise(indexed.value) !== wanted) return false;
+      const link = ineligibleLink(catalog, token, platform);
+      if (link && link.platform === null) unknown.add(link.path);
+      return !link;
     })
     .map(({ path: tokenPath }) => tokenPath))].sort();
 }
 
-function resolveRole(catalog, match, rolePath) {
+function resolveRole(catalog, match, rolePath, platform) {
   const entry = findEntry(catalog, match.match);
   const slotRoles = entry?.$extensions?.[appExtension]?.slotRoles;
   const figmaName = valueAt(slotRoles, rolePath);
@@ -201,6 +224,13 @@ function resolveRole(catalog, match, rolePath) {
   }
   const ownToken = catalog.tokensByPath.get(ownTokens[0].path);
   if (!ownToken) fail(`need ${match.need} role path ${rolePath} mapped to missing token ${ownTokens[0].path}`);
+  const other = ineligibleLink(catalog, ownToken, platform);
+  if (other?.platform === null) {
+    return { gap: { need: match.need, role: rolePath, figmaName, token: other.path, declare: declarationFor(other.path) } };
+  }
+  if (other) {
+    return { gap: { need: match.need, role: rolePath, figmaName, platform: other.platform, token: other.path } };
+  }
   let canonToken;
   try {
     canonToken = followToTierZero(catalog, ownToken);
@@ -261,6 +291,8 @@ export function classify({
   const observedFile = path.join(jobFolder, 'observed.json');
   const dispositionsFile = path.join(jobFolder, 'dispositions.json');
   const identityFile = path.join(jobFolder, 'identity-match.json');
+  const jobFile = path.join(jobFolder, 'job.json');
+  const platform = jobPlatform(existsSync(jobFile) ? readJson(jobFile, 'job.json') : {});
   const match = readJson(matchFile, 'match.json');
   const observed = readJson(observedFile, 'observed.json');
   const matches = match.matches;
@@ -271,6 +303,7 @@ export function classify({
   const resolvedByNeed = new Map();
   const unresolved = [];
   const catalogGaps = [];
+  const unknown = new Set();
 
   for (const matchRow of matches) {
     if (!object(matchRow.roles)) continue;
@@ -280,9 +313,10 @@ export function classify({
       for (const rolePath of Object.values(properties)) {
         if (resolved.has(rolePath)) continue;
         try {
-          const result = resolveRole(catalog, matchRow, rolePath);
+          const result = resolveRole(catalog, matchRow, rolePath, platform);
           if (result.gap) {
             catalogGaps.push(result.gap);
+            if (result.gap.declare) unknown.add(result.gap.token);
             resolved.set(rolePath, undefined);
           } else {
             resolved.set(rolePath, result);
@@ -310,7 +344,7 @@ export function classify({
     for (const [state, observation] of Object.entries(observedNeed.states)) {
       if (!object(observation) || observation.present === false || !object(observation.style)) continue;
       for (const [property, observedValue] of Object.entries(observation.style)) {
-        const tokenMatches = exactTokens(catalog, observedValue);
+        const tokenMatches = exactTokens(catalog, observedValue, platform, unknown);
         const rolePath = rolePathForProperty(matchRow, state, observation, property);
         let canon = rolePath ? resolvedByNeed.get(matchRow.need)?.get(rolePath) : undefined;
         let follows;
@@ -347,7 +381,12 @@ export function classify({
     }
   }
 
-  const disposition = { authority, rows, summary, ...(catalogGaps.length ? { catalogGaps } : {}) };
+  const unknownPlatform = [...unknown].sort().map((token) => ({ token, declare: declarationFor(token) }));
+  const disposition = {
+    authority, rows, summary,
+    ...(catalogGaps.length ? { catalogGaps } : {}),
+    ...(unknownPlatform.length ? { unknownPlatform } : {}),
+  };
   writeJson(dispositionsFile, disposition);
   const sendCandidates = matches.filter(({ slot }) => slot === 'toolbar.send');
   const send = sendCandidates.find(({ roles }) => (
@@ -379,9 +418,17 @@ function parseArguments(args) {
 
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   try {
-    const { catalogGaps = [] } = classify(parseArguments(process.argv.slice(2)));
-    if (catalogGaps.length) {
-      console.log(`classify: ${catalogGaps.length} role(s) name a Figma variable no catalog token carries; those properties fall back to tokenize or fill: ${catalogGaps.map(({ need, role, figmaName }) => `${need} ${role} -> ${figmaName}`).join('; ')}`);
+    const { catalogGaps = [], unknownPlatform = [] } = classify(parseArguments(process.argv.slice(2)));
+    const unnamed = catalogGaps.filter(({ token }) => !token);
+    const otherPlatform = catalogGaps.filter(({ platform }) => platform);
+    if (unknownPlatform.length) {
+      console.log(`classify: refused ${unknownPlatform.length} catalog value(s) with no platform; those properties fall back to tokenize or fill: ${unknownPlatform.map(({ declare }) => declare).join('; ')}`);
+    }
+    if (unnamed.length) {
+      console.log(`classify: ${unnamed.length} role(s) name a Figma variable no catalog token carries; those properties fall back to tokenize or fill: ${unnamed.map(({ need, role, figmaName }) => `${need} ${role} -> ${figmaName}`).join('; ')}`);
+    }
+    if (otherPlatform.length) {
+      console.log(`classify: ${otherPlatform.length} role(s) resolve to a value declared for another platform; those properties fall back to tokenize or fill: ${otherPlatform.map(({ need, role, token, platform }) => `${need} ${role} -> ${token} (${platform})`).join('; ')}`);
     }
   } catch (error) {
     console.error(`classify: ${error instanceof Error ? error.message : String(error)}`);

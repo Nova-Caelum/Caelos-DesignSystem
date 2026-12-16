@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 import { classify } from '../atelier-engine/steps/classify.mjs';
 import { parseJsonSchema, validateJsonOutput } from '../atelier-engine/lib/clean-run.mjs';
+import { declareShared } from './fixtures/declared-catalog.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const fixtures = path.join(repository, 'tests', 'fixtures', 'classify');
@@ -18,7 +19,15 @@ function makeJob(t) {
   t.after(() => rmSync(jobFolder, { recursive: true, force: true }));
   cpSync(path.join(fixtures, 'match.json'), path.join(jobFolder, 'match.json'));
   cpSync(path.join(fixtures, 'observed.fixture'), path.join(jobFolder, 'observed.json'));
+  writeFileSync(path.join(jobFolder, 'job.json'), '{ "platform": "mobile" }\n');
   return jobFolder;
+}
+
+// These tests check how roles layer, not platforms: the job reads a declared copy of the real catalog.
+function sharedCatalog(jobFolder) {
+  const folder = path.join(jobFolder, 'catalog');
+  cpSync(path.join(repository, 'token_catalog'), folder, { recursive: true });
+  return declareShared(folder);
 }
 
 function row(dispositions, need, state, property) {
@@ -139,7 +148,7 @@ test('classify layers disabled roles over default roles property by property', (
   style['border-top-left-radius'] = '50%';
   writeFileSync(observedFile, `${JSON.stringify(observed, null, 2)}\n`);
 
-  classify({ jobFolder });
+  classify({ jobFolder, catalogDirectory: sharedCatalog(jobFolder) });
 
   const dispositions = JSON.parse(readFileSync(path.join(jobFolder, 'dispositions.json'), 'utf8'));
   const radius = row(dispositions, 'live-conversation-button', 'rest', 'border-top-left-radius');
@@ -161,7 +170,7 @@ test('classify makes border colour follow the colour canon when both observed co
   style['border-top-color'] = style.color;
   writeFileSync(observedFile, `${JSON.stringify(observed, null, 2)}\n`);
 
-  classify({ jobFolder });
+  classify({ jobFolder, catalogDirectory: sharedCatalog(jobFolder) });
 
   const dispositions = JSON.parse(readFileSync(path.join(jobFolder, 'dispositions.json'), 'utf8'));
   const color = row(dispositions, 'send-message-button', 'draft', 'color');
