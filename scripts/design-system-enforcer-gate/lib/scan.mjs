@@ -1,7 +1,8 @@
 // The engine: runs every rule over one file and returns findings.
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, posix, resolve as resolvePath } from "node:path";
-import { stripComments, blank, lineIndex, kebab, matcher } from "./util.mjs";
+import { fileURLToPath } from "node:url";
+import { stripComments, blank, lineIndex, kebab, matcher, walk } from "./util.mjs";
 import { buildClassIndex, parseCss } from "./css.mjs";
 import { parseMarkup, attr, visualChildCount } from "./markup.mjs";
 import { checkValue, DYN } from "./values.mjs";
@@ -125,6 +126,13 @@ function themeUtilityName(word) {
   name = splitTopLevel(name, "/")[0].trim();
   return name.replace(/^!+|!+$/g, "");
 }
+
+// The design system's authored glyphs are not hand-drawn app artwork. An import is one only when its specifier starts with
+// the package's glyph path and the rest names a file in this repository, matched exactly (no `..`, no other letter case).
+const GLYPH_PREFIX = "caelos-design-system-catalog/glyphs/";
+const glyphDir = resolvePath(dirname(fileURLToPath(import.meta.url)), "../../../assets/icons/authored");
+const glyphs = new Set(existsSync(glyphDir) ? walk(glyphDir) : []);
+const isCatalogGlyph = (spec) => spec.startsWith(GLYPH_PREFIX) && glyphs.has(spec.slice(GLYPH_PREFIX.length).split("?")[0]);
 
 export function createEngine({ root, cfg, index, classGlobal, moduleIdx, defined }) {
   const dims = cfg.compiled;
@@ -258,7 +266,7 @@ export function createEngine({ root, cfg, index, classGlobal, moduleIdx, defined
         }
         if (cfg.icons.enabled) {
           if (forbidden.some((r) => r.test(spec))) add("icon-import", m.index, `import from "${spec}" — icons come only from ${cfg.icons.allowedImports.join(", ")}; pick the glyph the icon glossary lists`);
-          if (/\.svg(\?.*)?$/.test(spec) && !svgOk(f.rel)) add("icon-svg", m.index, `import of ${spec} — hand-drawn SVG in app code; use an icon from ${cfg.icons.component}`);
+          if (/\.svg(\?.*)?$/.test(spec) && !isCatalogGlyph(spec) && !svgOk(f.rel)) add("icon-svg", m.index, `import of ${spec} — hand-drawn SVG in app code; use an icon from ${cfg.icons.component}`);
           if (cfg.icons.allowedImports.includes(spec)) for (const n of clause.replace(/[{}]/g, "").split(",")) { const nm = n.trim().split(/\s+as\s+/).pop(); if (nm) st.iconNames.add(nm); }
         }
       }

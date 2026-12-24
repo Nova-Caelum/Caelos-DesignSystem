@@ -4,7 +4,7 @@ A Node gate that fails UI code whose visual values are not derived from the desi
 
 ## Difference from the source
 
-The only change to the moved program and library files is a reworded comment in `lib/values.mjs`, so the repository's palette check can read it. `npm run check:app` refuses a scan of 0 files or 0 tokens with exit 2.
+The moved program and library files differ from the source in a reworded comment in `lib/values.mjs`, so the repository's palette check can read it, and in the two catalog allowances under [What the app takes from the design system](#what-the-app-takes-from-the-design-system). `npm run check:app` refuses a scan of 0 files or 0 tokens with exit 2.
 
 ```bash
 node scripts/design-system-enforcer-gate/design-system-enforcer-gate.mjs [--config design-system-enforcer-gate.config.json] [--json] [--strict] [--only rule,rule] [repoDir]
@@ -40,11 +40,20 @@ Warnings print `(warn)` before the message. Exemptions are listed at the end wit
 
 Value rules (rule id = dimension): any literal in a governed property, whether in CSS, inline `style`, a styled object, `p-[13px]`, or `'[13px]'`, is a violation unless it is a `var(--token)`. A `var()` from the wrong family is also a violation (`padding: var(--sys-color-text)`). Allowed without a token: `0`, `none`, `inherit`-type keywords, `transparent`/`currentcolor`, `normal`, plus each dimension's `allow`. Unitless numbers inside `calc()` are fine. A colour function is fine when it contains a `var()` (`color-mix(in srgb, var(--x) 50%, transparent)`).
 
-Others: `fallback` (`var(--x, 1px)`), `undefined` (`var(--x)` nobody defines), kit rules (ids from config), `icon-svg` (raw `<svg>`, `.svg` imports), `icon-import` (non-allowed icon packages), `icon-fill` (non-`none` fill).
+Others: `fallback` (`var(--x, 1px)`), `undefined` (`var(--x)` nobody defines), kit rules (ids from config), `icon-svg` (raw `<svg>`, `.svg` imports other than [catalog glyphs](#what-the-app-takes-from-the-design-system)), `icon-import` (non-allowed icon packages), `icon-fill` (non-`none` fill).
 
 Missing-value rules, each with its own severity: `missing-gap` (flex/grid container with 2+ children and no gap, no `space-between` justify, no child margins), `missing-typography` (text element with no `font-size`/`font` from its own class/style, or from an ancestor in the same file when `inherit: "ancestors"`), `missing-motion` (button, `a[href]`, input, select, textarea, summary, `role=button` with no `transition`/`animation` using a motion token).
 
 Exemptions: `data-ui-exempt="<reason>"` on the element (old `data-kit-exempt` accepted), or `/* ui-exempt: <reason> */` / `// ui-exempt: <reason>` on the line or the line above. No reason, no exemption: it is reported as `exempt-reason`.
+
+## What the app takes from the design system
+
+The gate runs from a checkout of this repository, and reads two things from it so that using the design system is not reported as a violation. A copy of the gate without the files beside it allows neither.
+
+- **Glyphs.** An import is not `icon-svg` when its specifier starts exactly with `caelos-design-system-catalog/glyphs/` and the rest, without its `?query`, names a file in `assets/icons/authored` (`…/glyphs/ColorPalette/default.svg?raw`). A relative path, a name with no file, a different letter case and a raw `<svg>` element still fail.
+- **Token names.** When a CSS file the gate reads (scanned or in `classIndex`) has `@import "caelos-design-system-catalog/tokens.css"`, the names in `generated/tokens.css` count as defined. Only the `undefined` rule uses them: they add no token to the value rules, the nearest-token hints or the tier-0 list.
+
+Limit: both are read from this checkout, not from the package version the app has installed. A name or glyph added here after the app's pinned version passes this gate although the app does not have it. A build fails on a missing glyph file; a missing token name needs a check in the app that reads the installed `tokens.css`.
 
 ## Known blind spots
 

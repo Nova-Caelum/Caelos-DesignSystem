@@ -802,3 +802,72 @@ test('test_cli_refuses_missing_directory: CLI refuses missing directory with exi
   const proc = invoke(path.join(root, 'nope'));
   assert.equal(proc.status, 2);
 });
+
+// Catalog glyphs and catalog tokens: what an app takes from this package is not the app's own.
+const GLYPH = 'caelos-design-system-catalog/glyphs/ColorPalette/default.svg';
+const CATALOG_IMPORT = '@import "caelos-design-system-catalog/tokens.css";\n';
+// A name that generated/tokens.css defines and the fixture token sources do not.
+const CATALOG_TOKEN = '--primitives-shared-icon-stroke-weight-default';
+const STROKE_CSS = `.glyph svg { stroke-width: var(${CATALOG_TOKEN}); }\n`;
+const svgImport = (spec) => ({ 'src/a.ts': `import glyph from "${spec}";\nexport const a = glyph;\n` });
+
+test('catalog glyph: an import of an authored glyph is allowed, with or without a query', () => {
+  for (const spec of [GLYPH, `${GLYPH}?raw`]) {
+    const { code, report } = run(svgImport(spec));
+    assert.equal(code, 0, JSON.stringify(report.findings));
+  }
+});
+
+test('catalog glyph: every other .svg import and a raw <svg> still fail', () => {
+  const specs = [
+    './logo.svg',
+    'some-icons/glyphs/ColorPalette/default.svg',
+    `../node_modules/${GLYPH}?raw`,
+    `./${GLYPH}`,
+    'caelos-design-system-catalog/assets/icons/authored/ColorPalette/default.svg',
+    'caelos-design-system-catalog/glyphs/NoSuchGlyph/default.svg?raw',
+    'caelos-design-system-catalog/glyphs/colorpalette/default.svg',
+    'caelos-design-system-catalog/glyphs/../main-chat/main-chat.svg',
+  ];
+  for (const spec of specs) {
+    const { report } = run(svgImport(spec));
+    assert.deepEqual(rules(report), new Set(['icon-svg']), spec);
+  }
+  const { report } = run({ 'src/a.tsx': 'export const A = () => <svg viewBox="0 0 1 1"><path d="M0 0L1 1" /></svg>;\n' }, { missing: MISSING_OFF });
+  assert.deepEqual(rules(report), new Set(['icon-svg']));
+});
+
+test('catalog tokens: a catalog name is defined when the app CSS imports tokens.css', () => {
+  for (const line of [CATALOG_IMPORT, "@import url('caelos-design-system-catalog/tokens.css');\n"]) {
+    const { code, report } = run({ 'src/globals.css': line, 'src/glyph.module.css': STROKE_CSS });
+    assert.equal(code, 0, JSON.stringify(report.findings));
+  }
+});
+
+test('catalog tokens: a made-up name still fails with the import', () => {
+  const { report } = run({ 'src/globals.css': CATALOG_IMPORT, 'src/a.module.css': '.a { stroke-width: var(--no-such-token); }\n' });
+  assert.deepEqual(rules(report), new Set(['undefined']));
+});
+
+test('catalog tokens: without a real import of that file nothing changes', () => {
+  const imports = [
+    '',
+    `/* ${CATALOG_IMPORT.trim()} */\n`,
+    '@import "./caelos-design-system-catalog/tokens.css";\n',
+    '@import "caelos-design-system-catalog/tailwind-theme.css";\n',
+    '.x::after { content: "@import \'caelos-design-system-catalog/tokens.css\'"; }\n',
+  ];
+  for (const line of imports) {
+    const { report } = run({ 'src/globals.css': line, 'src/glyph.module.css': STROKE_CSS });
+    assert.deepEqual(rules(report), new Set(['undefined']), line);
+  }
+});
+
+test('catalog tokens: only the "is it defined" rule reads them', () => {
+  const css = `${STROKE_CSS}.a { padding: ${named('16', 'px')}; color: ${BAD_COLOUR}; font-size: var(${CATALOG_TOKEN}); }\n`;
+  const without = run({ 'src/globals.css': '', 'src/a.module.css': css }).report;
+  const withImport = run({ 'src/globals.css': CATALOG_IMPORT, 'src/a.module.css': css }).report;
+  assert.equal(withImport.tokens, without.tokens);
+  assert.deepEqual(withImport.namesNotReachingTier0, without.namesNotReachingTier0);
+  assert.deepEqual(withImport.findings, without.findings.filter((finding) => finding.rule !== 'undefined'));
+});

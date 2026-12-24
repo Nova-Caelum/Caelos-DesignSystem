@@ -8,7 +8,8 @@
 // Zero dependencies. See README.md.
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { resolve, join, relative, dirname, isAbsolute } from "node:path";
-import { walk, matcher, globToRegExp, lineIndex } from "./lib/util.mjs";
+import { fileURLToPath } from "node:url";
+import { walk, matcher, globToRegExp, lineIndex, stripComments } from "./lib/util.mjs";
 import { loadConfig, expandHome } from "./lib/config.mjs";
 import { parseCssTokens, parseDtcgTokens, readDeclarations, TIER0_READERS, buildTokenIndex, traceTokenToTierZero } from "./lib/tokens.mjs";
 import { parseCss, buildClassIndex } from "./lib/css.mjs";
@@ -114,6 +115,14 @@ for (const [abs, text] of texts) {
 const index = buildTokenIndex([...entries, ...appEntries], declarations, TIER0_READERS);
 for (const n of index.defined) defined.add(n);
 for (const e of appEntries) defined.add(e.name);
+// An app whose CSS imports the design system's tokens.css has those names at run time. They count for the "is it defined"
+// rule only: they stay out of the token index, so no value rule, hint or tier-0 trace reads them. The names come from
+// this checkout's copy, not from the version the app has installed.
+const catalogImport = /(?:^|[;}])\s*@import\s+(?:url\(\s*)?(["'])caelos-design-system-catalog\/tokens\.css\1/;
+const catalogTokens = resolve(dirname(fileURLToPath(import.meta.url)), "../../generated/tokens.css");
+if (existsSync(catalogTokens) && cssTargets.some((f) => catalogImport.test(stripComments(texts.get(f.abs) ?? readFileSync(f.abs, "utf8"), { line: false })))) {
+  for (const { name } of parseCssTokens(catalogTokens)) defined.add(name);
+}
 
 const engine = createEngine({ root, cfg, index, classGlobal, moduleIdx, defined });
 let findings = [], exempt = [], usedTokens = [];
