@@ -75,3 +75,7 @@ use the established decorative or labelled wrapper for accessibility.
 Gauge is adapted from the user-supplied Lucide Gauge SVG, under the Lucide ISC license (see `LICENSE-Lucide-1.87.0.txt`). Its geometry is uniformly fitted and centered to the shared artwork-coverage rule; stroke and ink inherit the existing icon profile tokens.
 
 Drone is adapted from the user-supplied Lucide Drone SVG, under the Lucide ISC license (see `LICENSE-Lucide-1.87.0.txt`). Its geometry is uniformly fitted and centered to the shared artwork-coverage rule; stroke and ink inherit the existing icon profile tokens.
+
+Command and CornerDownLeft are adapted from the Lucide 1.87.0 drawings, under the Lucide ISC and Feather MIT licenses (see `LICENSE-Lucide-1.87.0.txt`). Their geometry is uniformly fitted and centered to the shared artwork-coverage rule. Stroke and ink inherit the existing icon profile tokens.
+
+MessageCircleQuestion is adapted from the Lucide 0.487.0 drawing, the one in the approved Question Alert, under the ISC license (see `LICENSE-Lucide-0.487.0.txt`).

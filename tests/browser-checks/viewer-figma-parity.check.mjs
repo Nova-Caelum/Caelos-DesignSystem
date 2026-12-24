@@ -391,10 +391,11 @@ for (const config of laterTiers) test(`${config.tier.replace('-', ' ').replace('
         return [rect.x - origin.x, rect.y - origin.y, rect.width, rect.height]
           .map((value) => Math.round(value / scale * 100) / 100);
       };
+      const [detailsX, detailsY, detailsWidth, detailsHeight] = relative(card.querySelector('details'));
       return {
         family: card.closest('[data-figma-family]').getAttribute('data-figma-family'),
         source: card.querySelector('[data-block="source"]').textContent,
-        details: relative(card.querySelector('details')),
+        details: [detailsX, detailsY - bed.offsetHeight, detailsWidth, detailsHeight],
         cardSize: [card.offsetWidth, card.offsetHeight], bedSize: [bed.offsetWidth, bed.offsetHeight],
         rowSizes: [...card.parentElement.querySelectorAll(':scope > [data-figma-card]')].map((peer) => {
           const peerBed = peer.querySelector('.live-component');
@@ -410,7 +411,8 @@ for (const config of laterTiers) test(`${config.tier.replace('-', ' ').replace('
     }));
     assert.equal(glyphLayouts[0].family, 'Glyph / Default + Comfortable');
     // Repacking sibling insertions can place a taller Figma bed in MainChat's row.
-    // The shared subgrid stretches every bed in that row; icon positions stay unchanged.
+    // The shared subgrid stretches every bed in that row; icon positions stay unchanged,
+    // and details keep their distance from the bed's bottom edge.
     const recipe = ({ cardSize, bedSize, rowSizes, ...layout }) => layout;
     assert.deepEqual(recipe(glyphLayouts[0]), recipe(glyphLayouts[1]), 'Main Chat uses the same minimum bed, labels, frames and offsets as Plus');
     assert.deepEqual(recipe(glyphLayouts[0]), recipe(glyphLayouts[2]), 'Main Chat uses the same minimum bed, labels, frames and offsets as ArrowDown');

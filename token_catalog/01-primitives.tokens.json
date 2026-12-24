@@ -2047,6 +2047,16 @@
                   }
                 },
                 {
+                  "glyph": "MessageCircleQuestion",
+                  "action": "Question",
+                  "meaning": "The agent asks the person a question.",
+                  "source": "assets/icons/authored/MessageCircleQuestion/default.svg",
+                  "profileSources": {
+                    "default": "assets/icons/authored/MessageCircleQuestion/default.svg",
+                    "comfortable": "assets/icons/authored/MessageCircleQuestion/comfortable.svg"
+                  }
+                },
+                {
                   "glyph": "MessagesCircle",
                   "action": "Conversation",
                   "meaning": "An exchange of messages represented by overlapping speech bubbles.",
@@ -2317,6 +2327,26 @@
                   "glyph": "ArrowUp",
                   "action": "Send message",
                   "meaning": "Primary action when ready to submit."
+                },
+                {
+                  "glyph": "Command",
+                  "action": "Command key",
+                  "meaning": "Command key, shown in a keyboard shortcut.",
+                  "source": "assets/icons/authored/Command/default.svg",
+                  "profileSources": {
+                    "default": "assets/icons/authored/Command/default.svg",
+                    "comfortable": "assets/icons/authored/Command/comfortable.svg"
+                  }
+                },
+                {
+                  "glyph": "CornerDownLeft",
+                  "action": "Return key",
+                  "meaning": "Return key, shown in a keyboard shortcut.",
+                  "source": "assets/icons/authored/CornerDownLeft/default.svg",
+                  "profileSources": {
+                    "default": "assets/icons/authored/CornerDownLeft/default.svg",
+                    "comfortable": "assets/icons/authored/CornerDownLeft/comfortable.svg"
+                  }
                 },
                 {
                   "glyph": "Square",
