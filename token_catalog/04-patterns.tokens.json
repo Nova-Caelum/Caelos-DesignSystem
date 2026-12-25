@@ -1054,6 +1054,21 @@
             ]
           }
         }
+      },
+      "testRecipe": {
+        "$extensions": {
+          "app.caelos": {
+            "status": "provisional",
+            "lifecycle": "draft",
+            "platform": "desktop",
+            "slots": {
+              "root": {}
+            },
+            "contents": {
+              "common": {}
+            }
+          }
+        }
       }
     }
   }
