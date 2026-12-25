@@ -7,6 +7,7 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { serveStatic } from '../../scripts/behaviour-check/run-behaviours.mjs';
+import { answerForGithub } from '../../viewer/check-viewer.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const require = createRequire(import.meta.url);
@@ -45,6 +46,7 @@ after(async () => {
 async function openPage(t, hash = '') {
   const page = await browser.newPage({ viewport: Object.fromEntries([['width', 1440], ['height', 900]]) });
   t.after(() => page.close());
+  await answerForGithub(page);
   await page.goto(`${server.url}${hash}`, { waitUntil: 'load' });
   await page.waitForFunction(() => [...document.querySelectorAll('.react-flow__node')]
     .every((node) => node.style.visibility === 'visible'));

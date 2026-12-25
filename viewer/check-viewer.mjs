@@ -151,6 +151,10 @@ export async function resolveInteractionLocators(live) {
   return count > 0 ? Array.from({ length: count }, (_, index) => markedControls.nth(index)) : [live];
 }
 
+// The page asks GitHub for the newest commit, to say whether it is stale. A check answers that call itself: GitHub
+// refuses when too many calls come from one machine.
+export const answerForGithub = (page) => page.route('https://api.github.com/**', (route) => route.fulfill({ status: 200, body: 'viewer-check' }));
+
 export async function createPlaywrightDriver(baseUrl, { chromium: injectedChromium } = {}) {
   let chromium = injectedChromium;
   if (!chromium) {
@@ -172,6 +176,7 @@ export async function createPlaywrightDriver(baseUrl, { chromium: injectedChromi
   }
 
   const page = await browser.newPage();
+  await answerForGithub(page);
   page.setDefaultTimeout(5_000);
   const response = await page.goto(baseUrl, { waitUntil: 'load' });
   if (!response || response.status() >= 400) {
