@@ -1,0 +1,66 @@
+cloud-rest:
+  color: '{primitives.shared.typography.tone.default}'
+  background-color: color-mix(in srgb, {primitives.shared.cloud.body} {primitives.shared.cloud.body-alpha}, transparent)
+  background-image: linear-gradient({primitives.shared.cloud.angle}, color-mix(in srgb, {primitives.shared.cloud.wash-start} {primitives.shared.cloud.wash-start-alpha}, transparent), color-mix(in srgb, {primitives.shared.cloud.wash-end} {primitives.shared.cloud.wash-end-alpha}, transparent))
+cloud-engaged:
+  color: '{primitives.shared.recipes-focus.foreground}'
+  background-color: color-mix(in srgb, {primitives.shared.cloud.body} {primitives.shared.cloud.body-alpha}, transparent)
+  background-image: linear-gradient({primitives.shared.cloud.angle}, color-mix(in srgb, {primitives.shared.cloud.wash-start} {primitives.shared.cloud.wash-start-alpha}, transparent), color-mix(in srgb, {primitives.shared.cloud.wash-end} {primitives.shared.cloud.wash-end-alpha}, transparent))
+  box-shadow: '{primitives.shared.surface.button.glow-offset} {primitives.shared.surface.button.glow-offset} {primitives.shared.recipes-focus.glow-blur} color-mix(in srgb, {primitives.shared.recipes-focus.glow-ink} {primitives.shared.recipes-focus.glow-opacity}, transparent)'
+glass-pressed:
+  layerStyle: primitives.shared.glass
+  color: '{sys.color.ready}'
+cloud-success:
+  color: '{sys.color.success}'
+  background-color: color-mix(in srgb, {primitives.shared.cloud.body} {primitives.shared.cloud.body-alpha}, transparent)
+  background-image: linear-gradient({primitives.shared.cloud.angle}, color-mix(in srgb, {primitives.shared.cloud.wash-end} {primitives.shared.cloud.wash-end-alpha}, transparent), color-mix(in srgb, {primitives.shared.cloud.wash-end} {primitives.shared.cloud.wash-end-alpha}, transparent))
+surface-disabled:
+  color: '{primitives.shared.typography.tone.dim}'
+  background-color: '{primitives.shared.surface.button.disabled-bed}'
+accent-rest:
+  color: '{primitives.shared.typography.tone.default}'
+  text-shadow: 0 0 {primitives.shared.surface.button.halo-inner-blur} color-mix(in srgb, {primitives.shared.surface.button.halo-ink} {primitives.shared.surface.button.halo-rest-inner-alpha}, transparent), 0 0 {primitives.shared.surface.button.halo-outer-blur} color-mix(in srgb, {primitives.shared.surface.button.halo-ink} {primitives.shared.surface.button.halo-rest-outer-alpha}, transparent)
+  background-color: color-mix(in srgb, {primitives.shared.surface.button.default} {primitives.shared.surface.button.rest-mix}, {primitives.shared.surface.button.bed})
+  background-image: radial-gradient(ellipse {primitives.shared.surface.button.lens-radius-x} {primitives.shared.surface.button.lens-radius-y} at 50% 50%, color-mix(in srgb, {primitives.shared.surface.button.lens-ink} {primitives.shared.surface.button.lens-rest-alpha}, transparent), transparent 100%), linear-gradient({primitives.shared.surface.button.wash-angle}, color-mix(in srgb, {primitives.shared.surface.button.wash-start}
+    {primitives.shared.surface.button.wash-rest-alpha}, transparent), transparent {primitives.shared.surface.button.wash-clear-at}, color-mix(in srgb, {primitives.shared.surface.button.wash-end} {primitives.shared.surface.button.wash-rest-alpha}, transparent))
+  box-shadow: '{primitives.shared.surface.button.glow-offset} {primitives.shared.surface.button.glow-offset} {base.blur.px-12} color-mix(in srgb, {primitives.shared.surface.button.default} {base.opacity.fraction-0-07}, transparent)'
+accent-engaged:
+  color: '{primitives.shared.typography.tone.default}'
+  text-shadow: 0 0 {primitives.shared.surface.button.halo-inner-blur} color-mix(in srgb, {primitives.shared.surface.button.halo-ink} {primitives.shared.surface.button.halo-engaged-inner-alpha}, transparent), 0 0 {primitives.shared.surface.button.halo-outer-blur} color-mix(in srgb, {primitives.shared.surface.button.halo-ink} {primitives.shared.surface.button.halo-engaged-outer-alpha}, transparent)
+  background-color: color-mix(in srgb, {primitives.shared.surface.button.hover} {primitives.shared.surface.button.engaged-mix}, {primitives.shared.surface.button.bed})
+  background-image: radial-gradient(ellipse {primitives.shared.surface.button.lens-radius-x} {primitives.shared.surface.button.lens-radius-y} at 50% 50%, color-mix(in srgb, {primitives.shared.surface.button.lens-ink} {primitives.shared.surface.button.lens-engaged-alpha}, transparent), transparent 100%), linear-gradient({primitives.shared.surface.button.wash-angle}, color-mix(in srgb, {primitives.shared.surface.button.wash-start}
+    {primitives.shared.surface.button.wash-engaged-alpha}, transparent), transparent {primitives.shared.surface.button.wash-clear-at}, color-mix(in srgb, {primitives.shared.surface.button.wash-end} {primitives.shared.surface.button.wash-engaged-alpha}, transparent))
+  box-shadow: '{primitives.shared.surface.button.glow-offset} {primitives.shared.surface.button.glow-offset} {primitives.shared.recipes-focus.glow-blur} color-mix(in srgb, {primitives.shared.recipes-focus.glow-ink} {primitives.shared.recipes-focus.glow-opacity}, transparent)'
+accent-pressed:
+  color: '{primitives.shared.typography.tone.default}'
+  background-color: color-mix(in srgb, {primitives.shared.surface.button.pressed} {primitives.shared.surface.button.tint}, {primitives.shared.surface.button.bed})
+  background-image: linear-gradient({primitives.shared.cloud.angle}, color-mix(in srgb, {primitives.shared.cloud.wash-start} {primitives.shared.cloud.wash-start-alpha}, transparent), color-mix(in srgb, {primitives.shared.cloud.wash-end} {primitives.shared.cloud.wash-end-alpha}, transparent))
+  box-shadow: '{primitives.shared.surface.button.glow-offset} {primitives.shared.surface.button.glow-offset} {base.blur.px-12} color-mix(in srgb, {primitives.shared.surface.button.default} {base.opacity.fraction-0-07}, transparent)'
+accent-success:
+  color: '{primitives.shared.typography.tone.default}'
+  background-color: color-mix(in srgb, {primitives.shared.surface.button.success} {primitives.shared.surface.button.tint}, {primitives.shared.surface.button.bed})
+ink-rest:
+  color: '{primitives.shared.typography.tone.default}'
+ink-engaged:
+  color: '{primitives.shared.recipes-focus.foreground}'
+  text-shadow: '{primitives.shared.surface.button.glow-offset} {primitives.shared.surface.button.glow-offset} {primitives.shared.recipes-focus.glow-blur} color-mix(in srgb, {primitives.shared.recipes-focus.glow-ink} {base.opacity.fraction-0-5}, transparent)'
+ink-pressed:
+  color: '{sys.color.ready}'
+  text-decoration-line: underline
+ink-success:
+  color: '{sys.color.success}'
+ink-disabled:
+  color: '{primitives.shared.typography.tone.dim}'
+danger-rest:
+  color: '{sys.color.danger}'
+  background-color: color-mix(in srgb, {sys.color.danger} {base.opacity.fraction-36-of-255}, transparent)
+danger-engaged:
+  color: '{sys.color.danger}'
+  background-color: color-mix(in srgb, {sys.color.danger} {base.opacity.fraction-36-of-255}, transparent)
+  border-color: color-mix(in srgb, {sys.color.danger} 26%, transparent)
+  box-shadow: 0 0 {base.blur.px-12} color-mix(in srgb, {sys.color.danger} {base.opacity.fraction-36-of-255}, transparent)
+highlight-engaged:
+  layerStyle: primitives.shared.menuFeather
+  color: '{primitives.shared.recipes-focus.foreground}'
+highlight-pressed:
+  color: '{primitives.shared.recipes-focus.foreground}'

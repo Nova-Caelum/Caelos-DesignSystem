@@ -1,0 +1,76 @@
+id: overlays.shared.flow-item-menu
+isVariantOf: overlays.shared.menu   # its family. Only a link: nothing is copied from it
+description: The menu that drops down from the three-dot button at the top of a chat, task or file on the phone. It lists what you can do, such as Rename. It is a small panel of dark glass with round corners. Thin lines split the rows into groups.
+tier: 3
+platform: mobile
+lifecycle: draft
+
+slots:                      # what goes inside. Different on each menu
+  group:   { part: group, accepts: [heading, row], min: 1 }   # no max: one copy for each group, with its own heading and rows
+  heading: { part: heading, accepts: [text], max: 1 }
+  row:     { part: row, accepts: [component:controls.shared.button-menu-row], min: 1 }
+
+props:                      # what you choose. Different on each menu
+  aria-label: { type: string, required: true }   # the name a screen reader says
+
+examples:
+  default:
+    aria-label: Chat actions
+    group:
+      - heading: Weekly planning
+        row: [{ icon: Pencil, label: Rename }, { icon: Archive, label: Archive, confirm: true }]
+      - row: [{ icon: Folder, label: Files }]
+
+fixed:                      # the same on every menu
+  anatomy:
+    root:
+      layerStyle: primitives.shared.glass
+      contains: [group]
+      display: grid
+      position: absolute
+      top: 100%
+      right: "{base.space.px-12}"
+      z-index: 40
+      width: "min(calc(100% - {base.space.px-24}), {base.size.px-280})"
+      max-height: 70vh
+      overflow-y: auto
+      margin-top: "{base.space.px-6}"
+      padding: "{base.space.px-6}"
+      border-radius: "{base.radius.xl}"
+    group:             # slot
+      contains: [separator, heading, row]
+      display: grid
+    separator:
+      height: "{primitives.shared.foundation.separator.thickness}"
+      margin: "{base.space.px-6} {base.space.px-12}"
+      background-color: "{primitives.shared.foundation.separator.ink}"
+    heading:           # slot
+      padding: "{base.space.px-6} {base.space.px-12}"
+      overflow-wrap: anywhere
+      font-size: "{host.text-size}"
+      line-height: "{host.text-line}"
+      font-weight: "{base.type.weight.semibold}"
+      color: "{sys.color.text-tertiary}"
+    row:               # slot
+      component: controls.shared.button-menu-row
+      props: { size: "{host.size}" }
+      min-height: "{host.touch-target}"
+      font-size: "{host.text-size}"
+      line-height: "{host.text-line}"
+
+  rules:
+    - { id: first-group, when: { first: group }, separator: { display: none } }
+
+  behavior:
+    open:  The three-dot button opens it. The keyboard goes to the first row you can use.
+    close: Running a row, Escape, the three-dot button, or a press outside the header closes it. The keyboard goes back to the three-dot button.
+    keyboard: { ArrowDown: next row, ArrowUp: row before, Home: first row, End: last row, Tab: next row, Escape: close }   # after the last row comes the first. Rows that are off are skipped
+
+  accessibility: { role: menu, group: { role: group, aria-label: heading }, separator: { role: separator } }   # a group with no heading has no name
+
+  needs-from-host:          # the phone's size setting picks one of the three
+    size:         { compact: compact, default: default, comfortable: comfortable }   # icons of 16, 20 or 24px
+    touch-target: { compact: "{base.size.px-44}", default: "{base.size.px-48}", comfortable: "{base.size.px-54}" }
+    text-size:    { compact: "{base.type.size.px-12}", default: "{base.type.size.px-16}", comfortable: "{base.type.size.px-18}" }
+    text-line:    { compact: "{base.type.line.px-20}", default: "{base.type.line.px-24}", comfortable: "{base.type.line.px-24}" }
+    place: inside the header, which is position relative

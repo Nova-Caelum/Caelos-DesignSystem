@@ -1,0 +1,34 @@
+id: primitives.shared.icon
+isVariantOf: none
+description: One small line drawing, such as a key or a pencil. One colour, thin lines, round ends, in a square frame. It helps you see what something is before you read the words. The drawing itself is a glyph.
+tier: 1
+platform: shared
+lifecycle: draft
+
+slots: none
+
+props:                      # what you choose. Different on each icon
+  glyph: { enum: primitives.shared.icon.glossary, required: true }   # any name in our icon list
+  size:  { enum: [compact, default, comfortable], default: default }   # 16, 20 or 24px
+
+examples:
+  default: { glyph: KeyRound }
+
+fixed:                      # the same on every icon
+  anatomy:
+    root:
+      width: "{primitives.shared.icon.size}"
+      height: "{primitives.shared.icon.size}"
+      flex-shrink: 0
+      color: inherit         # the same colour as the words beside it, so it turns blue or red with them
+      fill: none
+      stroke: currentColor
+      stroke-width: calc(100% / 12)   # always 1/12 of the frame: 1.333px at 16, 1.667px at 20, 2px at 24
+      stroke-linecap: round
+      stroke-linejoin: round
+
+  rules:
+    - { id: compact,     when: { size: compact }, root: { width: "{base.size.px-16}", height: "{base.size.px-16}" } }
+    - { id: comfortable, when: { size: comfortable }, root: { width: "{base.size.px-24}", height: "{base.size.px-24}" } }
+
+  accessibility: { aria-hidden: true }   # a screen reader skips it and reads the words beside it

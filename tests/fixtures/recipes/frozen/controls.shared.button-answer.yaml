@@ -1,0 +1,53 @@
+id: controls.shared.button-answer
+isVariantOf: controls.shared.button   # its family. Only a link: nothing is copied from it
+description: One answer to a question. A wide tonal Button with the words on the left. Long answers wrap to a second line. A check mark shows on the right of the answer you picked.
+tier: 2
+platform: desktop
+lifecycle: draft
+
+slots:                      # what goes inside. Different on each answer
+  label: { part: label, accepts: [text], min: 1, max: 1 }
+
+props:                      # what you choose. Different on each answer
+  selected: { type: boolean, default: false }
+  disabled: { type: boolean, default: false }
+
+examples:
+  default: { label: A concise overview, selected: true }
+
+fixed:                      # the same on every answer
+  anatomy:
+    root:
+      contains: [label, checkmark]
+      display: flex
+      align-items: center
+      justify-content: space-between
+      text-align: left
+      white-space: normal    # a long answer wraps
+      width: 100%
+      height: auto
+      min-height: "{base.size.px-36}"
+      padding: "{base.space.px-8} {base.space.px-16} {base.space.px-8} {base.space.px-24}"
+      gap: "{base.space.px-15}"
+      border: 1px solid transparent
+      border-radius: 10px
+    label: {}          # slot
+    checkmark:
+      when: { selected: true }
+      component: primitives.shared.icon
+      props: { glyph: Check }
+      width: 15px
+      height: 15px
+
+  states:
+    default:  { layerStyle: primitives.shared.layerStyles.cloud-rest }
+    selected: { layerStyle: primitives.shared.layerStyles.cloud-rest }
+    hover:    { layerStyle: primitives.shared.layerStyles.cloud-engaged }
+    focus:    { layerStyle: primitives.shared.layerStyles.cloud-engaged }
+    pressed:  { layerStyle: primitives.shared.layerStyles.glass-pressed }
+    disabled: { layerStyle: primitives.shared.layerStyles.surface-disabled }
+
+  behavior:
+    activate: Picks this answer and lets go of the one picked before. You can change it until the last question has an answer, but you cannot unpick it.
+
+  accessibility: { role: button, aria-pressed: selected }
