@@ -7,6 +7,10 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { hash } from '../atelier-engine/lib/openeasel-hash.mjs';
+import { planRepair } from '../atelier-engine/lib/openeasel-project.mjs';
+import { landToken } from '../atelier-engine/steps/generate.mjs';
+
 const root = fileURLToPath(new URL('..', import.meta.url));
 const checker = path.join(root, 'scripts/check-cards.mjs');
 const card = 'recipes/controls.shared.button-answer.yaml';
@@ -201,4 +205,156 @@ test('a candidate from before the cards passes, unless it adds an older recipe',
   passes(fixture);
   fixture.edit(controls, (data) => { appOf(data, 'controls.shared.chip').slots = {}; });
   refused(fixture, /controls\.shared\.chip .*slots/);
+});
+
+const readme = 'recipes/README.md';
+const primitives = 'token_catalog/01-primitives.tokens.json';
+const words = 'recipes/words.csv';
+const allowed = 'recipes/allowed.yaml';
+const rewrite = (fixture, name, from, to) => {
+  const text = readFileSync(fixture.file(name), 'utf8');
+  assert.ok(text.includes(from), `${name} holds ${from}`);
+  writeFileSync(fixture.file(name), text.replace(from, to));
+};
+const allowing = (entries) => ({ before: (base) => base.write(allowances, `${JSON.stringify(entries)}\n`) });
+const value = (extension) => ({ $type: 'number', $value: 0.5, $extensions: { 'app.caelos': extension } });
+
+test('the review mark in the README never causes a refusal, any other change does', (t) => {
+  const fixture = candidate(t);
+  rewrite(fixture, readme, '**Daniel reviewed:** no', '**Daniel reviewed:** yes, 2026-12-26 (read it all)');
+  passes(fixture);
+  rewrite(fixture, readme, 'A card links only to its own tier or lower.', 'A card links to any tier.');
+  refused(fixture, /recipes\/README\.md: the rule file changed/);
+
+  const second = candidate(t);
+  appendFileSync(second.file(readme), '**Daniel reviewed:** yes. A card links to any tier.\n');
+  refused(second, /recipes\/README\.md: the rule file changed/);
+});
+
+test('an allowed README change still passes after the review mark changes', (t) => {
+  const changed = readFileSync(path.join(root, readme), 'utf8').replace(/^\*\*Daniel reviewed:\*\*.*$/m, '');
+  const sha256 = createHash('sha256').update(`${changed}One more rule.\n`).digest('hex');
+  const fixture = candidate(t, allowing([{ file: readme, sha256, words: 'Yes.', date: '2026-12-25' }]));
+  appendFileSync(fixture.file(readme), 'One more rule.\n');
+  rewrite(fixture, readme, '**Daniel reviewed:** no', '**Daniel reviewed:** yes');
+  passes(fixture);
+});
+
+// The value exactly as gap-repair writes it: the real plan, then the real landing.
+function landedValue() {
+  const project = 'sketch';
+  const platform = 'mobile';
+  const leaf = ($value, meta) => ({ $type: 'color', $value,
+    $extensions: { 'app.caelos': { platform, status: 'canon', lifecycle: 'promoted', ...meta } } });
+  const use = { part: 'label', purpose: 'selected label', state: 'selected', variant: 'compact', property: 'color' };
+  const tiers = {
+    '00-semantic.dark.tokens.json': { sys: { color: { ink: leaf('#123456', { tier: 0 }), light: leaf('#789abc', { tier: 0 }) } } },
+    '01-primitives.tokens.json': { primitives: { mobile: { tab: {
+      idle: leaf('{sys.color.light}', { tier: 1, ...use, purpose: 'idle label', state: 'idle' }) } } } },
+  };
+  const recipe = { name: '@example/design', entry: 'mobile', component: 'Tab', platform, selector: '.tab',
+    version: '1.0.0', input: 'primitives.mobile.tab.selected', purpose: use.purpose };
+  const draft = { version: 1, places: [{ occurrence: 'a', raw: '#123456', ...use }], gaps: [] };
+  const request = { base: hash(tiers), draft, job: 'job-1', evidence: hash(draft),
+    addition: { occurrence: 'a', value: '#123456', path: recipe.input, reference: '{sys.color.ink}',
+      rationale: 'Restore documented selection.' } };
+  const { scope, operation } = planRepair({ project, platform, recipe, tiers, dependency: hash('pin'), ...request });
+  const landed = landToken(tiers, scope.change, { project, operation, draftedBy: request.job,
+    draftedAt: new Date().toISOString(), owner: recipe.component, evidence: request.evidence, base: request.base,
+    provisional: ['$value'], rationale: request.addition.rationale });
+  return landed['01-primitives.tokens.json'].primitives.mobile.tab.selected;
+}
+
+test('a value that gap-repair lands is a value, not a recipe', (t) => {
+  const landed = landedValue();
+  const fields = Object.keys(landed.$extensions['app.caelos']);
+  for (const field of ['siblings', 'dependencies', 'state', 'variant', 'condition']) assert.ok(fields.includes(field), field);
+  const fixture = candidate(t);
+  fixture.edit(primitives, (data) => { data.primitives.shared.landed = { one: landed }; });
+  passes(fixture);
+});
+
+test('the fields of a landed value still count on a node without a value', (t) => {
+  const fixture = candidate(t);
+  fixture.edit(controls, (data) => { appOf(data, 'controls.shared.chip').variant = ['a']; });
+  refused(fixture, /controls\.shared\.chip holds variant/);
+});
+
+test('a made-up word is refused unless the base allows it', (t) => {
+  const row = 'fanciness,prop name,me,ours: I like it\n';
+  const added = candidate(t);
+  appendFileSync(added.file(words), row);
+  refused(added, /recipes\/words\.csv: "fanciness" is a word of our own/);
+
+  const changed = candidate(t);
+  rewrite(changed, words, 'id,top,Tokens Studio; Adobe,standard', 'id,top,Tokens Studio; Adobe,ours: mine now');
+  refused(changed, /recipes\/words\.csv: "id" is a word of our own/);
+
+  const allowedByBase = candidate(t, allowing([{ word: 'fanciness', words: 'Yes, that word.', date: '2026-12-25' }]));
+  appendFileSync(allowedByBase.file(words), row);
+  passes(allowedByBase);
+
+  const standard = candidate(t);
+  appendFileSync(standard.file(words), 'fanciness,prop name,ARIA,standard\n');
+  passes(standard);
+});
+
+test('the list of owed links may only shrink', (t) => {
+  const extra = '  - card: controls.shared.button-answer\n    link: overlays.shared.alert.icon-gap\n    reason: because\n';
+  const fixture = candidate(t);
+  rewrite(fixture, allowed, 'owed:\n', `owed:\n${extra}`);
+  refused(fixture, /recipes\/allowed\.yaml: controls\.shared\.button-answer .*overlays\.shared\.alert\.icon-gap.*may only shrink/);
+
+  const smaller = candidate(t, { before: (base) => rewrite(base, allowed, 'owed:\n', `owed:\n${extra}`) });
+  rewrite(smaller, allowed, extra, '');
+  passes(smaller);
+});
+
+test('an older recipe inside a plain field is refused when it is new or changed', (t) => {
+  for (const [field, content] of [['note', { slots: { a: 1 }, kind: 'button' }], ['rules', [{ deep: [{ states: { on: {} , off: { a: 1 } } }] }]]]) {
+    const fixture = candidate(t);
+    fixture.edit(controls, (data) => { appOf(data, 'controls.shared.chip')[field] = content; });
+    refused(fixture, new RegExp(`02-controls\\.tokens\\.json: controls\\.shared\\.chip ${field}.*older-shape recipe`));
+  }
+  const onValue = candidate(t);
+  onValue.edit(primitives, (data) => { data.primitives.shared.hidden = { one: value({ state: { slots: { a: 1 } } }) }; });
+  refused(onValue, /primitives\.shared\.hidden\.one state\.slots/);
+
+  const inDescription = candidate(t);
+  inDescription.edit(controls, (data) => { data.controls.shared.chip.$description = { kind: 'button' }; });
+  refused(inDescription, /controls\.shared\.chip \$description\.kind/);
+});
+
+test('a hidden recipe that the base already holds stays allowed until it changes', (t) => {
+  const fixture = candidate(t, {
+    before: (base) => base.edit(controls, (data) => { appOf(data, 'controls.shared.chip').note = { slots: { a: 1 } }; }),
+  });
+  passes(fixture);
+  fixture.edit(controls, (data) => { appOf(data, 'controls.shared.chip').note.text = 'beside it'; });
+  passes(fixture);
+  fixture.edit(controls, (data) => { appOf(data, 'controls.shared.chip').note.slots.a = 2; });
+  refused(fixture, /controls\.shared\.chip note\.slots/);
+});
+
+test('an older recipe in a JSON file with another name is refused', (t) => {
+  for (const content of [{ x: { $extensions: { 'app.caelos': { kind: 'button', slots: { a: 1 } } } } },
+    { x: { $extensions: { 'app.caelos': { anatomy: { root: 1 } } } } }, { recipe: { variants: { size: ['sm'] } } }]) {
+    const fixture = candidate(t);
+    fixture.write('token_catalog/more/extra-recipes.json', JSON.stringify(content));
+    refused(fixture, /token_catalog\/more\/extra-recipes\.json: .*older-shape recipe/);
+  }
+});
+
+test('the version lock may hold new fingerprints', (t) => {
+  const fixture = candidate(t);
+  fixture.edit('token_catalog/versions.lock.json', (data) => {
+    data.entries['controls.shared.new'] = { variants: { sm: hash('a') }, variantContentFingerprints: {} };
+  });
+  passes(fixture);
+});
+
+test('an unused catalog value says what to do next', (t) => {
+  const fixture = candidate(t);
+  fixture.edit(primitives, (data) => { data.primitives.shared.icon.spare = value({ lifecycle: 'draft' }); });
+  refused(fixture, /primitives\.shared\.icon: the catalog value spare is not used\. Use it on a card, or name it in recipes\/allowed\.yaml with the reason/);
 });

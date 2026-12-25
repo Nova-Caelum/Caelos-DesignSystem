@@ -486,7 +486,7 @@ export function unusedValues(source) {
 
 // ---------------------------------------------------------------- the folder
 
-function csvRows(text) {
+export function csvRows(text) {
   const rows = [[]];
   let cell = '';
   let quoted = false;

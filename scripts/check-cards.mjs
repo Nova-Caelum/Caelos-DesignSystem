@@ -7,7 +7,7 @@ import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
-import { loadCatalog, loadRecipes } from '../atelier-engine/lib/recipe.mjs';
+import { csvRows, loadCatalog, loadRecipes, parseYaml } from '../atelier-engine/lib/recipe.mjs';
 import {
   baseTree, createContext, guardBaseNone, object, options, readCandidateJson, readTreeJson, treeFiles,
 } from './check-recipes.mjs';
@@ -15,7 +15,10 @@ import {
 const catalog = 'token_catalog';
 const olderFile = `${catalog}/older-recipes.json`;
 const allowancesFile = `${catalog}/card-rules.exceptions.json`;
-const ruleFiles = ['recipes/README.md', 'recipes/aria-names.txt', 'recipes/css-properties.txt'];
+const readmeFile = 'recipes/README.md';
+const wordsFile = 'recipes/words.csv';
+const allowedFile = 'recipes/allowed.yaml';
+const ruleFiles = [readmeFile, 'recipes/aria-names.txt', 'recipes/css-properties.txt'];
 const rules = 'The rules are in recipes/README.md.';
 
 // The catalog fields that are status, provenance or plain values. Every other field on a catalog node
@@ -29,37 +32,86 @@ const PLAIN = new Set([
   'source', 'reference', 'review', 'reviewNotes', 'darkReview', 'loadingReview', 'candidateReview', 'open',
   'openRequirements', 'codeSyntax', 'rules', 'scope', 'organization', 'consolidation', 'glossary',
 ]);
+// Plain only on a node with a $value: what gap-repair writes on a value it lands.
+const VALUE_PLAIN = new Set([
+  'siblings', 'dependencies', 'state', 'variant', 'condition', 'purpose', 'project', 'operation', 'base',
+  'provisional', 'rationale',
+]);
 const TOKEN_KEYS = new Set(['$value', '$type', '$description', '$extensions', '$schema', '$deprecated']);
+// Field names of older recipes that are looked for inside plain fields, beside every name the base catalog uses.
+const RECIPE_NAMES = [
+  'kind', 'slots', 'madeOf', 'contents', 'variants', 'defaultVariants', 'states', 'statePaints', 'layerOrder',
+  'layers', 'sharedConstruction', 'shapeRadii', 'stateDecorations',
+];
+
+// Walks token files. Each field of a node goes to `recipe` or to `plain`, with the entry name of the node.
+function walkCatalog(files, { recipe = () => {}, plain = () => {} }) {
+  const walk = (file, node, entry) => {
+    const isValue = Object.hasOwn(node, '$value');
+    for (const [key, child] of Object.entries(node)) {
+      if (key === '$extensions' && object(child)) {
+        for (const [namespace, record] of Object.entries(child)) {
+          if (namespace !== 'app.caelos' || !object(record)) recipe(file, entry, `$extensions.${namespace}`, record);
+          else {
+            for (const [field, value] of Object.entries(record)) {
+              (PLAIN.has(field) || (isValue && VALUE_PLAIN.has(field)) ? plain : recipe)(file, entry, field, value);
+            }
+          }
+        }
+      } else if (key.startsWith('$')) (TOKEN_KEYS.has(key) ? plain : recipe)(file, entry, key, child);
+      else if (object(child)) walk(file, child, entry ? `${entry}.${key}` : key);
+      else recipe(file, entry, key, child);
+    }
+  };
+  for (const [file, data] of files) if (object(data)) walk(file, data, '');
+}
 
 // Every older-recipe field in the catalog: entry name -> field -> { file, values }.
 export function olderRecipeFields(files) {
   const found = new Map();
-  const add = (file, entry, field, value) => {
-    if (!found.has(entry)) found.set(entry, new Map());
-    const fields = found.get(entry);
-    if (!fields.has(field)) fields.set(field, { file, values: [] });
-    fields.get(field).values.push(value);
+  walkCatalog(files, {
+    recipe: (file, entry, field, value) => {
+      if (!found.has(entry)) found.set(entry, new Map());
+      const fields = found.get(entry);
+      if (!fields.has(field)) fields.set(field, { file, values: [] });
+      fields.get(field).values.push(value);
+    },
+  });
+  return found;
+}
+
+// A lock file maps names such as "variants" to fingerprints. Fingerprints, or nothing, are not a recipe.
+const onlyFingerprints = (value) => (value !== null && typeof value === 'object'
+  ? Object.values(value).every(onlyFingerprints) : typeof value === 'string' && /^[0-9a-f]{64}$/.test(value));
+
+// Older recipes that sit where no recipe field is expected: inside a plain field of a token file,
+// or anywhere in another JSON file of the catalog. Place -> { file, value }.
+function hiddenRecipes(files, names) {
+  const found = new Map();
+  const add = (file, place, value) => {
+    if (!onlyFingerprints(value)) found.set(place, { file, value });
   };
-  const walk = (file, node, entry) => {
-    for (const [key, child] of Object.entries(node)) {
-      if (key === '$extensions' && object(child)) {
-        for (const [namespace, record] of Object.entries(child)) {
-          if (namespace !== 'app.caelos' || !object(record)) add(file, entry, `$extensions.${namespace}`, record);
-          else {
-            for (const [field, value] of Object.entries(record)) if (!PLAIN.has(field)) add(file, entry, field, value);
-          }
-        }
-      } else if (key.startsWith('$')) {
-        if (!TOKEN_KEYS.has(key)) add(file, entry, key, child);
-      } else if (object(child)) walk(file, child, entry ? `${entry}.${key}` : key);
-      else add(file, entry, key, child);
+  const search = (file, value, place, root) => {
+    if (value === null || typeof value !== 'object') return;
+    for (const [key, child] of Object.entries(value)) {
+      const at = `${place}${root ? ' ' : '.'}${key}`;
+      if (!Array.isArray(value) && names.has(key)) add(file, at, child);
+      else if (!root && key === 'app.caelos' && object(child)) {
+        for (const [field, inner] of Object.entries(child)) if (!PLAIN.has(field)) add(file, `${at}.${field}`, inner);
+      } else search(file, child, at);
     }
   };
-  for (const [file, data] of files) if (object(data)) walk(file, data, '');
+  walkCatalog(files.filter(([file]) => isTokenFile(file)), {
+    plain: (file, entry, field, value) => search(file, value, `${entry || 'the file itself'} ${field}`),
+  });
+  for (const [file, data] of files) if (!isTokenFile(file)) search(file, data, `${file}:`, true);
   return found;
 }
 
 const isTokenFile = (file) => file.endsWith('.tokens.json');
+// The catalog's JSON files. The two lists of this check are not catalog data.
+const isCatalogJson = (file) => file.startsWith(`${catalog}/`) && /\.json$/i.test(file) &&
+  file !== olderFile && file !== allowancesFile;
 
 // Every file under a candidate folder. A symlink counts as a file and is never followed.
 function candidateFiles(context, folder) {
@@ -100,12 +152,15 @@ function parseList(data, label) {
 
 function parseAllowances(data, label) {
   const text = (value) => typeof value === 'string' && value.trim();
-  const valid = Array.isArray(data) && data.every((entry) => object(entry) &&
-    Object.keys(entry).sort().join() === 'date,file,sha256,words' && ruleFiles.includes(entry.file) &&
-    /^[0-9a-f]{64}$/.test(entry.sha256) && text(entry.words) && /^\d{4}-\d{2}-\d{2}$/.test(entry.date));
+  const valid = Array.isArray(data) && data.every((entry) => {
+    if (!object(entry) || !text(entry.words) || !/^\d{4}-\d{2}-\d{2}$/.test(entry.date)) return false;
+    const keys = Object.keys(entry).sort().join();
+    if (keys === 'date,word,words') return Boolean(text(entry.word));
+    return keys === 'date,file,sha256,words' && ruleFiles.includes(entry.file) && /^[0-9a-f]{64}$/.test(entry.sha256);
+  });
   if (!valid) {
-    throw new Error(`${label}: each entry needs "file" (${ruleFiles.join(', ')}), "sha256" of the new file, ` +
-      '"words" (what Daniel said) and "date" (YYYY-MM-DD)');
+    throw new Error(`${label}: each entry needs "words" (what Daniel said), "date" (YYYY-MM-DD) and either "word" ` +
+      `(a word of our own) or "file" (${ruleFiles.join(', ')}) with "sha256" of the new file`);
   }
   return data;
 }
@@ -122,9 +177,21 @@ function attempt(errors, run) {
 
 function checkOlderRecipes({ context, tree, atBase, requireList, cards }, errors) {
   const read = (file) => readCandidateJson(file, context);
-  const actual = olderRecipeFields(candidateFiles(context, catalog).filter(isTokenFile).map((file) => [file, read(file)]));
-  const before = tree && olderRecipeFields([...atBase].filter((file) => file.startsWith(`${catalog}/`) && isTokenFile(file))
-    .sort().map((file) => [file, readTreeJson(file, tree, context)]));
+  const files = candidateFiles(context, catalog).filter(isCatalogJson).map((file) => [file, read(file)]);
+  const actual = olderRecipeFields(files.filter(([file]) => isTokenFile(file)));
+  const filesBefore = tree && [...atBase].filter(isCatalogJson).sort()
+    .map((file) => [file, readTreeJson(file, tree, context)]);
+  const before = tree && olderRecipeFields(filesBefore.filter(([file]) => isTokenFile(file)));
+  if (tree) {
+    const names = new Set([...RECIPE_NAMES, ...[...before.values()].flatMap((fields) => [...fields.keys()])]);
+    const old = hiddenRecipes(filesBefore, names);
+    for (const [place, { file, value }] of hiddenRecipes(files, names)) {
+      if (!old.has(place) || !isDeepStrictEqual(old.get(place).value, value)) {
+        errors.push(`${file}: ${place.replace(`${file}: `, '')} is an older-shape recipe inside a field or file ` +
+          'that holds plain data, and it is new or changed. Write a recipe card instead');
+      }
+    }
+  }
 
   let listed = new Map();
   if (candidateFiles(context, olderFile).length) listed = attempt(errors, () => parseList(read(olderFile), olderFile)) ?? listed;
@@ -167,24 +234,61 @@ function checkOlderRecipes({ context, tree, atBase, requireList, cards }, errors
   return { entries: actual.size, fields: [...actual.values()].reduce((sum, fields) => sum + fields.size, 0) };
 }
 
-function checkRuleFiles({ context, tree, atBase }, errors) {
+// What a rule file says. The review mark in the README is Daniel's to write at any time.
+const ruleText = (file, bytes) => {
+  const text = bytes.toString('latin1');
+  return file === readmeFile ? text.replace(/^\*\*Daniel reviewed:\*\*.*$/m, '') : text;
+};
+
+// The words that no published format has: the last column of words.csv starts with "ours".
+const ownWords = (text) => new Set(csvRows(text).slice(1)
+  .filter((row) => /^\s*ours/i.test(row.at(-1))).map(([word]) => word));
+
+const owedLinks = (text) => {
+  const { data } = parseYaml(text);
+  return new Set((Array.isArray(data?.owed) ? data.owed : []).map((entry) => `${entry?.card} -> ${entry?.link}`));
+};
+
+// What may only change with the base's permission, or only shrink against it.
+function checkAgainstBase({ context, tree, atBase }, errors) {
   const present = (file) => candidateFiles(context, file).length > 0;
+  const isFile = (file) => present(file) && lstatSync(path.join(context.candidate, file)).isFile();
+  const current = (file) => readFileSync(path.join(context.candidate, file));
+  const old = (file) => execFileSync('git', ['-C', context.gitRoot, 'show', `${tree}:${file}`]);
   if (present(allowancesFile)) parseAllowances(readCandidateJson(allowancesFile, context), allowancesFile);
   // Only the base allows a change, so that a change and its allowance cannot arrive together.
   const allowed = atBase.has(allowancesFile)
     ? parseAllowances(readTreeJson(allowancesFile, tree, context), `${allowancesFile} at base ${tree}`) : [];
+  const ask = `Ask Daniel, then merge an entry in ${allowancesFile} first:`;
+
   for (const file of ruleFiles.filter((name) => atBase.has(name))) {
-    const old = execFileSync('git', ['-C', context.gitRoot, 'show', `${tree}:${file}`]);
-    if (!present(file) || !lstatSync(path.join(context.candidate, file)).isFile()) {
+    if (!isFile(file)) {
       errors.push(`${file}: the rule file is missing; restore it`);
       continue;
     }
-    const current = readFileSync(path.join(context.candidate, file));
-    if (current.equals(old)) continue;
-    const sha256 = createHash('sha256').update(current).digest('hex');
+    const text = ruleText(file, current(file));
+    if (text === ruleText(file, old(file))) continue;
+    const sha256 = createHash('sha256').update(text, 'latin1').digest('hex');
     if (!allowed.some((entry) => entry.file === file && entry.sha256 === sha256)) {
-      errors.push(`${file}: the rule file changed and the base does not allow it. Ask Daniel, then merge an entry in ` +
-        `${allowancesFile} first: {"file": "${file}", "sha256": "${sha256}", "words": "...", "date": "YYYY-MM-DD"}`);
+      errors.push(`${file}: the rule file changed and the base does not allow it. ${ask} ` +
+        `{"file": "${file}", "sha256": "${sha256}", "words": "...", "date": "YYYY-MM-DD"}`);
+    }
+  }
+
+  if (atBase.has(wordsFile) && isFile(wordsFile)) {
+    const before = ownWords(old(wordsFile).toString('utf8'));
+    for (const word of ownWords(current(wordsFile).toString('utf8'))) {
+      if (!before.has(word) && !allowed.some((entry) => entry.word === word)) {
+        errors.push(`${wordsFile}: "${word}" is a word of our own, which needs Daniel's yes. ${ask} ` +
+          `{"word": "${word}", "words": "...", "date": "YYYY-MM-DD"}`);
+      }
+    }
+  }
+
+  if (atBase.has(allowedFile) && isFile(allowedFile)) {
+    const before = owedLinks(old(allowedFile).toString('utf8'));
+    for (const link of owedLinks(current(allowedFile).toString('utf8'))) {
+      if (!before.has(link)) errors.push(`${allowedFile}: ${link} was added to "owed"; the list may only shrink`);
     }
   }
 }
@@ -206,7 +310,9 @@ export function checkCards(values) {
     cards = read.cards;
     owed = read.context.owed.size;
     for (const { file, message } of read.problems) {
-      errors.push(`${file === 'token_catalog' ? file : `recipes/${file}`}: ${message}`);
+      const next = /: the catalog value .* is not used$/.test(message)
+        ? `. Use it on a card, or name it in ${allowedFile} with the reason` : '';
+      errors.push(`${file === 'token_catalog' ? file : `recipes/${file}`}: ${message}${next}`);
     }
   }
 
@@ -220,7 +326,7 @@ export function checkCards(values) {
       if (!atBase.has(file)) errors.push(`${file}: a new template is an older recipe format; write a recipe card`);
     }
   }
-  attempt(errors, () => checkRuleFiles({ context, tree, atBase }, errors));
+  attempt(errors, () => checkAgainstBase({ context, tree, atBase }, errors));
   return { errors, older, owed, cards: cards.size };
 }
 
