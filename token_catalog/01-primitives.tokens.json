@@ -957,9 +957,10 @@
               "$extensions": {
                 "app.caelos": {
                   "lifecycle": "promoted",
-                  "status": "provisional",
-                  "decision": "Daniel · 2026-12-09 · surface textures and elevation shadows",
-                  "platform": "desktop"
+                  "status": "canon",
+                  "decision": "Daniel 2026-12-13 (CLS-184, softer shared shadows): \"Approve the softer shadows\". Earlier: Daniel · 2026-12-09 · surface textures and elevation shadows",
+                  "platform": "desktop",
+                  "statusBefore": "provisional"
                 }
               }
             },
@@ -969,9 +970,10 @@
               "$extensions": {
                 "app.caelos": {
                   "lifecycle": "promoted",
-                  "status": "provisional",
-                  "decision": "Daniel · CLS-184 · softer shared elevation shadows",
-                  "platform": "desktop"
+                  "status": "canon",
+                  "decision": "Daniel 2026-12-13 (CLS-184, softer shared shadows): \"Approve the softer shadows\". Earlier: Daniel · CLS-184 · softer shared elevation shadows",
+                  "platform": "desktop",
+                  "statusBefore": "provisional"
                 }
               }
             },
@@ -981,9 +983,10 @@
               "$extensions": {
                 "app.caelos": {
                   "lifecycle": "promoted",
-                  "status": "provisional",
-                  "decision": "Daniel · 2026-12-09 · surface textures and elevation shadows",
-                  "platform": "desktop"
+                  "status": "canon",
+                  "decision": "Daniel 2026-12-13 (CLS-184, softer shared shadows): \"Approve the softer shadows\". Earlier: Daniel · 2026-12-09 · surface textures and elevation shadows",
+                  "platform": "desktop",
+                  "statusBefore": "provisional"
                 }
               }
             },
@@ -993,9 +996,10 @@
               "$extensions": {
                 "app.caelos": {
                   "lifecycle": "promoted",
-                  "status": "provisional",
-                  "decision": "Daniel · 2026-12-09 · surface textures and elevation shadows",
-                  "platform": "desktop"
+                  "status": "canon",
+                  "decision": "Daniel 2026-12-13 (CLS-184, softer shared shadows): \"Approve the softer shadows\". Earlier: Daniel · 2026-12-09 · surface textures and elevation shadows",
+                  "platform": "desktop",
+                  "statusBefore": "provisional"
                 }
               }
             },
@@ -1005,9 +1009,10 @@
               "$extensions": {
                 "app.caelos": {
                   "lifecycle": "promoted",
-                  "status": "provisional",
-                  "decision": "Daniel · CLS-184 · softer shared elevation shadows",
-                  "platform": "desktop"
+                  "status": "canon",
+                  "decision": "Daniel 2026-12-13 (CLS-184, softer shared shadows): \"Approve the softer shadows\". Earlier: Daniel · CLS-184 · softer shared elevation shadows",
+                  "platform": "desktop",
+                  "statusBefore": "provisional"
                 }
               }
             },
@@ -1017,9 +1022,10 @@
               "$extensions": {
                 "app.caelos": {
                   "lifecycle": "promoted",
-                  "status": "provisional",
-                  "decision": "Daniel · CLS-184 · softer shared elevation shadows",
-                  "platform": "desktop"
+                  "status": "canon",
+                  "decision": "Daniel 2026-12-13 (CLS-184, softer shared shadows): \"Approve the softer shadows\". Earlier: Daniel · CLS-184 · softer shared elevation shadows",
+                  "platform": "desktop",
+                  "statusBefore": "provisional"
                 }
               }
             }
@@ -1527,10 +1533,11 @@
             "$value": "{sys.color.ready}",
             "$extensions": {
               "app.caelos": {
-                "lifecycle": "draft",
+                "lifecycle": "promoted",
                 "status": "canon",
                 "platform": "desktop",
-                "decision": "Daniel · 2026-12-09 · Alert colour and material picks"
+                "decision": "Daniel 2026-12-09: \"hairline edge of both. Catalog is fine\". Earlier: Daniel · 2026-12-09 · Alert colour and material picks",
+                "statusBefore": "canon"
               }
             }
           },
@@ -1539,10 +1546,11 @@
             "$value": "{base.opacity.fraction-0-07}",
             "$extensions": {
               "app.caelos": {
-                "lifecycle": "draft",
+                "lifecycle": "promoted",
                 "status": "canon",
                 "platform": "desktop",
-                "decision": "Daniel · 2026-12-09 · Alert colour and material picks"
+                "decision": "Daniel 2026-12-09: \"hairline edge of both. Catalog is fine\". Earlier: Daniel · 2026-12-09 · Alert colour and material picks",
+                "statusBefore": "canon"
               }
             }
           }
@@ -1554,10 +1562,11 @@
             "$value": "{base.opacity.fraction-59-of-255}",
             "$extensions": {
               "app.caelos": {
-                "lifecycle": "draft",
+                "lifecycle": "promoted",
                 "status": "canon",
                 "platform": "desktop",
-                "decision": "Daniel · 2026-12-09 · Alert colour and material picks"
+                "decision": "Daniel 2026-12-09: \"glow around the yellow card. Catalog's fine\". Earlier: Daniel · 2026-12-09 · Alert colour and material picks",
+                "statusBefore": "canon"
               }
             }
           }
