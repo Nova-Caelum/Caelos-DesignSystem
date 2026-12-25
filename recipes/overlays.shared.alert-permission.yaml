@@ -25,6 +25,8 @@ fixed:                      # the same on every Permission Alert
       contains: [header, body]
       font-size: "{host.text-size}"
       line-height: "{host.line-height}"
+      letter-spacing: "calc({base.type.tracking.ui} * {base.type.size.px-13})"      # the lettering for 13px text, whatever the text size of the chat is
+      word-spacing: "calc({base.type.word-spacing.ui} * {base.type.size.px-13})"
       background-color: "color-mix(in srgb, {overlays.shared.alert.progress-color} {overlays.shared.alert.bed-alpha}, {primitives.shared.surface.layer.elevated})"
       background-image: "linear-gradient({overlays.shared.alert.wash-angle}, color-mix(in srgb, {overlays.shared.alert.progress-color} {primitives.shared.surface.button.wash-rest-alpha}, transparent), transparent {overlays.shared.alert.wash-end})"
       box-shadow: "{primitives.shared.surface.shadow.elevated}, 0 0 {overlays.shared.alert.glow-blur} color-mix(in srgb, {overlays.shared.alert.progress-color} {primitives.shared.surface.attention.glow-alpha}, transparent)"

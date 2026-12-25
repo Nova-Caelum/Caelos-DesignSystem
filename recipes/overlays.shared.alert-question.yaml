@@ -25,6 +25,9 @@ fixed:                      # the same on every Question Alert
     root:
       layerStyle: [overlays.shared.alert, primitives.shared.glass]   # the box, then the glass
       contains: [question]
+      font-size: "{base.type.size.px-13}"
+      line-height: "{base.type.line.px-19-5}"
+      background-image: "linear-gradient({base.angle.degrees-125}, color-mix(in srgb, {primitives.shared.glass.tint-ink} {primitives.shared.glass.tint}, transparent), color-mix(in srgb, {primitives.shared.glass.tint-ink} calc({primitives.shared.glass.tint} * {primitives.shared.glass.falloff-strength}), transparent) {primitives.shared.glass.falloff-at})"   # the light of the glass, from the top left here
       box-shadow: "{primitives.shared.surface.shadow.elevated}"
     question:          # slot
       contains: [header, body]

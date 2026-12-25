@@ -42,8 +42,8 @@ fixed:                      # the same on every answer
       height: 15px
 
   states:
-    default:  { layerStyle: primitives.shared.layerStyles.cloud-rest }
-    selected: { layerStyle: primitives.shared.layerStyles.cloud-rest }
+    default:  { layerStyle: primitives.shared.layerStyles.cloud-rest, color: "{primitives.shared.typography.tone.muted}" }     # an answer that is not picked is quiet
+    selected: { layerStyle: primitives.shared.layerStyles.cloud-rest, color: "{primitives.shared.typography.tone.default}" }   # the picked one is cream. The check mark follows the words
     hover:    { layerStyle: primitives.shared.layerStyles.cloud-engaged }
     focus:    { layerStyle: primitives.shared.layerStyles.cloud-engaged }
     pressed:  { layerStyle: primitives.shared.layerStyles.glass-pressed }
