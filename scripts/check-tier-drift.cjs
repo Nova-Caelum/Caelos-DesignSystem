@@ -6,10 +6,14 @@ const root = path.resolve(process.argv[2]);
 const reasons = new Set();
 const tokens = new Map();
 const catalogLeaves = [];
-const cssTokens = new Map();
 const files = [];
 const generatedTokensFile = 'generated/tokens.css';
 const fontFamilyExemptFile = 'scripts/design-system-enforcer-gate/lib/config.mjs';
+// The card writer's output. check:generated proves that a file here says what its card says, and the card is
+// where a value with no link is judged. So a plain number may stand here, and so may what the app gives:
+// var(--host-<name>, <what stands without it>). Every other rule stays.
+const writtenComponent = /^generated\/components\/(?:desktop|mobile)\//;
+const givenByHost = /\bvar\(\s*--host-[\w-]+\s*,/g;
 
 function list(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -35,8 +39,7 @@ function register(obj, prefix, tier) {
     const name = [...prefix, key];
     if ('$value' in value) {
       tokens.set(name.join('.'), tier);
-      catalogLeaves.push({ name: name.join('.'), value: value.$value, type: value.$type, tier });
-      cssTokens.set('--' + name.join('-'), tier);
+      catalogLeaves.push({ path: name, name: name.join('.'), value: value.$value, type: value.$type, tier });
     } else register(value, name, tier);
   }
 }
@@ -53,8 +56,6 @@ for (const f of files.filter(f => f.endsWith('.tokens.json'))) {
   }
   register(doc, [], tierOf(name));
 }
-const baseLeaves = new Map(catalogLeaves.filter(leaf => leaf.name.startsWith('base.'))
-  .map(leaf => ['--' + leaf.name.replaceAll('.', '-'), leaf]));
 function decimalSeconds(value) {
   const match = String(value).match(/^(-?)(\d+)(?:\.(\d+))?$/);
   if (!match) return undefined;
@@ -129,6 +130,10 @@ const numeric = /(?:^|[^\w-])-?(?:\d*\.?\d+)(?:[a-z]+|%)?(?![\w-])/i;
 const suppress = /\b(?:token[-_]exempt|(?:palette|drift|tier|token)[-_]ignore|@ts-ignore|eslint-disable|biome-ignore)\b/;
 async function main() {
   const { scanText, parseTokens } = await import('./check-palette.mjs');
+  // The function that names the tokens in tokens.css also names them here.
+  const { tokenName } = await import('../style-dictionary.config.mjs');
+  const cssLeaves = new Map(catalogLeaves.map(leaf => ['--' + tokenName(leaf.path), leaf]));
+  const cssTokens = new Map([...cssLeaves].map(([key, leaf]) => [key, leaf.tier]));
   for (const f of files) {
     const name = path.relative(root, f);
     const tier = tierOf(name);
@@ -137,21 +142,23 @@ async function main() {
       ? source.replace(/\/\*[\s\S]*?\*\//g, m => ' '.repeat(m.length))
       : source;
     const palette = name === 'src/tokens.ts' ? parseTokens(source) : undefined;
+    const written = writtenComponent.test(name);
     const report = (pos, rule) => reasons.add(name + ':' + (source.slice(0,pos).split('\n').length) + ': ' + rule);
     if (tier === undefined && name.startsWith('src/')) report(0,'unclassified source tier');
     function reference(key, registry, pos) {
       if (!registry.has(key)) report(pos, 'unknown token ' + key);
       else if (tier !== undefined && registry.get(key) >= tier) report(pos, 'token must point down: ' + key);
     }
-    function value(raw, pos, prop) {
-      if (name !== fontFamilyExemptFile && ['fontFamily','font-family'].includes(prop) && raw && !/^(?:inherit|initial|unset|revert|var\(|\{)/.test(raw)) report(pos,'raw font family');
+    function value(text, pos, prop) {
+      const raw = written ? text.replace(givenByHost, '(') : text;
+      if (name !== fontFamilyExemptFile && ['fontFamily','font-family'].includes(prop) && raw && !/^(?:inherit|initial|unset|revert|var\(|\{)/.test(written ? raw.replace(/^[(\s]+/, '') : raw)) report(pos,'raw font family');
       if (/\bvar\(\s*--[\w-]+\s*,/.test(raw)) report(pos, 'token fallback');
       const withoutVars = raw.replace(/var\(\s*(--[\w-]+)\s*\)/g, (_, key) => {
         if (!cssSource.includes("'" + key + "':") && !cssSource.includes('"' + key + '":')) reference(key, cssTokens, pos);
         return 'TOKEN';
       }).replace(/\{([\w.-]+)\}/g, (_, key) => { reference(key, tokens, pos); return 'TOKEN'; });
       const wholeRowSpan = ['grid-row', 'grid-row-end'].includes(prop) && /^\s*span\s+[1-9]\d*\s*$/.test(raw);
-      if ((!wholeRowSpan && numeric.test(withoutVars)) || scanText('a { color: ' + withoutVars + '; }', {allowed: new Set()}).length) report(pos, 'raw style value');
+      if ((!written && !wholeRowSpan && numeric.test(withoutVars)) || scanText('a { color: ' + withoutVars + '; }', {allowed: new Set()}).length) report(pos, 'raw style value');
     }
     function declarations(text, pos) {
       for (const m of text.matchAll(/(?:^|[;{(\s])([\w-]+)\s*:\s*([^;{}"']+)/g)) {
@@ -171,7 +178,7 @@ async function main() {
         const { error, entries } = parseGenerated(cssSource);
         if (error) report(error.pos, 'not in generated shape: ' + error.reason + '; regenerate with npm run build:tokens');
         else for (const { key, raw, pos } of entries) {
-          const leaf = baseLeaves.get(key);
+          const leaf = cssLeaves.get(key);
           if (!key.startsWith('--base-')) {
             if (generatedReference.test(raw)) value(raw, pos, key);
             else report(pos, 'raw style value');
