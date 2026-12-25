@@ -1,0 +1,93 @@
+id: controls.shared.button
+isVariantOf: none
+description: The button a person presses to do one thing. A rounded box with short words in the middle. Primary is filled blue. Tonal has a soft violet-to-green wash. Text has no box. Danger is red, for Deny or Delete.
+tier: 2
+platform: shared
+lifecycle: draft
+
+slots:                      # what goes inside. Different on each Button
+  label:             { part: label, accepts: [text], min: 1, max: 1 }
+  icon:              { part: icon, accepts: [component:primitives.shared.icon], max: 1 }
+  keyboard-shortcut: { part: key, accepts: [component:primitives.shared.icon] }   # one copy for each key
+
+props:                      # what you choose. Different on each Button
+  variant:  { enum: [tonal, primary, text], default: tonal }
+  size:     { enum: [md, lg], default: lg }
+  danger:   { type: boolean, default: false }
+  disabled: { type: boolean, default: false }
+  success:  { type: boolean, default: false }
+  isLabelHidden: { type: boolean, default: false }   # true on a Button that shows only its icon
+
+examples:
+  default: { label: Allow, keyboard-shortcut: [Command, CornerDownLeft], variant: primary, size: md }
+
+fixed:                      # the same on every Button
+  anatomy:
+    root:
+      contains: [icon, label, keyboard-shortcut]
+      display: inline-flex
+      align-items: center
+      justify-content: center
+      white-space: nowrap
+      height: "{base.size.px-44}"
+      padding: "{base.space.px-8} {base.space.px-15}"
+      gap: "{base.space.px-8}"
+      border: 1px solid transparent
+      border-radius: "{base.radius.md}"
+    icon:              # slot
+      component: primitives.shared.icon
+    label: {}          # slot
+    keyboard-shortcut:       # holds the keys, side by side with no space between them
+      contains: [key]
+      display: flex
+      margin-left: "{base.space.px-3}"
+      opacity: "{overlays.shared.alert.shortcut-alpha}"   # this value and hint-size move down to the Button's tier
+    key:               # slot
+      component: primitives.shared.icon
+      width: "{overlays.shared.alert.hint-size}"
+      height: "{overlays.shared.alert.hint-size}"
+
+  states:
+    tonal:
+      default:  { layerStyle: primitives.shared.layerStyles.cloud-rest }
+      hover:    { layerStyle: primitives.shared.layerStyles.cloud-engaged }
+      focus:    { layerStyle: primitives.shared.layerStyles.cloud-engaged }
+      pressed:  { layerStyle: primitives.shared.layerStyles.glass-pressed }
+      success:  { layerStyle: primitives.shared.layerStyles.cloud-success }
+      disabled: { layerStyle: primitives.shared.layerStyles.surface-disabled }
+    primary:
+      default:  { layerStyle: primitives.shared.layerStyles.accent-rest }
+      hover:    { layerStyle: primitives.shared.layerStyles.accent-engaged }
+      focus:    { layerStyle: primitives.shared.layerStyles.accent-engaged }
+      pressed:  { layerStyle: primitives.shared.layerStyles.accent-pressed }
+      success:  { layerStyle: primitives.shared.layerStyles.accent-success }
+      disabled: { layerStyle: primitives.shared.layerStyles.surface-disabled }
+      precedence: [disabled, pressed, success, hover, focus, default]
+    text:
+      default:  { layerStyle: primitives.shared.layerStyles.ink-rest }
+      hover:    { layerStyle: primitives.shared.layerStyles.ink-engaged }
+      focus:    { layerStyle: primitives.shared.layerStyles.ink-engaged }
+      pressed:  { layerStyle: primitives.shared.layerStyles.ink-pressed }
+      success:  { layerStyle: primitives.shared.layerStyles.ink-success }
+      disabled: { layerStyle: primitives.shared.layerStyles.ink-disabled }
+    danger:                 # when danger is true, these looks are used, whatever the variant is
+      default:  { layerStyle: primitives.shared.layerStyles.danger-rest }
+      hover:    { layerStyle: primitives.shared.layerStyles.danger-engaged }
+      focus:    { layerStyle: primitives.shared.layerStyles.danger-engaged }
+      pressed:  { layerStyle: primitives.shared.layerStyles.danger-rest }
+      success:  { layerStyle: primitives.shared.layerStyles.ink-success }
+      disabled: { layerStyle: primitives.shared.layerStyles.ink-disabled }
+
+  rules:
+    - { id: medium,         when: { size: md }, root: { height: "{base.size.px-32}", padding: "{base.space.px-8} {base.space.px-16}", border-radius: 10px }, icon: { width: 15px, height: 15px } }
+    - { id: medium-text,    when: { size: md, variant: text }, root: { padding: "{base.space.px-8}" } }
+    - { id: icon-only,      when: { isLabelHidden: true }, root: { width: "{base.size.px-44}", padding: 0 }, label: { display: none } }
+    - { id: icon-only-medium, when: { size: md, isLabelHidden: true }, root: { width: "{base.size.px-34}" } }
+    - { id: pressed-large,  when: { state: pressed, size: lg }, root: { height: "{base.size.px-42}" } }
+    - { id: pressed-medium, when: { state: pressed, size: md }, root: { height: "{base.space.px-30}" } }
+    - { id: success-words,  when: { success: true }, label: { textContent: "✓ Success" } }
+
+  behavior:
+    isLabelHidden: The app shows the words in a tooltip, and a screen reader still says them.
+
+  accessibility: { role: button, aria-label: label }

@@ -1,0 +1,104 @@
+id: overlays.shared.alert-question
+isVariantOf: overlays.shared.alert   # its family. Only a link: nothing is copied from it
+description: The card that pops up above the message box when an agent needs you to pick an answer. The question is at the top. Below is a list of answers, and the last one is always Other. With several questions, it shows one at a time. It is dark see-through glass, without the amber light of the Permission card.
+tier: 3
+platform: desktop
+lifecycle: draft
+
+slots:                      # what goes inside. Different on each Question Alert
+  question: { part: question, accepts: [title, answer], min: 1 }   # no max: one copy for each question. Only one shows at a time
+  title:    { part: title, accepts: [text], min: 1, max: 1 }
+  answer:   { part: answer, accepts: [component:controls.shared.button-answer], min: 1 }   # no max: one copy for each answer
+
+props: none
+
+examples:
+  default:
+    question:
+      - title: How much detail should the review include?
+        answer: [A concise overview, A detailed walkthrough]
+      - title: Where should we start?
+        answer: [The conversation, The document workspace]
+
+fixed:                      # the same on every Question Alert
+  anatomy:
+    root:
+      layerStyle: [overlays.shared.alert, primitives.shared.glass]   # the box, then the glass
+      contains: [question]
+      box-shadow: "{primitives.shared.surface.shadow.elevated}"
+    question:          # slot
+      contains: [header, body]
+    header:
+      contains: [icon, title, pagination]
+      display: flex
+      align-items: center
+      gap: "{overlays.shared.alert.icon-gap}"
+      flex-wrap: wrap
+    icon:
+      component: primitives.shared.icon
+      props: { glyph: MessageCircleQuestion }
+      width: "{overlays.shared.alert.icon-size}"
+      height: "{overlays.shared.alert.icon-size}"
+    title:             # slot
+      font-size: "{overlays.shared.alert.title-size}"
+      font-weight: "{overlays.shared.alert.title-weight}"
+      line-height: "{overlays.shared.alert.title-line}"
+      flex: 1 1 12rem        # with less room than this, the counter and arrows move to the next line
+    pagination:
+      contains: [tag, previous, next]
+      display: flex
+      align-items: center
+      gap: "{overlays.shared.alert.fine-gap}"
+      margin-left: auto
+    tag:
+      textContent: "Question {aria-posinset} of {aria-setsize}"   # the card counts: this one, and how many there are
+      white-space: nowrap
+      font-size: "{overlays.shared.alert.hint-size}"
+      line-height: "{overlays.shared.alert.kicker-line}"
+      color: "{primitives.shared.typography.tone.muted}"
+      margin-right: "{overlays.shared.alert.compact-gap}"
+    previous:
+      component: controls.shared.button
+      slots: { label: Previous question, icon: ChevronLeft }
+      props: { variant: text, size: md, isLabelHidden: true }
+    next:
+      component: controls.shared.button
+      slots: { label: Next question, icon: ChevronRight }
+      props: { variant: text, size: md, isLabelHidden: true }
+    body:
+      contains: [answers]
+      padding-left: "calc({overlays.shared.alert.icon-size} + {overlays.shared.alert.icon-gap})"   # in, like every Alert
+    answers:
+      contains: [answer, other]
+      display: flex
+      flex-direction: column
+      gap: "{overlays.shared.alert.compact-gap}"
+      margin-top: "{primitives.shared.spacing.stack}"
+      margin-left: "calc(-1 * ({overlays.shared.alert.icon-size} + {overlays.shared.alert.icon-gap}))"   # and back: the answers use the full width
+    answer:            # slot
+      component: controls.shared.button-answer
+    other:
+      component: controls.shared.button-answer
+      slots: { label: Other }
+
+  rules:
+    - { id: first, when: { first: question }, previous: { props: { disabled: true } } }
+    - { id: last,  when: { last: question }, next: { props: { disabled: true } } }
+    - id: narrow
+      when: { container: { max: 384px } }
+      body:       { padding-left: 0 }
+      answers:    { margin-left: 0 }
+      pagination: { margin-left: 0 }
+
+  behavior:
+    question: One question shows at a time. The first one shows first.
+    open:     The keyboard stays where it was.
+    answer:   It counts at once. The first question without an answer shows, and the keyboard goes to its first answer. When every question has an answer, all answers are sent, the card closes and the keyboard goes to the message box. If your draft was put away, it comes back.
+    other:    Your draft is put away, "other answer:" starts the message box, and the keyboard goes there. When you send, the words after "other answer:" are your answer, the next question shows, and the keyboard stays in the message box. An empty one is not sent. While you write, its look does not change, there is no check mark, and a second press does nothing new. When you come back to the question later, Other still has no check mark.
+    previous: Goes back one question. If you were writing under Other, those words are kept and your draft comes back. Press Other there again to go on writing. The keyboard stays on the arrow. When that arrow is off, it goes to the first answer.
+    next:     Goes to the next question. The words under Other and the keyboard do the same as with previous.
+
+  accessibility: { role: group, aria-labelledby: title, answers: { role: group, aria-label: Suggested answers }, other: { aria-pressed: true while you write } }
+
+  needs-from-host:
+    place: 10px above the message box, as wide as it, at most 780px

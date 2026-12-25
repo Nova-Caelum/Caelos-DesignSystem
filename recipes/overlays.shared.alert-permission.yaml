@@ -1,0 +1,105 @@
+id: overlays.shared.alert-permission
+isVariantOf: overlays.shared.alert   # its family. Only a link: nothing is copied from it
+description: The card that pops up above the message box when an agent needs your permission. It says what the agent wants to do, why, and the exact command. Below are three buttons, Deny, Clarify and Allow. It is dark with a warm amber glow.
+tier: 3
+platform: desktop
+lifecycle: draft
+
+slots:                      # what goes inside. Different on each Permission Alert
+  title:       { part: title, accepts: [text], min: 1, max: 1 }
+  description: { part: description, accepts: [text], max: 1 }
+  command:     { part: command, accepts: [text], max: 1 }
+
+props: none
+
+examples:
+  default:
+    title: May I save the workspace direction?
+    description: This creates a local document you can open and review.
+    command: write_file · workspace-direction.md
+
+fixed:                      # the same on every Permission Alert
+  anatomy:
+    root:
+      layerStyle: overlays.shared.alert
+      contains: [header, body]
+      font-size: "{host.text-size}"
+      line-height: "{host.line-height}"
+      background-color: "color-mix(in srgb, {overlays.shared.alert.progress-color} {overlays.shared.alert.bed-alpha}, {primitives.shared.surface.layer.elevated})"
+      background-image: "linear-gradient({overlays.shared.alert.wash-angle}, color-mix(in srgb, {overlays.shared.alert.progress-color} {primitives.shared.surface.button.wash-rest-alpha}, transparent), transparent {overlays.shared.alert.wash-end})"
+      box-shadow: "{primitives.shared.surface.shadow.elevated}, 0 0 {overlays.shared.alert.glow-blur} color-mix(in srgb, {overlays.shared.alert.progress-color} {primitives.shared.surface.attention.glow-alpha}, transparent)"
+    header:
+      contains: [icon, title, tag]
+      display: flex
+      align-items: center
+      gap: "{overlays.shared.alert.icon-gap}"
+      flex-wrap: wrap
+    icon:
+      component: primitives.shared.icon
+      props: { glyph: KeyRound }
+      width: "{overlays.shared.alert.icon-size}"
+      height: "{overlays.shared.alert.icon-size}"
+      color: "{overlays.shared.alert.progress-color}"
+    title:             # slot
+      font-size: "{overlays.shared.alert.title-size}"
+      font-weight: "{overlays.shared.alert.title-weight}"
+      line-height: "{overlays.shared.alert.title-line}"
+      flex: 1 1 12rem        # with less room than this, the tag moves to the next line
+    tag:
+      textContent: Permission
+      white-space: nowrap
+      font-size: "{overlays.shared.alert.hint-size}"
+      line-height: "{overlays.shared.alert.kicker-line}"
+      color: "color-mix(in srgb, {overlays.shared.alert.kicker-color} {primitives.shared.typography.on-attention-alpha}, transparent)"
+    body:
+      contains: [description, command, actions]
+      padding-left: "calc({overlays.shared.alert.icon-size} + {overlays.shared.alert.icon-gap})"
+    description:       # slot
+      font-size: "{overlays.shared.alert.body-size}"
+      line-height: "{host.line-height}"
+      color: "{primitives.shared.typography.tone.muted}"
+      margin-top: "{overlays.shared.alert.fine-gap}"
+    command:           # slot
+      layerStyle: primitives.shared.surface.command
+      margin-top: "{base.space.px-9}"
+    actions:
+      contains: [deny, clarify, allow]
+      display: grid
+      grid-template-columns: max-content max-content minmax(0, 1fr)
+      align-items: center
+      gap: "{primitives.shared.spacing.inline-cluster}"
+      margin-top: "{base.space.px-15}"
+    deny:
+      component: controls.shared.button
+      slots: { label: Deny }
+      props: { variant: text, danger: true, size: md }
+    clarify:
+      component: controls.shared.button
+      slots: { label: Clarify }
+      props: { variant: tonal, size: md }
+    allow:
+      component: controls.shared.button
+      slots: { label: Allow, keyboard-shortcut: [Command, CornerDownLeft] }
+      props: { variant: primary, size: md }
+      justify-self: end
+
+  rules:
+    - id: narrow
+      when: { container: { max: 384px } }
+      body:    { padding-left: 0 }
+      actions: { grid-template-columns: "repeat(3, minmax(0, 1fr))" }
+      allow:   { justify-self: stretch, slots: { keyboard-shortcut: none } }
+
+  behavior:
+    open:    The keyboard stays where it was.
+    deny:    The request is refused, the card closes and the keyboard goes to the message box. If your draft was put away, it comes back.
+    clarify: Your draft is put away, "clarifying question:" starts the message box, and the keyboard goes there. The request stays open. While you write, its look does not change, and a second press does nothing new. When you send, only the words after "clarifying question:" go, and your draft comes back. An empty one is not sent.
+    allow:   The request goes ahead, the card closes and the keyboard goes to the message box. If your draft was put away, it comes back. Enter alone never allows, even when the keyboard is on Allow.
+    keyboard: { Meta+Enter: allow, Control+Enter: allow }   # works everywhere while the card is up, but not while Clarify is on
+
+  accessibility: { role: dialog, aria-labelledby: title, aria-describedby: description, clarify: { aria-pressed: true while you write } }
+
+  needs-from-host:
+    text-size: 14px
+    line-height: 1.55
+    place: 10px above the message box, as wide as it, at most 780px

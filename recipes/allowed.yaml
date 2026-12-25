@@ -1,0 +1,62 @@
+# Two lists of allowed exceptions, each with its reason. Read by atelier-engine/lib/recipe.mjs.
+
+# Links that point up a tier today. Agreed with Daniel to move down.
+owed:
+  - card: controls.shared.button
+    link: overlays.shared.alert.hint-size
+    reason: agreed with Daniel to move down to the Button
+  - card: controls.shared.button
+    link: overlays.shared.alert.shortcut-alpha
+    reason: agreed with Daniel to move down to the Button
+
+# The catalog groups that the cards use. Every value in them is used by a card, or is named here
+# with the reason why no card uses it.
+families:
+  primitives.shared.glass:
+    sage: the sage glass is another finish
+    sage-opacity: the sage glass is another finish
+    sage-blur: the sage glass is another finish
+    foreground: each look says its own text colour
+    opaque: nothing in the published glass uses it
+  primitives.shared.icon:
+    ink: an icon takes the colour of the words beside it
+    picker-size: for another component
+    harness-monogram-size: for another component
+    chat-list-sheet.icon-supporting-tint: for another component
+    chat-list-sheet.mark-icon-size: for another component
+    chat-list-sheet.mark-active-accent: for another component
+    artwork-coverage: about how a glyph is drawn
+    stroke-weight.default: the line is written as 1/12 of the frame, which gives these same widths at 20 and 24px
+    stroke-weight.comfortable: the line is written as 1/12 of the frame, which gives these same widths at 20 and 24px
+  primitives.shared.cloud:
+    rest-start: for the wash that fades in behind the message box
+    rest-end: for the wash that fades in behind the message box
+    rest-start-alpha: for the wash that fades in behind the message box
+    rest-end-alpha: for the wash that fades in behind the message box
+    wash-rest: for the wash that fades in behind the message box
+    wash-hover: for the wash that fades in behind the message box
+    wash-focus: for the wash that fades in behind the message box
+    disabled-alpha: for the wash that fades in behind the message box
+    inset: for the wash that fades in behind the message box
+    underlay: for the wash that fades in behind the message box
+    duration: motion, version 2
+    ease: motion, version 2
+    reduced-duration: motion, version 2
+  primitives.shared.menuFeather: {}
+  primitives.shared.surface.command: {}
+  primitives.shared.surface.button: {}
+  primitives.shared.surface.attention: {}
+  primitives.shared.surface.hairline: {}
+  primitives.shared.recipes-focus: {}
+  primitives.shared.foundation.separator: {}
+  overlays.shared.alert:
+    question-line: paints no words on the Question card
+    question-tracking: the same as the default
+    question-word-spacing: the same as the default
+    collapsed-axis: it is 0, and the cards write 0
+    stack-gap: the catalog says no Alert uses it
+  overlays.shared.menu:
+    open-ms: motion, version 2
+    close-ms: motion, version 2
+    open-curve: motion, version 2
+    close-curve: motion, version 2
