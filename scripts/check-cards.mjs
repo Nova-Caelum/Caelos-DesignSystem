@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 import { csvRows, loadCatalog, loadRecipes, parseYaml } from '../atelier-engine/lib/recipe.mjs';
 import {
-  baseTree, createContext, guardBaseNone, object, options, readCandidateJson, readTreeJson, treeFiles,
+  baseTree, createContext, guardBaseNone, object, options, readCandidateJson, readTreeJson, schemaFile, treeFiles,
 } from './check-recipes.mjs';
 
 const catalog = 'token_catalog';
@@ -109,9 +109,9 @@ function hiddenRecipes(files, names) {
 }
 
 const isTokenFile = (file) => file.endsWith('.tokens.json');
-// The catalog's JSON files. The two lists of this check are not catalog data.
+// The catalog's JSON files, without this check's own two lists and the schema, which describes older recipes and holds none.
 const isCatalogJson = (file) => file.startsWith(`${catalog}/`) && /\.json$/i.test(file) &&
-  file !== olderFile && file !== allowancesFile;
+  ![olderFile, allowancesFile, schemaFile].includes(file);
 
 // Every file under a candidate folder. A symlink counts as a file and is never followed.
 function candidateFiles(context, folder) {

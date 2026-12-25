@@ -345,6 +345,15 @@ test('an older recipe in a JSON file with another name is refused', (t) => {
   }
 });
 
+test('the schema of the older recipes may change; it describes them and holds none', (t) => {
+  const fixture = candidate(t);
+  fixture.edit('token_catalog/recipe.schema.json', (schema) => {
+    schema.properties = { ...schema.properties, kind: { type: 'string', description: 'changed' } };
+    delete schema.properties.madeOf;
+  });
+  passes(fixture);
+});
+
 test('the version lock may hold new fingerprints', (t) => {
   const fixture = candidate(t);
   fixture.edit('token_catalog/versions.lock.json', (data) => {
