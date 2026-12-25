@@ -9,6 +9,7 @@ import { test } from 'node:test';
 import { cardAudit } from '../atelier-engine/lib/card-audit.mjs';
 import { writeCard } from '../atelier-engine/lib/card-writer.mjs';
 import { loadRecipes } from '../atelier-engine/lib/recipe.mjs';
+import { scanText } from '../scripts/check-palette.mjs';
 import {
   accepting, audit, cardNamed, catalog, cssOf, diagnostics, exampleJsx, folder, html, permissionWithDeny, recipes, root, tokens, write,
   writeAll,
@@ -546,6 +547,16 @@ test('refused: every reason is named, not only the first, and the reasons of a c
   const icon = cardNamed('icon');
   const outer = write('button', { by: { ...accepting(), value: (link) => (link === 'base.size.px-24' ? ['value {base.size.px-24}: draft x'] : []) } });
   assert.deepEqual(outer.reasons, ['value {base.size.px-24}: draft x'], `Button holds ${icon.id}`);
+});
+
+// ---------------------------------------------------------------- colours
+
+// The palette job on main reads the engine and what it writes, and it refuses every colour by name.
+test('neither the writer nor what it writes holds a colour of its own', () => {
+  const lib = path.join(root, 'atelier-engine/lib');
+  const files = { ...every.desktop.files, ...every.mobile.files };
+  for (const name of readdirSync(lib).filter((one) => one.startsWith('card-'))) files[name] = readFileSync(path.join(lib, name), 'utf8');
+  for (const [name, text] of Object.entries(files)) assert.deepEqual(scanText(text, { allowed: new Set() }), [], name);
 });
 
 // ---------------------------------------------------------------- the audit

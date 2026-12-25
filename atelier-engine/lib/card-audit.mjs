@@ -51,10 +51,11 @@ export function cardAudit({ root, catalog, tests = path.join(root, 'tests/behavi
     const [open] = /<svg\b[^>]*>/.exec(text);
     const own = (name) => new RegExp(`\\s${name}="([^"]*)"`).exec(open)?.[1];
     const inside = text.slice(text.indexOf(open) + open.length, text.lastIndexOf('</svg>')).replace(/>\s+</g, '><').trim();
-    // The card sets the fill and the line of the whole icon. A shape that states neither gets them from the drawing.
+    // The card sets the fill and the line of the whole icon. A shape that states neither gets what the drawing states.
     const bare = (name) => new RegExp(`<(?:path|circle|ellipse|line|polygon|polyline|rect)\\b(?![^>]*\\s${name}=)`).test(inside);
+    const fill = own('fill');
     const kept = [
-      bare('fill') && own('fill') !== 'none' ? ` fill="${own('fill') ?? 'black'}"` : '',
+      bare('fill') && fill && fill !== 'none' ? ` fill="${fill}"` : '',
       bare('stroke') && own('stroke') === undefined ? ' stroke="none"' : '',
     ].join('');
     return { box: own('viewBox'), lines: kept ? `<g${kept}>${inside}</g>` : inside };
