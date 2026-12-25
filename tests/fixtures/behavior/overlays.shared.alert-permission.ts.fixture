@@ -1,0 +1,61 @@
+// A test of the shape between the app, a behavior file and a written card. It is the `deny` of the real
+// Permission card and no more; the Alert unit writes the real file. Its place is src/behavior/<card id>.ts,
+// so its imports start there.
+import { useEffect, useRef, useState } from 'react';
+import type { AlertPermissionBehavior, AlertPermissionProps } from '../../generated/components/desktop/AlertPermission';
+
+export type BehaviorProps = {
+  /** The person's answer. It comes once. */
+  onAnswer: (answer: 'deny') => void;
+  /** A clarifying question that the person sent. The request stays open. */
+  onClarify: (question: string) => void;
+  /** The app owns the message box. This is what the card may do with it. */
+  messageBox: {
+    read: () => string;
+    write: (words: string) => void;
+    focus: () => void;
+    /**
+     * The box asks `listener` before each send. True: the card has dealt with these words, so the box sends
+     * nothing and keeps what is in it. Gives back the function that stops the listening.
+     */
+    onSend: (listener: (words: string) => boolean) => () => void;
+  };
+};
+
+const START = 'clarifying question:';
+
+export function useBehavior({ behavior: { onAnswer, onClarify, messageBox } }: AlertPermissionProps): AlertPermissionBehavior {
+  const [closed, setClosed] = useState(false);
+  // The words that Clarify put away. Null when nothing is away.
+  const draft = useRef<string | null>(null);
+  const bringBack = () => {
+    if (draft.current !== null) messageBox.write(draft.current);
+    draft.current = null;
+  };
+
+  // Deny has a draft to bring back only when Clarify put one away and no send has brought it back since.
+  // So these two steps of Clarify are here as well.
+  const putAway = () => {
+    if (draft.current !== null) return;
+    draft.current = messageBox.read();
+    messageBox.write(`${START} `);
+    messageBox.focus();
+  };
+  useEffect(() => messageBox.onSend((words) => {
+    if (draft.current === null) return false;
+    const question = words.replace(START, '').trim();
+    if (question) {
+      onClarify(question);
+      bringBack();
+    }
+    return true;
+  }));
+
+  return {
+    parts: {
+      root: { hidden: closed },
+      deny: { onClick: () => { setClosed(true); onAnswer('deny'); bringBack(); messageBox.focus(); } },
+      clarify: { onClick: putAway },
+    },
+  };
+}

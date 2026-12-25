@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 
-import { bundle, exampleJsx, folder, root, tokens, writeAll } from '../helpers/written-cards.mjs';
+import { bundle, exampleJsx, folder, permissionWithDeny, root, tokens, writeAll } from '../helpers/written-cards.mjs';
 
 const { chromium, webkit } = createRequire(import.meta.url)('playwright');
 const fixture = (name) => readFileSync(path.join(root, 'tests/fixtures/recipes', `${name}.fixture`), 'utf8');
@@ -19,14 +19,20 @@ const STATES = ['hover', 'focus', 'pressed', 'success', 'disabled'];
 const still = '*, *::before { transition: none !important; animation: none !important; }';
 const styles = (platform) => Object.entries(written[platform].files).filter(([name]) => name.endsWith('.css')).map(([, text]) => text).join('\n');
 
-// A page with some JSX drawn on it by React. C holds the components of `platform`.
+// A page with some JSX drawn on it by React. C holds the components of `platform`, `app` is code of the page
+// itself, and page.messages is what the browser and React had to say.
 const WINDOW = [1000, 800];
-async function draw(browser, platform, jsx, { css = '', html = '', size: [width, height] = WINDOW } = {}) {
+async function draw(browser, platform, jsx, { css = '', html = '', app = '', files = written[platform].files, size: [width, height] = WINDOW } = {}) {
   const page = await browser.newPage({ viewport: { width, height } });
-  const script = await bundle(written[platform].files, `
+  page.messages = [];
+  page.on('console', (message) => { if (['error', 'warning'].includes(message.type())) page.messages.push(message.text()); });
+  page.on('pageerror', (error) => page.messages.push(error.message));
+  const script = await bundle(files, `
+    import { useRef, useState } from 'react';
     import { createRoot } from 'react-dom/client';
     import { flushSync } from 'react-dom';
     import * as C from '${folder(platform)}index';
+    ${app}
     flushSync(() => createRoot(document.getElementById('app')!).render(<>${jsx}</>));
   `, { format: 'iife' });
   await page.setContent(`<!doctype html><style>${tokens}\n${still}\n${css}\n${styles(platform)}</style><div id="app"></div>${html}`);
@@ -194,20 +200,9 @@ test('the line of an icon is 1/12 of its frame', async () => {
 
 test('every example draws, with no message from React', async () => {
   for (const platform of PLATFORMS) {
-    const page = await blink.newPage();
-    const messages = [];
-    page.on('console', (message) => { if (['error', 'warning'].includes(message.type())) messages.push(message.text()); });
-    page.on('pageerror', (error) => messages.push(error.message));
-    const script = await bundle(written[platform].files, `
-      import { createRoot } from 'react-dom/client';
-      import { flushSync } from 'react-dom';
-      import * as C from '${folder(platform)}index';
-      flushSync(() => createRoot(document.getElementById('app')!).render(<>${written[platform].results.map((item) => `<section>${exampleJsx(item)}</section>`).join('')}</>));
-    `, { format: 'iife' });
-    await page.setContent(`<!doctype html><style>${tokens}\n${styles(platform)}</style><div id="app"></div>`);
-    await page.addScriptTag({ content: script });
+    const page = await draw(blink, platform, written[platform].results.map((item) => `<section>${exampleJsx(item)}</section>`).join(''));
     assert.equal(await page.locator('section > *').count(), written[platform].results.length, platform);
-    assert.deepEqual(messages, [], platform);
+    assert.deepEqual(page.messages, [], platform);
     await page.close();
   }
 });
@@ -294,4 +289,91 @@ test('glass turns solid for a person who asks for less see-through', async () =>
   await session.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] });
   assert.deepEqual(Object.values(await computed(page, '#one', ['backdropFilter', 'backgroundImage', 'backgroundColor'])), ['none', 'none', 'rgb(22, 22, 39)']);
   await page.close();
+});
+
+// ---------------------------------------------------------------- a card that talks to the app
+
+// An app with a message box of its own. It tells the page what it heard and what it sent. `slow` is an app that
+// does not take the card away after the answer.
+const APP = `
+  const heard = [], sent = [];
+  Object.assign(window, { heard, sent });
+  function App({ slow = false }) {
+    const [open, setOpen] = useState(true);
+    const box = useRef(null);
+    const listeners = useRef(new Set());
+    const [messageBox] = useState({
+      read: () => box.current.value,
+      write: (words) => { box.current.value = words; },
+      focus: () => box.current.focus(),
+      onSend: (listener) => { listeners.current.add(listener); return () => { listeners.current.delete(listener); }; },
+    });
+    const send = () => {
+      const words = box.current.value;
+      if ([...listeners.current].some((listener) => listener(words))) return;
+      sent.push(words);
+      box.current.value = '';
+    };
+    const behavior = {
+      onAnswer: (answer) => { heard.push(answer); if (!slow) setOpen(false); },
+      onClarify: (question) => { heard.push({ question }); },
+      messageBox,
+    };
+    return <>
+      {open ? <C.AlertPermission title="Run it?" behavior={behavior} /> : null}
+      <input id="box" ref={box} defaultValue="half a draft" onKeyDown={(event) => { if (event.key === 'Enter') send(); }} />
+    </>;
+  }
+`;
+const CARD = '[role=dialog]';
+const told = (page) => page.evaluate(() => ({ heard: window.heard, sent: window.sent, box: document.querySelector('#box').value, at: document.activeElement.id }));
+
+async function denied(browser) {
+  const files = permissionWithDeny();
+  const open = (jsx) => draw(browser, 'desktop', jsx, { app: APP, files });
+  const press = (page, name) => page.getByRole('button', { name }).click();
+
+  // The draft is away, and other words are in the box.
+  const page = await open('<App />');
+  assert.equal(await page.locator('[behavior]').count(), 0);
+  await press(page, 'Clarify');
+  await page.keyboard.type('why');
+  assert.deepEqual(await told(page), { heard: [], sent: [], box: 'clarifying question: why', at: 'box' });
+  await press(page, 'Deny');
+  assert.equal(await page.locator(CARD).count(), 0);
+  assert.deepEqual(await told(page), { heard: ['deny'], sent: [], box: 'half a draft', at: 'box' });
+  assert.deepEqual(page.messages, []);
+  await page.close();
+
+  // No draft was put away, and the app is slow: the card closes on its own.
+  const slow = await open('<App slow />');
+  await press(slow, 'Deny');
+  assert.equal(await slow.locator(CARD).isVisible(), false);
+  assert.deepEqual(await told(slow), { heard: ['deny'], sent: [], box: 'half a draft', at: 'box' });
+  await slow.close();
+
+  // A person who presses twice. The second press lands on the page behind the card.
+  const twice = await open('<App slow />');
+  await twice.getByRole('button', { name: 'Deny' }).dblclick();
+  assert.deepEqual((await told(twice)).heard, ['deny']);
+  await twice.close();
+
+  // A send has brought the draft back already, so Deny leaves the new words alone.
+  const later = await open('<App />');
+  await press(later, 'Clarify');
+  await later.keyboard.press('Enter');
+  assert.deepEqual(await told(later), { heard: [], sent: [], box: 'clarifying question: ', at: 'box' }, 'an empty question is not sent');
+  await later.keyboard.type('why');
+  await later.keyboard.press('Enter');
+  assert.deepEqual(await told(later), { heard: [{ question: 'why' }], sent: [], box: 'half a draft', at: 'box' });
+  await later.fill('#box', 'new words');
+  await press(later, 'Deny');
+  assert.deepEqual(await told(later), { heard: [{ question: 'why' }, 'deny'], sent: [], box: 'new words', at: 'box' });
+  await later.close();
+}
+const DENY = 'Deny on the real Permission card: the app hears it once, the draft is back, the keyboard is in the message box';
+test(`Chromium: ${DENY}`, () => denied(blink));
+test(`WebKit: ${DENY}`, async () => {
+  const browser = await safari();
+  try { await denied(browser); } finally { await browser.close(); }
 });

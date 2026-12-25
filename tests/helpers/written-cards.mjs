@@ -36,6 +36,14 @@ export function writeAll(platform, { from = recipes, by = accepting() } = {}) {
   return { results, files };
 }
 
+// The desktop, where the Permission card has the behavior file of tests/fixtures/behavior/.
+export function permissionWithDeny() {
+  const { id } = cardNamed('alert-permission');
+  const { files } = writeAll('desktop', { by: { ...accepting(), behavior: (card) => card === id } });
+  files[`/src/behavior/${id}.ts`] = readFileSync(path.join(root, 'tests/fixtures/behavior', `${id}.ts.fixture`), 'utf8');
+  return files;
+}
+
 export const cssOf = (files) => Object.entries(files).filter(([name]) => name.endsWith('.css')).map(([, text]) => text).join('\n');
 export const tokens = readFileSync(path.join(root, 'generated/tokens.css'), 'utf8');
 

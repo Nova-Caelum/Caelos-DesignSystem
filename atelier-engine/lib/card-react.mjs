@@ -33,7 +33,7 @@ const TAKEN = new Set(`arguments await break case catch class const continue deb
   extends false finally for function if implements import in instanceof interface let new null package private protected public
   return static super switch this throw true try typeof var void while with yield
   key ref className style children dangerouslySetInnerHTML type
-  props held rest id parts state host box lines drawings useId useBehavior`.split(/\s+/));
+  props held behavior rest id parts state host box lines drawings useId useBehavior`.split(/\s+/));
 
 export function writeReact(model) {
   const {
@@ -46,6 +46,8 @@ export function writeReact(model) {
   const shown = new Set();
   const hostMaps = new Set();
   const held = (target) => { cards.set(nameOf(target), target); return nameOf(target); };
+  // One plain word is enough for a held card that needs one thing. With a behavior file, it needs `behavior` too.
+  const takesWord = (target) => must(target).length === 1 && !audit.behavior(target.id);
 
   // ---- the drawings of a named list. A name with no drawing that this platform may use is not offered.
   const refusedGlyphs = new Map();
@@ -194,10 +196,13 @@ export function writeReact(model) {
     checkGlyphs(target, { [key]: value });
     return value === 'none' && group === 'slots' ? 'undefined' : code(Object.values(toProps(target, { [key]: value }, recipes))[0]);
   };
+  // The app gives a slot its behavior with the rest of it. A part that the card fills gets it from the card's behavior file.
+  const needsBehavior = (part) => part.target && !part.slot && audit.behavior(part.target.id);
   function heldPart(part, scope, first) {
     const { target } = part;
     if (settingsOf(target)) say(`${part.name}: ${target.id} needs a setting from the app, and this card has no place for it`);
-    const given = part.slot ? (must(target).length === 1 ? `${asShort(target)}(${own(part, scope)})` : own(part, scope)) : null;
+    if (needsBehavior(part) && !behaves) say(`${part.name}: ${target.id} has a behavior file, so ${card.id} needs one that gives it its behavior`);
+    const given = part.slot ? (takesWord(target) ? `${asShort(target)}(${own(part, scope)})` : own(part, scope)) : null;
     const changed = changes(part);
     const set = new Map();
     for (const group of ['slots', 'props']) {
@@ -285,7 +290,7 @@ export function writeReact(model) {
     const nested = heldSlots(card, slot);
     let type = slot.accepts.includes('text') ? 'string' : '';
     if (nested.length) type = `{ ${nested.map((inner) => `${plainKey(local(inner))}${optional(slots[inner].min)}: ${slotType(inner, slots[inner])}`).join('; ')} }`;
-    if (target) type = [type, `${held(target)}${must(target).length === 1 ? 'OrWord' : 'Props'}`].filter(Boolean).join(' | ');
+    if (target) type = [type, `${held(target)}${takesWord(target) ? 'OrWord' : 'Props'}`].filter(Boolean).join(' | ');
     return takesOne(slot) ? type : `${type.includes(' | ') && !nested.length ? `(${type})` : type}[]`;
   };
   const nestedSlots = Object.values(slots).flatMap((slot) => heldSlots(card, slot));
@@ -301,20 +306,26 @@ export function writeReact(model) {
     ...Object.entries(props).map(([key, prop]) => [keyOf(key), prop.required,
       listOf(prop) ? 'keyof typeof drawings' : Array.isArray(prop.enum) ? prop.enum.map(code).join(' | ') : prop.type]),
     ...(settings ? [['host', true, settings.names.map(quote).join(' | ')]] : []),
+    ...(behaves ? [['behavior', true, 'BehaviorProps']] : []),
   ];
   const refused = ['className', 'style', 'children', 'dangerouslySetInnerHTML', ...(element === 'button' ? ['type'] : [])];
   const taken = [
     ...ownSlots.map(([key]) => [keyOf(key), local(key)]),
     ...Object.entries(props).map(([key, prop]) => [keyOf(key), local(key), prop.default]),
-    ...(settings ? [['host', 'host']] : []), ['held', 'held'],
+    ...(settings ? [['host', 'host']] : []), ...(behaves ? [['behavior', 'behavior']] : []), ['held', 'held'],
   ].map(([key, variable, start]) => `${key === variable ? key : `${quote(key)}: ${variable}`}${start === undefined ? '' : ` = ${code(start)}`}`);
   const elementType = (kind) => `ComponentPropsWithRef<'${kind}'>`;
+  const partType = (part) => {
+    if (!part.target) return elementType(tagOf(part));
+    const own = `${nameOf(part.target)}Props`;
+    return `Partial<${own}>${needsBehavior(part) ? ` & Pick<${own}, 'behavior'>` : ''}`;
+  };
   const behaviorType = !behaves ? [] : [
     `/** What src/behavior/${card.id}.ts gives back: attributes and handlers for each part${codeStates.length ? ', and the states that only code knows' : ''}. */`,
     `export type ${name}Behavior = {`, '  parts: {',
     ...[...parts.values()].map((part) => {
-      const type = part.target ? `Partial<${nameOf(part.target)}Props>` : elementType(tagOf(part));
-      return `    ${plainKey(camel(part.name))}?: ${part.copies.length ? `(${part.copies.map((copied) => `${index(copied)}: number`).join(', ')}) => ${type}` : type};`;
+      const type = partType(part);
+      return `    ${plainKey(camel(part.name))}${optional(needsBehavior(part))}: ${part.copies.length ? `(${part.copies.map((copied) => `${index(copied)}: number`).join(', ')}) => ${type}` : type};`;
     }), '  };', ...(codeStates.length ? [`  state: { ${codeStates.map((state) => `${camel(state)}?: boolean`).join('; ')} };`] : []), '};', '',
   ];
 
@@ -334,7 +345,7 @@ export function writeReact(model) {
     `// Written by the engine from recipes/${card.id}.yaml. Do not edit it: change the card.`,
     "'use client';", '',
     identified.size ? "import { useId, type ComponentPropsWithRef } from 'react';" : "import type { ComponentPropsWithRef } from 'react';",
-    ...(behaves ? [`import { useBehavior } from '../../../src/behavior/${card.id}';`] : []),
+    ...(behaves ? [`import { useBehavior, type BehaviorProps } from '../../../src/behavior/${card.id}';`] : []),
     ...[...cards.keys()].sort().map((held) => `import { ${held}Part, type ${held}Props } from './${held}';`),
     `import './${name}.css';`, '', ...helpers,
     'type Own = {', ...ownTypes.map(([key, needed, type]) => `  ${plainKey(key)}${optional(needed)}: ${type};`), '};',

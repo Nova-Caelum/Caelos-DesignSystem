@@ -10,7 +10,8 @@ import { cardAudit } from '../atelier-engine/lib/card-audit.mjs';
 import { writeCard } from '../atelier-engine/lib/card-writer.mjs';
 import { loadRecipes } from '../atelier-engine/lib/recipe.mjs';
 import {
-  accepting, audit, cardNamed, catalog, cssOf, diagnostics, exampleJsx, folder, html, recipes, root, tokens, write, writeAll,
+  accepting, audit, cardNamed, catalog, cssOf, diagnostics, exampleJsx, folder, html, permissionWithDeny, recipes, root, tokens, write,
+  writeAll,
 } from './helpers/written-cards.mjs';
 
 const PLATFORMS = ['desktop', 'mobile'];
@@ -333,26 +334,74 @@ test('a prop on the card with an ARIA name goes to the root, and a check mark is
   assert.doesNotMatch(open, /<svg/);
 });
 
+// The cards of the desktop, where the cards in `bodies` have a behavior file with that body.
+function behaving(bodies, needs = {}) {
+  const ids = new Map(Object.keys(bodies).map((short) => [cardNamed(short).id, short]));
+  const { files, results } = writeAll('desktop', { by: { ...accepting(), behavior: (id) => ids.has(id) } });
+  for (const [id, short] of ids) {
+    const name = results.find(({ card }) => card.id === id).name;
+    files[`/src/behavior/${id}.ts`] = `import type { ${name}Behavior, ${name}Props } from '../../generated/components/desktop/${name}';
+export type BehaviorProps = ${needs[short] ?? '{ tell: (said: string) => void }'};
+export function useBehavior(props: ${name}Props): ${name}Behavior {\n  return ${bodies[short]};\n}\n`;
+  }
+  return { files, results, reasons: results.flatMap(({ reasons = [] }) => reasons), example: (name, more = 'behavior={{ tell: () => {} }}') => exampleJsx(results.find((item) => item.name === name), { more }) };
+}
+
 test('a card with a behavior file calls it, for each part, each copy and the state that only code knows', async () => {
-  const by = { ...accepting(), behavior: () => true };
-  const { files, results } = writeAll('desktop', { by });
-  assert.ok(results.every(({ status }) => status === 'clean'));
-  const behavior = (id, body) => { files[`/src/behavior/${id}.ts`] = `export function useBehavior(props: Record<string, any>) {\n  return ${body};\n}\n`; };
-  for (const { card } of results) behavior(card.id, '{ parts: {}, state: {} }');
-  behavior(cardNamed('button-menu-row').id, '{ parts: { root: { title: `asks ${props.label}` } }, state: { confirming: Boolean(props.confirm) } }');
-  behavior(cardNamed('alert-question').id, '{ parts: { question: (at: number) => ({ hidden: at !== 1 }), next: (at: number) => ({ title: `to ${at + 2}` }), other: () => ({ "aria-pressed": true }) }, state: {} }');
-  behavior(cardNamed('alert-permission').id, '{ parts: { deny: { onClick: () => {}, title: "no" } }, state: {} }');
+  const { files, reasons, example } = behaving({
+    'button-menu-row': '{ parts: { root: { title: `asks ${props.label}` } }, state: { confirming: props.disabled !== true } }',
+    'alert-question': '{ parts: { question: (at) => ({ hidden: at !== 1 }), next: (at) => ({ title: `to ${at + 2}` }), other: () => ({ "aria-pressed": true }) } }',
+    'alert-permission': '{ parts: { deny: { onClick: () => props.behavior.tell("no"), title: "no" } } }',
+  });
+  assert.deepEqual(reasons, []);
   assert.deepEqual(diagnostics(files), []);
-  const row = await html(files, 'desktop', '<C.ButtonMenuRow icon="Archive" label="Archive" confirm />');
+  const row = await html(files, 'desktop', '<C.ButtonMenuRow icon="Archive" label="Archive" confirm behavior={{ tell: () => {} }} />');
   assert.match(row, /title="asks Archive"/);
   assert.match(row, />Are you sure\?</);
   assert.match(row, /data-confirming/);
-  const questions = await html(files, 'desktop', exampleJsx(results.find(({ name }) => name === 'AlertQuestion')));
+  const questions = await html(files, 'desktop', example('AlertQuestion'));
   const second = questions.split('class="caelos-desktop-alert-question__question"')[2];
   assert.match(second, new RegExp(`id="${/aria-labelledby="([^"]+)"/.exec(questions)[1]}"`), 'the name is the title in the copy that shows');
   assert.match(questions, /title="to 3"/);
   assert.match(questions, /aria-pressed="true"/);
-  assert.match(await html(files, 'desktop', exampleJsx(results.find(({ name }) => name === 'AlertPermission'))), /title="no"/);
+  assert.match(await html(files, 'desktop', example('AlertPermission')), /title="no"/);
+});
+
+test('what the behavior file needs is one required prop, and it never reaches the element', async () => {
+  const { files, example } = behaving({ 'alert-permission': '{ parts: { root: { title: Object.keys(props).sort().join() } } }' });
+  const use = (jsx) => diagnostics({ ...files, '/use.tsx': `import { AlertPermission } from '${folder('desktop')}index';\nexport const used = ${jsx};\n` });
+  assert.deepEqual(use('<AlertPermission title="Run it?" behavior={{ tell: () => {} }} />'), []);
+  assert.match(use('<AlertPermission title="Run it?" />').join('\n'), /'behavior' is missing/);
+  assert.match(use('<AlertPermission title="Run it?" behavior={{}} />').join('\n'), /'tell' is missing/);
+  const drawn = await html(files, 'desktop', example('AlertPermission'));
+  assert.match(drawn, /title="behavior,command,description,title"/, 'the behavior file gets it with the other props');
+  assert.doesNotMatch(drawn, / behavior=/);
+  // A card with no behavior file has no such prop.
+  assert.match(diagnostics({ ...every.desktop.files, '/use.tsx': `import { Button } from '${folder('desktop')}index';\nexport const used = <Button label="x" behavior={{}} />;\n` }).join('\n'), /'behavior' does not exist/);
+});
+
+test('a held card with a behavior file gets its own from the app in a slot, and from the behavior file of the holder in a fixed part', () => {
+  const held = 'button-answer';
+  const holder = 'alert-question';
+  // The answers are a slot. Other is a part that the card itself fills.
+  const gives = behaving({ [held]: '{ parts: {} }', [holder]: '{ parts: { other: () => ({ behavior: { tell: props.behavior.tell } }) } }' });
+  assert.deepEqual(gives.reasons, []);
+  assert.deepEqual(diagnostics(gives.files), []);
+  const use = (answer) => diagnostics({ ...gives.files, '/use.tsx': `import { AlertQuestion } from '${folder('desktop')}index';
+const tell = () => {};
+export const used = <AlertQuestion question={[{ title: 'Which?', answer: [${answer}] }]} behavior={{ tell }} />;\n` });
+  assert.deepEqual(use("{ label: 'This', behavior: { tell } }"), []);
+  assert.match(use("{ label: 'This' }").join('\n'), /'behavior' is missing/);
+  assert.match(use("'This'").join('\n'), /'string' is not assignable/, 'one word cannot give two things');
+
+  const silent = behaving({ [held]: '{ parts: {} }', [holder]: '{ parts: {} }' });
+  assert.match(diagnostics(silent.files).join('\n'), /'other' is missing/);
+  assert.deepEqual(behaving({ [held]: '{ parts: {} }' }).reasons,
+    ['other: controls.shared.button-answer has a behavior file, so overlays.shared.alert-question needs one that gives it its behavior']);
+});
+
+test('the real Deny compiles against the written Permission card', () => {
+  assert.deepEqual(diagnostics(permissionWithDeny()), []);
 });
 
 test('a part that code hides is hidden, whatever its display is', () => {
@@ -463,7 +512,7 @@ test('a description cannot end the comment that it is in', () => {
 });
 
 test('refused: a name that the component cannot use', () => {
-  for (const name of ['class', 'default', 'id', 'held', 'rest', 'props', 'parts', 'state', 'host']) {
+  for (const name of ['class', 'default', 'id', 'held', 'rest', 'props', 'parts', 'state', 'host', 'behavior']) {
     const { status, reasons } = changed('button', (card) => { card.props[name] = { type: 'string' }; });
     assert.equal(status, 'refused', name);
     assert.ok(reasons.some((reason) => reason.startsWith(`${name}: `)), name);
