@@ -683,7 +683,8 @@
             "lifecycle": "promoted",
             "status": "canon",
             "statusBefore": "provisional",
-            "statusRuling": "Daniel 2026-12-04"
+            "statusRuling": "Daniel 2026-12-04",
+            "platform": "shared"
           }
         }
       },
@@ -707,7 +708,8 @@
             "lifecycle": "promoted",
             "status": "canon",
             "statusBefore": "provisional",
-            "statusRuling": "Daniel 2026-12-04"
+            "statusRuling": "Daniel 2026-12-04",
+            "platform": "shared"
           }
         }
       },
@@ -749,7 +751,8 @@
               "figmaPreviousNames": [
                 "sys/material/panel/base-alpha",
                 "sys/material/menu/base-alpha"
-              ]
+              ],
+              "platform": "shared"
             }
           }
         },
@@ -764,7 +767,8 @@
               "figmaPreviousNames": [
                 "sys/material/panel/blur",
                 "sys/material/menu/blur"
-              ]
+              ],
+              "platform": "shared"
             }
           }
         },
@@ -779,7 +783,8 @@
               "figmaPreviousNames": [
                 "sys/material/panel/tint",
                 "sys/material/menu/tint"
-              ]
+              ],
+              "platform": "shared"
             }
           }
         },
@@ -794,7 +799,8 @@
               "figmaPreviousNames": [
                 "sys/material/panel/saturation",
                 "sys/material/menu/saturation"
-              ]
+              ],
+              "platform": "shared"
             }
           }
         }
