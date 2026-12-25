@@ -20,7 +20,7 @@ fixed:                      # the same on every icon
       width: "{primitives.shared.icon.size}"
       height: "{primitives.shared.icon.size}"
       flex-shrink: 0
-      color: inherit         # the same colour as the words beside it, so it turns blue or red with them
+      color: inherit         # the same colour as the words beside it, so it changes colour with them
       fill: none
       stroke: currentColor
       stroke-width: calc(100% / 12)   # always 1/12 of the frame: 1.333px at 16, 1.667px at 20, 2px at 24
