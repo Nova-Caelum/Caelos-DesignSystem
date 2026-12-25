@@ -1099,10 +1099,11 @@
           "$value": "{base.space.px-15}",
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
+              "lifecycle": "promoted",
               "status": "canon",
               "platform": "desktop",
-              "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md"
+              "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
+              "statusBefore": "canon"
             }
           }
         },
@@ -1111,10 +1112,11 @@
           "$value": "{base.space.px-6}",
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
-              "status": "provisional",
+              "lifecycle": "promoted",
+              "status": "canon",
               "platform": "desktop",
-              "decision": "AlertCount_Designer_2026-12-09.csv · rows 28, 40, 55"
+              "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: AlertCount_Designer_2026-12-09.csv · rows 28, 40, 55",
+              "statusBefore": "provisional"
             }
           }
         },
@@ -1123,10 +1125,11 @@
           "$value": "{base.space.px-3}",
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
-              "status": "provisional",
+              "lifecycle": "promoted",
+              "status": "canon",
               "platform": "desktop",
-              "decision": "AlertCount_Designer_2026-12-09.csv · rows 60, 63, 69"
+              "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: AlertCount_Designer_2026-12-09.csv · rows 60, 63, 69",
+              "statusBefore": "provisional"
             }
           }
         },
@@ -1135,10 +1138,11 @@
           "$value": "{base.type.size.px-13}",
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
+              "lifecycle": "promoted",
               "status": "canon",
               "platform": "desktop",
-              "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md"
+              "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
+              "statusBefore": "canon"
             }
           }
         },
@@ -1159,10 +1163,11 @@
           "$value": "{base.type.size.px-15}",
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
+              "lifecycle": "promoted",
               "status": "canon",
               "platform": "desktop",
-              "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md"
+              "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
+              "statusBefore": "canon"
             }
           }
         },
@@ -1171,10 +1176,11 @@
           "$value": "{base.type.weight.medium-plus}",
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
+              "lifecycle": "promoted",
               "status": "canon",
               "platform": "desktop",
-              "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md"
+              "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
+              "statusBefore": "canon"
             }
           }
         },
@@ -1183,10 +1189,11 @@
           "$value": "{base.angle.degrees-125}",
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
+              "lifecycle": "promoted",
               "status": "canon",
               "platform": "desktop",
-              "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md"
+              "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
+              "statusBefore": "canon"
             }
           }
         },
@@ -1195,10 +1202,11 @@
           "$value": "{base.position.fraction-0-72}",
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
+              "lifecycle": "promoted",
               "status": "canon",
               "platform": "desktop",
-              "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md"
+              "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
+              "statusBefore": "canon"
             }
           }
         },
@@ -1207,10 +1215,11 @@
           "$value": "{base.opacity.fraction-0-05}",
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
+              "lifecycle": "promoted",
               "status": "canon",
               "platform": "desktop",
-              "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md"
+              "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
+              "statusBefore": "canon"
             }
           }
         },
@@ -1219,10 +1228,11 @@
           "$value": "{base.blur.px-18}",
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
+              "lifecycle": "promoted",
               "status": "canon",
               "platform": "desktop",
-              "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md"
+              "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
+              "statusBefore": "canon"
             }
           }
         },
@@ -1267,10 +1277,11 @@
           "$value": "{base.type.line.ratio-1-45}",
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
+              "lifecycle": "promoted",
               "status": "canon",
               "platform": "desktop",
-              "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity"
+              "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
+              "statusBefore": "canon"
             }
           }
         },
@@ -1279,10 +1290,11 @@
           "$value": "{base.type.size.px-11}",
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
+              "lifecycle": "promoted",
               "status": "canon",
               "platform": "desktop",
-              "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity"
+              "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
+              "statusBefore": "canon"
             }
           }
         },
@@ -1291,10 +1303,11 @@
           "$value": "{base.type.line.ratio-1-5}",
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
+              "lifecycle": "promoted",
               "status": "canon",
               "platform": "desktop",
-              "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity"
+              "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
+              "statusBefore": "canon"
             }
           }
         },
@@ -1303,10 +1316,11 @@
           "$value": "{base.opacity.fraction-0-7}",
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
+              "lifecycle": "promoted",
               "status": "canon",
               "platform": "desktop",
-              "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity"
+              "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
+              "statusBefore": "canon"
             }
           }
         },
@@ -1327,10 +1341,11 @@
           "$value": "{sys.color.peach-gold-ink}",
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
+              "lifecycle": "promoted",
               "status": "canon",
-              "decision": "Daniel · 2026-12-09 · approved gold ink in full-picks proof · CLS-180",
-              "platform": "desktop"
+              "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: Daniel · 2026-12-09 · approved gold ink in full-picks proof · CLS-180",
+              "platform": "desktop",
+              "statusBefore": "canon"
             }
           }
         }

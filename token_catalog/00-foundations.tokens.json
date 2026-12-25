@@ -958,16 +958,17 @@
         },
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "draft",
+            "lifecycle": "promoted",
             "status": "canon",
-            "decision": "Daniel · 2026-12-09 · approved gold ink in full-picks proof · CLS-180",
+            "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: Daniel · 2026-12-09 · approved gold ink in full-picks proof · CLS-180",
             "figmaName": "color/peach-gold-ink",
             "family": "base.color",
             "paletteRole": "peach-gold-ink",
             "displayName": "Peach Gold Ink — text on attention",
             "afterColor": "base.color.peach-gold",
             "platform": "desktop",
-            "formerPaths": []
+            "formerPaths": [],
+            "statusBefore": "canon"
           }
         },
         "$description": "Peach Gold Ink (palette role peach-gold-ink)"
@@ -2490,13 +2491,14 @@
         },
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "draft",
+            "lifecycle": "promoted",
             "status": "canon",
             "platform": "desktop",
-            "decision": "Daniel · CLS-180 · 2026-12-12 · shared tonal answer with automatic height and 36px minimum",
+            "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: Daniel · CLS-180 · 2026-12-12 · shared tonal answer with automatic height and 36px minimum",
             "family": "base.size",
             "figmaName": "size/px-36",
-            "formerPaths": []
+            "formerPaths": [],
+            "statusBefore": "canon"
           }
         }
       },
@@ -2534,8 +2536,8 @@
         },
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "draft",
-            "status": "draft",
+            "lifecycle": "promoted",
+            "status": "canon",
             "gapFill": "reference",
             "platform": "shared",
             "valueKind": "spacing",
@@ -2548,7 +2550,8 @@
             "family": "base.size",
             "figmaName": "size/px-24",
             "formerPaths": [],
-            "decision": "Pending sign-off: drafted by gap repair from the screen value (CLS-192); not approved"
+            "decision": "Daniel 2026-12-24: icons are 16, 20 and 24px (icon_sizes_catalog_2026_12_24). Earlier: Pending sign-off: drafted by gap repair from the screen value (CLS-192); not approved",
+            "statusBefore": "draft"
           }
         }
       }
@@ -3576,13 +3579,14 @@
           },
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
+              "lifecycle": "promoted",
               "status": "canon",
               "platform": "desktop",
-              "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
+              "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
               "family": "base.type.size",
               "figmaName": "type/size/px-13",
-              "formerPaths": []
+              "formerPaths": [],
+              "statusBefore": "canon"
             }
           }
         },
@@ -3594,13 +3598,14 @@
           },
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
+              "lifecycle": "promoted",
               "status": "canon",
               "platform": "desktop",
-              "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
+              "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
               "family": "base.type.size",
               "figmaName": "type/size/px-15",
-              "formerPaths": []
+              "formerPaths": [],
+              "statusBefore": "canon"
             }
           }
         },
@@ -3612,13 +3617,14 @@
           },
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
+              "lifecycle": "promoted",
               "status": "canon",
               "platform": "desktop",
-              "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
+              "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
               "family": "base.type.size",
               "figmaName": "type/size/px-11",
-              "formerPaths": []
+              "formerPaths": [],
+              "statusBefore": "canon"
             }
           }
         }
@@ -3817,13 +3823,14 @@
           "$value": 1.45,
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
+              "lifecycle": "promoted",
               "status": "canon",
               "platform": "desktop",
-              "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
+              "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
               "family": "base.type.line",
               "figmaName": "type/line/ratio-1-45",
-              "formerPaths": []
+              "formerPaths": [],
+              "statusBefore": "canon"
             }
           }
         },
@@ -3832,13 +3839,14 @@
           "$value": 1.5,
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
+              "lifecycle": "promoted",
               "status": "canon",
               "platform": "desktop",
-              "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
+              "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
               "family": "base.type.line",
               "figmaName": "type/line/ratio-1-5",
-              "formerPaths": []
+              "formerPaths": [],
+              "statusBefore": "canon"
             }
           }
         },
@@ -3977,13 +3985,14 @@
           "$value": 550,
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
+              "lifecycle": "promoted",
               "status": "canon",
               "platform": "desktop",
-              "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
+              "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
               "family": "base.type.weight",
               "figmaName": "type/weight/medium-plus",
-              "formerPaths": []
+              "formerPaths": [],
+              "statusBefore": "canon"
             }
           }
         }
@@ -5707,13 +5716,14 @@
         },
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "draft",
+            "lifecycle": "promoted",
             "status": "canon",
             "platform": "desktop",
-            "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
+            "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
             "family": "base.blur",
             "figmaName": "blur/px-18",
-            "formerPaths": []
+            "formerPaths": [],
+            "statusBefore": "canon"
           }
         }
       }
@@ -6326,13 +6336,14 @@
         "$value": 0.05,
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "draft",
+            "lifecycle": "promoted",
             "status": "canon",
             "platform": "desktop",
-            "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
+            "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
             "family": "base.opacity",
             "figmaName": "opacity/fraction-0-05",
-            "formerPaths": []
+            "formerPaths": [],
+            "statusBefore": "canon"
           }
         }
       },
@@ -6341,13 +6352,14 @@
         "$value": 0.7,
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "draft",
+            "lifecycle": "promoted",
             "status": "canon",
             "platform": "desktop",
-            "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
+            "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
             "family": "base.opacity",
             "figmaName": "opacity/fraction-0-7",
-            "formerPaths": []
+            "formerPaths": [],
+            "statusBefore": "canon"
           }
         }
       },
@@ -6704,13 +6716,14 @@
         "$value": 125,
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "draft",
+            "lifecycle": "promoted",
             "status": "canon",
             "platform": "desktop",
-            "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
+            "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
             "family": "base.angle",
             "figmaName": "angle/degrees-125",
-            "formerPaths": []
+            "formerPaths": [],
+            "statusBefore": "canon"
           }
         }
       }

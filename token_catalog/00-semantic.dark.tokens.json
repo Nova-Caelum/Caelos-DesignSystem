@@ -270,11 +270,12 @@
         "$value": "{base.color.peach-gold-ink}",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "draft",
+            "lifecycle": "promoted",
             "status": "canon",
-            "decision": "Daniel · 2026-12-09 · approved gold ink in full-picks proof · CLS-180",
+            "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: Daniel · 2026-12-09 · approved gold ink in full-picks proof · CLS-180",
             "figmaName": "color/peach-gold-ink",
-            "platform": "desktop"
+            "platform": "desktop",
+            "statusBefore": "canon"
           }
         },
         "$description": "Progress text on a tonal attention surface."

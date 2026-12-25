@@ -194,10 +194,11 @@
             "$value": "{base.type.size.px-12}",
             "$extensions": {
               "app.caelos": {
-                "lifecycle": "draft",
+                "lifecycle": "promoted",
                 "status": "canon",
                 "platform": "desktop",
-                "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity"
+                "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
+                "statusBefore": "canon"
               }
             }
           },
@@ -471,10 +472,11 @@
           "$value": "{base.opacity.fraction-0-9}",
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
+              "lifecycle": "promoted",
               "status": "canon",
               "platform": "desktop",
-              "decision": "Daniel · 2026-12-09 · progress kicker ink"
+              "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: Daniel · 2026-12-09 · progress kicker ink",
+              "statusBefore": "canon"
             }
           }
         }
@@ -1567,10 +1569,11 @@
             "$value": "{base.opacity.fraction-0-55}",
             "$extensions": {
               "app.caelos": {
-                "lifecycle": "draft",
-                "status": "provisional",
+                "lifecycle": "promoted",
+                "status": "canon",
                 "platform": "desktop",
-                "decision": "AlertCount_Designer_2026-12-09.csv · rows 31–32 · command chip"
+                "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: AlertCount_Designer_2026-12-09.csv · rows 31–32 · command chip",
+                "statusBefore": "provisional"
               }
             }
           },
@@ -1579,10 +1582,11 @@
             "$value": "{base.radius.sm}",
             "$extensions": {
               "app.caelos": {
-                "lifecycle": "draft",
-                "status": "provisional",
+                "lifecycle": "promoted",
+                "status": "canon",
                 "platform": "desktop",
-                "decision": "AlertCount_Designer_2026-12-09.csv · rows 31–32 · command chip"
+                "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: AlertCount_Designer_2026-12-09.csv · rows 31–32 · command chip",
+                "statusBefore": "provisional"
               }
             }
           }
