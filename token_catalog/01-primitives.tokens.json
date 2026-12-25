@@ -207,8 +207,8 @@
             "$value": "{base.type.size.px-20}",
             "$extensions": {
               "app.caelos": {
-                "lifecycle": "draft",
-                "status": "draft",
+                "lifecycle": "promoted",
+                "status": "canon",
                 "gapFill": "reference",
                 "platform": "mobile",
                 "valueKind": "type",
@@ -219,7 +219,9 @@
                 ],
                 "part": "title",
                 "property": "font-size",
-                "owner": "overlays.shared.Sheet"
+                "owner": "overlays.shared.Sheet",
+                "decision": "Daniel 2026-12-08: \"i accept all your recommendations\", on the phone text sizes, label 16/24 and body 20/30 (SheetEntries_FigmaSheet_2026-12-08, lines 46 to 51 and 68; sheet_entries_a1b_rulings)",
+                "statusBefore": "draft"
               }
             }
           },
@@ -228,8 +230,8 @@
             "$value": "{base.type.size.px-16}",
             "$extensions": {
               "app.caelos": {
-                "lifecycle": "draft",
-                "status": "draft",
+                "lifecycle": "promoted",
+                "status": "canon",
                 "gapFill": "reference",
                 "platform": "mobile",
                 "valueKind": "type",
@@ -242,7 +244,9 @@
                 ],
                 "part": "status-note",
                 "property": "font-size",
-                "owner": "primitives.shared.typography"
+                "owner": "primitives.shared.typography",
+                "decision": "Daniel 2026-12-08: \"i accept all your recommendations\", on the phone text sizes, label 16/24 and body 20/30 (SheetEntries_FigmaSheet_2026-12-08, lines 46 to 51 and 68; sheet_entries_a1b_rulings)",
+                "statusBefore": "draft"
               }
             }
           }
@@ -292,8 +296,8 @@
             "$value": "{base.type.line.px-30}",
             "$extensions": {
               "app.caelos": {
-                "lifecycle": "draft",
-                "status": "draft",
+                "lifecycle": "promoted",
+                "status": "canon",
                 "gapFill": "reference",
                 "platform": "mobile",
                 "valueKind": "type",
@@ -304,7 +308,9 @@
                 ],
                 "part": "title",
                 "property": "line-height",
-                "owner": "overlays.shared.Sheet"
+                "owner": "overlays.shared.Sheet",
+                "decision": "Daniel 2026-12-08: \"i accept all your recommendations\", on the phone text sizes, label 16/24 and body 20/30 (SheetEntries_FigmaSheet_2026-12-08, lines 46 to 51 and 68; sheet_entries_a1b_rulings)",
+                "statusBefore": "draft"
               }
             }
           },
@@ -313,8 +319,8 @@
             "$value": "{base.type.line.px-24}",
             "$extensions": {
               "app.caelos": {
-                "lifecycle": "draft",
-                "status": "draft",
+                "lifecycle": "promoted",
+                "status": "canon",
                 "gapFill": "reference",
                 "platform": "mobile",
                 "valueKind": "type",
@@ -327,7 +333,9 @@
                 ],
                 "part": "status-note",
                 "property": "line-height",
-                "owner": "primitives.shared.typography"
+                "owner": "primitives.shared.typography",
+                "decision": "Daniel 2026-12-08: \"i accept all your recommendations\", on the phone text sizes, label 16/24 and body 20/30 (SheetEntries_FigmaSheet_2026-12-08, lines 46 to 51 and 68; sheet_entries_a1b_rulings)",
+                "statusBefore": "draft"
               }
             }
           }
