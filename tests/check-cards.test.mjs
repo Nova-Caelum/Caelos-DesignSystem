@@ -153,6 +153,41 @@ test('a card for an older recipe that builds a component is refused', (t) => {
   refused(fixture, /recipes\/controls\.shared\.button\.yaml: .*has both a card and an older recipe/);
 });
 
+const notBuilt = 'token_catalog/cards-not-built.json';
+const waiting = (short, platform, reason = 'the phone defaults are not approved') => ({ card: `controls.shared.${short}`, platform, reason });
+const listed = (...entries) => (fixture) => fixture.write(notBuilt, JSON.stringify(entries));
+
+test('the first list of cards that are not built is accepted, and it may only shrink', (t) => {
+  const fixture = candidate(t);
+  listed(waiting('button', 'mobile'), waiting('button-menu-row', 'mobile'))(fixture);
+  passes(fixture);
+
+  const later = candidate(t, { before: listed(waiting('button', 'mobile'), waiting('button-menu-row', 'mobile')) });
+  passes(later);
+  listed(waiting('button', 'mobile', 'another reason'))(later);
+  passes(later);
+  // A list of the same length, with one card in the place of another.
+  listed(waiting('button', 'mobile'), waiting('button-menu-row', 'desktop'))(later);
+  refused(later, /cards-not-built\.json: controls\.shared\.button-menu-row on desktop was added; the list may only shrink/);
+  listed(waiting('button', 'mobile'), waiting('button-menu-row', 'mobile'), waiting('button', 'desktop'))(later);
+  refused(later, /cards-not-built\.json: controls\.shared\.button on desktop was added; the list may only shrink/);
+  rmSync(later.file(notBuilt));
+  passes(later);
+});
+
+test('the list of cards that are not built names real cards, each with a platform and a reason', (t) => {
+  const fixture = candidate(t);
+  listed(waiting('chip', 'mobile'))(fixture);
+  refused(fixture, /cards-not-built\.json: there is no card controls\.shared\.chip for mobile; remove it/);
+  listed(waiting('button-answer', 'mobile'))(fixture);
+  refused(fixture, /cards-not-built\.json: there is no card controls\.shared\.button-answer for mobile; remove it/);
+  for (const wrong of [{}, [waiting('button', 'shared')], [waiting('button', 'mobile', ' ')], [{ card: 'controls.shared.button', platform: 'mobile' }],
+    [{ ...waiting('button', 'mobile'), variants: {} }], [waiting('button', 'mobile'), waiting('button', 'mobile', 'twice')]]) {
+    fixture.write(notBuilt, JSON.stringify(wrong));
+    refused(fixture, /cards-not-built\.json: expected a list of { "card", "platform", "reason" }/);
+  }
+});
+
 test('a file in openeasel/ is refused', (t) => {
   const fixture = candidate(t);
   fixture.write('openeasel/button.json', '{}\n');

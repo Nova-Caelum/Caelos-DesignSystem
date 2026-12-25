@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
-  copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync,
+  copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -655,6 +655,22 @@ test('F4 requires kind on an active recipe', (t) => {
   const { entry, run } = fixture(t);
   entry({ madeOf: ['primitives.shared.ink'] }, 'changed');
   refused(run(), 'requires kind');
+});
+
+test('an entry with a recipe card may lose its kind, and an entry with another file in recipes/ may not', (t) => {
+  const madeOf = ['primitives.shared.ink'];
+  const { cwd, entry, run, write } = fixture(t, { baseFields: { kind: 'notice', madeOf } });
+  cpSync(path.join(root, 'recipes'), path.join(cwd, 'recipes'), { recursive: true });
+  entry({ madeOf });
+  refused(run(), 'requires kind');
+  write(`recipes/${pattern}.yaml`, `id: ${pattern}\nstyles: {}\n`);
+  refused(run(), 'requires kind');
+  write(`recipes/${pattern}.yaml`, readFileSync(path.join(root, 'recipes/controls.shared.button-answer.yaml'), 'utf8')
+    .replaceAll('controls.shared.button-answer', pattern));
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+  entry({});
+  refused(run(), 'requires madeOf');
 });
 
 test('an unpaired partial recipe may keep its missing kind while its contents change', (t) => {
