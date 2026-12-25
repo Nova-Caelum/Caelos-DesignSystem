@@ -172,6 +172,7 @@ for (const platform of PLATFORMS) {
       const box = await computed(page, '#one', ['height', 'padding', 'borderRadius', 'gap', 'fontSize']);
       const icon = await computed(page, '#one svg', ['width', 'height']);
       assert.deepEqual([...Object.values(box), ...Object.values(icon)], expected);
+      assert.equal((await computed(page, '#one', ['boxSizing'])).boxSizing, 'border-box', 'the height holds the padding and the edge');
       if (wide) assert.equal((await computed(page, '#one', ['width'])).width, wide);
       const label = await computed(page, '#one .' + `caelos-${platform}-button__label`, ['display']);
       assert.equal(label.display, props.includes('isLabelHidden') ? 'none' : 'block');

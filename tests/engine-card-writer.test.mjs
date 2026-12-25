@@ -10,7 +10,7 @@ import { cardAudit } from '../atelier-engine/lib/card-audit.mjs';
 import { writeCard } from '../atelier-engine/lib/card-writer.mjs';
 import { loadRecipes } from '../atelier-engine/lib/recipe.mjs';
 import {
-  accepting, audit, cardNamed, catalog, cssOf, diagnostics, exampleJsx, folder, html, recipes, root, write, writeAll,
+  accepting, audit, cardNamed, catalog, cssOf, diagnostics, exampleJsx, folder, html, recipes, root, tokens, write, writeAll,
 } from './helpers/written-cards.mjs';
 
 const PLATFORMS = ['desktop', 'mobile'];
@@ -583,6 +583,45 @@ fixed:
       assert.match(files[`${folder(platform)}NoticeStrip.css`], /:where\(\[data-disabled\]\) \{\n {2}opacity: 0\.5/);
       assert.match(files[`${folder(platform)}NoticeStrip.css`], /:where\(\.caelos-\w+-notice-strip:not\(\[data-selected\]\)\) \.caelos-\w+-notice-strip__description/);
     }
+  } finally { rmSync(copy, { recursive: true }); }
+});
+
+test('every variable in the written styles and drawings is one that the design system publishes', () => {
+  const published = new Set([...tokens.matchAll(/^\s*(--[\w-]+)\s*:/gm)].map((match) => match[1]));
+  for (const platform of PLATFORMS) {
+    for (const [name, text] of Object.entries(every[platform].files)) {
+      const used = [...text.matchAll(/var\((--[\w-]+)/g)].map((match) => match[1]).filter((variable) => !variable.startsWith('--host-'));
+      assert.deepEqual([...new Set(used)].filter((variable) => !published.has(variable)), [], name);
+    }
+  }
+});
+
+test('the real audit says yes to a new card whose values are all accepted', () => {
+  const copy = mkdtempSync(path.join(tmpdir(), 'caelos-recipes-'));
+  try {
+    cpSync(path.join(root, 'recipes'), copy, { recursive: true });
+    writeFileSync(path.join(copy, 'patterns.shared.notice-line.yaml'), `id: patterns.shared.notice-line
+isVariantOf: none
+description: One line of words.
+tier: 4
+platform: desktop
+lifecycle: draft
+slots:
+  title: { part: title, accepts: [text], min: 1, max: 1 }
+props: none
+examples:
+  default: { title: Saved }
+fixed:
+  anatomy:
+    root: { contains: [title], display: grid, gap: "{base.space.px-8}", color: "{sys.color.danger}" }
+    title: { text-align: center }
+  accessibility: { role: status }
+`);
+    const from = loadRecipes(copy, { catalog: recipes.catalog });
+    assert.deepEqual(from.problems, []);
+    const { status, reasons, manifest } = write('notice-line', { from, by: audit });
+    assert.deepEqual([status, reasons], ['clean', undefined]);
+    assert.ok(manifest.values.includes('base.space.px-8') && manifest.values.includes('sys.color.danger'));
   } finally { rmSync(copy, { recursive: true }); }
 });
 
