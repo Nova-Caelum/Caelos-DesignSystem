@@ -504,6 +504,18 @@ function materialRecord(node, ignored) {
   return result;
 }
 
+// Stating a platform where none was stated says which interface uses a value. It changes no look, so the
+// changed-entry rule does not count it. Changing or removing a stated platform still counts.
+function withoutNewPlatforms(node, previous) {
+  if (!object(node)) return node;
+  const result = Object.fromEntries(Object.entries(node).map(([key, value]) =>
+    [key, withoutNewPlatforms(value, previous?.[key])]));
+  if (object(result.$extensions?.[extension]) && previous?.$extensions?.[extension]?.platform === undefined) {
+    delete result.$extensions[extension].platform;
+  }
+  return result;
+}
+
 function pairedEntries(file, catalog, context) {
   if (!file) return new Set();
   const data = readCandidateJson(file, context);
@@ -670,7 +682,8 @@ async function checkRecipes(values) {
     const crossesPartial = prior && !Object.hasOwn(record, 'kind') &&
       (prior.status === 'partial') !== (record.status === 'partial');
     const active = paired || crossesPartial ||
-      (hasBase && (!old || !isDeepStrictEqual(materialRecord(old, ignored), materialRecord(node, ignored))));
+      (hasBase && (!old ||
+        !isDeepStrictEqual(materialRecord(old, ignored), materialRecord(withoutNewPlatforms(node, old), ignored))));
     // Only an existing unpaired partial can retain a missing kind. Neither downgrading
     // a recipe nor dropping its declared template qualifies for this exception.
     const continuingPartial = !paired && prior?.status === 'partial' && record.status === 'partial' &&
