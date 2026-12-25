@@ -22,6 +22,7 @@ export const must = (card) => [
   ...entries(card.props).filter(([, prop]) => prop.required).map(([name]) => name),
 ];
 export const takesOne = (slot) => slot.max === 1;
+export const takesAny = (slot) => Boolean(slot?.accepts.includes('any'));
 // The card that a slot takes, and the slots that a slot holds.
 export const cardIn = (slot) => slot?.accepts.find((accepted) => accepted.startsWith('component:'))?.slice(10);
 export const heldSlots = (card, slot) => slot.accepts.filter((name) => Object.hasOwn(card.slots, name));
@@ -34,8 +35,27 @@ export const settingsOf = (card) => {
   return maps.length ? { names: Object.keys(maps[0][1]), maps: Object.fromEntries(maps) } : null;
 };
 
-export function readCard(card, { recipes, platform, audit, say }) {
+// The defaults on one platform. A rule changes the value of a line and keeps its place.
+function defaultsOn(platform, { rules = [], ...defaults }) {
+  const mine = rules.filter(({ when }) => when.platform === platform);
+  const group = (name) => Object.assign({}, defaults[name], ...mine.map((rule) => rule[name]));
+  return { ...defaults, text: group('text'), surface: group('surface'), spacing: group('spacing') };
+}
+
+// The name of each line in a value that the card leaves open.
+function* openLines(value, name) {
+  if (value === 'undecided') yield name;
+  else if (Array.isArray(value)) for (const item of value) yield* openLines(item, name);
+  else for (const [key, item] of entries(value)) yield* openLines(item, name ? `${name}.${key}` : key);
+}
+
+// `holders` are the cards around this one. A reason names the card only when it is inside another.
+export function readCard(card, { recipes, platform, audit, say, holders = [] }) {
   const { anatomy } = card.fixed;
+  const defaults = defaultsOn(platform, recipes.defaults);
+  const place = (name) => (holders.length ? `${card.id}, ${name}` : name);
+  const sayOpen = (where, line) => say(`${where}: ${line} is undecided. Decide it, then build the card.`);
+  const findOpen = (where, value, name) => { for (const line of openLines(value, name)) sayOpen(where, line); };
   const slots = isMap(card.slots) ? card.slots : {};
   const props = isMap(card.props) ? card.props : {};
   const className = classOf(card, platform);
@@ -81,15 +101,21 @@ export function readCard(card, { recipes, platform, audit, say }) {
     if (!leftOut.includes(line)) leftOut.push(line);
     return true;
   };
+  findOpen(place('card'), { slots: card.slots, props: card.props, accessibility: card.fixed.accessibility });
+  for (const part of parts.values()) findOpen(place(part.name), part.object);
   const rules = list(card.fixed.rules ?? []).filter(isMap).map(({ id, when, ...changed }) => {
     const conditionsOf = conditions(when);
     const outside = (name) => conditionsOf.find(({ kind, part }) => kind === 'copy' && !parts.get(name).copies.includes(part));
     for (const name of Object.keys(changed)) if (outside(name)) say(`rule ${id}: ${name} is not inside a copy of ${outside(name).part}`);
-    return { id, when: conditionsOf, lines: Object.entries(changed).filter(([name]) => !outside(name)) };
+    return { id, asks: when, when: conditionsOf, lines: Object.entries(changed).filter(([name]) => !outside(name)) };
   }).filter((rule) => !rule.when.some(({ name }) => absent(name, `rule ${rule.id}`)));
+  for (const { id, asks, lines } of rules) {
+    findOpen(place(`rule ${id}`), asks, 'when');
+    for (const [name, object] of lines) findOpen(place(`rule ${id}: ${name}`), object);
+  }
   const rows = entries(card.fixed.states);
   const states = (rows.some(([name]) => name === 'default') ? [['', card.fixed.states]] : rows).map(([row, own]) => {
-    const order = own.precedence ?? recipes.defaults.states.precedence;
+    const order = own.precedence ?? defaults.states.precedence;
     const names = Object.keys(own).filter((name) => name !== 'precedence' && !absent(name, `states ${row} ${name}`.replace('  ', ' ')));
     for (const name of names) if (!order.includes(name)) say(`states ${row}: precedence does not name ${name}`);
     // From the weakest to the strongest: in CSS, the later line wins.
@@ -106,7 +132,7 @@ export function readCard(card, { recipes, platform, audit, say }) {
   if (parts.get('root').target) say('root: it is another card, so there is no element to write');
 
   return {
-    card, recipes, platform, audit, say, slots, props, parts, className, element, holder, accessOf, roleOf,
+    card, recipes, defaults, platform, audit, say, place, sayOpen, findOpen, slots, props, parts, className, element, holder, accessOf, roleOf,
     conditions, rules, states, codeStates, leftOut, settings, name: nameOf(card),
     // A rule on the space needs an element around the card: `container` is the space that the app gives.
     space: rules.some(({ when }) => when.some(({ kind }) => kind === 'container')),

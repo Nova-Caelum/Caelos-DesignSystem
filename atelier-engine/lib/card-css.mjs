@@ -17,8 +17,7 @@ const SHORT = Object.entries({
 const sets = (short, name) => SHORT.some(([own, lines]) => own === short && lines.includes(name));
 
 export function writeCss(model) {
-  const { card, recipes, platform, parts, className, element, settings } = model;
-  const { defaults } = recipes;
+  const { card, recipes, defaults, platform, parts, className, element, settings, place } = model;
   const used = new Set();
   const usedSettings = new Set();
 
@@ -37,6 +36,7 @@ export function writeCss(model) {
   // What the app supplies, with what it gives today. A range falls back to its far end, so that an effect that
   // nobody measures is full. A sentence is not a value, so it gives nothing to fall back to.
   const host = (name, given) => {
+    model.findOpen(place('card'), given, `needs-from-host.${name}`);
     if (isMap(given)) { usedSettings.add(name); return `var(--host-${name})`; }
     const today = /^from \{[\w.-]+\} to (\{[\w.-]+\})/.exec(given)?.[1] ?? (/\s/.test(given) ? null : String(given));
     return `var(--host-${name}${today === null ? '' : `, ${cssValue(name, today, raw, number)}`})`;
@@ -44,25 +44,27 @@ export function writeCss(model) {
   const text = (name, { value, given }) => cssValue(name, value, raw, number)
     .replace(/\{host\.([\w-]+)\}/g, (_, wanted) => host(wanted, given[wanted]));
 
-  // ---- lines: { around, layer, name, value, given }, in the order in which the card says them.
-  // `given` is what the app gives to the card or the piece that the line is written on.
+  // ---- lines: { from, around, layer, name, value, given }, in the order in which the card says them. `from` is where
+  // the line is written, and `given` is what the app gives to the card or the piece that it is written on.
   const givenHere = card.fixed['needs-from-host'];
-  function* lines(object, given = givenHere, around = [], layer = '') {
+  function* lines(object, from, given = givenHere, around = [], layer = '') {
     for (const id of list(object.layerStyle ?? [])) {
       const style = recipes.lib.get(id);
-      yield* lines(style.look ?? style.styles, style.look ? given : style['needs-from-host'], around, layer);
+      yield* lines(style.look ?? style.styles, id, style.look ? given : style['needs-from-host'], around, layer);
     }
     for (const [name, value] of Object.entries(object)) {
       if (NOT_CSS.includes(name)) continue;
-      if (name.startsWith('@')) yield* lines(value, given, [...around, name], layer);
-      else if (name === BEFORE) yield* lines(value, given, around, name);
-      else yield { around, layer, name, value, given };
+      if (name.startsWith('@')) yield* lines(value, from, given, [...around, name], layer);
+      else if (name === BEFORE) yield* lines(value, from, given, around, name);
+      else yield { from, around, layer, name, value, given };
     }
   }
 
   // ---- the sheet: rule blocks in order. Neighbours with the same selector are one block.
   const sheet = [];
   const put = (selector, line, around = []) => {
+    // An open line counts also when a later line beats it.
+    if (/\bundecided\b/.test(line.value)) model.sayOpen(line.from, [...(line.around ?? []), line.layer, line.name].filter(Boolean).join(' '));
     const where = [...around, ...(line.around ?? [])];
     const whole = selector + (line.layer ?? '');
     let block = sheet.at(-1);
@@ -73,7 +75,7 @@ export function writeCss(model) {
     block.lines.delete(line.name);
     block.lines.set(line.name, line);
   };
-  const written = (name, value) => ({ name, value, given: givenHere });
+  const written = (name, value) => ({ from: 'defaults', name, value, given: givenHere });
 
   // ---- selectors
   const off = element === 'button' ? ':disabled' : '[data-disabled]';
@@ -107,13 +109,13 @@ export function writeCss(model) {
   const everyPart = own.map((part) => select(part)).join(',\n');
   for (const [name, value] of Object.entries({ ...defaults.surface, ...defaults.spacing })) put(everyPart, written(name, value));
   for (const [name, value] of Object.entries(defaults.text)) put(select(root), written(name, value));
-  for (const part of parts.values()) for (const line of lines(part.object)) put(select(part), line);
+  for (const part of parts.values()) for (const line of lines(part.object, place(part.name))) put(select(part), line);
 
   // ---- 3. the look of the state. Each look sets every line that a look in its row can set.
   const ownLines = (layer) => {
     const found = new Map(layer ? [] : Object.entries({ ...defaults.text, ...defaults.surface, ...defaults.spacing })
       .map(([name, value]) => [name, written(name, value)]));
-    for (const line of lines(root.object)) {
+    for (const line of lines(root.object, place('root'))) {
       if (line.layer === layer && !line.around.length) { found.delete(line.name); found.set(line.name, line); }
     }
     return found;
@@ -133,7 +135,7 @@ export function writeCss(model) {
     const choice = Object.entries(model.props).find(([, prop]) => Array.isArray(prop.enum) && prop.enum.includes(row))?.[0];
     const rowTest = row && [propRows.includes(row) ? test({ name: row, value: true }) : test({ name: choice, value: row }),
       ...later.map((other) => test({ name: other, value: false }))].join('');
-    const said = looks.map(({ state, look }) => ({ state, all: [...lines(look)] }));
+    const said = looks.map(({ state, look }) => ({ state, all: [...lines(look, place(`states ${row} ${state}`.replace('  ', ' ')))] }));
     for (const { state, all } of said) {
       const [when] = model.conditions({ state });
       const selector = select(root, [rowTest, when && test(when)]);
@@ -162,7 +164,7 @@ export function writeCss(model) {
     for (const [name, object] of changed) {
       const part = parts.get(name);
       const selector = select(part, [onCard], copy);
-      for (const line of lines(object)) put(selector, line, around);
+      for (const line of lines(object, place(`rule ${id}: ${name}`))) put(selector, line, around);
       // A slot that gets nothing when there is less space: the part inside the other card is hidden.
       if (!around.length || !part.target) continue;
       for (const [slot, value] of Object.entries(object.slots ?? {})) {

@@ -3,6 +3,7 @@ defaults,behavior > cursor
 defaults,behavior > keyboard > Enter
 defaults,behavior > keyboard > Space
 defaults,motion
+defaults,rules
 defaults,spacing > box-sizing
 defaults,spacing > display
 defaults,spacing > gap

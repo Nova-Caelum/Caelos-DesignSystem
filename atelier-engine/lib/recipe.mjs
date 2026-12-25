@@ -106,6 +106,8 @@ const HOST = /\{host\.([\w-]+)\}/g;
 
 const hostNames = (value) => [...new Set([...JSON.stringify(value).matchAll(HOST)].map((match) => match[1]))].sort();
 
+// A slot that takes whatever the screen puts in it.
+const takesAny = (slot) => Array.isArray(slot.accepts) && slot.accepts.includes('any');
 // What a card cannot do without.
 const must = (card) => [
   ...Object.entries(isObject(card.slots) ? card.slots : {}).filter(([, slot]) => truthy(slot.min)).map(([name]) => name),
@@ -161,10 +163,15 @@ export function checkCard(card, context) {
     for (const key of Object.keys(slot)) {
       if (!['part', 'accepts', 'min', 'max'].includes(key)) say(`slot ${name}: ${key} is not a word in our list`);
     }
-    for (const accepted of or(slot.accepts, [])) {
-      if (!(accepted === 'text' || has(slots, accepted) || (accepted.startsWith('component:') && cards.has(accepted.slice(10))))) {
+    const accepts = or(slot.accepts, []);
+    for (const accepted of accepts) {
+      if (!(accepted === 'text' || accepted === 'any' || has(slots, accepted) || (accepted.startsWith('component:') && cards.has(accepted.slice(10))))) {
         say(`slot ${name}: accepts ${accepted}, which is not text, a component or a slot`);
       }
+    }
+    if (takesAny(slot)) {
+      if (accepts.length > 1) say(`slot ${name}: any takes whatever the screen gives, so it must be the only thing that the slot accepts`);
+      if (truthy(get(get(anatomy, slot.part), 'component'))) say(`slot ${name}: ${slot.part} is another card, and any needs a part of this card`);
     }
   }
   for (const name of [...Object.keys(slots), ...Object.keys(props)]) {
@@ -198,6 +205,13 @@ export function checkCard(card, context) {
     for (const look of list(or(object.layerStyle, []))) if (!styles.has(look)) say(`${where}: no recipe named ${show(look)}`);
   };
 
+  // What the screen puts in a slot that takes any is not on a card. A plain word stands for it.
+  const standIn = (where, name, value) => {
+    if (!list(value).every((item) => ['string', 'number'].includes(typeof item))) {
+      say(`${where}: ${name} takes whatever the screen gives. Write one plain word for each thing`);
+    }
+  };
+
   const fill = (where, object, target) => {
     for (const [key, value] of Object.entries(or(object.props, {}))) {
       const prop = get(target.props, key);
@@ -211,7 +225,8 @@ export function checkCard(card, context) {
     for (const [key, value] of Object.entries(or(object.slots, {}))) {
       const slot = get(target.slots, key);
       if (slot === undefined) { say(`${where}: ${key} is not a slot`); continue; }
-      if (!slot.accepts.includes('text') && value !== 'none') {
+      if (takesAny(slot)) standIn(where, key, value);
+      else if (!slot.accepts.includes('text') && value !== 'none') {
         for (const glyph of list(value)) if (!glyphs.has(glyph)) say(`${where}: glyph ${show(glyph)} is not in the catalog`);
       }
     }
@@ -312,6 +327,7 @@ export function checkCard(card, context) {
       }
       const many = list(value);
       if (many.length < (slot.min ?? 0) || many.length > (slot.max ?? 99)) say(`${where}: wrong number of ${key}`);
+      if (takesAny(slot)) standIn(where, key, value);
       const nested = or(slot.accepts, []).filter((name) => has(slots, name));
       for (const accepted of or(slot.accepts, [])) {
         const target = accepted.startsWith('component:') ? cards.get(accepted.slice(10)) : undefined;
@@ -401,6 +417,20 @@ function* lineNames(object, prefix = '') {
 
 const bodyOf = (object) => without(object, 'examples', 'slots', 'props');
 
+// The defaults have no props and no states, so their rules can ask one thing: the platform that a card is written for.
+function checkDefaultRules(defaults, say) {
+  for (const { id, when, ...groups } of or(defaults.rules, [])) {
+    if (!isObject(when) || Object.keys(when).join() !== 'platform' || !['mobile', 'desktop'].includes(when.platform)) {
+      say(`rule ${show(id)}: when must say platform: mobile or platform: desktop`);
+    }
+    for (const [group, lines] of Object.entries(groups)) {
+      for (const name of Object.keys(lines)) {
+        if (!['text', 'surface', 'spacing'].includes(group) || !has(defaults[group], name)) say(`rule ${show(id)}: ${group} ${name} is not a line of the defaults`);
+      }
+    }
+  }
+}
+
 function follow(id, source, opened, out) {
   if (opened.has(id)) return;
   opened.add(id);
@@ -435,6 +465,7 @@ function follow(id, source, opened, out) {
     };
     const given = or(object['needs-from-host'], {});
     for (const name of hostNames(or(object.styles, {}))) if (!has(given, name)) say(`{host.${name}} is not listed under needs-from-host`);
+    if (id === 'defaults') checkDefaultRules(object, say);
     css(id === 'defaults' ? null : object.styles);
     css(object.look);
   }

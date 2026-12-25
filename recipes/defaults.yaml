@@ -34,4 +34,6 @@ states:                     # the same for everything you can press
 behavior:
   keyboard: { Enter: activate, Space: activate }   # the same as a press
   cursor: pointer on anything you can press, not-allowed when it is disabled, auto everywhere else
+rules:                      # a rule beats the lines above. platform is the one that the card is written for
+  - { id: phone-text, when: { platform: mobile }, text: { font-size: "{primitives.shared.typography.size.mobile-label}", line-height: "{primitives.shared.typography.line.mobile-label}" } }
 motion: undecided           # version 2

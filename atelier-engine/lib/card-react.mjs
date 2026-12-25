@@ -1,7 +1,7 @@
 // The React component of a card: its props, its element, its parts in order, and what a screen reader hears.
 import { createRequire } from 'node:module';
 
-import { camel, cardIn, elementOf, entries, heldSlots, isMap, kebab, list, listOf, must, nameOf, pascal, settingsOf, takesOne, toProps } from './card-parts.mjs';
+import { camel, cardIn, elementOf, entries, heldSlots, isMap, kebab, list, listOf, must, nameOf, pascal, settingsOf, takesAny, takesOne, toProps } from './card-parts.mjs';
 
 const { aria } = createRequire(import.meta.url)('aria-query');
 
@@ -33,7 +33,7 @@ const TAKEN = new Set(`arguments await break case catch class const continue deb
   extends false finally for function if implements import in instanceof interface let new null package private protected public
   return static super switch this throw true try typeof var void while with yield
   key ref className style children dangerouslySetInnerHTML type
-  props held behavior rest id parts state host box lines drawings useId useBehavior`.split(/\s+/));
+  props held behavior rest id parts state host box lines drawings hasContent useId useBehavior`.split(/\s+/));
 
 export function writeReact(model) {
   const {
@@ -134,18 +134,22 @@ export function writeReact(model) {
     return `\`${String(text).replace(/[`\\$]/g, '\\$&').replace('{aria-posinset}', `\${${at(parts.get(copied), scope)} + 1}`).replace('{aria-setsize}', `\${${count(parts.get(copied), scope)}}`)}\``;
   };
   function wordsOf(part, scope) {
-    const base = part.slot?.accepts.includes('text') ? own(part, scope) : Object.hasOwn(part.object, 'textContent') ? counted(part.object.textContent, part, scope) : null;
+    const base = takesAny(part.slot) || part.slot?.accepts.includes('text') ? own(part, scope) : Object.hasOwn(part.object, 'textContent') ? counted(part.object.textContent, part, scope) : null;
     const changed = changes(part).filter((change) => change.textContent !== undefined)
       .map((change) => [answers(change.conditions, scope), counted(change.textContent, part, scope)]);
     return changed.length ? choose(changed, base ?? 'undefined') : base;
   }
+  let asksContent = false;
   // Null when the part is always there.
   function presence(part, scope) {
     if (isMap(part.object.when)) return answers(model.conditions(part.object.when), scope);
     if (part.slot) {
       if (part.slot.min) return null;
       if (part.many) return `${slotValue(part.slotName, scope)}?.length`;
-      return wordsOf(part, scope) ?? own(part, scope);
+      const given = wordsOf(part, scope) ?? own(part, scope);
+      if (!takesAny(part.slot)) return given;
+      asksContent = true;
+      return `hasContent(${given})`;
     }
     if (!part.children.length || part.target || Object.hasOwn(part.object, 'textContent')) return null;
     const inside = part.children.map((child) => (parts.get(child).object.when ? null : presence(parts.get(child), scope)));
@@ -172,6 +176,7 @@ export function writeReact(model) {
       }
       if (type === 'string') {
         if (!named) return [key, prop ?? quote(value)];
+        if (takesAny(named.slot)) say(`accessibility ${key}: ${value} takes whatever the screen gives, so it may have no words. Use aria-labelledby`);
         const spoken = wordsOf(named, scope);
         if (!spoken) say(`accessibility ${key}: ${value} has no words of its own`);
         return [key, spoken];
@@ -190,6 +195,7 @@ export function writeReact(model) {
     const [, hostName] = /^\{host\.([\w-]+)\}$/.exec(value) ?? [];
     if (hostName) {
       if (!settings || !Object.hasOwn(settings.maps, hostName)) { say(`{host.${hostName}}: a prop needs one value for each setting`); return 'undefined'; }
+      model.findOpen(model.place('card'), settings.maps[hostName], `needs-from-host.${hostName}`);
       hostMaps.add(hostName);
       return `${camel(`host-${hostName}`)}[host]`;
     }
@@ -288,7 +294,7 @@ export function writeReact(model) {
   const slotType = (slotName, slot) => {
     const { target } = parts.get(slot.part);
     const nested = heldSlots(card, slot);
-    let type = slot.accepts.includes('text') ? 'string' : '';
+    let type = takesAny(slot) ? 'ReactNode' : slot.accepts.includes('text') ? 'string' : '';
     if (nested.length) type = `{ ${nested.map((inner) => `${plainKey(local(inner))}${optional(slots[inner].min)}: ${slotType(inner, slots[inner])}`).join('; ')} }`;
     if (target) type = [type, `${held(target)}${takesWord(target) ? 'OrWord' : 'Props'}`].filter(Boolean).join(' | ');
     return takesOne(slot) ? type : `${type.includes(' | ') && !nested.length ? `(${type})` : type}[]`;
@@ -330,7 +336,11 @@ export function writeReact(model) {
   ];
 
   // ---- the file
+  const fromReact = [...(asksContent ? ['Children'] : []), ...(identified.size ? ['useId'] : [])];
+  const reactTypes = ['ComponentPropsWithRef', ...(Object.values(slots).some(takesAny) ? ['ReactNode'] : [])];
   const helpers = [
+    ...(asksContent ? ["// React draws nothing for null, true, false, '' and an empty list. The number 0 is content.",
+      "const hasContent = (given: ReactNode) => Children.toArray(given).some((one) => one !== '');", ''] : []),
     ...[...shortForms].flatMap((held) => {
       const [only] = must(cards.get(held));
       return [`// One plain word fills the one thing that ${held} must have.`,
@@ -344,7 +354,7 @@ export function writeReact(model) {
   const text = [
     `// Written by the engine from recipes/${card.id}.yaml. Do not edit it: change the card.`,
     "'use client';", '',
-    identified.size ? "import { useId, type ComponentPropsWithRef } from 'react';" : "import type { ComponentPropsWithRef } from 'react';",
+    fromReact.length ? `import { ${[...fromReact, ...reactTypes.map((type) => `type ${type}`)].join(', ')} } from 'react';` : `import type { ${reactTypes.join(', ')} } from 'react';`,
     ...(behaves ? [`import { useBehavior, type BehaviorProps } from '../../../src/behavior/${card.id}';`] : []),
     ...[...cards.keys()].sort().map((held) => `import { ${held}Part, type ${held}Props } from './${held}';`),
     `import './${name}.css';`, '', ...helpers,
