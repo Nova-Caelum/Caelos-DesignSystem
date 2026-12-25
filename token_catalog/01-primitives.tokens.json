@@ -944,8 +944,10 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional",
-                "decision": "Daniel · 2026-12-09 · surface textures and elevation shadows"
+                "status": "canon",
+                "decision": "Daniel 2026-12-09: \"shadow under the glass card, catalog is fine\"; Daniel 2026-12-13 (CLS-184, softer shared shadows): \"Approve the softer shadows\". Earlier: Daniel · 2026-12-09 · surface textures and elevation shadows",
+                "statusBefore": "provisional",
+                "platform": "desktop"
               }
             }
           },
