@@ -3,7 +3,7 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isRecipeRecord, object } from './check-recipes.mjs';
+import { entriesWithCard, isRecipeRecord, object } from './check-recipes.mjs';
 import { loadTemplates } from './generate-components.mjs';
 
 const extension = 'app.caelos';
@@ -124,9 +124,10 @@ async function checkKinds(values) {
   const baseline = readBaseline(baselineFile);
   const expected = new Set(baseline);
   const current = new Set(actual);
+  const withCard = await entriesWithCard(values.candidate);
   const errors = [];
   for (const item of actual) {
-    if (!expected.has(item)) {
+    if (!expected.has(item) && !withCard.has(item.replace(/^no-kind /, ''))) {
       errors.push(`${item} is new; give the entry a kind with a template, or run the kind gate`);
     }
   }

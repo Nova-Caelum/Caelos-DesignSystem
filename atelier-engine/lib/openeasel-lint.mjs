@@ -77,6 +77,10 @@ function scalar(value, type) {
   }
   if (type === 'dimension') return record(value) && Number.isFinite(value.value) &&
     ['px', 'rem'].includes(value.unit) && Object.keys(value).length === 2;
+  if (type === 'fontFamily') {
+    const names = Array.isArray(value) ? value : [value];
+    return names.length > 0 && names.every(name => typeof name === 'string' && name.trim() !== '');
+  }
   return ['number', 'fontWeight'].includes(type) && Number.isFinite(value);
 }
 
@@ -108,6 +112,42 @@ export function trace(catalog, reference) {
     if (declared !== computed) return { chain, conflict: chain.at(-1).reference, declared, computed };
   }
   return { chain, value: reference?.hex ?? reference };
+}
+
+function platformObjection(scope, platform, subject) {
+  if (!platforms.has(scope)) {
+    return { rule: 'unknown-platform', severity: 'incomplete', remedy: `Refused: ${declarationFor(subject.replace(/^\{|\}$/g, ''))}.` };
+  }
+  if (platforms.has(platform) && scope !== 'shared' && scope !== platform) {
+    return { rule: 'platform-mismatch', severity: 'error', remedy: 'Select a dependency for the requested platform.' };
+  }
+  return null;
+}
+
+// Why one value of a trace may not be used on a platform: where it serves, then its approval.
+export function objections(token, platform) {
+  const found = [platformObjection(token.platform, platform, token.reference)];
+  if (Object.hasOwn(token, 'declaration') && token.declaration !== token.platform) {
+    found.push(platformObjection(token.declaration, platform, token.reference),
+      { rule: 'conflicting-platform', severity: 'incomplete', remedy: 'Reconcile the platform declarations.' });
+  }
+  if ([token.status, token.lifecycle].includes('draft')) {
+    found.push({ rule: 'draft', severity: 'error', remedy: 'Use an approved dependency.' });
+  } else if ((!token.status && !token.lifecycle) || (token.status !== undefined && token.status !== 'canon')
+    || (token.lifecycle !== undefined && token.lifecycle !== 'promoted')) {
+    found.push({ rule: 'unverified-status', severity: 'incomplete', remedy: 'Establish catalog approval for this token.' });
+  }
+  return found.filter(Boolean);
+}
+
+// Why a trace has no usable value at its end.
+export function deadEnds({ missing, cycle, unsupported, conflict }) {
+  return [
+    conflict && { rule: 'color-conflict', severity: 'error', remedy: 'Reconcile sRGB channels and hexadecimal RGBA bytes.', subject: conflict },
+    unsupported && { rule: 'unsupported-value', severity: 'incomplete', remedy: 'Supply a direct alias or a scalar token.', subject: unsupported },
+    missing && { rule: 'missing-dependency', severity: 'incomplete', remedy: 'Supply the missing catalog dependency.', subject: missing },
+    cycle && { rule: 'alias-cycle', severity: 'error', remedy: 'Break the circular alias in the catalog.', subject: cycle },
+  ].filter(Boolean);
 }
 
 // Enumerate independent obligations before looking up purpose. Unbound leaves
@@ -194,14 +234,7 @@ function audit(use, binding, catalog, platform, report, type) {
     rule, severity, location: use.location, part: binding.part ?? null, state: binding.state ?? null,
     actual: reference ?? raw, expected: expected ?? null, subject, evidence, remedy,
   });
-  function checkPlatform(scope, subject) {
-    if (!platforms.has(scope)) {
-      issue('unknown-platform', 'incomplete', `Refused: ${declarationFor(subject.replace(/^\{|\}$/g, ''))}.`, subject);
-    }
-    else if (platforms.has(platform) && scope !== 'shared' && scope !== platform) {
-      issue('platform-mismatch', 'error', 'Select a dependency for the requested platform.', subject);
-    }
-  }
+  const object = (found, subject) => found && issue(found.rule, found.severity, found.remedy, subject);
   if (!binding.part || !binding.state || !alias(expected)) {
     issue('missing-purpose', 'review', 'Bind this part and state to an independent catalog purpose.');
   }
@@ -240,7 +273,8 @@ function audit(use, binding, catalog, platform, report, type) {
     }
   }
   if (role.layout) {
-    checkPlatform(role.layoutPlatform, role.component + '.' + role.layout);
+    const layout = role.component + '.' + role.layout;
+    object(platformObjection(role.layoutPlatform, platform, layout), layout);
     if (binding.variant && binding.variant !== role.variant) {
       issue('variant-mismatch', 'error', 'Select the variant declared by the catalog layout.');
     }
@@ -261,31 +295,18 @@ function audit(use, binding, catalog, platform, report, type) {
     issue('wrong-role', 'error', 'Use ' + expected + ' for this part and state.');
   }
   const traces = reference === expected ? [actualTrace] : [actualTrace, expectedTrace];
-  for (const { missing, cycle, chain, unsupported, conflict } of traces) {
-    if (conflict) issue('color-conflict', 'error', 'Reconcile sRGB channels and hexadecimal RGBA bytes.', conflict);
-    if (unsupported) issue('unsupported-value', 'incomplete', 'Supply a direct alias or a scalar token.', unsupported);
-    if (missing) issue('missing-dependency', 'incomplete', 'Supply the missing catalog dependency.', missing);
-    if (cycle) issue('alias-cycle', 'error', 'Break the circular alias in the catalog.', cycle);
+  for (const traced of traces) {
+    for (const found of deadEnds(traced)) object(found, found.subject);
     const types = new Map([['color', ['color']], ['background-color', ['color']], ['outline-color', ['color']],
       ['border-color', ['color']], ['gap', ['dimension']], ['padding', ['dimension']],
       ['font-size', ['dimension']], ['border-radius', ['dimension']], ['font-weight', ['fontWeight', 'number']],
       ['line-height', ['number', 'dimension']], ['box-shadow', ['shadow']]]);
     const allowed = types.get(use.property ?? binding.property);
-    for (const token of chain) {
+    for (const token of traced.chain) {
       if (allowed && token.type && !allowed.includes(token.type)) {
         issue('property-type', 'error', 'Choose a token type supported by this property.', token.reference);
       }
-      checkPlatform(token.platform, token.reference);
-      if (Object.hasOwn(token, 'declaration') && token.declaration !== token.platform) {
-        checkPlatform(token.declaration, token.reference);
-        issue('conflicting-platform', 'incomplete', 'Reconcile the platform declarations.', token.reference);
-      }
-      if ([token.status, token.lifecycle].includes('draft')) {
-        issue('draft', 'error', 'Use an approved dependency.', token.reference);
-      } else if ((!token.status && !token.lifecycle) || (token.status !== undefined && token.status !== 'canon')
-        || (token.lifecycle !== undefined && token.lifecycle !== 'promoted')) {
-        issue('unverified-status', 'incomplete', 'Establish catalog approval for this token.', token.reference);
-      }
+      for (const found of objections(token, platform)) object(found, token.reference);
     }
   }
 }

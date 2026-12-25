@@ -7,6 +7,7 @@ import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
+import { serves } from '../atelier-engine/lib/catalog-platform.mjs';
 import { csvRows, loadCatalog, loadRecipes, parseYaml } from '../atelier-engine/lib/recipe.mjs';
 import {
   baseTree, createContext, guardBaseNone, object, options, readCandidateJson, readTreeJson, schemaFile, treeFiles,
@@ -15,6 +16,7 @@ import {
 const catalog = 'token_catalog';
 const olderFile = `${catalog}/older-recipes.json`;
 const allowancesFile = `${catalog}/card-rules.exceptions.json`;
+const notBuiltFile = `${catalog}/cards-not-built.json`;
 const readmeFile = 'recipes/README.md';
 const wordsFile = 'recipes/words.csv';
 const allowedFile = 'recipes/allowed.yaml';
@@ -109,9 +111,9 @@ function hiddenRecipes(files, names) {
 }
 
 const isTokenFile = (file) => file.endsWith('.tokens.json');
-// The catalog's JSON files, without this check's own two lists and the schema, which describes older recipes and holds none.
+// The catalog's JSON files, without this check's own three lists and the schema, which describes older recipes and holds none.
 const isCatalogJson = (file) => file.startsWith(`${catalog}/`) && /\.json$/i.test(file) &&
-  ![olderFile, allowancesFile, schemaFile].includes(file);
+  ![olderFile, allowancesFile, notBuiltFile, schemaFile].includes(file);
 
 // Every file under a candidate folder. A symlink counts as a file and is never followed.
 function candidateFiles(context, folder) {
@@ -150,12 +152,13 @@ function parseList(data, label) {
   return entries;
 }
 
+const filled = (value) => typeof value === 'string' && value.trim();
+
 function parseAllowances(data, label) {
-  const text = (value) => typeof value === 'string' && value.trim();
   const valid = Array.isArray(data) && data.every((entry) => {
-    if (!object(entry) || !text(entry.words) || !/^\d{4}-\d{2}-\d{2}$/.test(entry.date)) return false;
+    if (!object(entry) || !filled(entry.words) || !/^\d{4}-\d{2}-\d{2}$/.test(entry.date)) return false;
     const keys = Object.keys(entry).sort().join();
-    if (keys === 'date,word,words') return Boolean(text(entry.word));
+    if (keys === 'date,word,words') return Boolean(filled(entry.word));
     return keys === 'date,file,sha256,words' && ruleFiles.includes(entry.file) && /^[0-9a-f]{64}$/.test(entry.sha256);
   });
   if (!valid) {
@@ -163,6 +166,33 @@ function parseAllowances(data, label) {
       `(a word of our own) or "file" (${ruleFiles.join(', ')}) with "sha256" of the new file`);
   }
   return data;
+}
+
+// The cards that are not built for a platform yet: "<card> on <platform>" -> the entry.
+function parseNotBuilt(data, label) {
+  const valid = Array.isArray(data) && data.every((entry) => object(entry) &&
+    Object.keys(entry).sort().join() === 'card,platform,reason' && filled(entry.card) && filled(entry.reason) &&
+    ['desktop', 'mobile'].includes(entry.platform));
+  const entries = new Map(valid ? data.map((entry) => [`${entry.card} on ${entry.platform}`, entry]) : []);
+  if (!valid || entries.size !== data.length) {
+    throw new Error(`${label}: expected a list of { "card", "platform", "reason" }, with platform desktop or mobile, ` +
+      'and each card once for a platform');
+  }
+  return entries;
+}
+
+// The build may leave out a card only when this list names it. With no list at the base, this is the first one.
+function checkNotBuilt({ context, tree, atBase, cards }, errors) {
+  if (!candidateFiles(context, notBuiltFile).length) return;
+  const listed = parseNotBuilt(readCandidateJson(notBuiltFile, context), notBuiltFile);
+  const before = atBase.has(notBuiltFile)
+    ? parseNotBuilt(readTreeJson(notBuiltFile, tree, context), `${notBuiltFile} at base ${tree}`) : undefined;
+  for (const [name, { card, platform }] of listed) {
+    if (!cards.has(card) || !serves(cards.get(card).platform, platform)) {
+      errors.push(`${notBuiltFile}: there is no card ${card} for ${platform}; remove it`);
+    }
+    if (before && !before.has(name)) errors.push(`${notBuiltFile}: ${name} was added; the list may only shrink`);
+  }
 }
 
 // A file that cannot be read is one more refusal, so that the rest of the report still prints.
@@ -327,6 +357,7 @@ export function checkCards(values) {
     }
   }
   attempt(errors, () => checkAgainstBase({ context, tree, atBase }, errors));
+  attempt(errors, () => checkNotBuilt({ context, tree, atBase, cards }, errors));
   return { errors, older, owed, cards: cards.size };
 }
 

@@ -4,7 +4,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writ
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const checker = path.join(root, 'scripts', 'check-generated.mjs');
@@ -111,4 +111,38 @@ test('a committed component stale after a template change is refused by file nam
   assert.match(`${result.stdout}\n${result.stderr}`, /differs/u);
   assert.equal(readFileSync(path.join(cwd, 'generated', 'components', 'Button.tsx'), 'utf8'),
     'export const Button = "changed";\n');
+});
+
+test('a number changed by hand in a file that the card writer made is refused by file name, and so is a file it did not make', (t) => {
+  const cwd = workspace(t);
+  const commit = (message) => {
+    git(cwd, ['add', '.']);
+    git(cwd, ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', message]);
+  };
+  writeFileSync(path.join(cwd, 'build.mjs'), `
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { write } from ${JSON.stringify(pathToFileURL(path.join(root, 'tests/helpers/written-cards.mjs')).href)};
+const folder = 'generated/components/desktop/';
+mkdirSync(folder, { recursive: true });
+for (const [name, text] of Object.entries(write('button').files)) writeFileSync(folder + name, text);
+writeFileSync('generated/components/Button.tsx', 'export const Button = "fresh";\\n');
+`);
+  rmSync(path.join(cwd, 'generated'), { recursive: true });
+  const built = spawnSync('npm', ['run', 'build:all'], { cwd, encoding: 'utf8' });
+  assert.equal(built.status, 0, built.stderr);
+  commit('the card writer builds');
+  const clean = check(cwd);
+  assert.equal(clean.status, 0, `${clean.stdout}\n${clean.stderr}`);
+
+  const file = path.join(cwd, 'generated/components/desktop/Button.css');
+  const text = readFileSync(file, 'utf8');
+  const changed = text.replace(/(calc\(var\(--[\w-]+\) \* )100%/, (_, before) => `${before}90%`);
+  assert.notEqual(changed, text);
+  writeFileSync(file, changed);
+  writeFileSync(path.join(cwd, 'generated/components/desktop/Extra.css'), text);
+  commit('one number by hand, and one file by hand');
+  const result = check(cwd);
+  assert.notEqual(result.status, 0, `${result.stdout}\n${result.stderr}`);
+  assert.match(result.stderr, /built output differs from staged file: generated\/components\/desktop\/Button\.css/u);
+  assert.match(result.stderr, /has no build owner: generated\/components\/desktop\/Extra\.css/u);
 });

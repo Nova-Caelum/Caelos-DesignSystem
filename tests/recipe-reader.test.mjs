@@ -163,3 +163,10 @@ test('a shared piece cannot carry a line of its own, also when pieces.csv names 
   appendFileSync(path.join(directory, 'pieces.csv'), ['id', 'description', 'tier', 'styles > width', 'kind'].map((line) => `${id},${line}\n`).join(''));
   assert.deepEqual(problems(directory), [`sneak.yaml: ${id}: kind: not a word in our list`]);
 });
+
+test('cssValue still works a number out when nobody asks for a live one', () => {
+  const values = { 'a.b': '0.23', 'a.c': '#fff' };
+  assert.equal(cssValue('color', 'color-mix(in srgb, {a.c} {a.b}, transparent)', (link) => values[link]), 'color-mix(in srgb, #fff 23%, transparent)');
+  const live = (factors, unit, raw) => `calc(${factors.map((factor) => raw(factor.slice(1, -1))).join(' x ')} @ ${unit})`;
+  assert.equal(cssValue('color', 'color-mix(in srgb, {a.c} {a.b}, transparent)', (link) => values[link], live), 'color-mix(in srgb, #fff calc(0.23 @ %), transparent)');
+});

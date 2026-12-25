@@ -655,12 +655,10 @@ function splitOutsideBrackets(text, separator) {
   return out;
 }
 
-// One catalog number, or a multiplication of catalog numbers, in a place that has a unit.
-function withUnit(word, unit, raw) {
-  const match = /^(?:calc\()?((?:\{[\w.-]+\}|[\d.]+)(?: \* (?:\{[\w.-]+\}|[\d.]+))*)\)?$/.exec(word);
-  if (!match || !word.includes('{')) return null;
+// The numbers multiplied, as one figure with its unit. Null when one of them is not a number.
+function workedOut(factors, unit, raw) {
   let number = 1;
-  for (const factor of match[1].split(' * ')) {
+  for (const factor of factors) {
     const text = factor.startsWith('{') ? raw(factor.slice(1, -1)) : factor;
     if (!/^-?[\d.]+(e-?\d+)?$/.test(text)) return null;
     number *= Number(text);
@@ -668,7 +666,13 @@ function withUnit(word, unit, raw) {
   return `${plain(unit === '%' ? number * 100 : number)}${unit}`;
 }
 
-function insideFunctions(text, raw) {
+// One catalog number, or a multiplication of catalog numbers, in a place that has a unit.
+function withUnit(word, unit, raw, number) {
+  const match = /^(?:calc\()?((?:\{[\w.-]+\}|[\d.]+)(?: \* (?:\{[\w.-]+\}|[\d.]+))*)\)?$/.exec(word);
+  return match && word.includes('{') ? number(match[1].split(' * '), unit, raw) : null;
+}
+
+function insideFunctions(text, raw, number) {
   let out = '';
   let index = 0;
   const opening = /(color-mix|linear-gradient|radial-gradient)\(/y;
@@ -690,8 +694,8 @@ function insideFunctions(text, raw) {
       const unit = name === 'linear-gradient' && !position ? 'deg' : '%';
       // Kept as written: the first word of a later argument (its colour) and the colour space of a mix.
       const keep = (at) => (position ? at === 0 : mix);
-      const converted = words.map((word, at) => (keep(at) ? word : withUnit(word, unit, raw) ?? word));
-      return insideFunctions(converted.join(' '), raw);
+      const converted = words.map((word, at) => (keep(at) ? word : withUnit(word, unit, raw, number) ?? word));
+      return insideFunctions(converted.join(' '), raw, number);
     });
     out += `${name}(${inside.join(', ')})`;
     index = close;
@@ -700,13 +704,14 @@ function insideFunctions(text, raw) {
 }
 
 // The CSS text for one line of a card. `raw` gives the text of one catalog link, for one mode.
-export function cssValue(property, value, raw) {
+// `number` writes the numbers of a place that has a unit: worked out here, or kept live by the card writer.
+export function cssValue(property, value, raw, number = workedOut) {
   const text = String(value);
   if (property === 'letter-spacing' || property === 'word-spacing') {
-    const spaced = withUnit(text, 'em', raw);
+    const spaced = withUnit(text, 'em', raw, number);
     if (spaced !== null) return spaced;
   }
-  const out = insideFunctions(text, raw).replace(/\{(?!host\.|aria-)([\w.-]+)\}/g, (_, link) => raw(link));
+  const out = insideFunctions(text, raw, number).replace(/\{(?!host\.|aria-)([\w.-]+)\}/g, (_, link) => raw(link));
   if (out.replace(HOST, '').includes('{')) throw new Error(`left over in ${property}: ${out}`);
   return out;
 }

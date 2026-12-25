@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
-  cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync,
+  cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync,
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -35,6 +35,15 @@ export function object(value) {
 
 export function isRecipeRecord(tier, segments) {
   return tier > 0 && segments.length === 3;
+}
+
+// The entries that a recipe card builds. `kind` names the template of an older recipe, so they need none.
+// That a card is right is the job of check:cards. A candidate from before the cards has no recipes folder.
+export async function entriesWithCard(candidate) {
+  const folder = path.join(candidate, 'recipes');
+  if (!existsSync(folder)) return new Set();
+  const { loadRecipes } = await import('../atelier-engine/lib/recipe.mjs');
+  return new Set(loadRecipes(folder).cards.keys());
 }
 
 function optionName(flag) {
@@ -661,6 +670,7 @@ async function checkRecipes(values) {
   }
   const matches = pairedEntries(values.paired, current, context);
   const templates = templateFields();
+  const withCard = await entriesWithCard(context.candidate);
   const exceptions = exceptionNames(readCandidateJson(exceptionsFile, context), exceptionsFile);
   const paint = paintIndex(current, families);
   const recipes = new Map(current.entries.filter((entry) => entry.group).map((entry) => [entry.name, entry.node]));
@@ -692,7 +702,7 @@ async function checkRecipes(values) {
     for (const [key, rule] of Object.entries(schema.properties)) {
       const recipeTier = rule['x-caelos-recipe-tier'];
       const requiredOnActive = rule['x-caelos-required-on-active-recipe'] === true &&
-        !(key === 'kind' && continuingPartial);
+        !(key === 'kind' && (continuingPartial || withCard.has(name)));
       if (active && group && (requiredOnActive || tier >= rule['x-caelos-required-from-tier'])) {
         required.add(key);
       }

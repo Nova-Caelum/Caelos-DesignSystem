@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
-  existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync,
+  cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -124,4 +124,41 @@ test('(g) shrinking without a baseline returns empty and creates no file', (t) =
 
   assert.deepEqual(shrinkKindBaseline(candidate), []);
   assert.equal(existsSync(baseline), false);
+});
+
+// The same fixture with the real recipe cards, where the catalog entry of Button has lost its kind.
+function withCards(t) {
+  const candidate = materializeFixture(t);
+  cpSync(path.join(root, 'recipes'), path.join(candidate, 'recipes'), { recursive: true });
+  const catalog = readCatalog(candidate);
+  delete catalog.controls.shared.button.$extensions['app.caelos'].kind;
+  writeCatalog(candidate, catalog);
+  return { candidate, catalog };
+}
+
+test('(h) an entry with a recipe card needs no kind', (t) => {
+  const { candidate } = withCards(t);
+  const result = run(candidate);
+  assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
+});
+
+test('(i) a file in recipes/ that is not a card for the entry gives it nothing', (t) => {
+  const { candidate, catalog } = withCards(t);
+  // recipes/overlays.shared.alert.yaml holds shared styles. It is not a card.
+  catalog.overlays = { shared: { alert: { $extensions: { 'app.caelos': { lifecycle: 'promoted' } } } } };
+  writeCatalog(candidate, catalog);
+  writeFileSync(path.join(candidate, 'recipes/controls.shared.button.yaml'), '');
+  const result = run(candidate);
+  assert.equal(result.status, 1, `${result.stdout}${result.stderr}`);
+  assert.match(result.stderr, /no-kind overlays\.shared\.alert is new/);
+  assert.match(result.stderr, /no-kind controls\.shared\.button is new/);
+});
+
+test('(j) an entry in the baseline is not called fixed because it has a card', (t) => {
+  const { candidate } = withCards(t);
+  const baseline = ['no-kind controls.shared.button', 'no-kind controls.shared.notice'];
+  writeFileSync(path.join(candidate, 'token_catalog/kind-baseline.json'), JSON.stringify(baseline));
+  const result = run(candidate);
+  assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
+  assert.deepEqual(shrinkKindBaseline(candidate), []);
 });
