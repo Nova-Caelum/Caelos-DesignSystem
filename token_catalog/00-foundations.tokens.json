@@ -3645,6 +3645,24 @@
               "statusBefore": "canon"
             }
           }
+        },
+        "px-10-5": {
+          "$type": "dimension",
+          "$value": {
+            "value": 10.5,
+            "unit": "px"
+          },
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "D18",
+              "family": "base.type.size",
+              "figmaName": "type/size/px-10-5",
+              "formerPaths": []
+            }
+          }
         }
       },
       "line": {
@@ -3826,10 +3844,10 @@
           },
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
+              "lifecycle": "promoted",
               "status": "canon",
               "platform": "desktop",
-              "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
+              "decision": "D18. Earlier: Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
               "family": "base.type.line",
               "figmaName": "type/line/px-19-5",
               "formerPaths": []
@@ -4013,6 +4031,21 @@
               "statusBefore": "canon"
             }
           }
+        },
+        "semibold-plus": {
+          "$type": "fontWeight",
+          "$value": 650,
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "D18",
+              "family": "base.type.weight",
+              "figmaName": "type/weight/semibold-plus",
+              "formerPaths": []
+            }
+          }
         }
       },
       "tracking": {
@@ -4063,6 +4096,22 @@
               "decision": "Daniel visual approval 2026-11-14",
               "family": "base.type.tracking",
               "formerPaths": []
+            }
+          }
+        },
+        "ui-primary": {
+          "$type": "number",
+          "$value": 0.005,
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "D18",
+              "family": "base.type.tracking",
+              "figmaName": "type/tracking/ui-primary",
+              "formerPaths": [],
+              "note": "In em."
             }
           }
         }

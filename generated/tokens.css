@@ -97,6 +97,7 @@
   --base-type-size-px-13: 13px;
   --base-type-size-px-15: 15px;
   --base-type-size-px-11: 11px;
+  --base-type-size-px-10-5: 10.5px;
   --base-type-line-px-20: 20px; /** Reusable type line value. Original applications and evidence are retained in provenance. */
   --base-type-line-px-24: 24px; /** Reusable type line value. Original applications and evidence are retained in provenance. */
   --base-type-line-px-36: 36px; /** Reusable type line value. Original applications and evidence are retained in provenance. */
@@ -109,8 +110,10 @@
   --base-type-weight-medium: 500; /** Reusable type weight value. Original applications and evidence are retained in provenance. */
   --base-type-weight-semibold: 600; /** Reusable type weight value. Original applications and evidence are retained in provenance. */
   --base-type-weight-medium-plus: 550;
+  --base-type-weight-semibold-plus: 650;
   --base-type-tracking-ui: 0.019; /** Reusable type tracking value. Original applications and evidence are retained in provenance. */
   --base-type-tracking-none: 0;
+  --base-type-tracking-ui-primary: 0.005;
   --base-type-word-spacing-ui: 0.055; /** Reusable type word-spacing value. Original applications and evidence are retained in provenance. */
   --base-type-feature-zero: 0; /** Reusable type feature value. Original applications and evidence are retained in provenance. */
   --base-type-optical-threshold-px-10: 10px; /** Reusable type optical-threshold value. Original applications and evidence are retained in provenance. */
