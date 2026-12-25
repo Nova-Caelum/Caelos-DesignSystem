@@ -1,6 +1,6 @@
 id: controls.shared.button-answer
 isVariantOf: controls.shared.button   # its family. Only a link: nothing is copied from it
-description: One answer to a question. A wide tonal Button with the words on the left. Long answers wrap to a second line. A check mark shows on the right of the answer you picked.
+summary: One answer to a question. A wide tonal Button with the words on the left. Long answers wrap to a second line. A check mark shows on the right of the answer you picked.
 tier: 2
 platform: desktop
 lifecycle: draft
