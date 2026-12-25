@@ -14,6 +14,8 @@ const fontFamilyExemptFile = 'scripts/design-system-enforcer-gate/lib/config.mjs
 // var(--host-<name>, <what stands without it>). Every other rule stays.
 const writtenComponent = /^generated\/components\/(?:desktop|mobile)\//;
 const givenByHost = /\bvar\(\s*--host-[\w-]+\s*,/g;
+// The behavior file of a card, src/behavior/<id>.ts. A card of any tier may have one, so the folder has no tier.
+const behaviorFile = /^src\/behavior\//;
 
 function list(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -144,7 +146,7 @@ async function main() {
     const palette = name === 'src/tokens.ts' ? parseTokens(source) : undefined;
     const written = writtenComponent.test(name);
     const report = (pos, rule) => reasons.add(name + ':' + (source.slice(0,pos).split('\n').length) + ': ' + rule);
-    if (tier === undefined && name.startsWith('src/')) report(0,'unclassified source tier');
+    if (tier === undefined && name.startsWith('src/') && !behaviorFile.test(name)) report(0,'unclassified source tier');
     function reference(key, registry, pos) {
       if (!registry.has(key)) report(pos, 'unknown token ' + key);
       else if (tier !== undefined && registry.get(key) >= tier) report(pos, 'token must point down: ' + key);

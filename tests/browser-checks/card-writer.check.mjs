@@ -1,13 +1,12 @@
 // The written cards in real browsers. The published Button look (frozen from 26cca79) is the baseline.
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 
+import { chrome, computed, draw as drawFiles, safari } from '../helpers/drawn-cards.mjs';
 import { bundle, exampleJsx, folder, permissionWithDeny, root, tokens, writeAll } from '../helpers/written-cards.mjs';
 
-const { chromium, webkit } = createRequire(import.meta.url)('playwright');
 const fixture = (name) => readFileSync(path.join(root, 'tests/fixtures/recipes', `${name}.fixture`), 'utf8');
 const publishedCss = fixture('published-button.css');
 const published = JSON.parse(fixture('published-button.computed.json'));
@@ -16,36 +15,10 @@ const written = Object.fromEntries(PLATFORMS.map((platform) => [platform, writeA
 const VARIANTS = ['primary', 'tonal', 'text'];
 const PAINT = ['color', 'textShadow', 'textDecorationLine', 'backgroundColor', 'backgroundImage', 'backdropFilter', 'boxShadow'];
 const STATES = ['hover', 'focus', 'pressed', 'success', 'disabled'];
-const still = '*, *::before { transition: none !important; animation: none !important; }';
-const styles = (platform) => Object.entries(written[platform].files).filter(([name]) => name.endsWith('.css')).map(([, text]) => text).join('\n');
-
-// A page with some JSX drawn on it by React. C holds the components of `platform`, `app` is code of the page
-// itself, and page.messages is what the browser and React had to say.
-const WINDOW = [1000, 800];
-async function draw(browser, platform, jsx, { css = '', html = '', app = '', files = written[platform].files, size: [width, height] = WINDOW } = {}) {
-  const page = await browser.newPage({ viewport: { width, height } });
-  page.messages = [];
-  page.on('console', (message) => { if (['error', 'warning'].includes(message.type())) page.messages.push(message.text()); });
-  page.on('pageerror', (error) => page.messages.push(error.message));
-  const script = await bundle(files, `
-    import { useRef, useState } from 'react';
-    import { createRoot } from 'react-dom/client';
-    import { flushSync } from 'react-dom';
-    import * as C from '${folder(platform)}index';
-    ${app}
-    flushSync(() => createRoot(document.getElementById('app')!).render(<>${jsx}</>));
-  `, { format: 'iife' });
-  await page.setContent(`<!doctype html><style>${tokens}\n${still}\n${css}\n${styles(platform)}</style><div id="app"></div>${html}`);
-  await page.addScriptTag({ content: script });
-  return page;
-}
-const computed = (page, selector, names, pseudo) => page.$eval(selector, (element, [keys, layer]) => {
-  const style = getComputedStyle(element, layer);
-  return Object.fromEntries(keys.map((key) => [key, style[key]]));
-}, [names, pseudo]);
+const draw = (browser, platform, jsx, { files = written[platform].files, ...more } = {}) => drawFiles(browser, files, platform, jsx, more);
 
 let blink;
-before(async () => { blink = await chromium.launch(); });
+before(async () => { blink = await chrome(); });
 after(async () => { await blink?.close(); });
 
 // ---------------------------------------------------------------- paint and precedence
@@ -81,15 +54,6 @@ for (const platform of PLATFORMS) {
 }
 
 // ---------------------------------------------------------------- Safari's engine
-
-// CI installs the WebKit that this Playwright wants. A machine with another build names it.
-async function safari() {
-  try {
-    return await webkit.launch({ executablePath: process.env.CAELOS_WEBKIT_EXECUTABLE || undefined });
-  } catch (error) {
-    throw new Error(`WebKit does not start. Run "npx playwright install webkit", or set CAELOS_WEBKIT_EXECUTABLE to the pw_run.sh of an installed build. ${error.message}`);
-  }
-}
 
 test('WebKit: the six single states of each look, made with a real mouse and keyboard, the same as published', async () => {
   const browser = await safari();

@@ -542,7 +542,7 @@ test('refused: every reason is named, not only the first, and the reasons of a c
     card.fixed.anatomy.root.height = '{test.draft}';
     card.examples.default.icon = 'QwenCloud';
     card.fixed.rules.push({ id: 'odd', when: { container: { max: '300px' } }, label: { textContent: 'Now' } });
-  }, { ...options, by: { ...options.by, sentence: audit.sentence } });
+  }, { ...options, by: { ...options.by, sentence: (id, key) => [`behavior of ${id}: no test for "${key}"`] } });
   for (const part of [/draft/, /platform-mismatch/, /QwenCloud/, /rule odd/, /no test for "isLabelHidden"/]) assert.match(reasons.join('\n'), part);
   const icon = cardNamed('icon');
   const outer = write('button', { by: { ...accepting(), value: (link) => (link === 'base.size.px-24' ? ['value {base.size.px-24}: draft x'] : []) } });
