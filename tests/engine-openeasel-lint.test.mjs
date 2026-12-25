@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { practice } from './fixtures/openeasel.mjs';
-import { lint, formatLint } from '../atelier-engine/lib/openeasel-lint.mjs';
+import { formatLint, lint, objections, trace } from '../atelier-engine/lib/openeasel-lint.mjs';
 
 const files = ['00-foundations', '00-semantic.dark', '01-primitives', '02-controls'];
 const catalog = Object.assign({}, ...files.map(file => JSON.parse(
@@ -224,6 +224,28 @@ test('converted style ownership and platform are checked independently of its ar
   assert.deepEqual(rules(lint(input)), ['part-mismatch']);
   input.artifact.styles[0] = { node: 'title', role: null };
   assert.equal(lint(input).status, 'incomplete');
+});
+
+test('trace accepts a font: one name, or a list of names', () => {
+  const font = value => ({ $type: 'fontFamily', $value: value });
+  const catalog = { a: { ui: font('{a.end}'), end: font('Caelum Sans'), stack: font(['A', 'B']), none: font(''), odd: font([4]), empty: font([]) } };
+  assert.equal(trace(catalog, '{a.ui}').value, 'Caelum Sans');
+  assert.deepEqual(trace(catalog, '{a.stack}').value, ['A', 'B']);
+  for (const name of ['none', 'odd', 'empty']) assert.equal(trace(catalog, `{a.${name}}`).unsupported, `{a.${name}}`);
+});
+
+test('objections name every reason why a value may not serve a platform', () => {
+  const rules = (token, platform) => objections({ reference: '{a.b}', ...token }, platform).map(({ rule }) => rule);
+  const good = { platform: 'shared', status: 'canon', lifecycle: 'promoted' };
+  assert.deepEqual(rules(good, 'mobile'), []);
+  assert.deepEqual(rules({ ...good, platform: 'desktop' }, 'desktop'), []);
+  assert.deepEqual(rules({ ...good, platform: 'desktop' }, 'mobile'), ['platform-mismatch']);
+  assert.deepEqual(rules({ ...good, platform: null }, 'mobile'), ['unknown-platform']);
+  assert.deepEqual(rules({ ...good, platform: 'desktop', status: 'draft' }, 'mobile'), ['platform-mismatch', 'draft']);
+  assert.deepEqual(rules({ ...good, lifecycle: 'draft' }, 'mobile'), ['draft']);
+  assert.deepEqual(rules({ ...good, status: 'reviewed' }, 'mobile'), ['unverified-status']);
+  assert.deepEqual(rules({ platform: 'shared' }, 'mobile'), ['unverified-status']);
+  assert.deepEqual(rules({ ...good, declaration: 'desktop' }, 'mobile'), ['platform-mismatch', 'conflicting-platform']);
 });
 
 test('unsupported catalog expressions cannot masquerade as resolved direct references', () => {
