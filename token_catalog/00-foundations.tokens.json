@@ -3026,6 +3026,24 @@
             "decision": "Pending sign-off: drafted by gap repair from the screen value (CLS-192); not approved"
           }
         }
+      },
+      "px-10": {
+        "$type": "dimension",
+        "$value": {
+          "value": 10,
+          "unit": "px"
+        },
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "platform": "shared",
+            "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24), corner of the approved Buttons",
+            "family": "base.radius",
+            "figmaName": "radius/px-10",
+            "formerPaths": []
+          }
+        }
       }
     },
     "border": {
@@ -6428,6 +6446,21 @@
             "figmaName": "opacity/fraction-0-68",
             "formerPaths": [],
             "decision": "Pending sign-off: drafted by gap repair from the screen value (CLS-192); not approved"
+          }
+        }
+      },
+      "fraction-0-26": {
+        "$type": "number",
+        "$value": 0.26,
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "platform": "shared",
+            "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24), edge strength of the approved Deny button",
+            "family": "base.opacity",
+            "figmaName": "opacity/fraction-0-26",
+            "formerPaths": []
           }
         }
       }

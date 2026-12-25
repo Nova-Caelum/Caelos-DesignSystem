@@ -78,6 +78,7 @@
   --base-radius-px-11: 11px; /** Reusable radius value. Original applications and evidence are retained in provenance. */
   --base-radius-px-44: 44px;
   --base-radius-px-0: 0px;
+  --base-radius-px-10: 10px;
   --base-border-px-1: 1px; /** Reusable border value. Original applications and evidence are retained in provenance. */
   --base-border-px-1-667: 1.667px; /** Reusable border value. */
   --base-border-px-2: 2px; /** Reusable border value. Original applications and evidence are retained in provenance. */
@@ -181,6 +182,7 @@
   --base-opacity-fraction-0-18: 0.18;
   --base-opacity-fraction-0-34: 0.34;
   --base-opacity-fraction-0-68: 0.68;
+  --base-opacity-fraction-0-26: 0.26;
   --base-saturation-factor-1: 1; /** Reusable saturation value. Original applications and evidence are retained in provenance. */
   --base-saturation-factor-1-25: 1.25; /** Reusable saturation value. Original applications and evidence are retained in provenance. */
   --base-position-fraction-0-72: 0.72; /** Reusable position value. Original applications and evidence are retained in provenance. */

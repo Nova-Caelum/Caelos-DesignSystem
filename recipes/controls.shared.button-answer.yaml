@@ -30,7 +30,7 @@ fixed:                      # the same on every answer
       padding: "{base.space.px-8} {base.space.px-16} {base.space.px-8} {base.space.px-24}"
       gap: "{base.space.px-15}"
       border: 1px solid transparent
-      border-radius: 10px
+      border-radius: "{base.radius.px-10}"
     label: {}          # slot
     checkmark:
       when: { selected: true }
