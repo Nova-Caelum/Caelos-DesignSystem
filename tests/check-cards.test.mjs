@@ -367,3 +367,9 @@ test('an unused catalog value says what to do next', (t) => {
   fixture.edit(primitives, (data) => { data.primitives.shared.icon.spare = value({ lifecycle: 'draft' }); });
   refused(fixture, /primitives\.shared\.icon: the catalog value spare is not used\. Use it on a card, or name it in recipes\/allowed\.yaml with the reason/);
 });
+
+// check:catalog stops at the first refusal. The older checks tell an agent how to complete an older recipe.
+test('check:catalog runs check:cards before every other recipe check', () => {
+  const { scripts } = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
+  assert.equal(scripts['check:catalog'].match(/\bcheck:[a-z]+/g)[0], 'check:cards');
+});
