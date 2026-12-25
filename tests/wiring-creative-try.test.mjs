@@ -10,6 +10,7 @@ import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { parseJsonSchema, validateJsonOutput } from '../atelier-engine/lib/clean-run.mjs';
+import { giveOlderButton } from './helpers/older-button.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const fixtures = path.join(repository, 'tests', 'fixtures', 'apply-wiring');
@@ -46,7 +47,7 @@ test('creative-try runs a brief-built job through land end to end', async (t) =>
     recursive: true,
     filter: (source) => !['node_modules', '.git'].includes(path.basename(source)),
   });
-  rmSync(path.join(clone, 'generated', 'components', 'Button.tsx'));
+  giveOlderButton(clone);
   const gitEnv = { ...process.env, GIT_AUTHOR_NAME: 'wiring-test', GIT_AUTHOR_EMAIL: 'wiring-test@example.invalid', GIT_COMMITTER_NAME: 'wiring-test', GIT_COMMITTER_EMAIL: 'wiring-test@example.invalid' };
   for (const key of Object.keys(gitEnv)) if (key.startsWith('GIT_') && !key.startsWith('GIT_AUTHOR_') && !key.startsWith('GIT_COMMITTER_')) delete gitEnv[key];
   runSuccessfully('git', ['init', '--quiet'], clone, gitEnv, 'git init');

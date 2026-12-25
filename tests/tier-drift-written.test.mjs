@@ -1,5 +1,6 @@
 // The files that the card writer makes: a value with no link is judged on the card, so a plain number may stand
 // in them. Every other rule of the raw-value check stays. That a file says what its card says is check:generated.
+// And the folder of the behavior files, which has no tier: a card of any tier may have one.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -77,6 +78,27 @@ test('a plain number and a fallback stay refused in every other file', () => {
     assert.deepEqual(findings({ [file]: rule('width: 3px', `gap: var(--host-gap, var(${KNOWN}))`) }),
       [`${file}:2: raw style value`, `${file}:3: token fallback`]);
   }
+});
+
+test('a behavior file needs no tier, and any other file in src/ without one stays refused', () => {
+  const file = 'src/behavior/overlays.shared.card.ts';
+  const text = "import type { CardProps } from '../../generated/components/desktop/Card';\nexport const useBehavior = (props: CardProps) => ({ parts: {} });\n";
+  assert.deepEqual(findings({ [file]: text }), []);
+  for (const other of ['src/behavior.ts', 'src/behaviors/card.ts', 'src/other/behavior/card.ts', 'src/card.ts']) {
+    assert.deepEqual(findings({ [other]: text }), [`${other}:1: unclassified source tier`]);
+  }
+});
+
+test('every other rule stays in the folder of the behavior files', () => {
+  const file = 'src/behavior/overlays.shared.card.ts';
+  const style = (body) => `export const useBehavior = () => ({ parts: { root: { style: ${body} } } });\n`;
+  const says = (body, ...reasons) => assert.deepEqual(findings({ [file]: style(body) }), reasons.map((reason) => `${file}:1: ${reason}`), body);
+  says(`{ color: '${COLOUR}' }`, 'raw style value');
+  says("{ width: '3px' }", 'raw style value');
+  says("{ gap: 'var(--no-such-token)' }", 'unknown token --no-such-token');
+  says(`{ gap: 'var(${KNOWN}, 3px)' }`, 'token fallback', 'raw style value');
+  says("{ fontFamily: 'Arial' }", 'raw font family');
+  assert.deepEqual(findings({ [file]: `// ${['token', 'ignore'].join('-')}\n` }), [`${file}:1: suppression comment`]);
 });
 
 test('the check knows each token by the name that tokens.css gives it, and by no other', () => {

@@ -10,6 +10,7 @@ import { recipeCss } from './recipe-css.mjs';
 import { alignedFamilyGrowth, controlsSectionRole } from '../scripts/figma-reference/checks.mjs';
 import { readManifest } from '../scripts/figma-reference/manifest.mjs';
 import { writeReferences } from '../scripts/figma-reference/generate.mjs';
+import { cardsPage, liveCard, readCards } from './cards.mjs';
 
 const reducedTransparency = '@media (prefers-reduced-transparency: reduce)';
 const textures = Object.entries(materialRecipe.variants.texture).filter(([key]) => !['auto', 'cloud'].includes(key));
@@ -783,9 +784,10 @@ async function figmaLaterTier(tierData, tokens, tokenIndex, usedBy, config, cata
   function specialSource(family, card) {
     const preview = buttonPreview(family, card);
     if (preview) {
-      const source = genericCards.find(({ family, state }) => family.componentName === 'Button' && state === preview.state);
+      const source = genericCards.find(({ family, state }) => family.path === 'controls.shared.button' && state === preview.state && family.componentName);
       if (!source) throw new Error(`Missing generated Button state: ${preview.state}`);
-      return { ...source, card: { ...source.card, tokens: [], componentPreview: preview } };
+      const props = { ...source.card.props, label: family.name.split(' / ')[0], variant: preview.variant };
+      return { ...source, card: { ...source.card, tokens: [], props } };
     }
     return config.specialSource?.({ family, card, glyphs, assembled });
   }
@@ -911,7 +913,8 @@ async function figmaLaterTier(tierData, tokens, tokenIndex, usedBy, config, cata
       }
       for (const { state } of entries) if (cards[state].figma.blocks) cards[state].figma.sections = sections;
     }
-    const componentNames = new Set(cardEntries.map(({ manifest, state }) => cards[state].componentPreview ? 'Button' : byPath.get(manifest.path)?.family.componentName).filter(Boolean));
+    const componentNames = new Set(cardEntries.map(({ manifest, state }) => cards[state].props
+      ? byPath.get('controls.shared.button').family.componentName : byPath.get(manifest.path)?.family.componentName).filter(Boolean));
     const count = cardEntries.length;
     const [identityCount, ...identityRest] = manifestFamily.identity.lines[0].split('\n');
     const variantsGap = snapshot.nodes.find((node) => node.id === manifestFamily.variantsFigmaId)?.L?.g;
@@ -1086,6 +1089,7 @@ async function catalogData(options, generation, files) {
   }
   const gaps = new Map(generation.gaps.map((gap) => [gap.entry, gap.reason]));
   const generated = new Set(generation.generated);
+  const cards = readCards(options.catalog, generation.cards);
   const allDrafts = [];
   const tiers = [];
 
@@ -1201,10 +1205,15 @@ async function catalogData(options, generation, files) {
             } else if (recordPath === 'primitives.shared.recipes-focus') {
               addAssembled('focus', 'Interaction states', `${categoryPath}.interaction-states`, recordNode, recordCard);
             }
-            if (generated.has(recordPath)) {
+            // The component that is written from a recipe card comes first. The page of tier 1 shows values, and draws
+            // each icon from the catalog.
+            const live = (cards && tier > 1 ? liveCard(cards, recordPath) : undefined) ?? (generated.has(recordPath)
+              ? { componentName: componentName(recordName), states: (extension?.states?.length ? extension.states : ['default']).map((state) => [state]) }
+              : undefined);
+            if (live) {
               const family = familyFor(recordPath, recordName, recordNode);
-              family.componentName = componentName(recordName);
-              for (const state of extension?.states?.length ? extension.states : ['default']) addCard(family, state, { ...recordCard });
+              family.componentName = live.componentName;
+              for (const [state, props] of live.states) addCard(family, state, { ...recordCard, props });
             } else if (recordTokens.length > 0) {
               for (const token of recordTokens) {
                 const familyPath = token.path === recordPath ? recordPath : token.path.split('.').slice(0, -1).join('.');
@@ -1247,27 +1256,33 @@ async function catalogData(options, generation, files) {
       ? await figmaLaterTier(tierData, tokens, tokenIndex, usedBy, laterTierConfigs[laterTier], { file, document, pathLines, sourceUrl }) : tierData);
   }
 
+  if (cards) tiers.push(cardsPage(cards, `${repository}/blob/${revision}`));
   const now = new Date(options.now).getTime();
   const dates = allDrafts.map((value) => Date.parse(value)).filter(Number.isFinite);
   const oldestDraftDays = dates.length === 0 ? null : Math.floor((now - Math.min(...dates)) / 86_400_000);
   return { build: { commit: revision, repository }, tiers, draftCount: allDrafts.length, oldestDraftDays, gaps: generation.gaps };
 }
 
-function dataPlugin(catalog, generated) {
+// The page gets the older components by name, and each written component by its platform and name.
+function dataPlugin(catalog, generated, written) {
+  const imports = written.map(({ platform, name }, index) =>
+    `import { ${name} as C${index} } from ${JSON.stringify(path.join(generated, platform, 'index.ts'))};\n`);
+  const named = written.map(({ platform, name }, index) => `${JSON.stringify(`${platform}/${name}`)}: C${index}`);
   return {
     name: 'viewer-data',
     setup(buildContext) {
       buildContext.onResolve({ filter: /^viewer:data$/ }, () => ({ path: 'viewer:data', namespace: 'viewer-data' }));
       buildContext.onLoad({ filter: /.*/, namespace: 'viewer-data' }, () => ({
         loader: 'ts',
-        resolveDir: path.dirname(generated),
-        contents: `import * as components from ${JSON.stringify(generated)};\nexport { components };\nexport const catalog = ${JSON.stringify(catalog)};`,
+        resolveDir: generated,
+        contents: `import * as older from ${JSON.stringify(path.join(generated, 'index.ts'))};\n${imports.join('')}`
+          + `export const components = { ...older, ${named.join(', ')} };\nexport const catalog = ${JSON.stringify(catalog)};`,
       }));
     },
   };
 }
 
-async function bundle(options, catalog) {
+async function bundle(options, catalog, written) {
   await mkdir(options.out, { recursive: true });
   const fontsOut = path.join(options.out, 'fonts');
   await mkdir(fontsOut, { recursive: true });
@@ -1277,8 +1292,7 @@ async function bundle(options, catalog) {
   await writeFile(path.join(fontsOut, 'fonts.css'), [...fontWeights].map(([weight, name]) =>
     `@font-face { font-family: "Caelum Sans"; src: url("./CaelumSans-${name}.woff2") format("woff2"); font-style: normal; font-weight: ${weight}; font-display: swap; }`).join('\n'));
   await writeReferences(path.join(options.out, 'figma-reference'));
-  const generatedIndex = path.join(options.generated, 'index.ts');
-  const plugin = dataPlugin(catalog, generatedIndex);
+  const plugin = dataPlugin(catalog, options.generated, written);
   await build({
     absWorkingDir: root,
     bundle: true,
@@ -1330,7 +1344,7 @@ try {
     if (files.length === 0) throw new Error(`catalog folder has no tier files: ${options.catalog}`);
     const generation = await generatorResult(options);
     const catalog = await catalogData(options, generation, files);
-    await bundle(options, catalog);
+    await bundle(options, catalog, generation.cards.written);
     process.stdout.write(`Viewer built: ${path.join(options.out, 'index.html')} (${catalog.tiers.length} tiers, ${catalog.gaps.length} gaps)\n`);
   }
 } catch (error) {

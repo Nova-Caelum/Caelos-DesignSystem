@@ -1,0 +1,42 @@
+[
+  {
+    "card": "controls.shared.button-answer",
+    "platform": "desktop",
+    "reason": "Its behavior is not tested yet: what happens when a person chooses the answer."
+  },
+  {
+    "card": "controls.shared.button-menu-row",
+    "platform": "desktop",
+    "reason": "The feather behind the row (its angle, its two ends and its blur) and the stack order below the words do not say which platform they are for. Its behavior is not tested yet: the row that asks for a second press."
+  },
+  {
+    "card": "overlays.shared.alert-permission",
+    "platform": "desktop",
+    "reason": "Its behavior is not written and not tested yet: open, deny, clarify, allow and the keyboard."
+  },
+  {
+    "card": "overlays.shared.alert-question",
+    "platform": "desktop",
+    "reason": "Its behavior is not written and not tested yet: the question, open, answer, other, previous and next. The answer button inside it is not built either."
+  },
+  {
+    "card": "primitives.shared.icon",
+    "platform": "mobile",
+    "reason": "The default text size and line height have no phone value that Daniel approved."
+  },
+  {
+    "card": "controls.shared.button",
+    "platform": "mobile",
+    "reason": "The default text size and line height have no phone value that Daniel approved. The keyboard shortcut (its size and opacity) and the words of the medium size (their size, line height, weight and letter spacing) have desktop values only."
+  },
+  {
+    "card": "controls.shared.button-menu-row",
+    "platform": "mobile",
+    "reason": "The default text size and line height have no phone value that Daniel approved. The feather behind the row and the stack order below the words do not say which platform they are for. Its behavior is not tested yet: the row that asks for a second press."
+  },
+  {
+    "card": "overlays.shared.flow-item-menu",
+    "platform": "mobile",
+    "reason": "The default text size and line height have no phone value that Daniel approved. The width of the menu, the weight of its words, and the feather and stack order of its rows do not say which platform they are for. Its behavior is not written and not tested yet: open, close and the keyboard."
+  }
+]

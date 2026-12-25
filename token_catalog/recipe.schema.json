@@ -11,7 +11,7 @@
     "statusBefore": { "type": "string", "x-caelos-ignore-for-change": true },
     "statusRuling": { "type": "string", "x-caelos-ignore-for-change": true },
     "kind": {
-      "$comment": "An existing unpaired partial recipe with no kind may stay partial while its contents change. Pairing, leaving partial or removing a declared kind still requires a kind.",
+      "$comment": "The template that the older route builds from. An entry with a card in recipes/ has none: its component is written from the card. An existing unpaired partial recipe with no kind may stay partial while its contents change. For any other entry, pairing, leaving partial or removing a declared kind still requires a kind.",
       "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
       "x-caelos-required-on-active-recipe": true
     },

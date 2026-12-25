@@ -8,6 +8,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { serveStatic } from '../../scripts/behaviour-check/run-behaviours.mjs';
+import { answerForGithub } from '../../viewer/check-viewer.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const viewerFixture = path.join(root, 'tests/fixtures/viewer');
@@ -130,6 +131,7 @@ test('the real built catalog viewer wraps state cards uniformly with full non-fi
     server = await serveStatic(viewer);
     browser = await chromium.launch({ headless: true });
     const page = await browser.newPage();
+    await answerForGithub(page);
     await page.goto(server.url, { waitUntil: 'load' });
     for (const width of [1024, 1280, 1440, 1920]) {
       await page.setViewportSize(Object.fromEntries([

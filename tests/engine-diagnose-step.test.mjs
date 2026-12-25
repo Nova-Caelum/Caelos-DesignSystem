@@ -277,7 +277,10 @@ test('diagnose reports required fields for an entry with a known kind', async (t
     { need: 'primary-action', match: 'controls.shared.button' },
   ]);
 
-  const requirements = runDiagnose(job);
+  // The Button has a card, and no kind any more. This is its record as the older route needs it.
+  const controls = JSON.parse(readFileSync(path.join(repository, 'token_catalog/02-controls.tokens.json'), 'utf8'));
+  controls.controls.shared.button.$extensions['app.caelos'].kind = 'button';
+  const requirements = await diagnose({ jobFolder: job, catalog: [{ tier: 2, value: controls }] });
   const { requiredFields: buttonRequiredFields } = await import('../templates/button.mjs');
   assert.deepEqual(requirements.templates.button, buttonRequiredFields);
   assert.deepEqual(requirements.entries[0], {

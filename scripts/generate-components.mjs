@@ -1,18 +1,26 @@
 #!/usr/bin/env node
 /**
- * Generate React components from catalog recipes.
+ * Generate React components: the recipe cards into desktop/ and mobile/, and the
+ * older catalog recipes at the top of the output folder.
  *
  * Job mode (`--job <id>`) writes exactly one JSON object to stdout. Its `gaps`
- * array contains non-fatal recipe gaps for the runner; operational failures still
- * use stderr and a non-zero exit code. Human-readable mode prints the same gaps.
+ * array contains non-fatal recipe gaps for the runner, and `cards` says which cards
+ * were written and which the not-built list leaves out; operational failures still
+ * use stderr and a non-zero exit code. Human-readable mode prints the same facts.
  */
 
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { cardAudit } from '../atelier-engine/lib/card-audit.mjs';
+import { writeIndex } from '../atelier-engine/lib/card-writer.mjs';
+import { serves } from '../atelier-engine/lib/catalog-platform.mjs';
+import { loadCatalog as loadCardCatalog, loadRecipes } from '../atelier-engine/lib/recipe.mjs';
 import { generateComponent, readCatalogDirectory } from '../atelier-engine/steps/openeasel-template.mjs';
 import { resolveControlCatalog } from '../src/tier-2/control-catalog.mjs';
 import { tokenName } from '../style-dictionary.config.mjs';
+import { parseNotBuilt } from './check-cards.mjs';
 
 const appExtension = 'app.caelos';
 const compareCodeUnits = (left, right) => left < right ? -1 : left > right ? 1 : 0;
@@ -252,18 +260,67 @@ function nestedInteractivePath(entry, parts, allEntries, templates, interactiveE
   return null;
 }
 
+// The recipe cards are in recipes/, beside the catalog. Each one is built for each platform that it serves. A card
+// that is refused stops the build with every reason, unless the not-built list names it for that platform. A name on
+// the list that is not refused stops the build too, so the list says what is true. No recipes/ folder: no cards.
+async function buildCards({ catalog: directory }) {
+  const root = path.dirname(directory);
+  const built = { ids: new Set(), written: [], notBuilt: [], folders: new Map() };
+  const folder = path.join(root, 'recipes');
+  if (!existsSync(folder)) return built;
+  const recipes = loadRecipes(folder, { catalog: loadCardCatalog(directory) });
+  const listFile = path.join(directory, 'cards-not-built.json');
+  const listName = path.relative(root, listFile);
+  const listed = existsSync(listFile) ? parseNotBuilt(JSON.parse(await readFile(listFile, 'utf8')), listName) : new Map();
+  const problems = recipes.problems.map(({ file, message }) => `${path.join('recipes', file)}: ${message}`);
+  const refused = new Map();
+  if (!problems.length) {
+    const catalog = readCatalogDirectory(directory);
+    const audit = cardAudit({ root, catalog });
+    for (const platform of ['desktop', 'mobile']) {
+      const cards = [...recipes.cards.values()].filter((card) => serves(card.platform, platform));
+      const results = cards.map((card) => ({ id: card.id, ...generateComponent(card, { platform, catalog, recipes, audit }) }));
+      for (const { id, reasons } of results) if (reasons) refused.set(`${id} on ${platform}`, reasons);
+      const written = results.filter(({ status }) => status === 'clean');
+      built.written.push(...written.map(({ id, name, manifest }) => ({ card: id, platform, name, glyphsLeftOut: manifest.glyphsLeftOut })));
+      built.folders.set(platform, new Map([...written.flatMap(({ files }) => Object.entries(files)), ['index.ts', writeIndex(written)]]));
+    }
+    for (const [pair, reasons] of refused) if (!listed.has(pair)) problems.push(...reasons.map((reason) => `${pair}: ${reason}`));
+    for (const [pair, { card, platform }] of listed) {
+      if (refused.has(pair)) continue;
+      const why = built.written.some((item) => item.card === card && item.platform === platform) ? 'builds now' : 'is not a card';
+      problems.push(`${listName}: ${pair} ${why}; take it off the list`);
+    }
+  }
+  if (problems.length) throw new Error(`the recipe cards do not build\n${problems.map((problem) => `- ${problem}`).join('\n')}`);
+  built.ids = new Set(recipes.cards.keys());
+  built.notBuilt = [...listed.values()];
+  return built;
+}
+
+// Writes `outputs` in a folder, and takes away each component file that is there and is not made now.
+async function replaceFiles(folder, outputs) {
+  await mkdir(folder, { recursive: true });
+  for (const file of await readdir(folder, { withFileTypes: true })) {
+    if (file.isFile() && /\.(?:tsx|css|js|d\.ts)$/u.test(file.name) && !outputs.has(file.name)) await unlink(path.join(folder, file.name));
+  }
+  for (const [file, content] of [...outputs].sort(([left], [right]) => compareCodeUnits(left, right))) {
+    await writeFile(path.join(folder, file), content);
+  }
+}
+
 async function generate(options) {
+  const cards = await buildCards(options);
   const templates = await loadTemplates(options.templates);
   const { allEntries, candidates } = await loadCatalog(options.catalog);
   const gaps = [];
   const generated = new Map();
   const outputs = new Map();
   const reservedNames = new Map();
-  await mkdir(options.out, { recursive: true });
 
   for (const entry of candidates) {
     if (!hasField(entry.record, entry.node, 'kind')) {
-      gaps.push(gap(entry, 'missing required field "kind"', 'kind'));
+      if (!cards.ids.has(entry.name)) gaps.push(gap(entry, 'missing required field "kind"', 'kind'));
       continue;
     }
     if (isEmpty(fieldValue(entry.record, entry.node, 'kind'))) {
@@ -350,24 +407,18 @@ async function generate(options) {
   const openeasel = await openeaselComponents(options, reservedNames, gaps);
   for (const [file, content] of openeasel.outputs) outputs.set(file, content);
 
-  const existing = await readdir(options.out, { withFileTypes: true });
-  for (const file of existing) {
-    if (file.isFile() && /\.(?:tsx|css|js|d\.ts)$/u.test(file.name) && !outputs.has(file.name)) {
-      await unlink(path.join(options.out, file.name));
-    }
-  }
-  for (const [file, content] of [...outputs].sort(([left], [right]) => compareCodeUnits(left, right))) {
-    await writeFile(path.join(options.out, file), content);
-  }
-
   gaps.sort((left, right) => compareCodeUnits(left.entry, right.entry) || compareCodeUnits(left.reason, right.reason));
   const exports = [
     ...[...generated.values()].map((entry) => [entry.componentName, `export { ${entry.componentName} } from './${entry.componentName}';`]),
     ...openeasel.exports,
   ].sort(([left], [right]) => compareCodeUnits(left, right)).map(([, line]) => line);
-  const index = ['// Generated by scripts/generate-components.mjs. Do not edit.', ...(exports.length ? exports : ['export {};']), ''].join('\n');
-  await writeFile(path.join(options.out, 'index.ts'), index);
-  return { gaps, generated: [...generated.keys(), ...openeasel.generated].sort(compareCodeUnits) };
+  outputs.set('index.ts', ['// Generated by scripts/generate-components.mjs. Do not edit.', ...(exports.length ? exports : ['export {};']), ''].join('\n'));
+  await replaceFiles(options.out, outputs);
+  for (const [platform, files] of cards.folders) await replaceFiles(path.join(options.out, platform), files);
+  return {
+    gaps, generated: [...generated.keys(), ...openeasel.generated].sort(compareCodeUnits),
+    cards: { written: cards.written, notBuilt: cards.notBuilt },
+  };
 }
 
 // OpenEasel sources: openeasel/<Name>.json beside templates/, each a reviewed recipe
@@ -425,6 +476,12 @@ if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === imp
       process.stdout.write(`Generated components: ${result.generated.length}\n`);
       process.stdout.write(`Skipped components (${result.gaps.length}):\n`);
       for (const item of result.gaps) process.stdout.write(`- ${item.entry}: ${item.reason}\n`);
+      process.stdout.write(`Cards built: ${result.cards.written.length}\n`);
+      for (const { card, platform, glyphsLeftOut } of result.cards.written) {
+        for (const { glyph, reason } of glyphsLeftOut) process.stdout.write(`- ${card} on ${platform} has no ${glyph}: ${reason}\n`);
+      }
+      process.stdout.write(`Cards not built (${result.cards.notBuilt.length}):\n`);
+      for (const { card, platform, reason } of result.cards.notBuilt) process.stdout.write(`- ${card} on ${platform}: ${reason}\n`);
     }
   } catch (error) {
     process.stderr.write(`Component generation failed: ${error.message}\n`);

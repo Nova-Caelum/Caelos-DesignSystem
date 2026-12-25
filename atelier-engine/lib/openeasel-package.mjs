@@ -18,20 +18,23 @@ export function outsideVault(path) {
   return actual;
 }
 
+// The components of one platform, as the package offers them.
+const componentsOf = platform => 'generated/components/' + platform + '/index.ts';
+
 // Only explicit named re-exports are supported by the current catalog entry.
 // Check the source and both compiled entries. A syntax-only parse misses aliases.
 function exportNames(source, path, expected = []) {
   const ts = createRequire(import.meta.url)('typescript');
   const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true);
   assert.equal(file.parseDiagnostics.length, 0, 'invalid package entry');
-  const names = new Set();
+  const names = new Map();  // each name, and whether it is only a type
   for (const stmt of file.statements) {
     if (ts.isExpressionStatement(stmt) && ts.isStringLiteral(stmt.expression) && stmt.expression.text === 'use client') continue;
     assert(ts.isExportDeclaration(stmt) && stmt.exportClause && ts.isNamedExports(stmt.exportClause),
       'unsupported catalog export form');
-    for (const { name } of stmt.exportClause.elements) {
+    for (const { name, isTypeOnly } of stmt.exportClause.elements) {
       assert(!names.has(name.text), 'duplicate catalog export ' + name.text);
-      names.add(name.text);
+      names.set(name.text, isTypeOnly);
     }
   }
   for (const key of expected) assert(names.has(key), 'missing catalog export ' + key);
@@ -41,9 +44,9 @@ function exportNames(source, path, expected = []) {
 // Input is a trusted local public catalog checkout and a fresh package shadow.
 // Compile its actual entry, preserving all its named exports. Hoist side-effect
 // CSS into one explicitly importable file so Node can render without a loader.
-function compileLegacy(checkout, shadow, runtime, name, types) {
+function compileLegacy(checkout, shadow, runtime, name, {platform, types}) {
   const ts = createRequire(join(checkout, 'package.json'))('typescript');
-  const rootDir = join(shadow, 'generated/components');
+  const rootDir = dirname(join(shadow, componentsOf(platform)));
   const program = ts.createProgram([join(rootDir, 'index.ts')], {
     rootDir, outDir: runtime, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext,
     moduleResolution: ts.ModuleResolutionKind.Bundler, jsx: ts.JsxEmit.ReactJSX,
@@ -70,12 +73,12 @@ function compileLegacy(checkout, shadow, runtime, name, types) {
   }));
   const entry = read(join(runtime, 'index.js'));
   const existing = exportNames(read(join(rootDir, 'index.ts')), 'index.ts');
-  const required = [...existing, 'default', name];
-  exportNames(entry, 'index.js', required);
-  exportNames(read(join(runtime, 'index.d.ts')), 'index.d.ts', [...required, ...types]);
+  const values = [...existing.keys()].filter(key => !existing.get(key));
+  exportNames(entry, 'index.js', [...values, 'default', name]);
+  exportNames(read(join(runtime, 'index.d.ts')), 'index.d.ts', [...existing.keys(), 'default', name, ...types]);
   const checked = spawnSync(process.execPath, ['--input-type=module','--check'], { input: entry, timeout: 5000 });
   assert.equal(checked.status, 0, 'invalid JavaScript package entry');
-  assert(styles.size, 'missing legacy component CSS');
+  assert(styles.size || !existing.size, 'missing legacy component CSS');
   return [...styles].map(read).join('\n');
 }
 
@@ -90,10 +93,10 @@ export function verifyDelivery({ output, request, name }, checkout = resolve(imp
   for (const field of ['manifest', 'bindings', 'files']) {
     assert.deepEqual(output[field], expected[field], 'changed generated ' + field);
   }
-  const occupied = exportNames(read(join(checkout, 'generated/components/index.ts')), 'index.ts');
+  const occupied = exportNames(read(join(checkout, componentsOf(expected.manifest.platform))), 'index.ts');
   for (const key of ['default', name, ...expected.manifest.types]) {
     assert(!occupied.has(key), 'duplicate catalog export ' + key);
-    occupied.add(key);
+    occupied.set(key);
   }
   const declarations = new Set();
   for (const {role, node} of request.ir.styles) {
@@ -117,8 +120,8 @@ export function stagePackage({ checkout, destination, output, request, name }) {
   assert.equal(output.output.status, 'clean');
   const manifest = JSON.parse(read(join(checkout, 'package.json')));
   assert.equal(manifest.name, 'caelos-design-system-catalog');
-  assert.equal(manifest.exports['.'], './generated/components/index.ts');
-  assert.equal(manifest.exports['./components'], manifest.exports['.']);
+  const place = './components/' + output.manifest.platform;
+  assert.equal(manifest.exports[place], './' + componentsOf(output.manifest.platform));
   mkdirSync(shadow);
   for (const path of manifest.files) {
     assert(resolve(checkout, path).startsWith(checkout + sep));
@@ -133,7 +136,7 @@ export function stagePackage({ checkout, destination, output, request, name }) {
     assert(output.files[name]?.trim(), 'missing ' + name);
     writeFileSync(join(runtime, 'scoped', name), output.files[name]);
   }
-  const css = compileLegacy(checkout, shadow, runtime, name, output.manifest.types);
+  const css = compileLegacy(checkout, shadow, runtime, name, output.manifest);
   writeFileSync(join(shadow, 'generated/components.css'), css + '\n' + layer + output.files['components.css']);
   writeJson(join(runtime, 'manifest.json'), output.manifest);
   writeJson(join(runtime, 'package.json'), {type:'module'});
@@ -145,8 +148,8 @@ export function stagePackage({ checkout, destination, output, request, name }) {
     peerDependenciesMeta: manifest.peerDependenciesMeta,
     version: manifest.version ?? '0.0.0-openeasel.0',
     peerDependencies: {...manifest.peerDependencies, react: manifest.devDependencies.react},
-    exports: {...manifest.exports, '.': entry, './components': entry,
-      './components-source': manifest.exports['./components'], './components.css': './generated/components.css'},
+    exports: {...manifest.exports, [place]: entry,
+      './components-source': manifest.exports[place], './components.css': './generated/components.css'},
   };
   writeJson(join(shadow, 'package.json'), pkg);
   return pkg;

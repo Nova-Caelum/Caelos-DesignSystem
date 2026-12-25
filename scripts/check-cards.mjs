@@ -169,7 +169,7 @@ function parseAllowances(data, label) {
 }
 
 // The cards that are not built for a platform yet: "<card> on <platform>" -> the entry.
-function parseNotBuilt(data, label) {
+export function parseNotBuilt(data, label) {
   const valid = Array.isArray(data) && data.every((entry) => object(entry) &&
     Object.keys(entry).sort().join() === 'card,platform,reason' && filled(entry.card) && filled(entry.reason) &&
     ['desktop', 'mobile'].includes(entry.platform));

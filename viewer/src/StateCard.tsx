@@ -17,7 +17,6 @@ export function StateCard({ family, state, stateId, components, slot }: {
   const [events, setEvents] = useState({ click: 0, key: 0 });
   const Component = family.componentName ? components[family.componentName] : undefined;
   const card = family.cards[state];
-  const disabled = (card.componentPreview?.state ?? state) === 'disabled';
   const figma = card.figma;
   const hasReadout = figma?.hasReadout ?? Boolean(figma?.readout);
   const figmaTitle = figma && (family.path.startsWith('figma.tier-2.') ? identifierText(figma.title) : figma.title);
@@ -51,14 +50,10 @@ export function StateCard({ family, state, stateId, components, slot }: {
           <Assembled specimen={card.assembled} />
         ) : Component ? (
           <Component
-            variant={card.componentPreview?.variant ?? state}
-            {...(card.componentPreview ? { state: card.componentPreview.state } : {})}
-            disabled={disabled}
+            {...(card.props ?? { variant: state, disabled: state === 'disabled', children: family.title })}
             onClick={handleClick}
             onKeyDown={handleKeyDown}
-          >
-            {card.componentPreview ? figma?.family.split(' / ')[0] : family.title}
-          </Component>
+          />
         ) : card.tokens.length > 0 ? (
           <Specimen card={card} family={family.path} />
         ) : card.record ? (

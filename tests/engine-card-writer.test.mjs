@@ -11,8 +11,8 @@ import { writeCard } from '../atelier-engine/lib/card-writer.mjs';
 import { loadRecipes } from '../atelier-engine/lib/recipe.mjs';
 import { scanText } from '../scripts/check-palette.mjs';
 import {
-  accepting, audit, cardNamed, catalog, cssOf, diagnostics, exampleJsx, folder, html, permissionWithDeny, recipes, root, tokens, write,
-  writeAll,
+  accepting, audit, cardNamed, catalog, cssOf, diagnostics, exampleJsx, folder, html, NOTICE_LINE, permissionWithDeny, recipes, root,
+  tokens, write, writeAll,
 } from './helpers/written-cards.mjs';
 
 const PLATFORMS = ['desktop', 'mobile'];
@@ -542,7 +542,7 @@ test('refused: every reason is named, not only the first, and the reasons of a c
     card.fixed.anatomy.root.height = '{test.draft}';
     card.examples.default.icon = 'QwenCloud';
     card.fixed.rules.push({ id: 'odd', when: { container: { max: '300px' } }, label: { textContent: 'Now' } });
-  }, { ...options, by: { ...options.by, sentence: audit.sentence } });
+  }, { ...options, by: { ...options.by, sentence: (id, key) => [`behavior of ${id}: no test for "${key}"`] } });
   for (const part of [/draft/, /platform-mismatch/, /QwenCloud/, /rule odd/, /no test for "isLabelHidden"/]) assert.match(reasons.join('\n'), part);
   const icon = cardNamed('icon');
   const outer = write('button', { by: { ...accepting(), value: (link) => (link === 'base.size.px-24' ? ['value {base.size.px-24}: draft x'] : []) } });
@@ -660,23 +660,7 @@ test('the real audit says yes to a new card whose values are all accepted', () =
   const copy = mkdtempSync(path.join(tmpdir(), 'caelos-recipes-'));
   try {
     cpSync(path.join(root, 'recipes'), copy, { recursive: true });
-    writeFileSync(path.join(copy, 'patterns.shared.notice-line.yaml'), `id: patterns.shared.notice-line
-isVariantOf: none
-description: One line of words.
-tier: 4
-platform: desktop
-lifecycle: draft
-slots:
-  title: { part: title, accepts: [text], min: 1, max: 1 }
-props: none
-examples:
-  default: { title: Saved }
-fixed:
-  anatomy:
-    root: { contains: [title], display: grid, gap: "{base.space.px-8}", color: "{sys.color.danger}" }
-    title: { text-align: center }
-  accessibility: { role: status }
-`);
+    writeFileSync(path.join(copy, `${NOTICE_LINE.id}.yaml`), NOTICE_LINE.text);
     const from = loadRecipes(copy, { catalog: recipes.catalog });
     assert.deepEqual(from.problems, []);
     const { status, reasons, manifest } = write('notice-line', { from, by: audit });

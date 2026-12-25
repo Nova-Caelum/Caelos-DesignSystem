@@ -7,11 +7,13 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { serveStatic } from '../../scripts/behaviour-check/run-behaviours.mjs';
+import { answerForGithub } from '../../viewer/check-viewer.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
-const tierFiles = (await readdir(path.join(root, 'token_catalog'))).filter((file) => file.endsWith('.tokens.json')).sort();
+// One page for each tier of the catalog, then the page of the built recipe cards.
+const tierFiles = [...(await readdir(path.join(root, 'token_catalog'))).filter((file) => file.endsWith('.tokens.json')).sort(), 'recipes'];
 const tierIds = tierFiles.map((file) => `tier-${file.replace(/[^a-z0-9]+/giu, '-')}`);
 let folder;
 let browser;
@@ -45,6 +47,7 @@ after(async () => {
 async function openPage(t, hash = '') {
   const page = await browser.newPage({ viewport: Object.fromEntries([['width', 1440], ['height', 900]]) });
   t.after(() => page.close());
+  await answerForGithub(page);
   await page.goto(`${server.url}${hash}`, { waitUntil: 'load' });
   await page.waitForFunction(() => [...document.querySelectorAll('.react-flow__node')]
     .every((node) => node.style.visibility === 'visible'));

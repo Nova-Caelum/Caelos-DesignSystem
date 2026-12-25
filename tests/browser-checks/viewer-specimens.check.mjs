@@ -7,6 +7,7 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { serveStatic } from '../../scripts/behaviour-check/run-behaviours.mjs';
+import { answerForGithub } from '../../viewer/check-viewer.mjs';
 import { readManifest } from '../../scripts/figma-reference/manifest.mjs';
 import { materialPreset, materialRecipe } from '../../src/material-preset.mjs';
 import { tonalButtonInkRecipe } from '../../src/tier-3/control-preset.mjs';
@@ -59,6 +60,7 @@ after(async () => {
 async function open(t) {
   const page = await browser.newPage({ viewport: Object.fromEntries([['width', 1440], ['height', 900]]) });
   t.after(() => page.close());
+  await answerForGithub(page);
   await page.goto(server.url, { waitUntil: 'load' });
   await page.waitForFunction(() => [...document.querySelectorAll('.react-flow__node')].every((n) => n.style.visibility === 'visible'));
   return page;
@@ -66,6 +68,7 @@ async function open(t) {
 test('viewer hydrates its server-rendered spring curves without errors', async (t) => {
   const page = await browser.newPage();
   t.after(() => page.close());
+  await answerForGithub(page);
   const errors = [];
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   page.on('pageerror', error => errors.push(error.message));
@@ -213,7 +216,7 @@ test('FC-1d (e) every specimen stays inside its card on every visible tier', asy
   const tabs = await page.locator('[role="tab"]').evaluateAll((nodes) => nodes.map((node) => ({ id: node.id, panel: node.getAttribute('aria-controls') })));
   const tokenFiles = new Set(tokens.map((token) => token.file));
   assert.deepEqual(tierFiles.filter((file) => !tokenFiles.has(file)), ['04-patterns.tokens.json', '06-regions.tokens.json']);
-  assert.equal(tabs.length, tierFiles.length, 'includes every tier without tokens');
+  assert.equal(tabs.length, tierFiles.length + 1, 'includes every tier without tokens, and the built recipe cards');
   for (const tab of tabs) {
     await page.locator(`#${tab.id}`).click();
     const specimens = page.locator(`#${tab.panel} [data-specimen]`);

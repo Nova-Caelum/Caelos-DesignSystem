@@ -34,7 +34,7 @@ function checkConsumer({cmd, consumer, checkout, output, input, pkg, info, sourc
   const tokens = read(join(installed, 'generated/tokens.css'));
   assert.equal(tokens, read(join(checkout,'generated/tokens.css')));
   const css = read(join(installed, 'generated/components.css'));
-  assert(css.includes(read(join(checkout,'generated/components/Button.css'))));
+  assert(css.includes(read(join(checkout,'generated/components/desktop/Button.css'))));
   assert(css.includes(output.files['components.css']));
   if (!imported) {
     const fixture = ':root{--ink-shared-title:' + input.catalog.ink.shared.title.$value + '}\n';
@@ -51,17 +51,16 @@ function checkConsumer({cmd, consumer, checkout, output, input, pkg, info, sourc
   assert.deepEqual(JSON.parse(read(join(installed,'generated/compiled/manifest.json'))), output.manifest);
 
   writeFileSync(join(consumer,'consumer.tsx'), `
-import { Button, type Props } from "caelos-design-system-catalog";
-import Practice, { ${component} as Named, type Item } from "caelos-design-system-catalog/components";
+import Practice, { Button, ${component} as Named, type Item, type Props } from "caelos-design-system-catalog/components/desktop";
 const row: Item = { id: "one", label: "One", disabled: true };
 const props: Props = { label: "Choices", items:[row], active: row.id, onSelect(id) { id.toUpperCase(); } };
-const elements = [<Practice {...props}/>, <Named {...props}/>, <Button variant="tonal" disabled>Legacy</Button>];
+const elements = [<Practice {...props}/>, <Named {...props}/>, <Button label="Legacy" variant="tonal" disabled/>];
 // @ts-expect-error Item.disabled is required
 const missing: Item = {id: "id",label:"text"};
 // @ts-expect-error callback receives the id, never a number
 const wrong = <Practice {...props} onSelect={(value: number) => {}}/>;
-// @ts-expect-error former Button variant union still applies
-const wrongLegacy = <Button variant="invalid"/>;
+// @ts-expect-error the Button's variants still apply
+const wrongLegacy = <Button label="Legacy" variant="invalid"/>;
 `);
   const tsc = join(checkout,'node_modules/typescript/bin/tsc');
   for (const mode of ['NodeNext','Bundler']) {
@@ -73,17 +72,15 @@ const wrongLegacy = <Button variant="invalid"/>;
 import assert from "node:assert/strict";
 import {createElement as h} from "react";
 import {renderToStaticMarkup as render} from "react-dom/server";
-import {Button, ${component} as Practice} from "caelos-design-system-catalog";
-import Choice, {Button as SubButton} from "caelos-design-system-catalog/components";
-assert.equal(SubButton, Button);
+import Choice, {Button, ${component} as Practice} from "caelos-design-system-catalog/components/desktop";
 assert.equal(Practice, Choice);
 const nav = render(h(Practice,{label:"Choices",items:[{id:"one",label:"One",disabled:true},
     {id:"two",label:"Two",disabled:false}],active:"one",onSelect(){}}));
 assert(nav.includes('aria-label="Choices"'));
 assert(nav.includes('disabled="">One</button>') && nav.includes('>Two</button>'));
 assert.equal(nav.match(/disabled/g)?.length,1);
-const legacy = render(h(Button,{disabled:true},"Legacy"));
-assert(legacy.includes('data-state="disabled"') && legacy.includes(">Legacy</span>"));
+const legacy = render(h(Button,{disabled:true,label:"Legacy"}));
+assert(legacy.includes('disabled=""') && legacy.includes(">Legacy</span>"));
 console.log(JSON.stringify({nav,legacy,tokens:import.meta.resolve("caelos-design-system-catalog/tokens.css"),
   components:import.meta.resolve("caelos-design-system-catalog/components.css")}));
 `);
@@ -96,7 +93,7 @@ console.log(JSON.stringify({nav,legacy,tokens:import.meta.resolve("caelos-design
   const installedManifest = join(installed, 'package.json');
   const original = read(installedManifest);
   const broken = JSON.parse(original);
-  broken.exports['./components'] = null;
+  broken.exports['./components/desktop'] = null;
   try {
     writeJson(installedManifest,broken);
     const failure = cmd(consumer,process.execPath,'--input-type=module','-e',
@@ -108,10 +105,10 @@ console.log(JSON.stringify({nav,legacy,tokens:import.meta.resolve("caelos-design
   const esbuild = createRequire(join(checkout,'package.json'))('esbuild');
   const bundle = esbuild.buildSync({absWorkingDir:consumer,stdin:{ resolveDir:consumer, contents:`
     import "caelos-design-system-catalog/tokens.css";
-    export {Button,${component} as Practice} from "caelos-design-system-catalog/components";
+    export {Button,${component} as Practice} from "caelos-design-system-catalog/components/desktop";
   `},write:false,bundle:true,platform:'browser',format:'esm',outdir:'bundle',external:['react']});
   const bundled = bundle.outputFiles.find(f => f.path.endsWith('.css')).text;
-  assert(bundled.includes('.caelos-controls-shared-button') && bundled.includes(output.bindings[0].selector));
+  assert(bundled.includes('.caelos-desktop-button') && bundled.includes(output.bindings[0].selector));
   assert.deepEqual(missing(bundled),[]);
   return {typeChecks:['NodeNext','Bundler'], invalidExamples:3, missingFromCatalog,
     browserBundleSelfContained:true, exportMutation:'ERR_PACKAGE_PATH_NOT_EXPORTED', restored:true,
