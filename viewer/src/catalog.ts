@@ -28,7 +28,8 @@ export type CatalogCard = {
   lifecycle: string;
   title?: string;
   figma?: FigmaCardData;
-  componentPreview?: { variant: string; state: string };
+  /** What a component written from a recipe card gets. An older component gets its state as `variant`. */
+  props?: Record<string, unknown>;
   figmaSpecimen?: {
     kind: 'gap' | 'separator' | 'relationship' | 'surface-layer';
     axis?: 'horizontal' | 'vertical';
@@ -96,6 +97,7 @@ export type CatalogFamily = {
   recipe: string;
   componentName?: string;
   skipReason?: string;
+  leftOut?: Array<{ glyph: string; reason: string }>;
   incomplete: boolean;
   figma?: {
     name: string;

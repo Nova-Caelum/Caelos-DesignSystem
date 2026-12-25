@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { loadCatalog, loadRecipes } from '../atelier-engine/lib/recipe.mjs';
 import { materialRecipe } from '../src/material-preset.mjs';
 import { readManifest } from '../scripts/figma-reference/manifest.mjs';
 
@@ -201,11 +202,13 @@ function liveRecords() {
         })))));
 }
 
+// The entries that the viewer draws on their own tier page: a written desktop card, or a component of the older route.
 function generatedEntries() {
-  return new Set(readdirSync(path.join(workspace, 'live-generated/components'))
-    .filter((file) => file.endsWith('.tsx')).flatMap((file) =>
-      [...readFileSync(path.join(workspace, 'live-generated/components', file), 'utf8')
-        .matchAll(/data-entry="([^"]+)"/gu)].map((match) => match[1])));
+  const folder = path.join(workspace, 'live-generated/components');
+  const older = readdirSync(folder).filter((file) => file.endsWith('.tsx')).flatMap((file) =>
+    [...readFileSync(path.join(folder, file), 'utf8').matchAll(/data-entry="([^"]+)"/gu)].map((match) => match[1]));
+  const written = liveGeneration.cards.written.filter(({ card, platform }) => platform === 'desktop' && !card.startsWith('primitives.'));
+  return new Set([...older, ...written.map(({ card }) => card)]);
 }
 
 function assertLinkResolves(link, catalogFolder) {
@@ -528,7 +531,7 @@ test('the repository live catalog builds in temporary folders with resolved sour
   assert.equal(existsSync(path.join(root, 'live-generated')), false);
   const expected = readdirSync(path.join(root, 'token_catalog')).filter((file) => /^0[0-6]-.*\.tokens\.json$/u.test(file));
   const tiers = [...liveHtml.matchAll(/data-tier-file="([^"]+)"/gu)];
-  assert.equal(tiers.length, expected.length);
+  assert.deepEqual(tiers.map(([, file]) => file).sort(), [...expected, 'recipes'].sort());
   const catalog = path.join(root, 'token_catalog');
   const links = sourceLinks(liveHtml);
   assert.ok(links.length > 0);
@@ -543,6 +546,9 @@ test('the repository live catalog builds in temporary folders with resolved sour
       assert.equal(sourcePath, 'primitives.shared.icon');
       assert.ok(link.includes(`/blob/${catalogRevision}/assets/`));
       assert.ok(existsSync(path.join(root, link.split(`/blob/${catalogRevision}/`)[1])));
+    } else if (link.includes('/recipes/')) {
+      assert.ok(link.endsWith(`/blob/${catalogRevision}/recipes/${sourcePath}.yaml`), link);
+      assert.ok(existsSync(path.join(root, 'recipes', `${sourcePath}.yaml`)));
     } else assert.deepEqual(assertLinkResolves(link, catalog), sourcePath.split('.'));
   }
 });
@@ -892,7 +898,7 @@ test('FC-1a (f) declared states equal unique card ids in every row', () => {
   }
 });
 
-test('FC-1a (g) generated button keeps its declared states and live components', () => {
+test('FC-1a (g) the Figma rows keep their declared states and show the written Button', () => {
   const record = liveRecords().find(({ path }) => path === 'controls.shared.button');
   const states = record.node.$extensions['app.caelos'].states;
   for (const variant of ['Primary', 'Tonal', 'Text']) {
@@ -902,9 +908,67 @@ test('FC-1a (g) generated button keeps its declared states and live components',
     assert.deepEqual(rows[0].cards.map((card) => /data-state-card="[^"]*State=([^"&]+)/u.exec(card)[1].toLowerCase()), states);
     for (const card of rows[0].cards) {
       assert.match(card, /data-preview="live"/u);
-      assert.match(card, /data-entry="controls.shared.button"/u);
+      assert.match(card, new RegExp(`class="caelos-desktop-button" data-variant="${variant.toLowerCase()}"`, 'u'));
     }
   }
+  assert.doesNotMatch(liveHtml, /class="caelos-controls-shared-button"/u, 'the older Button is on no page');
+});
+
+const builtRows = () => rowsIn(tierMarkup('recipes'));
+const recipeCard = (id) => loadRecipes(path.join(root, 'recipes'), { catalog: loadCatalog(path.join(root, 'token_catalog')) }).cards.get(id);
+const liveButton = (card) => /<button\b[^>]*class="caelos-desktop-button"[^>]*>/u.exec(card)?.[0];
+
+test('the page of built components shows the written Button in every variant, size and state, and with each switch on', () => {
+  const card = recipeCard('controls.shared.button');
+  const variants = card.props.variant.enum;
+  const sizes = card.props.size.enum;
+  const states = Object.keys(card.fixed.states[variants[0]]);
+  const rows = builtRows().filter(({ path: name }) => name.startsWith('desktop.controls.shared.button.'));
+  const choices = variants.flatMap((variant) => sizes.map((size) => `${variant}.${size}`));
+  assert.deepEqual(rows.map(({ path: name }) => name.slice('desktop.controls.shared.button.'.length)).sort(),
+    [...choices, ...sizes.map((size) => `${size}.danger`), ...choices.map((choice) => `${choice}.isLabelHidden`)].sort());
+  // A state that the app sets is a prop, and it reaches the element as the app's own would. The rest come from a mouse
+  // or a keyboard, and only the viewer sets data-state.
+  const marks = { default: '', disabled: ' disabled=""', success: ' data-success="true"' };
+  for (const { path: name, cards } of rows) {
+    assert.deepEqual(cards.map((markup) => /data-state-card="([^"]+)"/u.exec(markup)[1]), states, name);
+    for (const [index, state] of states.entries()) {
+      const button = liveButton(cards[index]);
+      assert.ok(button, `${name} ${state} draws the written Button`);
+      assert.ok(button.includes(marks[state] ?? ` data-state="${state}"`), `${name} ${state}: ${button}`);
+      if (state === 'default') assert.doesNotMatch(button, / disabled=| data-success=| data-state=/u);
+      assert.equal(button.includes(' data-danger="true"'), name.endsWith('.danger'), name);
+      assert.equal(button.includes(' data-is-label-hidden="true"'), name.endsWith('.isLabelHidden'), name);
+      const [, variant, size] = /data-variant="([^"]+)" data-size="([^"]+)"/u.exec(button);
+      assert.ok(name.includes(`.${size}`) && (name.endsWith('.danger') || name.includes(`.${variant}.`)), `${name}: ${button}`);
+    }
+  }
+});
+
+test('the page of built components shows every drawing of the written Icon, and names the ones it leaves out', () => {
+  const leftOut = liveGeneration.cards.written.find(({ name }) => name === 'Icon').glyphsLeftOut.map(({ glyph }) => glyph);
+  const written = readFileSync(path.join(workspace, 'live-generated/components/desktop/Icon.tsx'), 'utf8');
+  const drawings = [...written.matchAll(/^ {2}(\w+): \{ default: \[/gmu)].map((match) => match[1]);
+  assert.ok(drawings.length > 0 && leftOut.length > 0);
+  const rows = builtRows().filter(({ path: name }) => name.startsWith('desktop.primitives.shared.icon.'));
+  assert.deepEqual(rows.map(({ path: name }) => name.split('.').at(-1)).sort(), [...recipeCard('primitives.shared.icon').props.size.enum].sort());
+  for (const { cards, markup } of rows) {
+    assert.deepEqual(cards.map((card) => /data-state-card="([^"]+)"/u.exec(card)[1]).sort(), [...drawings].sort());
+    for (const card of cards) assert.match(card, /<svg\b[^>]*class="caelos-desktop-icon"/u);
+    for (const glyph of leftOut) assert.match(markup, new RegExp(`Has no (?:<!-- -->)?${glyph}\\b`, 'u'));
+  }
+});
+
+test('the page of built components gives the reason for each card and platform that is not built', () => {
+  const list = JSON.parse(readFileSync(path.join(root, 'token_catalog/cards-not-built.json'), 'utf8'));
+  const rows = builtRows();
+  for (const { card, platform, reason } of list) {
+    const row = rows.filter(({ path: name }) => name === `${platform}.${card}`);
+    assert.equal(row.length, 1, `${card} on ${platform}`);
+    assert.equal(row[0].cards.length, 0);
+    assert.ok(row[0].markup.replaceAll('&quot;', '"').replaceAll('&#x27;', "'").includes(`Component not generated: <!-- -->${reason}`), row[0].markup);
+  }
+  assert.ok(list.some(({ platform }) => platform === 'mobile'), 'the phone has a card that waits');
 });
 
 test('FC-1a (h) every card declares its preview kind', () => {

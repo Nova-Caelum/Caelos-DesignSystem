@@ -2058,7 +2058,6 @@
             "lifecycle": "promoted",
             "status": "canon",
             "inventoryName": "icon",
-            "kind": "icon",
             "recipeInStaging": true,
             "modes": [
               "dark",

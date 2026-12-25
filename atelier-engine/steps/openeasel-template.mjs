@@ -9,6 +9,7 @@ import { readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { writeCard } from '../lib/card-writer.mjs';
 import { jobPlatform, readJob, repositoryRoot } from '../lib/chain.mjs';
 import { generate } from '../lib/openeasel-generate.mjs';
 import { hash, lint } from '../lib/openeasel-lint.mjs';
@@ -50,9 +51,13 @@ function reasonsOf(result) {
   return [...new Set([...reasons, ...(result.gaps ?? []).map(String)])];
 }
 
-// The recipe JSON is the reviewed input, so there is no source to validate: the
-// gate pins the catalog, bindings, parents and structure this generation used.
-export function generateComponent(component, { platform, catalog }) {
+// One component in, its files out, or every reason why not. A recipe card comes with
+// the `recipes` it is one of and the `audit` of its catalog, and the card writer
+// builds it. Any other component is an older recipe: its JSON is the reviewed input,
+// so there is no source to validate, and the gate pins the catalog, bindings,
+// parents and structure this generation used.
+export function generateComponent(component, { platform, catalog, recipes, audit }) {
+  if (recipes?.cards.get(component.id) === component) return writeCard(component, { recipes, platform, audit });
   const { name, recipe, styles = [], bindings = [], parents = {} } = component;
   if (!object(recipe)) {
     // Still audit the bound roles, so one refusal names everything the component lacks.

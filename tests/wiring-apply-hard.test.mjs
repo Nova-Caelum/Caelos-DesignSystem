@@ -13,6 +13,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseJsonSchema, validateJsonOutput } from '../atelier-engine/lib/clean-run.mjs';
 import { renderRebuilt } from './fixtures/apply-hard/render-rebuilt.mjs';
 import { declareShared } from './fixtures/declared-catalog.mjs';
+import { buildOlderButton } from './helpers/older-button.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const fixtures = path.join(repository, 'tests', 'fixtures', 'apply-hard');
@@ -88,6 +89,11 @@ test('hard-case screen runs through Apply and verifies the real rebuilt page', a
   });
   // The fixture tests Apply's wiring, not the platform rule: its catalog copy declares every group.
   declareShared(path.join(clone, 'token_catalog'));
+  const modules = [path.join(repository, 'node_modules'), process.env.NODE_PATH]
+    .find((folder) => folder && existsSync(folder));
+  assert.ok(modules, 'no node_modules found next to the repository or in NODE_PATH');
+  symlinkSync(modules, path.join(clone, 'node_modules'), 'dir');
+  buildOlderButton(clone);
   const gitEnv = cleanGitEnvironment();
   requireSuccess(run('git', ['init', '--quiet'], clone, gitEnv), 'git init');
   requireSuccess(run('git', ['config', 'gc.auto', '0'], clone, gitEnv), 'git config gc.auto');
@@ -96,10 +102,6 @@ test('hard-case screen runs through Apply and verifies the real rebuilt page', a
   requireSuccess(run('git', ['config', 'user.email', 'apply-hard-test@example.invalid'], clone, gitEnv), 'git config user.email');
   requireSuccess(run('git', ['add', '--all'], clone, gitEnv), 'git add');
   requireSuccess(run('git', ['commit', '--quiet', '-m', 'hard-case fixture'], clone, gitEnv), 'git commit');
-  const modules = [path.join(repository, 'node_modules'), process.env.NODE_PATH]
-    .find((folder) => folder && existsSync(folder));
-  assert.ok(modules, 'no node_modules found next to the repository or in NODE_PATH');
-  symlinkSync(modules, path.join(clone, 'node_modules'), 'dir');
 
   cpSync(appFixture, app, { recursive: true });
   for (const name of ['design-system-enforcer-gate.config.json', 'tokens.css']) {

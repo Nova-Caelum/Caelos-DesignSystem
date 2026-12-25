@@ -201,6 +201,8 @@ test('FC-4 every tab has uniform rows, aligned drawings and sections, and unbrok
               // to measure; a family whose cards exist but measure nothing is a fault, never a skip.
               const cardless = !family.querySelector('.state-card');
               if (cardless && (family.classList.contains('family-row--artwork') || family.querySelector('[data-figma-block]'))) continue;
+              // A component that is not built yet declares no states, and gives its reason instead.
+              if (cardless && family.dataset.states === '[]' && family.querySelector('.family-identity .unavailable')) continue;
               if (!familyRows.length) throw new Error(`family ${family.dataset.family} has no measurable cards`);
               const capacity = getComputedStyle(family.querySelector('.state-cards')).gridTemplateColumns.split(' ').length;
               for (const [index, row] of familyRows.entries()) {

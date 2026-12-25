@@ -123,6 +123,7 @@ function makePackageFixture(root, files, { dirtyFile = null } = {}) {
   );
   command(designSystem, 'git', 'init', '--quiet');
   command(designSystem, 'git', 'config', 'gc.auto', '0');
+  command(designSystem, 'git', 'config', 'maintenance.auto', 'false');
   command(designSystem, 'git', 'config', 'user.name', 'land-step-test');
   command(designSystem, 'git', 'config', 'user.email', 'land-step-test@example.invalid');
   command(designSystem, 'git', 'add', '--all');

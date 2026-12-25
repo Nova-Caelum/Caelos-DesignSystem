@@ -411,7 +411,6 @@
             "status": "canon",
             "inventoryName": "button",
             "recipeInStaging": true,
-            "kind": "button",
             "layerOrder": [
               "root"
             ],

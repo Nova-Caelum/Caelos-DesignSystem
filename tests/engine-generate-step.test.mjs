@@ -9,6 +9,8 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { buildOlderButton } from './helpers/older-button.mjs';
+
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const fixtures = path.join(repository, 'tests', 'fixtures', 'generate-step');
 
@@ -85,6 +87,12 @@ function runGenerate({ clone, job }) {
 
 function writeJobJson(job, name, value) {
   writeFileSync(path.join(job, name), `${JSON.stringify(value, null, 2)}\n`);
+}
+
+function withOlderButton({ clone }) {
+  buildOlderButton(clone);
+  requireSuccess(run('git', ['add', '--all'], clone), 'stage the older Button');
+  requireSuccess(run('git', ['commit', '--quiet', '-m', 'older Button'], clone), 'commit the older Button');
 }
 
 function installEmptyComponentFixture({ clone }) {
@@ -193,7 +201,7 @@ test('generate step with no drafts preserves the catalog and still records gaps'
 });
 
 test('generate step never downgrades a matched entry to its need kind', (t) => {
-  const work = createWork(t, 'empty.json');
+  const work = createWork(t, 'empty.json', withOlderButton);
   const expectedComponents = exportedComponents(work.clone);
   requireSuccess(runGenerate(work), 'component-map generate step');
 
@@ -213,7 +221,7 @@ test('generate step never downgrades a matched entry to its need kind', (t) => {
 });
 
 test('generate step records and never assigns a component with no content or paint', (t) => {
-  const work = createWork(t, 'empty.json');
+  const work = createWork(t, 'empty.json', withOlderButton);
   installEmptyComponentFixture(work);
 
   requireSuccess(runGenerate(work), 'empty-component generate step');
@@ -436,7 +444,8 @@ test('generate step passes when an approved new kind has a landed draft', (t) =>
 });
 
 test('generate step passes when an approved new kind already has a catalog entry', (t) => {
-  const work = createWork(t, 'empty.json', ({ job }) => {
+  const work = createWork(t, 'empty.json', ({ clone, job }) => {
+    withOlderButton({ clone });
     writeJobJson(job, 'kind-decisions.json', {
       needs: [{ need: 'existing-button-template', decision: 'new button' }],
     });

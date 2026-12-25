@@ -46,10 +46,10 @@ export function writeCard(card, { recipes, platform, audit }, holders = []) {
   };
 }
 
-// index.ts of one platform: what the package offers.
+// index.ts of one platform: what the package offers. With no card built it offers nothing, and is still a module.
 export function writeIndex(written) {
-  const names = written.map(({ name }) => name).sort();
-  return `// Written by the engine from the recipe cards. Do not edit it.\n${names.map((name) => `export { ${name}, type ${name}Props } from './${name}';`).join('\n')}\n`;
+  const lines = written.map(({ name }) => name).sort().map((name) => `export { ${name}, type ${name}Props } from './${name}';`);
+  return `// Written by the engine from the recipe cards. Do not edit it.\n${(lines.length ? lines : ['export {};']).join('\n')}\n`;
 }
 
 // An example on a card, as the props of its component: exampleProps(card, example, recipes).

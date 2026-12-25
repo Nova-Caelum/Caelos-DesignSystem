@@ -101,10 +101,10 @@ async function compile({app, baseline, fixture, imported, esbuild, directory}) {
     });
     Component = (await import('data:text/javascript;base64,'+Buffer.from(module.code).toString('base64'))).default(React);
   } else {
-    const entry = realpathSync(dep.resolve('caelos-design-system-catalog/components'));
+    const entry = realpathSync(dep.resolve('caelos-design-system-catalog/components/desktop'));
     assert.equal(entry,join(app,'node_modules/caelos-design-system-catalog/generated/compiled/index.js'));
     Component = (await import(pathToFileURL(entry)))[component];
-    source = 'import {'+component+' as Component} from "caelos-design-system-catalog/components";';
+    source = 'import {'+component+' as Component} from "caelos-design-system-catalog/components/desktop";';
   }
   const ssr = renderToString(React.createElement(Component,{...props,onSelect(){}}));
   assert.match(ssr,baseline ? /class="title"/ : /class="oe-[a-f0-9]+-1"/);

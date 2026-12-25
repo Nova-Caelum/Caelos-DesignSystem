@@ -8,6 +8,8 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { buildOlderButton } from './helpers/older-button.mjs';
+
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const checkerFixtures = path.join(repository, 'tests', 'fixtures', 'check-template');
 const fixtures = path.join(repository, 'tests', 'fixtures', 'template-land');
@@ -150,7 +152,8 @@ test('(d) an extend that changes another kind output is refused and restored', (
 
 test('(f) an accepted extend commits its regenerated component with the template, so the commit is consistent', (t) => {
   const source = readFileSync(path.join(checkerFixtures, 'good.mjs'), 'utf8');
-  const work = createWork(t, [draft('button', 'extend', `${source}\n// extended\n`, { kind: 'button', layerOrder: ['control'] })]);
+  const work = createWork(t, [draft('button', 'extend', `${source}\n// extended\n`, { kind: 'button', layerOrder: ['control'] })],
+    ({ clone }) => buildOlderButton(clone));
   const before = run('git', ['rev-parse', 'HEAD'], work.clone, work.gitEnv).stdout.trim();
   const fakeBin = path.join(work.clone, 'tests/fixtures/template-land/bin-own');
 

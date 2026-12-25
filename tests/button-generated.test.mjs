@@ -1,20 +1,25 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { giveOlderButton } from './helpers/older-button.mjs';
+
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-test('the real catalog generates the shared Button component', (t) => {
-  const output = mkdtempSync(path.join(tmpdir(), 'caelos-real-button-'));
-  t.after(() => rmSync(output, { recursive: true, force: true }));
+test('the older route still generates the shared Button component from its catalog record', (t) => {
+  const folder = mkdtempSync(path.join(tmpdir(), 'caelos-real-button-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  cpSync(path.join(root, 'token_catalog'), path.join(folder, 'token_catalog'), { recursive: true });
+  giveOlderButton(folder);
+  const output = path.join(folder, 'generated');
 
   const result = spawnSync(process.execPath, [
     path.join(root, 'scripts/generate-components.mjs'),
-    '--catalog', path.join(root, 'token_catalog'),
+    '--catalog', path.join(folder, 'token_catalog'),
     '--templates', path.join(root, 'templates'),
     '--out', output,
   ], { cwd: root, encoding: 'utf8' });

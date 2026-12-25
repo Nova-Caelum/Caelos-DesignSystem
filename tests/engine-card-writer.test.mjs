@@ -11,8 +11,8 @@ import { writeCard } from '../atelier-engine/lib/card-writer.mjs';
 import { loadRecipes } from '../atelier-engine/lib/recipe.mjs';
 import { scanText } from '../scripts/check-palette.mjs';
 import {
-  accepting, audit, cardNamed, catalog, cssOf, diagnostics, exampleJsx, folder, html, permissionWithDeny, recipes, root, tokens, write,
-  writeAll,
+  accepting, audit, cardNamed, catalog, cssOf, diagnostics, exampleJsx, folder, html, NOTICE_LINE, permissionWithDeny, recipes, root,
+  tokens, write, writeAll,
 } from './helpers/written-cards.mjs';
 
 const PLATFORMS = ['desktop', 'mobile'];
@@ -660,23 +660,7 @@ test('the real audit says yes to a new card whose values are all accepted', () =
   const copy = mkdtempSync(path.join(tmpdir(), 'caelos-recipes-'));
   try {
     cpSync(path.join(root, 'recipes'), copy, { recursive: true });
-    writeFileSync(path.join(copy, 'patterns.shared.notice-line.yaml'), `id: patterns.shared.notice-line
-isVariantOf: none
-description: One line of words.
-tier: 4
-platform: desktop
-lifecycle: draft
-slots:
-  title: { part: title, accepts: [text], min: 1, max: 1 }
-props: none
-examples:
-  default: { title: Saved }
-fixed:
-  anatomy:
-    root: { contains: [title], display: grid, gap: "{base.space.px-8}", color: "{sys.color.danger}" }
-    title: { text-align: center }
-  accessibility: { role: status }
-`);
+    writeFileSync(path.join(copy, `${NOTICE_LINE.id}.yaml`), NOTICE_LINE.text);
     const from = loadRecipes(copy, { catalog: recipes.catalog });
     assert.deepEqual(from.problems, []);
     const { status, reasons, manifest } = write('notice-line', { from, by: audit });

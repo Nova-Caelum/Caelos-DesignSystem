@@ -9,8 +9,8 @@ import test from "node:test";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const packageJsonPath = resolve(root, "package.json");
 const expectedExports = {
-  ".": "./generated/components/index.ts",
-  "./components": "./generated/components/index.ts",
+  "./components/desktop": "./generated/components/desktop/index.ts",
+  "./components/mobile": "./generated/components/mobile/index.ts",
   "./icons": "./generated/icons/MainChatIcon.tsx",
   "./canvas": "./src/tier-2/canvas/canvas.tsx",
   "./canvas.css": "./src/tier-2/canvas/canvas.css",

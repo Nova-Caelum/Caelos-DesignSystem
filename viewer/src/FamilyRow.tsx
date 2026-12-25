@@ -11,6 +11,7 @@ export function FamilyRow({ family, components }: { family: CatalogFamily; compo
         {family.lifecycle && <p data-lifecycle={family.lifecycle}>Lifecycle: {family.lifecycle}</p>}
         {family.inventory && <p>{family.states.length} records</p>}
         {family.skipReason && <p className="unavailable">Component not generated: {family.skipReason}</p>}
+        {family.leftOut?.map(({ glyph, reason }) => <p className="unavailable" key={glyph}>Has no {glyph}: {reason}</p>)}
         {family.incomplete && <p className="unavailable">incomplete record</p>}
         <details className="recipe-preview">
           <summary>Recipe preview</summary>

@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { hash } from '../atelier-engine/lib/openeasel-hash.mjs';
 import { planRepair } from '../atelier-engine/lib/openeasel-project.mjs';
 import { landToken } from '../atelier-engine/steps/generate.mjs';
+import { giveOlderButton } from './helpers/older-button.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const checker = path.join(root, 'scripts/check-cards.mjs');
@@ -35,7 +36,7 @@ function candidate(t, { before = () => {} } = {}) {
     writeFileSync(file(name), text);
   };
   const git = (...args) => execFileSync('git', ['-C', cwd, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid',
-    '-c', 'core.hooksPath=/dev/null', '-c', 'gc.auto=0', ...args], { encoding: 'utf8' });
+    '-c', 'core.hooksPath=/dev/null', '-c', 'gc.auto=0', '-c', 'maintenance.auto=false', ...args], { encoding: 'utf8' });
   const fixture = { cwd, file, edit, write, git };
   fixture.commit = () => { git('add', '-A'); git('commit', '-q', '--allow-empty', '-m', 'base'); };
   fixture.run = () => {
@@ -148,7 +149,8 @@ test('a missing list is refused', (t) => {
 });
 
 test('a card for an older recipe that builds a component is refused', (t) => {
-  const fixture = candidate(t);
+  const fixture = candidate(t, { before: ({ cwd }) => giveOlderButton(cwd) });
+  passes(fixture);
   fixture.edit(list, (data) => { delete data.entries['controls.shared.button'].card; });
   refused(fixture, /recipes\/controls\.shared\.button\.yaml: .*has both a card and an older recipe/);
 });
@@ -235,6 +237,7 @@ test('a candidate from before the cards passes, unless it adds an older recipe',
     before: (base) => {
       renameSync(base.file('recipes'), path.join(base.cwd, '.git/recipes-moved'));
       renameSync(base.file(list), path.join(base.cwd, '.git/list-moved'));
+      renameSync(base.file(notBuilt), path.join(base.cwd, '.git/not-built-moved'));
     },
   });
   passes(fixture);

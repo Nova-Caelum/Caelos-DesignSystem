@@ -1,0 +1,42 @@
+/* Written by the engine from recipes/primitives.shared.icon.yaml. Do not edit it: change the card. */
+.caelos-desktop-icon {
+  background-color: transparent;
+  background-image: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  border: none;
+  outline: none;
+  padding: 0;
+  margin: 0;
+  gap: 0;
+  display: block;
+  box-sizing: border-box;
+  font-family: var(--primitives-shared-typography-family-ui);
+  font-size: var(--primitives-shared-typography-size-label);
+  line-height: var(--primitives-shared-typography-line-label);
+  font-weight: var(--base-type-weight-medium);
+  letter-spacing: calc(var(--base-type-tracking-ui) * 1em);
+  word-spacing: calc(var(--base-type-word-spacing-ui) * 1em);
+  text-shadow: none;
+  text-decoration-line: none;
+  width: var(--primitives-shared-icon-size);
+  height: var(--primitives-shared-icon-size);
+  flex-shrink: 0;
+  color: inherit;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: calc(100% / 12);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.caelos-desktop-icon:where([data-size="compact"]) {
+  width: var(--base-size-px-16);
+  height: var(--base-size-px-16);
+}
+.caelos-desktop-icon:where([data-size="comfortable"]) {
+  width: var(--base-size-px-24);
+  height: var(--base-size-px-24);
+}
+.caelos-desktop-icon:where([hidden]) {
+  display: none;
+}

@@ -38,7 +38,9 @@ function run(checkout, command, args) {
 
 function generatedState(checkout) {
   const folder = path.join(checkout, generatedFolder);
-  return new Map(readdirSync(folder).map((name) => [name, sha256(readFileSync(path.join(folder, name)))]));
+  const files = readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
+  return new Map(files.map((entry) => path.join(entry.parentPath, entry.name))
+    .map((file) => [path.relative(folder, file), sha256(readFileSync(file))]));
 }
 
 const changedFiles = (before, after) =>

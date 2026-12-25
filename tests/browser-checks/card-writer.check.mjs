@@ -1,6 +1,6 @@
 // The written cards in real browsers. The published Button look (frozen from 26cca79) is the baseline.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 
@@ -12,6 +12,9 @@ const publishedCss = fixture('published-button.css');
 const published = JSON.parse(fixture('published-button.computed.json'));
 const PLATFORMS = ['desktop', 'mobile'];
 const written = Object.fromEntries(PLATFORMS.map((platform) => [platform, writeAll(platform)]));
+// What the package ships for one platform: the files on disk.
+const shipped = (platform) => Object.fromEntries(readdirSync(path.join(root, folder(platform)))
+  .map((name) => [folder(platform) + name, readFileSync(path.join(root, folder(platform), name), 'utf8')]));
 const VARIANTS = ['primary', 'tonal', 'text'];
 const PAINT = ['color', 'textShadow', 'textDecorationLine', 'backgroundColor', 'backgroundImage', 'backdropFilter', 'boxShadow'];
 const STATES = ['hover', 'focus', 'pressed', 'success', 'disabled'];
@@ -24,10 +27,12 @@ after(async () => { await blink?.close(); });
 // ---------------------------------------------------------------- paint and precedence
 
 for (const platform of PLATFORMS) {
+  // The phone does not ship a Button yet, so its files are written here.
+  const files = platform === 'desktop' ? shipped(platform) : written[platform].files;
   test(`Chromium, ${platform}: 3 looks, 32 mixes of states, 7 properties, all 672 the same as published`, async () => {
     const mixes = VARIANTS.flatMap((variant) => Array.from({ length: 32 }, (_, mask) => ({ variant, mask, id: `${variant}-${mask}` })));
     const page = await draw(blink, platform, mixes.map(({ variant, mask, id }) => (
-      `<C.Button id="${id}" label="x" variant="${variant}" success={${Boolean(mask & 8)}} disabled={${Boolean(mask & 16)}} />`)).join(''));
+      `<C.Button id="${id}" label="x" variant="${variant}" success={${Boolean(mask & 8)}} disabled={${Boolean(mask & 16)}} />`)).join(''), { files });
     const session = await page.context().newCDPSession(page);
     await session.send('DOM.enable');
     await session.send('CSS.enable');

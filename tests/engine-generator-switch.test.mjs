@@ -21,6 +21,7 @@ import { buildRequest, openeaselRequest } from '../atelier-engine/steps/openease
 import { openeaselTemplate } from '../atelier-engine/steps/openeasel-template.mjs';
 import { overline, overlineBindings, overlineStyles } from './fixtures/openeasel-mobile.mjs';
 import { scoped } from './fixtures/openeasel-scoped.mjs';
+import { buildOlderButton } from './helpers/older-button.mjs';
 import { readTiers, resolveChain, tokenIndex } from '../scripts/gap-repair.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
@@ -77,19 +78,20 @@ function scopedCheckout(t) {
 // A throwaway copy of this checkout as a Git repository, with the scoped catalog beside
 // the real one, so the land step can build and commit into a package. It is built from
 // the files on disk, so it works in the pre-commit hook's snapshot, which is not Git.
-function packageCheckout(t) {
+function packageCheckout(t, prepare = () => {}) {
   const checkout = path.join(folder(t, 'engine-switch-package-'), 'repo');
   cpSync(repository, checkout, { recursive: true, filter: (file) => !['node_modules', '.git'].includes(path.basename(file)) });
   writeJson(path.join(checkout, 'token_catalog', '01-scoped.tokens.json'), scoped().catalog);
-  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
-  for (const args of [['init', '--quiet'], ['config', 'user.name', 'switch-test'], ['config', 'user.email', 'switch-test@example.invalid'],
-    ['config', 'gc.auto', '0'], ['add', '--all'], ['commit', '--quiet', '--no-verify', '-m', 'package fixture']]) {
-    const result = spawnSync('git', args, { cwd: checkout, env, encoding: 'utf8' });
-    assert.equal(result.status, 0, `git ${args[0]}: ${result.stderr}`);
-  }
   const modules = [path.join(repository, 'node_modules'), process.env.NODE_PATH].find((place) => place && existsSync(place));
   assert.ok(modules, 'no node_modules found next to the repository or in NODE_PATH');
   symlinkSync(modules, path.join(checkout, 'node_modules'), 'dir');
+  prepare(checkout);
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
+  for (const args of [['init', '--quiet'], ['config', 'user.name', 'switch-test'], ['config', 'user.email', 'switch-test@example.invalid'],
+    ['config', 'gc.auto', '0'], ['config', 'maintenance.auto', 'false'], ['add', '--all'], ['commit', '--quiet', '--no-verify', '-m', 'package fixture']]) {
+    const result = spawnSync('git', args, { cwd: checkout, env, encoding: 'utf8' });
+    assert.equal(result.status, 0, `git ${args[0]}: ${result.stderr}`);
+  }
   return checkout;
 }
 
@@ -251,7 +253,7 @@ test('seam: on the Run 7 records the request row writes openeasel.json and gener
 });
 
 test('switch on: land installs a clean component where template-land installs, commits it, and the build reproduces it byte for byte', (t) => {
-  const checkout = packageCheckout(t);
+  const checkout = packageCheckout(t, buildOlderButton);
   const base = git(checkout, 'rev-parse', 'HEAD');
   const jobFolder = job(t, { platform: 'mobile', generator: 'openeasel' });
   const drafts = openeaselTemplate({ jobFolder, checkout });

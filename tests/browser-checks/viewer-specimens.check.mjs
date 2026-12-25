@@ -216,7 +216,7 @@ test('FC-1d (e) every specimen stays inside its card on every visible tier', asy
   const tabs = await page.locator('[role="tab"]').evaluateAll((nodes) => nodes.map((node) => ({ id: node.id, panel: node.getAttribute('aria-controls') })));
   const tokenFiles = new Set(tokens.map((token) => token.file));
   assert.deepEqual(tierFiles.filter((file) => !tokenFiles.has(file)), ['04-patterns.tokens.json', '06-regions.tokens.json']);
-  assert.equal(tabs.length, tierFiles.length, 'includes every tier without tokens');
+  assert.equal(tabs.length, tierFiles.length + 1, 'includes every tier without tokens, and the built recipe cards');
   for (const tab of tabs) {
     await page.locator(`#${tab.id}`).click();
     const specimens = page.locator(`#${tab.panel} [data-specimen]`);

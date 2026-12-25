@@ -117,3 +117,22 @@ export function exampleJsx(result, { example = 'default', host, more = '' } = {}
   const setting = host ?? result.manifest.host.settings?.[0];
   return `<C.${result.name} {...${JSON.stringify(props)} as any}${setting ? ` host="${setting}"` : ''} ${more} />`;
 }
+
+// A new card, on the desktop only, whose values the catalog accepts.
+export const NOTICE_LINE = { id: 'patterns.shared.notice-line', text: `id: patterns.shared.notice-line
+isVariantOf: none
+description: One line of words.
+tier: 4
+platform: desktop
+lifecycle: draft
+slots:
+  title: { part: title, accepts: [text], min: 1, max: 1 }
+props: none
+examples:
+  default: { title: Saved }
+fixed:
+  anatomy:
+    root: { contains: [title], display: grid, gap: "{base.space.px-8}", color: "{sys.color.danger}" }
+    title: { text-align: center }
+  accessibility: { role: status }
+` };
