@@ -1,0 +1,16 @@
+id: primitives.shared.menuFeather
+description: The soft blue highlight behind a menu row. Blue fades to violet, and the edges are blurred.
+tier: 1
+
+styles:
+  position: relative
+  isolation: isolate
+  "::before":               # an extra layer behind the words
+    content: '""'
+    position: absolute
+    inset: 1px 0
+    z-index: "{base.stack.below}"
+    border-radius: inherit
+    pointer-events: none
+    background-image: "linear-gradient({primitives.shared.menuFeather.angle}, color-mix(in srgb, {primitives.shared.menuFeather.start} {primitives.shared.menuFeather.start-alpha}, transparent), color-mix(in srgb, {primitives.shared.menuFeather.end} {primitives.shared.menuFeather.end-alpha}, transparent))"
+    filter: "blur({primitives.shared.menuFeather.blur})"

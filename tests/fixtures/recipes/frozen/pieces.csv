@@ -1,0 +1,130 @@
+piece,line
+defaults,behavior > cursor
+defaults,behavior > keyboard > Enter
+defaults,behavior > keyboard > Space
+defaults,motion
+defaults,spacing > box-sizing
+defaults,spacing > display
+defaults,spacing > gap
+defaults,spacing > margin
+defaults,spacing > padding
+defaults,states > disabled > description
+defaults,states > disabled > trigger
+defaults,states > focus > description
+defaults,states > focus > trigger
+defaults,states > hover > description
+defaults,states > hover > trigger
+defaults,states > precedence
+defaults,states > pressed > description
+defaults,states > pressed > trigger
+defaults,states > selected > description
+defaults,states > selected > trigger
+defaults,states > success > description
+defaults,states > success > trigger
+defaults,surface > backdrop-filter
+defaults,surface > background-color
+defaults,surface > background-image
+defaults,surface > border
+defaults,surface > box-shadow
+defaults,surface > outline
+defaults,text > color
+defaults,text > font-family
+defaults,text > font-size
+defaults,text > font-weight
+defaults,text > letter-spacing
+defaults,text > line-height
+defaults,text > text-decoration-line
+defaults,text > text-shadow
+defaults,text > word-spacing
+overlays.shared.alert,description
+overlays.shared.alert,id
+overlays.shared.alert,styles > border
+overlays.shared.alert,styles > border-radius
+overlays.shared.alert,styles > padding
+overlays.shared.alert,styles > width
+overlays.shared.alert,tier
+primitives.shared.glass,description
+primitives.shared.glass,id
+primitives.shared.glass,needs-from-host > overlap
+primitives.shared.glass,styles > @media (prefers-reduced-transparency: reduce) > backdrop-filter
+primitives.shared.glass,styles > @media (prefers-reduced-transparency: reduce) > background-color
+primitives.shared.glass,styles > @media (prefers-reduced-transparency: reduce) > background-image
+primitives.shared.glass,styles > @supports not (backdrop-filter: none) > backdrop-filter
+primitives.shared.glass,styles > @supports not (backdrop-filter: none) > background-color
+primitives.shared.glass,styles > @supports not (backdrop-filter: none) > background-image
+primitives.shared.glass,styles > backdrop-filter
+primitives.shared.glass,styles > background-color
+primitives.shared.glass,styles > background-image
+primitives.shared.glass,tier
+primitives.shared.layerStyles.accent-engaged,look > background-color
+primitives.shared.layerStyles.accent-engaged,look > background-image
+primitives.shared.layerStyles.accent-engaged,look > box-shadow
+primitives.shared.layerStyles.accent-engaged,look > color
+primitives.shared.layerStyles.accent-engaged,look > text-shadow
+primitives.shared.layerStyles.accent-pressed,look > background-color
+primitives.shared.layerStyles.accent-pressed,look > background-image
+primitives.shared.layerStyles.accent-pressed,look > box-shadow
+primitives.shared.layerStyles.accent-pressed,look > color
+primitives.shared.layerStyles.accent-rest,look > background-color
+primitives.shared.layerStyles.accent-rest,look > background-image
+primitives.shared.layerStyles.accent-rest,look > box-shadow
+primitives.shared.layerStyles.accent-rest,look > color
+primitives.shared.layerStyles.accent-rest,look > text-shadow
+primitives.shared.layerStyles.accent-success,look > background-color
+primitives.shared.layerStyles.accent-success,look > color
+primitives.shared.layerStyles.cloud-engaged,look > background-color
+primitives.shared.layerStyles.cloud-engaged,look > background-image
+primitives.shared.layerStyles.cloud-engaged,look > box-shadow
+primitives.shared.layerStyles.cloud-engaged,look > color
+primitives.shared.layerStyles.cloud-rest,look > background-color
+primitives.shared.layerStyles.cloud-rest,look > background-image
+primitives.shared.layerStyles.cloud-rest,look > color
+primitives.shared.layerStyles.cloud-success,look > background-color
+primitives.shared.layerStyles.cloud-success,look > background-image
+primitives.shared.layerStyles.cloud-success,look > color
+primitives.shared.layerStyles.danger-engaged,look > background-color
+primitives.shared.layerStyles.danger-engaged,look > border-color
+primitives.shared.layerStyles.danger-engaged,look > box-shadow
+primitives.shared.layerStyles.danger-engaged,look > color
+primitives.shared.layerStyles.danger-rest,look > background-color
+primitives.shared.layerStyles.danger-rest,look > color
+primitives.shared.layerStyles.glass-pressed,look > color
+primitives.shared.layerStyles.glass-pressed,look > layerStyle
+primitives.shared.layerStyles.highlight-engaged,look > color
+primitives.shared.layerStyles.highlight-engaged,look > layerStyle
+primitives.shared.layerStyles.highlight-pressed,look > color
+primitives.shared.layerStyles.ink-disabled,look > color
+primitives.shared.layerStyles.ink-engaged,look > color
+primitives.shared.layerStyles.ink-engaged,look > text-shadow
+primitives.shared.layerStyles.ink-pressed,look > color
+primitives.shared.layerStyles.ink-pressed,look > text-decoration-line
+primitives.shared.layerStyles.ink-rest,look > color
+primitives.shared.layerStyles.ink-success,look > color
+primitives.shared.layerStyles.surface-disabled,look > background-color
+primitives.shared.layerStyles.surface-disabled,look > color
+primitives.shared.menuFeather,description
+primitives.shared.menuFeather,id
+primitives.shared.menuFeather,styles > ::before > background-image
+primitives.shared.menuFeather,styles > ::before > border-radius
+primitives.shared.menuFeather,styles > ::before > content
+primitives.shared.menuFeather,styles > ::before > filter
+primitives.shared.menuFeather,styles > ::before > inset
+primitives.shared.menuFeather,styles > ::before > pointer-events
+primitives.shared.menuFeather,styles > ::before > position
+primitives.shared.menuFeather,styles > ::before > z-index
+primitives.shared.menuFeather,styles > isolation
+primitives.shared.menuFeather,styles > position
+primitives.shared.menuFeather,tier
+primitives.shared.surface.command,description
+primitives.shared.surface.command,id
+primitives.shared.surface.command,styles > background-color
+primitives.shared.surface.command,styles > border-radius
+primitives.shared.surface.command,styles > color
+primitives.shared.surface.command,styles > font-family
+primitives.shared.surface.command,styles > font-size
+primitives.shared.surface.command,styles > max-width
+primitives.shared.surface.command,styles > overflow-wrap
+primitives.shared.surface.command,styles > padding
+primitives.shared.surface.command,styles > white-space
+primitives.shared.surface.command,styles > width
+primitives.shared.surface.command,tier

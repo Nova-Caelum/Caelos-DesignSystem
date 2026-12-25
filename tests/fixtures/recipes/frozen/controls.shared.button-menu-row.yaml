@@ -1,0 +1,61 @@
+id: controls.shared.button-menu-row
+isVariantOf: controls.shared.button   # its family. Only a link: nothing is copied from it
+description: One row in a menu, such as Rename. A small picture, then the words, on the left. It has no box. Under the mouse it turns blue on a soft blue highlight. A check mark shows on the right of the row that is chosen.
+tier: 2
+platform: shared
+lifecycle: draft
+
+slots:                      # what goes inside. Different on each row
+  icon:  { part: icon, accepts: [component:primitives.shared.icon], min: 1, max: 1 }
+  label: { part: label, accepts: [text], min: 1, max: 1 }
+
+props:                      # what you choose. Different on each row
+  selected: { type: boolean, default: false }
+  disabled: { type: boolean, default: false }
+  size:     { enum: [compact, default, comfortable], default: default }   # how big the picture and the check mark are
+  confirm:  { type: boolean, default: false }   # true on a row that must ask first, such as Archive
+
+examples:
+  default: { icon: Pencil, label: Rename }
+
+fixed:                      # the same on every row
+  anatomy:
+    root:
+      contains: [icon, label, checkmark]
+      display: flex
+      align-items: center
+      text-align: left
+      justify-content: flex-start
+      width: 100%
+      min-height: "{base.size.px-44}"
+      padding: "{base.space.px-12}"
+      gap: "{base.space.px-12}"
+      border-radius: "{base.radius.md}"
+    icon:              # slot
+      component: primitives.shared.icon
+    label: {}          # slot
+    checkmark:
+      when: { selected: true }
+      component: primitives.shared.icon
+      props: { glyph: Check }
+      margin-left: auto
+
+  states:
+    default:    { layerStyle: primitives.shared.layerStyles.ink-rest }
+    selected:   { layerStyle: primitives.shared.layerStyles.highlight-engaged }
+    hover:      { layerStyle: primitives.shared.layerStyles.highlight-engaged }
+    focus:      { layerStyle: primitives.shared.layerStyles.highlight-engaged }
+    pressed:    { layerStyle: primitives.shared.layerStyles.highlight-pressed }
+    confirming: { layerStyle: primitives.shared.layerStyles.danger-rest }
+    disabled:   { layerStyle: primitives.shared.layerStyles.ink-disabled }
+    precedence: [disabled, confirming, pressed, hover, focus, selected, default]
+
+  rules:
+    - { id: compact,     when: { size: compact }, icon: { props: { size: compact } }, checkmark: { props: { size: compact } } }
+    - { id: comfortable, when: { size: comfortable }, icon: { props: { size: comfortable } }, checkmark: { props: { size: comfortable } } }
+    - { id: confirming, when: { state: confirming }, label: { textContent: "Are you sure?" } }
+
+  behavior:
+    confirm: The first press only asks "Are you sure?". The second press runs the row. Pressing another row, moving the keyboard to it, or closing the menu cancels it. Passing over with the mouse does not.
+
+  accessibility: { role: menuitem, aria-disabled: disabled }

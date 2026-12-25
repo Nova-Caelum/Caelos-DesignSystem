@@ -1,0 +1,37 @@
+# DRAFT VALUES. Daniel has not approved these defaults (24 Dec).
+# Used whenever a card says nothing. One list for the whole system.
+text:
+  font-family: "{primitives.shared.typography.family.ui}"
+  font-size: "{primitives.shared.typography.size.label}"
+  line-height: "{primitives.shared.typography.line.label}"
+  font-weight: "{base.type.weight.medium}"
+  letter-spacing: "{base.type.tracking.ui}"
+  word-spacing: "{base.type.word-spacing.ui}"
+  color: "{primitives.shared.typography.tone.default}"
+  text-shadow: none
+  text-decoration-line: none
+surface:
+  background-color: transparent
+  background-image: none
+  backdrop-filter: none
+  box-shadow: none
+  border: none
+  outline: none
+spacing:
+  padding: 0
+  margin: 0
+  gap: 0
+  display: block              # each part starts on its own line, unless the part around it is flex or grid
+  box-sizing: border-box      # a width or height includes the inside space and the edge
+states:                     # the same for everything you can press
+  hover:    { trigger: interaction, description: The mouse is over it. Never on a phone. }
+  focus:    { trigger: interaction, description: The keyboard is on it. A mouse press or a tap does not count (the CSS :focus-visible). }
+  pressed:  { trigger: interaction, description: From finger or mouse down until it is let go. }
+  disabled: { trigger: prop, description: The app has switched it off. A Button gets the HTML disabled attribute. }
+  success:  { trigger: prop, description: The app says it worked. It stays until the app reports the next action. }
+  selected: { trigger: prop, description: It is the one that is picked. }
+  precedence: [disabled, success, pressed, hover, focus, selected, default]   # the first one that is true is the one you see
+behavior:
+  keyboard: { Enter: activate, Space: activate }   # the same as a press
+  cursor: pointer on anything you can press, not-allowed when it is disabled, auto everywhere else
+motion: undecided           # version 2

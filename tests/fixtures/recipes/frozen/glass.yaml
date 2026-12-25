@@ -1,0 +1,19 @@
+id: primitives.shared.glass
+description: See-through dark glass. What is behind it shows, blurred. A faint violet light comes from the left edge.
+tier: 1
+
+styles:
+  background-color: "color-mix(in srgb, {primitives.shared.glass.body} {primitives.shared.glass.base-alpha}, transparent)"
+  background-image: "linear-gradient(to right, color-mix(in srgb, {primitives.shared.glass.tint-ink} {primitives.shared.glass.tint}, transparent), color-mix(in srgb, {primitives.shared.glass.tint-ink} calc({primitives.shared.glass.tint} * {primitives.shared.glass.falloff-strength}), transparent) {primitives.shared.glass.falloff-at})"
+  backdrop-filter: "blur(calc({primitives.shared.glass.blur} * {host.overlap})) saturate(calc({primitives.shared.glass.saturation-neutral} + ({primitives.shared.glass.saturation} - {primitives.shared.glass.saturation-neutral}) * {host.overlap}))"
+  "@media (prefers-reduced-transparency: reduce)":   # the person asked for less see-through: the glass turns solid
+    background-color: "{primitives.shared.glass.body}"
+    background-image: none
+    backdrop-filter: none
+  "@supports not (backdrop-filter: none)":           # the browser cannot blur: the same solid fill
+    background-color: "{primitives.shared.glass.body}"
+    background-image: none
+    backdrop-filter: none
+
+needs-from-host:
+  overlap: "from {primitives.shared.glass.overlap-clear} to {primitives.shared.glass.overlap-covered}: how much content is behind the glass. Full when nobody measures it"

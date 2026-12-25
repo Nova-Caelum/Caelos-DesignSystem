@@ -1,0 +1,95 @@
+word,where,standard source,status
+id,top,Tokens Studio; Adobe,standard
+description,top,Tokens Studio; Adobe,standard
+tier,top,Daniel,ours: Daniel's word
+platform,top,Daniel (design system rule),ours: Daniel's word
+lifecycle,top,Adobe (Tokens Studio says status),standard
+slots,top,W3C HTML slot; Tokens Studio; Adobe; Figma,standard
+props,top,Tokens Studio; Figma (Adobe says options),standard
+examples,top,Tokens Studio,standard
+fixed,top,none,ours: Daniel allowed it 24 Dec
+styles,top,Tokens Studio; W3C CSS,standard
+part,slots,Tokens Studio; Adobe; W3C CSS ::part,standard
+accepts,slots,Tokens Studio; Adobe,standard
+min,slots; when,Tokens Studio; Adobe,standard
+max,slots; when,Tokens Studio; Adobe,standard
+enum,props,Tokens Studio; JSON Schema,standard
+type,props,Tokens Studio; JSON Schema,standard
+default,props; states,Tokens Studio; Adobe,standard
+anatomy,fixed,Tokens Studio; Adobe,standard
+contains,anatomy,Tokens Studio; Adobe,standard
+component,anatomy,Tokens Studio; Adobe,standard
+layerStyle,anatomy; states,Panda CSS,standard
+textContent,anatomy; rules,W3C DOM,standard
+text,slots,Tokens Studio,standard
+glyph,icon prop,our icon catalog,ours: already in the catalog
+states,fixed,Adobe,standard
+hover,states,W3C CSS,standard
+focus,states,W3C CSS; Adobe alias,standard
+pressed,states,Adobe alias (W3C CSS says active; Tokens Studio keeps it for on/off buttons),standard: the standards disagree
+disabled,states; props,W3C HTML; Tokens Studio; Adobe,standard
+success,states; props,none,ours: already in the catalog
+precedence,states,Adobe,standard: Adobe uses it only between hover focus and pressed
+trigger,states,Adobe,standard
+interaction,trigger value,Adobe,standard
+prop,trigger value,Adobe,standard
+rules,fixed,Tokens Studio,standard
+when,rules; anatomy,Tokens Studio,standard
+state,when,Tokens Studio,standard
+container,when,Tokens Studio; W3C CSS @container,standard
+behavior,fixed,Daniel (24 Dec),ours: Daniel's word
+keyboard,behavior,none as a key (W3C ARIA Practices uses it as a heading),ours: a plain word
+accessibility,fixed,Adobe,standard
+role,accessibility,W3C ARIA,standard
+aria-labelledby,accessibility,W3C ARIA,standard
+aria-describedby,accessibility,W3C ARIA,standard
+needs-from-host,fixed,none,ours: Daniel said good 24 Dec
+variant,prop name,Tokens Studio; Panda CSS,standard
+size,prop name,Tokens Studio; Panda CSS,standard
+danger,prop name,the approved app code,ours: already in the approved code
+root,part,Tokens Studio; the catalog (Adobe says container),standard: the standards disagree
+header,part,W3C HTML; Adobe,standard
+body,part,Adobe,standard
+icon,part,Tokens Studio; Adobe,standard
+label,part,Tokens Studio; Adobe,standard
+keyboard-shortcut,part,Adobe,standard
+key,part,W3C UI Events (KeyboardEvent.key),standard
+title,part,Adobe,standard
+tag,part,Adobe,standard
+command,part,the catalog,ours: already in the catalog
+actions,part,Adobe; the catalog,standard
+deny,part,the catalog,ours: already in the catalog
+clarify,part,the catalog,ours: already in the catalog
+allow,part,the catalog,ours: already in the catalog
+isVariantOf,top,Schema.org (Daniel chose it 24 Dec),standard: here it is only a link and nothing is copied. Schema.org lets a variant take over the values of the other one
+required,props,Tokens Studio; Adobe; JSON Schema,standard
+string,props type,Tokens Studio; JSON Schema,standard
+boolean,props type,Tokens Studio; JSON Schema,standard
+isLabelHidden,prop name,Adobe,standard
+selected,states; props,Adobe; W3C ARIA (aria-selected),standard
+confirm,prop name,the phone code,ours: already in the phone code
+confirming,states,the catalog (flowItemCrest),ours: already in the catalog
+first,when,Tokens Studio; W3C CSS :first-child,standard
+last,when,Tokens Studio; W3C CSS :last-child,standard
+question,part,the approved app code,ours: already in the approved code
+aria-posinset,textContent,W3C ARIA (place in the set),standard: ARIA has it as an attribute. We use it inside a sentence
+aria-setsize,textContent,W3C ARIA (size of the set),standard: ARIA has it as an attribute. We use it inside a sentence
+aria-label,accessibility; props,W3C ARIA,standard
+aria-hidden,accessibility,W3C ARIA,standard
+aria-pressed,accessibility,W3C ARIA,standard
+aria-disabled,accessibility,W3C ARIA,standard
+::before,styles,W3C CSS,standard
+checkmark,part,Adobe,standard
+pagination,part,Adobe,standard
+previous,part,W3C HTML (rel=prev); Tokens Studio,standard
+next,part,W3C HTML (rel=next); Tokens Studio,standard
+answer,part,the catalog,ours: already in the catalog
+answers,part,the approved app code,ours: already in the approved code
+other,part,the approved app code,ours: already in the approved code
+group,part,W3C ARIA,standard
+heading,part,W3C ARIA; Adobe,standard
+row,part,Adobe; the catalog,standard
+separator,part,W3C ARIA; Adobe,standard
+activate,behavior,Tokens Studio; W3C ARIA,standard
+open,behavior,W3C HTML; the catalog,standard
+close,behavior,W3C HTML; Adobe,standard

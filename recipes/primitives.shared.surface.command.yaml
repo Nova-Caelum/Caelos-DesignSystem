@@ -1,0 +1,15 @@
+id: primitives.shared.surface.command
+description: The small dark box that shows a command in Caelum Mono.
+tier: 1
+
+styles:
+  width: fit-content
+  max-width: 100%
+  padding: "{base.space.px-6} {base.space.px-9} {base.space.px-6} {base.space.px-9}"
+  white-space: pre-wrap
+  overflow-wrap: anywhere
+  font-family: "{primitives.shared.typography.family.mono}"
+  font-size: "{primitives.shared.typography.size.code}"
+  color: "{primitives.shared.typography.tone.muted}"
+  background-color: "color-mix(in srgb, {primitives.shared.surface.layer.chrome} {primitives.shared.surface.command.fill-alpha}, transparent)"
+  border-radius: "{primitives.shared.surface.command.radius}"

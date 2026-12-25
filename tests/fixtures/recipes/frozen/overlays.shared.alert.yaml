@@ -1,0 +1,9 @@
+id: overlays.shared.alert
+description: The box every Alert shares. As wide as the message box, with round corners and a thin edge. Each Alert adds its own fill and shadow.
+tier: 3
+
+styles:
+  width: 100%
+  padding: "{overlays.shared.alert.padding-top} {primitives.shared.spacing.inset.compact} {primitives.shared.spacing.inset.compact} {primitives.shared.spacing.inset.compact}"
+  border: "{overlays.shared.alert.edge-width} solid color-mix(in srgb, {primitives.shared.surface.hairline.color} {primitives.shared.surface.hairline.alpha}, transparent)"
+  border-radius: "{overlays.shared.alert.radius}"
