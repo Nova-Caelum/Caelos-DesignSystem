@@ -1,0 +1,296 @@
+// The written cards in real browsers. The published Button look (frozen from 26cca79) is the baseline.
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { after, before, test } from 'node:test';
+
+import { bundle, exampleJsx, folder, root, tokens, writeAll } from '../helpers/written-cards.mjs';
+
+const { chromium, webkit } = createRequire(import.meta.url)('playwright');
+const fixture = (name) => readFileSync(path.join(root, 'tests/fixtures/recipes', `${name}.fixture`), 'utf8');
+const publishedCss = fixture('published-button.css');
+const published = JSON.parse(fixture('published-button.computed.json'));
+const PLATFORMS = ['desktop', 'mobile'];
+const written = Object.fromEntries(PLATFORMS.map((platform) => [platform, writeAll(platform)]));
+const VARIANTS = ['primary', 'tonal', 'text'];
+const PAINT = ['color', 'textShadow', 'textDecorationLine', 'backgroundColor', 'backgroundImage', 'backdropFilter', 'boxShadow'];
+const STATES = ['hover', 'focus', 'pressed', 'success', 'disabled'];
+const still = '*, *::before { transition: none !important; animation: none !important; }';
+const styles = (platform) => Object.entries(written[platform].files).filter(([name]) => name.endsWith('.css')).map(([, text]) => text).join('\n');
+
+// A page with some JSX drawn on it by React. C holds the components of `platform`.
+const WINDOW = [1000, 800];
+async function draw(browser, platform, jsx, { css = '', html = '', size: [width, height] = WINDOW } = {}) {
+  const page = await browser.newPage({ viewport: { width, height } });
+  const script = await bundle(written[platform].files, `
+    import { createRoot } from 'react-dom/client';
+    import { flushSync } from 'react-dom';
+    import * as C from '${folder(platform)}index';
+    flushSync(() => createRoot(document.getElementById('app')!).render(<>${jsx}</>));
+  `, { format: 'iife' });
+  await page.setContent(`<!doctype html><style>${tokens}\n${still}\n${css}\n${styles(platform)}</style><div id="app"></div>${html}`);
+  await page.addScriptTag({ content: script });
+  return page;
+}
+const computed = (page, selector, names, pseudo) => page.$eval(selector, (element, [keys, layer]) => {
+  const style = getComputedStyle(element, layer);
+  return Object.fromEntries(keys.map((key) => [key, style[key]]));
+}, [names, pseudo]);
+
+let blink;
+before(async () => { blink = await chromium.launch(); });
+after(async () => { await blink?.close(); });
+
+// ---------------------------------------------------------------- paint and precedence
+
+for (const platform of PLATFORMS) {
+  test(`Chromium, ${platform}: 3 looks, 32 mixes of states, 7 properties, all 672 the same as published`, async () => {
+    const mixes = VARIANTS.flatMap((variant) => Array.from({ length: 32 }, (_, mask) => ({ variant, mask, id: `${variant}-${mask}` })));
+    const page = await draw(blink, platform, mixes.map(({ variant, mask, id }) => (
+      `<C.Button id="${id}" label="x" variant="${variant}" success={${Boolean(mask & 8)}} disabled={${Boolean(mask & 16)}} />`)).join(''));
+    const session = await page.context().newCDPSession(page);
+    await session.send('DOM.enable');
+    await session.send('CSS.enable');
+    const { root: top } = await session.send('DOM.getDocument');
+    let same = 0;
+    const wrong = [];
+    for (const { variant, mask, id } of mixes) {
+      const { nodeId } = await session.send('DOM.querySelector', { nodeId: top.nodeId, selector: `#${id}` });
+      const forced = [...(mask & 1 ? ['hover'] : []), ...(mask & 2 ? ['focus', 'focus-visible'] : []), ...(mask & 4 ? ['active'] : [])];
+      await session.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: forced });
+      // On a phone, hover counts as not there.
+      const on = STATES.filter((name, bit) => mask & (1 << bit) && !(platform === 'mobile' && name === 'hover'));
+      const expected = published[`${variant}|${on.join('+') || 'default'}`];
+      const actual = await computed(page, `#${id}`, PAINT);
+      for (const name of PAINT) {
+        if (actual[name] === expected[name]) same += 1;
+        else wrong.push(`${id} ${name}: ${actual[name]} is not ${expected[name]}`);
+      }
+    }
+    await page.close();
+    assert.deepEqual(wrong, []);
+    assert.equal(same, 672);
+  });
+}
+
+// ---------------------------------------------------------------- Safari's engine
+
+// CI installs the WebKit that this Playwright wants. A machine with another build names it.
+async function safari() {
+  try {
+    return await webkit.launch({ executablePath: process.env.CAELOS_WEBKIT_EXECUTABLE || undefined });
+  } catch (error) {
+    throw new Error(`WebKit does not start. Run "npx playwright install webkit", or set CAELOS_WEBKIT_EXECUTABLE to the pw_run.sh of an installed build. ${error.message}`);
+  }
+}
+
+test('WebKit: the six single states of each look, made with a real mouse and keyboard, the same as published', async () => {
+  const browser = await safari();
+  try {
+    for (const platform of PLATFORMS) {
+      const names = VARIANTS.flatMap((variant) => ['live', 'success', 'disabled'].map((state) => ({ variant, state })));
+      const page = await draw(browser, platform,
+        names.map(({ variant, state }) => `<p><C.Button id="new-${variant}-${state}" label="x" variant="${variant}" success={${state === 'success'}} disabled={${state === 'disabled'}} /></p>`).join(''),
+        { css: publishedCss, html: names.map(({ variant, state }) => `<p><button id="old-${variant}-${state}" class="published-${variant}" ${state === 'success' ? 'data-state="success"' : ''} ${state === 'disabled' ? 'disabled' : ''}>x</button></p>`).join('') });
+      const away = async () => { await page.mouse.move(990, 790); await page.evaluate(() => document.activeElement?.blur()); };
+      const make = {
+        default: async () => {},
+        hover: (selector) => page.hover(selector),
+        focus: async (selector) => {
+          // Safari's Tab passes a button by. Option and Tab reach it.
+          for (let press = 0; press < 40; press += 1) {
+            await page.keyboard.press('Alt+Tab');
+            if (await page.$eval(selector, (element) => element === document.activeElement)) return;
+          }
+          assert.fail(`the keyboard does not reach ${selector}`);
+        },
+        pressed: async (selector) => { await page.hover(selector); await page.mouse.down(); },
+      };
+      let same = 0;
+      for (const variant of VARIANTS) {
+        const read = async (side, state) => {
+          const selector = `#${side}-${variant}-${make[state] ? 'live' : state}`;
+          await away();
+          await make[state]?.(selector);
+          if (state === 'focus') assert.ok(await page.$eval(selector, (element) => element.matches(':focus-visible')), selector);
+          if (state === 'pressed') assert.ok(await page.$eval(selector, (element) => element.matches(':active')), selector);
+          const values = await computed(page, selector, PAINT);
+          if (state === 'pressed') await page.mouse.up();
+          return values;
+        };
+        const rest = await read('old', 'default');
+        for (const state of ['default', 'hover', 'focus', 'pressed', 'success', 'disabled']) {
+          const old = await read('old', state);
+          // Both sides could miss a state and still agree.
+          if (state !== 'default') assert.notDeepEqual(old, rest, `${variant} ${state} shows on the published Button`);
+          assert.deepEqual(await read('new', state), platform === 'mobile' && state === 'hover' ? rest : old, `${platform} ${variant} ${state}`);
+          same += 1;
+        }
+      }
+      assert.equal(same, 18, platform);
+      await page.close();
+    }
+  } finally { await browser.close(); }
+});
+
+test('WebKit: a written Button keeps nothing of the browser\'s own button', async () => {
+  const browser = await safari();
+  try { await ownLook(browser); } finally { await browser.close(); }
+});
+test('Chromium: a written Button keeps nothing of the browser\'s own button', () => ownLook(blink));
+
+async function ownLook(browser) {
+  const names = ['appearance', 'textAlign', 'textTransform', 'textIndent', 'fontStyle', 'marginTop', 'outlineStyle', 'webkitTextFillColor'];
+  const page = await draw(browser, 'desktop', '<div id="plain" style={{ color: "rgb(1, 2, 3)" }}><C.Button id="own" label="x" /></div>');
+  const own = await computed(page, '#own', [...names, 'color']);
+  const plain = await computed(page, '#plain', names);
+  assert.equal(own.webkitTextFillColor, own.color);
+  for (const name of names.slice(0, -1)) assert.equal(own[name], plain[name], name);
+  await page.close();
+}
+
+// ---------------------------------------------------------------- sizes
+
+// The numbers on the card, worked out by hand from the card and the catalog. This shows that the writer
+// follows the card. It does not show that the card is right.
+const SIZES = {
+  // the props, then: height, padding, corner, gap, text, the icon's width and height
+  'large': ['', ['44px', '8px 15px', '12px', '8px', '14px', '20px', '20px']],
+  'medium': ['size="md"', ['32px', '8px 16px', '10px', '8px', '14px', '15px', '15px']],
+  'medium text': ['size="md" variant="text"', ['32px', '8px', '10px', '8px', '14px', '15px', '15px']],
+  'icon only, large': ['isLabelHidden', ['44px', '0px', '12px', '8px', '14px', '20px', '20px'], '44px'],
+  'icon only, medium': ['isLabelHidden size="md"', ['32px', '0px', '10px', '8px', '14px', '15px', '15px'], '34px'],
+  'pressed, large': ['', ['42px', '8px 15px', '12px', '8px', '14px', '20px', '20px']],
+  'pressed, medium': ['size="md"', ['30px', '8px 16px', '10px', '8px', '14px', '15px', '15px']],
+};
+for (const platform of PLATFORMS) {
+  for (const [name, [props, expected, wide]] of Object.entries(SIZES)) {
+    test(`sizes, ${platform}: ${name}`, async () => {
+      const page = await draw(blink, platform, `<C.Button id="one" label="Allow" icon="Plus" ${props} />`);
+      if (name.startsWith('pressed')) { await page.hover('#one'); await page.mouse.down(); }
+      const box = await computed(page, '#one', ['height', 'padding', 'borderRadius', 'gap', 'fontSize']);
+      const icon = await computed(page, '#one svg', ['width', 'height']);
+      assert.deepEqual([...Object.values(box), ...Object.values(icon)], expected);
+      if (wide) assert.equal((await computed(page, '#one', ['width'])).width, wide);
+      const label = await computed(page, '#one .' + `caelos-${platform}-button__label`, ['display']);
+      assert.equal(label.display, props.includes('isLabelHidden') ? 'none' : 'block');
+      await page.close();
+    });
+  }
+}
+
+test('the line of an icon is 1/12 of its frame', async () => {
+  const page = await draw(blink, 'desktop', '<C.Icon id="a" glyph="Plus" size="compact" /><C.Icon id="b" glyph="Plus" /><C.Icon id="c" glyph="Plus" size="comfortable" />');
+  for (const [id, size] of [['a', 16], ['b', 20], ['c', 24]]) {
+    const drawn = await computed(page, `#${id}`, ['width', 'height', 'strokeWidth', 'fill']);
+    assert.deepEqual(Object.values(drawn), [`${size}px`, `${size}px`, '8.33333%', 'none']);
+  }
+  await page.close();
+});
+
+// ---------------------------------------------------------------- the other cards
+
+test('every example draws, with no message from React', async () => {
+  for (const platform of PLATFORMS) {
+    const page = await blink.newPage();
+    const messages = [];
+    page.on('console', (message) => { if (['error', 'warning'].includes(message.type())) messages.push(message.text()); });
+    page.on('pageerror', (error) => messages.push(error.message));
+    const script = await bundle(written[platform].files, `
+      import { createRoot } from 'react-dom/client';
+      import { flushSync } from 'react-dom';
+      import * as C from '${folder(platform)}index';
+      flushSync(() => createRoot(document.getElementById('app')!).render(<>${written[platform].results.map((item) => `<section>${exampleJsx(item)}</section>`).join('')}</>));
+    `, { format: 'iife' });
+    await page.setContent(`<!doctype html><style>${tokens}\n${styles(platform)}</style><div id="app"></div>`);
+    await page.addScriptTag({ content: script });
+    assert.equal(await page.locator('section > *').count(), written[platform].results.length, platform);
+    assert.deepEqual(messages, [], platform);
+    await page.close();
+  }
+});
+
+test('a card with less room: the space decides, not the window', async () => {
+  const alert = exampleJsx(written.desktop.results.find(({ name }) => name === 'AlertPermission'));
+  const page = await draw(blink, 'desktop', `<div id="wide" style={{ width: 600 }}>${alert}</div><div id="thin" style={{ width: 380 }}>${alert}</div>`);
+  const part = (name) => `.caelos-desktop-alert-permission__${name}`;
+  // The icon (16px) and its gap (9px).
+  assert.equal((await computed(page, `#wide ${part('body')}`, ['paddingLeft'])).paddingLeft, '25px');
+  assert.equal((await computed(page, `#thin ${part('body')}`, ['paddingLeft'])).paddingLeft, '0px');
+  const key = '.caelos-desktop-button__keyboard-shortcut';
+  assert.equal((await computed(page, `#wide ${key}`, ['display'])).display, 'flex');
+  assert.equal((await computed(page, `#thin ${key}`, ['display'])).display, 'none');
+  assert.deepEqual([(await computed(page, `#wide ${part('allow')}`, ['justifySelf'])).justifySelf, (await computed(page, `#thin ${part('allow')}`, ['justifySelf'])).justifySelf], ['end', 'stretch']);
+  assert.equal((await page.$eval('#thin [role=dialog]', (element) => element.getBoundingClientRect().width)), 380);
+  // The holding card sets the size and colour of the icon, whatever the order of the two files is.
+  assert.deepEqual(Object.values(await computed(page, `#wide ${part('icon')}`, ['width', 'height'])), ['16px', '16px']);
+  await page.close();
+});
+
+test('the holding card wins, whichever file comes first', async () => {
+  const names = Object.entries(written.desktop.files).filter(([name]) => name.endsWith('.css')).map(([, text]) => text);
+  const page = await blink.newPage();
+  const script = await bundle(written.desktop.files, `
+    import { createRoot } from 'react-dom/client';
+    import { flushSync } from 'react-dom';
+    import * as C from '${folder('desktop')}index';
+    flushSync(() => createRoot(document.getElementById('app')!).render(<C.Button label="Allow" icon="Plus" size="md" />));
+  `, { format: 'iife' });
+  for (const order of [names, [...names].reverse()]) {
+    await page.setContent(`<!doctype html><style>${tokens}\n${order.join('\n')}</style><div id="app"></div>`);
+    await page.addScriptTag({ content: script });
+    assert.equal((await computed(page, 'svg', ['width'])).width, '15px');
+  }
+  await page.close();
+});
+
+test('a click leaves no focus look, and the keyboard brings it back', async () => {
+  const page = await draw(blink, 'desktop', '<C.Button id="one" label="Save" /><C.Button id="two" label="Send" />');
+  const look = () => computed(page, '#one', PAINT);
+  const rest = await look();
+  await page.click('#one');
+  await page.mouse.move(900, 700);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'one', 'the click gave it the focus');
+  assert.deepEqual(await look(), rest);
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'one');
+  assert.notDeepEqual(await look(), rest);
+  await page.close();
+});
+
+test('a menu row: the highlight shows under the mouse, and is gone while the row is pressed', async () => {
+  const page = await draw(blink, 'desktop', '<C.ButtonMenuRow id="row" icon="Pencil" label="Rename" /><C.ButtonMenuRow id="picked" icon="Pencil" label="Rename" selected />');
+  const layer = async (id) => (await computed(page, id, ['content'], '::before')).content;
+  assert.equal(await layer('#row'), 'none');
+  assert.equal(await layer('#picked'), '""');
+  await page.hover('#row');
+  assert.equal(await layer('#row'), '""');
+  assert.equal((await computed(page, '#row', ['isolation'])).isolation, 'isolate');
+  await page.mouse.down();
+  assert.equal(await layer('#row'), 'none');
+  assert.deepEqual(await computed(page, '#row', ['isolation', 'position']), { isolation: 'auto', position: 'static' });
+  await page.close();
+});
+
+test('the menu on the phone: the setting of the app gives the height, the text and the icons', async () => {
+  const menu = written.mobile.results.find(({ name }) => name === 'FlowItemMenu');
+  for (const [host, height, text, icon] of [['compact', '44px', '12px', '16px'], ['default', '48px', '16px', '20px'], ['comfortable', '54px', '18px', '24px']]) {
+    const page = await draw(blink, 'mobile', `<div style={{ position: 'relative', height: 20, width: 390 }}>${exampleJsx(menu, { host })}</div>`);
+    assert.deepEqual(await computed(page, '.caelos-mobile-button-menu-row', ['minHeight', 'fontSize']), { minHeight: height, fontSize: text });
+    assert.equal((await computed(page, '.caelos-mobile-button-menu-row svg', ['width'])).width, icon);
+    const lines = await page.$$eval('[role=separator]', (all) => all.map((one) => getComputedStyle(one).display));
+    assert.deepEqual(lines, ['none', 'block']);
+    await page.close();
+  }
+});
+
+test('glass turns solid for a person who asks for less see-through', async () => {
+  const page = await draw(blink, 'desktop', '<C.Button id="one" label="x" data-state="pressed" />');
+  assert.match((await computed(page, '#one', ['backdropFilter'])).backdropFilter, /^blur\(19px\) saturate\(1\.25\)$/);
+  const session = await page.context().newCDPSession(page);
+  await session.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] });
+  assert.deepEqual(Object.values(await computed(page, '#one', ['backdropFilter', 'backgroundImage', 'backgroundColor'])), ['none', 'none', 'rgb(22, 22, 39)']);
+  await page.close();
+});

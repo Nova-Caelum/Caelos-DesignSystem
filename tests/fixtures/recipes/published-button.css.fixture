@@ -1,0 +1,86 @@
+.published-primary {
+  color: #EDE3CF;
+  background-color: color-mix(in srgb, #678BEC 90%, #100F1C);
+  background-image: radial-gradient(ellipse 57.99999999999999% 80% at 50% 50%, color-mix(in srgb, #1E1E30 23%, transparent), transparent 100%), linear-gradient(135deg, color-mix(in srgb, #8E96CC 14.117647058823529%, transparent), transparent 48%, color-mix(in srgb, #8BB5A8 14.117647058823529%, transparent));
+  box-shadow: 0px 0px 12px color-mix(in srgb, #678BEC 7.000000000000001%, transparent);
+  text-shadow: 0 0 2px color-mix(in srgb, #1E1E30 80%, transparent), 0 0 6px color-mix(in srgb, #1E1E30 55.00000000000001%, transparent);
+}
+.published-primary:is(:hover, :focus-visible):not(:active, :disabled, [data-state=success]) {
+  background-color: color-mix(in srgb, #779CFF 91%, #100F1C);
+  background-image: radial-gradient(ellipse 57.99999999999999% 80% at 50% 50%, color-mix(in srgb, #1E1E30 39.6078431372549%, transparent), transparent 100%), linear-gradient(135deg, color-mix(in srgb, #8E96CC 23.137254901960784%, transparent), transparent 48%, color-mix(in srgb, #8BB5A8 23.137254901960784%, transparent));
+  box-shadow: 0px 0px 9px color-mix(in srgb, #779CFF 23%, transparent);
+  text-shadow: 0 0 2px color-mix(in srgb, #1E1E30 100%, transparent), 0 0 6px color-mix(in srgb, #1E1E30 76%, transparent);
+}
+.published-primary:active:not(:disabled) {
+  background-color: color-mix(in srgb, #3F3D6C 50%, #100F1C);
+  background-image: linear-gradient(135deg, color-mix(in srgb, #8E96CC 23%, transparent), color-mix(in srgb, #8BB5A8 15%, transparent));
+  text-shadow: none;
+}
+.published-primary[data-state=success]:not(:active, :disabled) {
+  background-color: color-mix(in srgb, #8BB5A8 50%, #100F1C);
+  background-image: none;
+  box-shadow: none;
+  text-shadow: none;
+}
+.published-primary:disabled {
+  color: #717184;
+  background-color: #1E1E30;
+  background-image: none;
+  box-shadow: none;
+  text-shadow: none;
+}
+.published-tonal {
+  color: #EDE3CF;
+  --sys-glass-auto-blur: 1;
+  background-color: color-mix(in srgb, #1E1E30 39.6078431372549%, transparent);
+  background-image: linear-gradient(135deg, color-mix(in srgb, #8E96CC 23%, transparent), color-mix(in srgb, #8BB5A8 15%, transparent));
+  box-shadow: none;
+}
+.published-tonal:is(:hover, :focus-visible):not(:active, :disabled, [data-state=success]) {
+  color: #779CFF;
+  box-shadow: 0px 0px 9px color-mix(in srgb, #779CFF 23%, transparent);
+}
+.published-tonal:active:not(:disabled, [data-state=success]) {
+  background-color: color-mix(in srgb, #161627 23%, transparent);
+  background-image: linear-gradient(to right, color-mix(in srgb, #8E96CC 15%, transparent), color-mix(in srgb, #8E96CC 3%, transparent) 72%);
+  backdrop-filter: blur(calc(19px * clamp(0, var(--sys-glass-auto-blur), 1))) saturate(calc(1 + (1.25 - 1) * clamp(0, var(--sys-glass-auto-blur), 1)));
+  color: #8E96CC;
+  box-shadow: none;
+}
+.published-tonal[data-state=success]:not(:disabled) {
+  background-color: color-mix(in srgb, #1E1E30 39.6078431372549%, transparent);
+  background-image: linear-gradient(135deg, color-mix(in srgb, #8BB5A8 15%, transparent), color-mix(in srgb, #8BB5A8 15%, transparent));
+  color: #8BB5A8;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.published-tonal:disabled {
+  color: #717184;
+  background-color: #1E1E30;
+  background-image: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.published-text {
+  color: #EDE3CF;
+  background: transparent;
+  box-shadow: none;
+  text-shadow: none;
+}
+.published-text:is(:hover, :focus-visible):not(:active, :disabled, [data-state=success]) {
+  color: #779CFF;
+  text-shadow: 0px 0px 9px color-mix(in srgb, #779CFF 50%, transparent);
+}
+.published-text:active:not(:disabled, [data-state=success]) {
+  color: #8E96CC;
+  text-shadow: none;
+  text-decoration-line: underline;
+}
+.published-text[data-state=success]:not(:disabled) {
+  color: #8BB5A8;
+  text-shadow: none;
+}
+.published-text:disabled {
+  color: #717184;
+  text-shadow: none;
+}

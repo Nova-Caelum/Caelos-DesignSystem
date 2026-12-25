@@ -1,0 +1,138 @@
+// What a checked card says, in the shape that both halves of the card writer need: its styles and its component.
+export const isMap = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+export const entries = (value) => (isMap(value) ? Object.entries(value) : []);
+export const list = (value) => (Array.isArray(value) ? value : [value]);
+
+const words = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').split(/[^A-Za-z0-9]+/).filter(Boolean);
+const upper = (word) => word[0].toUpperCase() + word.slice(1);
+export const kebab = (name) => words(name).join('-').toLowerCase();
+export const pascal = (name) => words(name).map(upper).join('');
+export const camel = (name) => words(name).map((word, index) => (index ? upper(word) : word)).join('');
+export const nameOf = (card) => pascal(card.id.split('.').at(-1));
+export const classOf = (card, platform) => `caelos-${platform}-${kebab(card.id.split('.').at(-1))}`;
+
+// The states that a mouse, a finger or a keyboard makes. Only CSS knows them.
+export const POINTED = { hover: ':hover', focus: ':focus-visible', pressed: ':active' };
+const ELEMENTS = { button: 'button', menuitem: 'button', switch: 'button' };
+export const elementOf = (role) => ELEMENTS[role];
+
+// What a card cannot do without. One plain word fills it when there is only one (README, "Parts and slots").
+export const must = (card) => [
+  ...entries(card.slots).filter(([, slot]) => slot.min).map(([name]) => name),
+  ...entries(card.props).filter(([, prop]) => prop.required).map(([name]) => name),
+];
+export const takesOne = (slot) => slot.max === 1;
+// The card that a slot takes, and the slots that a slot holds.
+export const cardIn = (slot) => slot?.accepts.find((accepted) => accepted.startsWith('component:'))?.slice(10);
+export const heldSlots = (card, slot) => slot.accepts.filter((name) => Object.hasOwn(card.slots, name));
+// A list that the catalog keeps, such as the icon list, is named instead of written out.
+export const listOf = (prop) => (typeof prop?.enum === 'string' ? prop.enum : undefined);
+
+// One value for each setting of the app, such as the size setting of the phone.
+export const settingsOf = (card) => {
+  const maps = entries(card.fixed['needs-from-host']).filter(([, given]) => isMap(given));
+  return maps.length ? { names: Object.keys(maps[0][1]), maps: Object.fromEntries(maps) } : null;
+};
+
+export function readCard(card, { recipes, platform, audit, say }) {
+  const { anatomy } = card.fixed;
+  const slots = isMap(card.slots) ? card.slots : {};
+  const props = isMap(card.props) ? card.props : {};
+  const className = classOf(card, platform);
+  const parts = new Map();
+  const slotOf = (part) => Object.entries(slots).find(([, slot]) => slot.part === part);
+
+  const add = (name, parent, copies) => {
+    const object = anatomy[name];
+    const [slotName, slot] = slotOf(name) ?? [];
+    const target = recipes.cards.get(object.component ?? cardIn(slot));
+    const many = Boolean(slot) && !takesOne(slot);
+    const part = {
+      name, object, parent, slotName, slot, target, many,
+      className: name === 'root' ? className : `${className}__${kebab(name)}`,
+      copies: many ? [...copies, name] : copies,
+      children: list(object.contains ?? []),
+    };
+    parts.set(name, part);
+    part.children.forEach((child) => add(child, name, part.copies));
+  };
+  add('root', null, []);
+  const holder = (slotName) => Object.keys(slots).find((name) => heldSlots(card, slots[name]).includes(slotName));
+
+  const access = isMap(card.fixed.accessibility) ? card.fixed.accessibility : {};
+  const accessOf = (name) => (name === 'root' ? entries(access).filter(([, value]) => !isMap(value)) : entries(access[name]));
+  const roleOf = (name) => Object.fromEntries(accessOf(name)).role;
+  const drawn = Object.keys(props).find((name) => listOf(props[name]));
+  const element = drawn ? 'svg' : elementOf(roleOf('root')) ?? 'div';
+
+  // One `when`, as a list. CSS can answer all of them. React cannot answer the space, the mouse or the keyboard.
+  const conditions = (when) => entries(when).map(([key, value]) => {
+    if (key === 'container') return { kind: 'container', name: 'the container', space: value };
+    if (key === 'first' || key === 'last') return { kind: 'copy', name: key, part: value };
+    if (key !== 'state') return { kind: 'prop', name: key, value };
+    if (value === 'default') return null;
+    if (Object.hasOwn(POINTED, value)) return { kind: 'pointed', name: value };
+    return Object.hasOwn(props, value) ? { kind: 'prop', name: value, value: true } : { kind: 'code', name: value };
+  }).filter(Boolean);
+  const leftOut = [];
+  // A phone has no hover, so a line that only hover shows is not written there.
+  const absent = (state, line) => {
+    if (platform !== 'mobile' || state !== 'hover') return false;
+    if (!leftOut.includes(line)) leftOut.push(line);
+    return true;
+  };
+  const rules = list(card.fixed.rules ?? []).filter(isMap).map(({ id, when, ...changed }) => {
+    const conditionsOf = conditions(when);
+    const outside = (name) => conditionsOf.find(({ kind, part }) => kind === 'copy' && !parts.get(name).copies.includes(part));
+    for (const name of Object.keys(changed)) if (outside(name)) say(`rule ${id}: ${name} is not inside a copy of ${outside(name).part}`);
+    return { id, when: conditionsOf, lines: Object.entries(changed).filter(([name]) => !outside(name)) };
+  }).filter((rule) => !rule.when.some(({ name }) => absent(name, `rule ${rule.id}`)));
+  const rows = entries(card.fixed.states);
+  const states = (rows.some(([name]) => name === 'default') ? [['', card.fixed.states]] : rows).map(([row, own]) => {
+    const order = own.precedence ?? recipes.defaults.states.precedence;
+    const names = Object.keys(own).filter((name) => name !== 'precedence' && !absent(name, `states ${row} ${name}`.replace('  ', ' ')));
+    for (const name of names) if (!order.includes(name)) say(`states ${row}: precedence does not name ${name}`);
+    // From the weakest to the strongest: in CSS, the later line wins.
+    return { row, looks: order.filter((name) => names.includes(name)).reverse().map((state) => ({ state, look: own[state] })) };
+  });
+  // The states that only the behavior code knows, such as a row that asks "Are you sure?".
+  const known = [...states.flatMap(({ looks }) => looks.map(({ state }) => state)).filter((state) => state !== 'default')
+    .map((state) => conditions({ state })[0]), ...rules.flatMap(({ when }) => when)];
+  const codeStates = [...new Set(known.filter(({ kind }) => kind === 'code').map(({ name }) => name))];
+  const settings = settingsOf(card);
+  if (settings && Object.values(settings.maps).some((map) => Object.keys(map).join() !== settings.names.join())) {
+    say('needs-from-host: each value must name the same settings');
+  }
+  if (parts.get('root').target) say('root: it is another card, so there is no element to write');
+
+  return {
+    card, recipes, platform, audit, say, slots, props, parts, className, element, holder, accessOf, roleOf,
+    conditions, rules, states, codeStates, leftOut, settings, name: nameOf(card),
+    // A rule on the space needs an element around the card: `container` is the space that the app gives.
+    space: rules.some(({ when }) => when.some(({ kind }) => kind === 'container')),
+    behaves: audit.behavior(card.id),
+  };
+}
+
+// The part that is gone when one slot gets nothing: the slot's own part, or the part that holds only that.
+export function goneWith(card, slotName) {
+  const { anatomy } = card.fixed;
+  let gone = card.slots[slotName].part;
+  for (;;) {
+    const parent = Object.keys(anatomy).find((name) => list(anatomy[name].contains ?? []).includes(gone));
+    if (!parent || parent === 'root' || anatomy[parent].contains.length > 1) return gone;
+    gone = parent;
+  }
+}
+
+// The values of a card in the words of its component: camelCase names, and a list where the slot takes a list.
+export function toProps(card, values, recipes) {
+  const name = (key) => (key.startsWith('aria-') ? key : camel(key));
+  return Object.fromEntries(entries(values).filter(([, value]) => value !== 'none').map(([key, value]) => {
+    const slot = isMap(card.slots) ? card.slots[key] : undefined;
+    if (!slot) return [name(key), value];
+    const target = recipes.cards.get(cardIn(slot));
+    const one = (item) => (isMap(item) ? toProps(target ?? card, item, recipes) : item);
+    return [name(key), takesOne(slot) ? one(value) : list(value).map(one)];
+  }));
+}

@@ -1,0 +1,866 @@
+{
+ "primary|default": {
+  "color": "rgb(237, 227, 207)",
+  "textShadow": "color(srgb 0.117647 0.117647 0.188235 / 0.8) 0px 0px 2px, color(srgb 0.117647 0.117647 0.188235 / 0.55) 0px 0px 6px",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.369804 0.496471 0.843922)",
+  "backgroundImage": "radial-gradient(58% 80%, color(srgb 0.117647 0.117647 0.188235 / 0.23), rgba(0, 0, 0, 0) 100%), linear-gradient(135deg, color(srgb 0.556863 0.588235 0.8 / 0.141176), rgba(0, 0, 0, 0) 48%, color(srgb 0.545098 0.709804 0.658824 / 0.141176))",
+  "backdropFilter": "none",
+  "boxShadow": "color(srgb 0.403922 0.545098 0.92549 / 0.07) 0px 0px 12px 0px"
+ },
+ "primary|hover": {
+  "color": "rgb(237, 227, 207)",
+  "textShadow": "color(srgb 0.117647 0.117647 0.188235) 0px 0px 2px, color(srgb 0.117647 0.117647 0.188235 / 0.76) 0px 0px 6px",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.430314 0.562 0.919882)",
+  "backgroundImage": "radial-gradient(58% 80%, color(srgb 0.117647 0.117647 0.188235 / 0.396078), rgba(0, 0, 0, 0) 100%), linear-gradient(135deg, color(srgb 0.556863 0.588235 0.8 / 0.231373), rgba(0, 0, 0, 0) 48%, color(srgb 0.545098 0.709804 0.658824 / 0.231373))",
+  "backdropFilter": "none",
+  "boxShadow": "color(srgb 0.466667 0.611765 1 / 0.23) 0px 0px 9px 0px"
+ },
+ "primary|focus": {
+  "color": "rgb(237, 227, 207)",
+  "textShadow": "color(srgb 0.117647 0.117647 0.188235) 0px 0px 2px, color(srgb 0.117647 0.117647 0.188235 / 0.76) 0px 0px 6px",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.430314 0.562 0.919882)",
+  "backgroundImage": "radial-gradient(58% 80%, color(srgb 0.117647 0.117647 0.188235 / 0.396078), rgba(0, 0, 0, 0) 100%), linear-gradient(135deg, color(srgb 0.556863 0.588235 0.8 / 0.231373), rgba(0, 0, 0, 0) 48%, color(srgb 0.545098 0.709804 0.658824 / 0.231373))",
+  "backdropFilter": "none",
+  "boxShadow": "color(srgb 0.466667 0.611765 1 / 0.23) 0px 0px 9px 0px"
+ },
+ "primary|hover+focus": {
+  "color": "rgb(237, 227, 207)",
+  "textShadow": "color(srgb 0.117647 0.117647 0.188235) 0px 0px 2px, color(srgb 0.117647 0.117647 0.188235 / 0.76) 0px 0px 6px",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.430314 0.562 0.919882)",
+  "backgroundImage": "radial-gradient(58% 80%, color(srgb 0.117647 0.117647 0.188235 / 0.396078), rgba(0, 0, 0, 0) 100%), linear-gradient(135deg, color(srgb 0.556863 0.588235 0.8 / 0.231373), rgba(0, 0, 0, 0) 48%, color(srgb 0.545098 0.709804 0.658824 / 0.231373))",
+  "backdropFilter": "none",
+  "boxShadow": "color(srgb 0.466667 0.611765 1 / 0.23) 0px 0px 9px 0px"
+ },
+ "primary|pressed": {
+  "color": "rgb(237, 227, 207)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.154902 0.14902 0.266667)",
+  "backgroundImage": "linear-gradient(135deg, color(srgb 0.556863 0.588235 0.8 / 0.23), color(srgb 0.545098 0.709804 0.658824 / 0.15))",
+  "backdropFilter": "none",
+  "boxShadow": "color(srgb 0.403922 0.545098 0.92549 / 0.07) 0px 0px 12px 0px"
+ },
+ "primary|hover+pressed": {
+  "color": "rgb(237, 227, 207)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.154902 0.14902 0.266667)",
+  "backgroundImage": "linear-gradient(135deg, color(srgb 0.556863 0.588235 0.8 / 0.23), color(srgb 0.545098 0.709804 0.658824 / 0.15))",
+  "backdropFilter": "none",
+  "boxShadow": "color(srgb 0.403922 0.545098 0.92549 / 0.07) 0px 0px 12px 0px"
+ },
+ "primary|focus+pressed": {
+  "color": "rgb(237, 227, 207)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.154902 0.14902 0.266667)",
+  "backgroundImage": "linear-gradient(135deg, color(srgb 0.556863 0.588235 0.8 / 0.23), color(srgb 0.545098 0.709804 0.658824 / 0.15))",
+  "backdropFilter": "none",
+  "boxShadow": "color(srgb 0.403922 0.545098 0.92549 / 0.07) 0px 0px 12px 0px"
+ },
+ "primary|hover+focus+pressed": {
+  "color": "rgb(237, 227, 207)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.154902 0.14902 0.266667)",
+  "backgroundImage": "linear-gradient(135deg, color(srgb 0.556863 0.588235 0.8 / 0.23), color(srgb 0.545098 0.709804 0.658824 / 0.15))",
+  "backdropFilter": "none",
+  "boxShadow": "color(srgb 0.403922 0.545098 0.92549 / 0.07) 0px 0px 12px 0px"
+ },
+ "primary|success": {
+  "color": "rgb(237, 227, 207)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.303922 0.384314 0.384314)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "primary|hover+success": {
+  "color": "rgb(237, 227, 207)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.303922 0.384314 0.384314)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "primary|focus+success": {
+  "color": "rgb(237, 227, 207)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.303922 0.384314 0.384314)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "primary|hover+focus+success": {
+  "color": "rgb(237, 227, 207)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.303922 0.384314 0.384314)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "primary|pressed+success": {
+  "color": "rgb(237, 227, 207)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.154902 0.14902 0.266667)",
+  "backgroundImage": "linear-gradient(135deg, color(srgb 0.556863 0.588235 0.8 / 0.23), color(srgb 0.545098 0.709804 0.658824 / 0.15))",
+  "backdropFilter": "none",
+  "boxShadow": "color(srgb 0.403922 0.545098 0.92549 / 0.07) 0px 0px 12px 0px"
+ },
+ "primary|hover+pressed+success": {
+  "color": "rgb(237, 227, 207)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.154902 0.14902 0.266667)",
+  "backgroundImage": "linear-gradient(135deg, color(srgb 0.556863 0.588235 0.8 / 0.23), color(srgb 0.545098 0.709804 0.658824 / 0.15))",
+  "backdropFilter": "none",
+  "boxShadow": "color(srgb 0.403922 0.545098 0.92549 / 0.07) 0px 0px 12px 0px"
+ },
+ "primary|focus+pressed+success": {
+  "color": "rgb(237, 227, 207)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.154902 0.14902 0.266667)",
+  "backgroundImage": "linear-gradient(135deg, color(srgb 0.556863 0.588235 0.8 / 0.23), color(srgb 0.545098 0.709804 0.658824 / 0.15))",
+  "backdropFilter": "none",
+  "boxShadow": "color(srgb 0.403922 0.545098 0.92549 / 0.07) 0px 0px 12px 0px"
+ },
+ "primary|hover+focus+pressed+success": {
+  "color": "rgb(237, 227, 207)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.154902 0.14902 0.266667)",
+  "backgroundImage": "linear-gradient(135deg, color(srgb 0.556863 0.588235 0.8 / 0.23), color(srgb 0.545098 0.709804 0.658824 / 0.15))",
+  "backdropFilter": "none",
+  "boxShadow": "color(srgb 0.403922 0.545098 0.92549 / 0.07) 0px 0px 12px 0px"
+ },
+ "primary|disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "primary|hover+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "primary|focus+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "primary|hover+focus+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "primary|pressed+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "primary|hover+pressed+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "primary|focus+pressed+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "primary|hover+focus+pressed+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "primary|success+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "primary|hover+success+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "primary|focus+success+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "primary|hover+focus+success+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "primary|pressed+success+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "primary|hover+pressed+success+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "primary|focus+pressed+success+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "primary|hover+focus+pressed+success+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "tonal|default": {
+  "color": "rgb(237, 227, 207)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.117647 0.117647 0.188235 / 0.396078)",
+  "backgroundImage": "linear-gradient(135deg, color(srgb 0.556863 0.588235 0.8 / 0.23), color(srgb 0.545098 0.709804 0.658824 / 0.15))",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "tonal|hover": {
+  "color": "rgb(119, 156, 255)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.117647 0.117647 0.188235 / 0.396078)",
+  "backgroundImage": "linear-gradient(135deg, color(srgb 0.556863 0.588235 0.8 / 0.23), color(srgb 0.545098 0.709804 0.658824 / 0.15))",
+  "backdropFilter": "none",
+  "boxShadow": "color(srgb 0.466667 0.611765 1 / 0.23) 0px 0px 9px 0px"
+ },
+ "tonal|focus": {
+  "color": "rgb(119, 156, 255)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.117647 0.117647 0.188235 / 0.396078)",
+  "backgroundImage": "linear-gradient(135deg, color(srgb 0.556863 0.588235 0.8 / 0.23), color(srgb 0.545098 0.709804 0.658824 / 0.15))",
+  "backdropFilter": "none",
+  "boxShadow": "color(srgb 0.466667 0.611765 1 / 0.23) 0px 0px 9px 0px"
+ },
+ "tonal|hover+focus": {
+  "color": "rgb(119, 156, 255)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.117647 0.117647 0.188235 / 0.396078)",
+  "backgroundImage": "linear-gradient(135deg, color(srgb 0.556863 0.588235 0.8 / 0.23), color(srgb 0.545098 0.709804 0.658824 / 0.15))",
+  "backdropFilter": "none",
+  "boxShadow": "color(srgb 0.466667 0.611765 1 / 0.23) 0px 0px 9px 0px"
+ },
+ "tonal|pressed": {
+  "color": "rgb(142, 150, 204)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.0862745 0.0862745 0.152941 / 0.23)",
+  "backgroundImage": "linear-gradient(to right, color(srgb 0.556863 0.588235 0.8 / 0.15), color(srgb 0.556863 0.588235 0.8 / 0.03) 72%)",
+  "backdropFilter": "blur(19px) saturate(1.25)",
+  "boxShadow": "none"
+ },
+ "tonal|hover+pressed": {
+  "color": "rgb(142, 150, 204)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.0862745 0.0862745 0.152941 / 0.23)",
+  "backgroundImage": "linear-gradient(to right, color(srgb 0.556863 0.588235 0.8 / 0.15), color(srgb 0.556863 0.588235 0.8 / 0.03) 72%)",
+  "backdropFilter": "blur(19px) saturate(1.25)",
+  "boxShadow": "none"
+ },
+ "tonal|focus+pressed": {
+  "color": "rgb(142, 150, 204)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.0862745 0.0862745 0.152941 / 0.23)",
+  "backgroundImage": "linear-gradient(to right, color(srgb 0.556863 0.588235 0.8 / 0.15), color(srgb 0.556863 0.588235 0.8 / 0.03) 72%)",
+  "backdropFilter": "blur(19px) saturate(1.25)",
+  "boxShadow": "none"
+ },
+ "tonal|hover+focus+pressed": {
+  "color": "rgb(142, 150, 204)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.0862745 0.0862745 0.152941 / 0.23)",
+  "backgroundImage": "linear-gradient(to right, color(srgb 0.556863 0.588235 0.8 / 0.15), color(srgb 0.556863 0.588235 0.8 / 0.03) 72%)",
+  "backdropFilter": "blur(19px) saturate(1.25)",
+  "boxShadow": "none"
+ },
+ "tonal|success": {
+  "color": "rgb(139, 181, 168)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.117647 0.117647 0.188235 / 0.396078)",
+  "backgroundImage": "linear-gradient(135deg, color(srgb 0.545098 0.709804 0.658824 / 0.15), color(srgb 0.545098 0.709804 0.658824 / 0.15))",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "tonal|hover+success": {
+  "color": "rgb(139, 181, 168)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.117647 0.117647 0.188235 / 0.396078)",
+  "backgroundImage": "linear-gradient(135deg, color(srgb 0.545098 0.709804 0.658824 / 0.15), color(srgb 0.545098 0.709804 0.658824 / 0.15))",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "tonal|focus+success": {
+  "color": "rgb(139, 181, 168)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.117647 0.117647 0.188235 / 0.396078)",
+  "backgroundImage": "linear-gradient(135deg, color(srgb 0.545098 0.709804 0.658824 / 0.15), color(srgb 0.545098 0.709804 0.658824 / 0.15))",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "tonal|hover+focus+success": {
+  "color": "rgb(139, 181, 168)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.117647 0.117647 0.188235 / 0.396078)",
+  "backgroundImage": "linear-gradient(135deg, color(srgb 0.545098 0.709804 0.658824 / 0.15), color(srgb 0.545098 0.709804 0.658824 / 0.15))",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "tonal|pressed+success": {
+  "color": "rgb(139, 181, 168)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.117647 0.117647 0.188235 / 0.396078)",
+  "backgroundImage": "linear-gradient(135deg, color(srgb 0.545098 0.709804 0.658824 / 0.15), color(srgb 0.545098 0.709804 0.658824 / 0.15))",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "tonal|hover+pressed+success": {
+  "color": "rgb(139, 181, 168)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.117647 0.117647 0.188235 / 0.396078)",
+  "backgroundImage": "linear-gradient(135deg, color(srgb 0.545098 0.709804 0.658824 / 0.15), color(srgb 0.545098 0.709804 0.658824 / 0.15))",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "tonal|focus+pressed+success": {
+  "color": "rgb(139, 181, 168)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.117647 0.117647 0.188235 / 0.396078)",
+  "backgroundImage": "linear-gradient(135deg, color(srgb 0.545098 0.709804 0.658824 / 0.15), color(srgb 0.545098 0.709804 0.658824 / 0.15))",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "tonal|hover+focus+pressed+success": {
+  "color": "rgb(139, 181, 168)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "color(srgb 0.117647 0.117647 0.188235 / 0.396078)",
+  "backgroundImage": "linear-gradient(135deg, color(srgb 0.545098 0.709804 0.658824 / 0.15), color(srgb 0.545098 0.709804 0.658824 / 0.15))",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "tonal|disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "tonal|hover+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "tonal|focus+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "tonal|hover+focus+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "tonal|pressed+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "tonal|hover+pressed+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "tonal|focus+pressed+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "tonal|hover+focus+pressed+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "tonal|success+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "tonal|hover+success+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "tonal|focus+success+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "tonal|hover+focus+success+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "tonal|pressed+success+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "tonal|hover+pressed+success+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "tonal|focus+pressed+success+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "tonal|hover+focus+pressed+success+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgb(30, 30, 48)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|default": {
+  "color": "rgb(237, 227, 207)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|hover": {
+  "color": "rgb(119, 156, 255)",
+  "textShadow": "color(srgb 0.466667 0.611765 1 / 0.5) 0px 0px 9px",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|focus": {
+  "color": "rgb(119, 156, 255)",
+  "textShadow": "color(srgb 0.466667 0.611765 1 / 0.5) 0px 0px 9px",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|hover+focus": {
+  "color": "rgb(119, 156, 255)",
+  "textShadow": "color(srgb 0.466667 0.611765 1 / 0.5) 0px 0px 9px",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|pressed": {
+  "color": "rgb(142, 150, 204)",
+  "textShadow": "none",
+  "textDecorationLine": "underline",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|hover+pressed": {
+  "color": "rgb(142, 150, 204)",
+  "textShadow": "none",
+  "textDecorationLine": "underline",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|focus+pressed": {
+  "color": "rgb(142, 150, 204)",
+  "textShadow": "none",
+  "textDecorationLine": "underline",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|hover+focus+pressed": {
+  "color": "rgb(142, 150, 204)",
+  "textShadow": "none",
+  "textDecorationLine": "underline",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|success": {
+  "color": "rgb(139, 181, 168)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|hover+success": {
+  "color": "rgb(139, 181, 168)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|focus+success": {
+  "color": "rgb(139, 181, 168)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|hover+focus+success": {
+  "color": "rgb(139, 181, 168)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|pressed+success": {
+  "color": "rgb(139, 181, 168)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|hover+pressed+success": {
+  "color": "rgb(139, 181, 168)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|focus+pressed+success": {
+  "color": "rgb(139, 181, 168)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|hover+focus+pressed+success": {
+  "color": "rgb(139, 181, 168)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|hover+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|focus+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|hover+focus+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|pressed+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|hover+pressed+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|focus+pressed+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|hover+focus+pressed+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|success+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|hover+success+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|focus+success+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|hover+focus+success+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|pressed+success+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|hover+pressed+success+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|focus+pressed+success+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ },
+ "text|hover+focus+pressed+success+disabled": {
+  "color": "rgb(113, 113, 132)",
+  "textShadow": "none",
+  "textDecorationLine": "none",
+  "backgroundColor": "rgba(0, 0, 0, 0)",
+  "backgroundImage": "none",
+  "backdropFilter": "none",
+  "boxShadow": "none"
+ }
+}
