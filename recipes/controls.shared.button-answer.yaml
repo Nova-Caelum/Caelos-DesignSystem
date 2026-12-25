@@ -30,8 +30,10 @@ fixed:                      # the same on every answer
       padding: "{base.space.px-8} {base.space.px-16} {base.space.px-8} {base.space.px-24}"
       gap: "{base.space.px-15}"
       border: 1px solid transparent
-      border-radius: 10px
-    label: {}          # slot
+      border-radius: "{base.radius.px-10}"
+    label:             # slot
+      font-size: "{base.type.size.px-13}"
+      line-height: "{base.type.line.px-19-5}"
     checkmark:
       when: { selected: true }
       component: primitives.shared.icon

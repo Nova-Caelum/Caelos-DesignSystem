@@ -33,6 +33,7 @@
   --radius-px-11: var(--base-radius-px-11);
   --radius-px-44: var(--base-radius-px-44);
   --radius-px-0: var(--base-radius-px-0);
+  --radius-px-10: var(--base-radius-px-10);
   --text-px-14: var(--base-type-size-px-14);
   --text-px-16: var(--base-type-size-px-16);
   --text-px-28: var(--base-type-size-px-28);
@@ -43,6 +44,7 @@
   --text-px-13: var(--base-type-size-px-13);
   --text-px-15: var(--base-type-size-px-15);
   --text-px-11: var(--base-type-size-px-11);
+  --text-px-10-5: var(--base-type-size-px-10-5);
   --color-chrome: var(--sys-color-chrome);
   --color-ground: var(--sys-color-ground);
   --color-elevated: var(--sys-color-elevated);

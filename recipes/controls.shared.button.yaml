@@ -79,7 +79,8 @@ fixed:                      # the same on every Button
       disabled: { layerStyle: primitives.shared.layerStyles.ink-disabled }
 
   rules:
-    - { id: medium,         when: { size: md }, root: { height: "{base.size.px-32}", padding: "{base.space.px-8} {base.space.px-16}", border-radius: 10px }, icon: { width: 15px, height: 15px } }
+    - { id: medium,         when: { size: md }, root: { height: "{base.size.px-32}", padding: "{base.space.px-8} {base.space.px-16}", border-radius: "{base.radius.px-10}" }, icon: { width: 15px, height: 15px }, label: { font-size: "{base.type.size.px-13}", line-height: "{base.type.line.px-19-5}" } }
+    - { id: medium-primary, when: { size: md, variant: primary }, label: { font-size: "{base.type.size.px-10-5}", font-weight: "{base.type.weight.semibold-plus}", letter-spacing: "{base.type.tracking.ui-primary}" } }
     - { id: medium-text,    when: { size: md, variant: text }, root: { padding: "{base.space.px-8}" } }
     - { id: icon-only,      when: { isLabelHidden: true }, root: { width: "{base.size.px-44}", padding: 0 }, label: { display: none } }
     - { id: icon-only-medium, when: { size: md, isLabelHidden: true }, root: { width: "{base.size.px-34}" } }

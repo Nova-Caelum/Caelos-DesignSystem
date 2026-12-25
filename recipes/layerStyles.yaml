@@ -57,7 +57,7 @@ danger-rest:
 danger-engaged:
   color: '{sys.color.danger}'
   background-color: color-mix(in srgb, {sys.color.danger} {base.opacity.fraction-36-of-255}, transparent)
-  border-color: color-mix(in srgb, {sys.color.danger} 26%, transparent)
+  border-color: color-mix(in srgb, {sys.color.danger} {base.opacity.fraction-0-26}, transparent)
   box-shadow: 0 0 {base.blur.px-12} color-mix(in srgb, {sys.color.danger} {base.opacity.fraction-36-of-255}, transparent)
 highlight-engaged:
   layerStyle: primitives.shared.menuFeather

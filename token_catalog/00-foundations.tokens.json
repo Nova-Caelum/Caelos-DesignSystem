@@ -958,16 +958,17 @@
         },
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "draft",
+            "lifecycle": "promoted",
             "status": "canon",
-            "decision": "Daniel · 2026-12-09 · approved gold ink in full-picks proof · CLS-180",
+            "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: Daniel · 2026-12-09 · approved gold ink in full-picks proof · CLS-180",
             "figmaName": "color/peach-gold-ink",
             "family": "base.color",
             "paletteRole": "peach-gold-ink",
             "displayName": "Peach Gold Ink — text on attention",
             "afterColor": "base.color.peach-gold",
             "platform": "desktop",
-            "formerPaths": []
+            "formerPaths": [],
+            "statusBefore": "canon"
           }
         },
         "$description": "Peach Gold Ink (palette role peach-gold-ink)"
@@ -1785,7 +1786,8 @@
             "figmaId": "3:28",
             "decision": "Existing Figma foundation used by approved popover",
             "family": "base.space",
-            "formerPaths": []
+            "formerPaths": [],
+            "platform": "shared"
           }
         }
       },
@@ -1802,7 +1804,8 @@
             "decision": "Daniel — 2026-12-09: elevation shadows for the surface layers, from the earlier Caelos --sys-elev scale rounded to whole px.",
             "figmaName": "space/px-1",
             "formerPaths": [],
-            "family": "base.space"
+            "family": "base.space",
+            "platform": "desktop"
           }
         },
         "$description": "Reusable space value."
@@ -2488,13 +2491,14 @@
         },
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "draft",
+            "lifecycle": "promoted",
             "status": "canon",
             "platform": "desktop",
-            "decision": "Daniel · CLS-180 · 2026-12-12 · shared tonal answer with automatic height and 36px minimum",
+            "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: Daniel · CLS-180 · 2026-12-12 · shared tonal answer with automatic height and 36px minimum",
             "family": "base.size",
             "figmaName": "size/px-36",
-            "formerPaths": []
+            "formerPaths": [],
+            "statusBefore": "canon"
           }
         }
       },
@@ -2532,10 +2536,10 @@
         },
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "draft",
-            "status": "draft",
+            "lifecycle": "promoted",
+            "status": "canon",
             "gapFill": "reference",
-            "platform": "mobile",
+            "platform": "shared",
             "valueKind": "spacing",
             "draftedBy": "openeasel-gap-repair",
             "draftedAt": "2026-12-16T04:46:45.173Z",
@@ -2546,7 +2550,8 @@
             "family": "base.size",
             "figmaName": "size/px-24",
             "formerPaths": [],
-            "decision": "Pending sign-off: drafted by gap repair from the screen value (CLS-192); not approved"
+            "decision": "Daniel 2026-12-24: icons are 16, 20 and 24px (icon_sizes_catalog_2026_12_24). Earlier: Pending sign-off: drafted by gap repair from the screen value (CLS-192); not approved",
+            "statusBefore": "draft"
           }
         }
       }
@@ -3019,6 +3024,24 @@
             "figmaName": "radius/px-0",
             "formerPaths": [],
             "decision": "Pending sign-off: drafted by gap repair from the screen value (CLS-192); not approved"
+          }
+        }
+      },
+      "px-10": {
+        "$type": "dimension",
+        "$value": {
+          "value": 10,
+          "unit": "px"
+        },
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "platform": "shared",
+            "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24), corner of the approved Buttons",
+            "family": "base.radius",
+            "figmaName": "radius/px-10",
+            "formerPaths": []
           }
         }
       }
@@ -3574,13 +3597,14 @@
           },
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
+              "lifecycle": "promoted",
               "status": "canon",
               "platform": "desktop",
-              "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
+              "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
               "family": "base.type.size",
               "figmaName": "type/size/px-13",
-              "formerPaths": []
+              "formerPaths": [],
+              "statusBefore": "canon"
             }
           }
         },
@@ -3592,13 +3616,14 @@
           },
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
+              "lifecycle": "promoted",
               "status": "canon",
               "platform": "desktop",
-              "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
+              "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
               "family": "base.type.size",
               "figmaName": "type/size/px-15",
-              "formerPaths": []
+              "formerPaths": [],
+              "statusBefore": "canon"
             }
           }
         },
@@ -3610,12 +3635,31 @@
           },
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
+              "lifecycle": "promoted",
               "status": "canon",
               "platform": "desktop",
-              "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
+              "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
               "family": "base.type.size",
               "figmaName": "type/size/px-11",
+              "formerPaths": [],
+              "statusBefore": "canon"
+            }
+          }
+        },
+        "px-10-5": {
+          "$type": "dimension",
+          "$value": {
+            "value": 10.5,
+            "unit": "px"
+          },
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "D18",
+              "family": "base.type.size",
+              "figmaName": "type/size/px-10-5",
               "formerPaths": []
             }
           }
@@ -3800,10 +3844,10 @@
           },
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
+              "lifecycle": "promoted",
               "status": "canon",
               "platform": "desktop",
-              "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
+              "decision": "D18. Earlier: Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
               "family": "base.type.line",
               "figmaName": "type/line/px-19-5",
               "formerPaths": []
@@ -3815,13 +3859,14 @@
           "$value": 1.45,
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
+              "lifecycle": "promoted",
               "status": "canon",
               "platform": "desktop",
-              "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
+              "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
               "family": "base.type.line",
               "figmaName": "type/line/ratio-1-45",
-              "formerPaths": []
+              "formerPaths": [],
+              "statusBefore": "canon"
             }
           }
         },
@@ -3830,13 +3875,14 @@
           "$value": 1.5,
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
+              "lifecycle": "promoted",
               "status": "canon",
               "platform": "desktop",
-              "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
+              "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
               "family": "base.type.line",
               "figmaName": "type/line/ratio-1-5",
-              "formerPaths": []
+              "formerPaths": [],
+              "statusBefore": "canon"
             }
           }
         },
@@ -3975,12 +4021,28 @@
           "$value": 550,
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
+              "lifecycle": "promoted",
               "status": "canon",
               "platform": "desktop",
-              "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
+              "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
               "family": "base.type.weight",
               "figmaName": "type/weight/medium-plus",
+              "formerPaths": [],
+              "statusBefore": "canon"
+            }
+          }
+        },
+        "semibold-plus": {
+          "$type": "fontWeight",
+          "$value": 650,
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "D18",
+              "family": "base.type.weight",
+              "figmaName": "type/weight/semibold-plus",
               "formerPaths": []
             }
           }
@@ -4034,6 +4096,22 @@
               "decision": "Daniel visual approval 2026-11-14",
               "family": "base.type.tracking",
               "formerPaths": []
+            }
+          }
+        },
+        "ui-primary": {
+          "$type": "number",
+          "$value": 0.005,
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "D18",
+              "family": "base.type.tracking",
+              "figmaName": "type/tracking/ui-primary",
+              "formerPaths": [],
+              "note": "In em."
             }
           }
         }
@@ -5424,7 +5502,8 @@
               }
             ],
             "statusBefore": "provisional",
-            "statusRuling": "Daniel 2026-12-04"
+            "statusRuling": "Daniel 2026-12-04",
+            "platform": "shared"
           }
         }
       },
@@ -5459,7 +5538,8 @@
               }
             ],
             "statusBefore": "provisional",
-            "statusRuling": "Daniel 2026-12-04"
+            "statusRuling": "Daniel 2026-12-04",
+            "platform": "shared"
           }
         }
       },
@@ -5528,7 +5608,8 @@
                   "note": "Backdrop blur."
                 }
               }
-            ]
+            ],
+            "platform": "shared"
           }
         },
         "$description": "Reusable blur value. Original applications and evidence are retained in provenance."
@@ -5563,7 +5644,8 @@
                   "note": "Backdrop blur."
                 }
               }
-            ]
+            ],
+            "platform": "shared"
           }
         },
         "$description": "Reusable blur value. Original applications and evidence are retained in provenance."
@@ -5632,7 +5714,8 @@
             "decision": "Daniel — 2026-12-09: elevation shadows for the surface layers, from the earlier Caelos --sys-elev scale rounded to whole px.",
             "figmaName": "blur/px-11",
             "formerPaths": [],
-            "family": "base.blur"
+            "family": "base.blur",
+            "platform": "desktop"
           }
         },
         "$description": "Reusable blur value."
@@ -5650,7 +5733,8 @@
             "decision": "Daniel — 2026-12-09: elevation shadows for the surface layers, from the earlier Caelos --sys-elev scale rounded to whole px.",
             "figmaName": "blur/px-20",
             "formerPaths": [],
-            "family": "base.blur"
+            "family": "base.blur",
+            "platform": "desktop"
           }
         },
         "$description": "Reusable blur value."
@@ -5699,13 +5783,14 @@
         },
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "draft",
+            "lifecycle": "promoted",
             "status": "canon",
             "platform": "desktop",
-            "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
+            "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
             "family": "base.blur",
             "figmaName": "blur/px-18",
-            "formerPaths": []
+            "formerPaths": [],
+            "statusBefore": "canon"
           }
         }
       }
@@ -5810,7 +5895,8 @@
                 }
               ],
               "reason": "Consolidate adjacent opacity values into one reusable foundation."
-            }
+            },
+            "platform": "shared"
           }
         },
         "$description": "Reusable opacity value. Original applications and evidence are retained in provenance."
@@ -5916,7 +6002,8 @@
             ],
             "decision": "Unrecorded",
             "statusBefore": "provisional",
-            "statusRuling": "Daniel 2026-12-04"
+            "statusRuling": "Daniel 2026-12-04",
+            "platform": "shared"
           }
         },
         "$description": "Reusable opacity value. Original applications and evidence are retained in provenance."
@@ -6112,7 +6199,8 @@
                   "decision": "D29"
                 }
               }
-            ]
+            ],
+            "platform": "shared"
           }
         },
         "$description": "Reusable opacity value. Original applications and evidence are retained in provenance."
@@ -6244,7 +6332,8 @@
                   "note": "The tint gradient falls to 20% strength..."
                 }
               }
-            ]
+            ],
+            "platform": "shared"
           }
         },
         "$description": "Reusable opacity value. Original applications and evidence are retained in provenance."
@@ -6259,7 +6348,8 @@
             "decision": "Approved shared menu feather gradient stop alpha",
             "family": "base.opacity",
             "figmaName": "opacity/fraction-59-of-255",
-            "formerPaths": []
+            "formerPaths": [],
+            "platform": "shared"
           }
         }
       },
@@ -6273,7 +6363,8 @@
             "decision": "Approved shared menu feather gradient stop alpha",
             "family": "base.opacity",
             "figmaName": "opacity/fraction-36-of-255",
-            "formerPaths": []
+            "formerPaths": [],
+            "platform": "shared"
           }
         }
       },
@@ -6287,7 +6378,8 @@
             "decision": "D85",
             "family": "base.opacity",
             "figmaName": "opacity/fraction-0-9",
-            "formerPaths": []
+            "formerPaths": [],
+            "platform": "shared"
           }
         }
       },
@@ -6301,7 +6393,8 @@
             "decision": "D85",
             "family": "base.opacity",
             "figmaName": "opacity/fraction-0-91",
-            "formerPaths": []
+            "formerPaths": [],
+            "platform": "shared"
           }
         }
       },
@@ -6310,13 +6403,14 @@
         "$value": 0.05,
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "draft",
+            "lifecycle": "promoted",
             "status": "canon",
             "platform": "desktop",
-            "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
+            "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
             "family": "base.opacity",
             "figmaName": "opacity/fraction-0-05",
-            "formerPaths": []
+            "formerPaths": [],
+            "statusBefore": "canon"
           }
         }
       },
@@ -6325,13 +6419,14 @@
         "$value": 0.7,
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "draft",
+            "lifecycle": "promoted",
             "status": "canon",
             "platform": "desktop",
-            "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
+            "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
             "family": "base.opacity",
             "figmaName": "opacity/fraction-0-7",
-            "formerPaths": []
+            "formerPaths": [],
+            "statusBefore": "canon"
           }
         }
       },
@@ -6402,6 +6497,21 @@
             "decision": "Pending sign-off: drafted by gap repair from the screen value (CLS-192); not approved"
           }
         }
+      },
+      "fraction-0-26": {
+        "$type": "number",
+        "$value": 0.26,
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "platform": "shared",
+            "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24), edge strength of the approved Deny button",
+            "family": "base.opacity",
+            "figmaName": "opacity/fraction-0-26",
+            "formerPaths": []
+          }
+        }
       }
     },
     "saturation": {
@@ -6432,7 +6542,8 @@
                   "note": "Unfiltered backdrop saturation."
                 }
               }
-            ]
+            ],
+            "platform": "shared"
           }
         },
         "$description": "Reusable saturation value. Original applications and evidence are retained in provenance."
@@ -6479,7 +6590,8 @@
                   "note": "135%, portal menus."
                 }
               }
-            ]
+            ],
+            "platform": "shared"
           }
         },
         "$description": "Reusable saturation value. Original applications and evidence are retained in provenance."
@@ -6513,7 +6625,8 @@
                   "note": "...at 72%."
                 }
               }
-            ]
+            ],
+            "platform": "shared"
           }
         },
         "$description": "Reusable position value. Original applications and evidence are retained in provenance."
@@ -6528,7 +6641,8 @@
             "decision": "D85",
             "family": "base.position",
             "figmaName": "position/fraction-0-48",
-            "formerPaths": []
+            "formerPaths": [],
+            "platform": "shared"
           }
         }
       },
@@ -6542,7 +6656,8 @@
             "decision": "D85",
             "family": "base.position",
             "figmaName": "position/fraction-0-58",
-            "formerPaths": []
+            "formerPaths": [],
+            "platform": "shared"
           }
         }
       },
@@ -6556,7 +6671,8 @@
             "decision": "D85",
             "family": "base.position",
             "figmaName": "position/fraction-0-8",
-            "formerPaths": []
+            "formerPaths": [],
+            "platform": "shared"
           }
         }
       }
@@ -6589,7 +6705,8 @@
                   "note": "No content behind the surface."
                 }
               }
-            ]
+            ],
+            "platform": "shared"
           }
         },
         "$description": "Reusable coverage value. Original applications and evidence are retained in provenance."
@@ -6621,7 +6738,8 @@
                   "note": "Full overlap, or no host measurement."
                 }
               }
-            ]
+            ],
+            "platform": "shared"
           }
         },
         "$description": "Reusable coverage value. Original applications and evidence are retained in provenance."
@@ -6654,7 +6772,8 @@
             ],
             "decision": "Unrecorded",
             "statusBefore": "provisional",
-            "statusRuling": "Daniel 2026-12-04"
+            "statusRuling": "Daniel 2026-12-04",
+            "platform": "shared"
           }
         },
         "$description": "Reusable angle value. Original applications and evidence are retained in provenance."
@@ -6679,13 +6798,14 @@
         "$value": 125,
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "draft",
+            "lifecycle": "promoted",
             "status": "canon",
             "platform": "desktop",
-            "decision": "D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
+            "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
             "family": "base.angle",
             "figmaName": "angle/degrees-125",
-            "formerPaths": []
+            "formerPaths": [],
+            "statusBefore": "canon"
           }
         }
       }

@@ -194,10 +194,11 @@
             "$value": "{base.type.size.px-12}",
             "$extensions": {
               "app.caelos": {
-                "lifecycle": "draft",
+                "lifecycle": "promoted",
                 "status": "canon",
                 "platform": "desktop",
-                "decision": "Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity"
+                "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: Daniel · CLS-180 · 2026-12-12 · preserve Version A type metrics and shortcut opacity",
+                "statusBefore": "canon"
               }
             }
           },
@@ -471,10 +472,11 @@
           "$value": "{base.opacity.fraction-0-9}",
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
+              "lifecycle": "promoted",
               "status": "canon",
               "platform": "desktop",
-              "decision": "Daniel · 2026-12-09 · progress kicker ink"
+              "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: Daniel · 2026-12-09 · progress kicker ink",
+              "statusBefore": "canon"
             }
           }
         }
@@ -724,7 +726,8 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "canon"
+              "status": "canon",
+              "platform": "desktop"
             }
           }
         },
@@ -734,7 +737,8 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "canon"
+              "status": "canon",
+              "platform": "desktop"
             }
           }
         },
@@ -777,7 +781,8 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "canon"
+                "status": "canon",
+                "platform": "desktop"
               }
             }
           },
@@ -884,7 +889,8 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "canon"
+                "status": "canon",
+                "platform": "desktop"
               }
             }
           },
@@ -904,7 +910,8 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "canon"
+                "status": "canon",
+                "platform": "desktop"
               }
             }
           },
@@ -937,8 +944,10 @@
             "$extensions": {
               "app.caelos": {
                 "lifecycle": "promoted",
-                "status": "provisional",
-                "decision": "Daniel · 2026-12-09 · surface textures and elevation shadows"
+                "status": "canon",
+                "decision": "Daniel 2026-12-09: \"shadow under the glass card, catalog is fine\"; Daniel 2026-12-13 (CLS-184, softer shared shadows): \"Approve the softer shadows\". Earlier: Daniel · 2026-12-09 · surface textures and elevation shadows",
+                "statusBefore": "provisional",
+                "platform": "desktop"
               }
             }
           },
@@ -950,8 +959,10 @@
               "$extensions": {
                 "app.caelos": {
                   "lifecycle": "promoted",
-                  "status": "provisional",
-                  "decision": "Daniel · 2026-12-09 · surface textures and elevation shadows"
+                  "status": "canon",
+                  "decision": "Daniel 2026-12-13 (CLS-184, softer shared shadows): \"Approve the softer shadows\". Earlier: Daniel · 2026-12-09 · surface textures and elevation shadows",
+                  "platform": "desktop",
+                  "statusBefore": "provisional"
                 }
               }
             },
@@ -961,8 +972,10 @@
               "$extensions": {
                 "app.caelos": {
                   "lifecycle": "promoted",
-                  "status": "provisional",
-                  "decision": "Daniel · CLS-184 · softer shared elevation shadows"
+                  "status": "canon",
+                  "decision": "Daniel 2026-12-13 (CLS-184, softer shared shadows): \"Approve the softer shadows\". Earlier: Daniel · CLS-184 · softer shared elevation shadows",
+                  "platform": "desktop",
+                  "statusBefore": "provisional"
                 }
               }
             },
@@ -972,8 +985,10 @@
               "$extensions": {
                 "app.caelos": {
                   "lifecycle": "promoted",
-                  "status": "provisional",
-                  "decision": "Daniel · 2026-12-09 · surface textures and elevation shadows"
+                  "status": "canon",
+                  "decision": "Daniel 2026-12-13 (CLS-184, softer shared shadows): \"Approve the softer shadows\". Earlier: Daniel · 2026-12-09 · surface textures and elevation shadows",
+                  "platform": "desktop",
+                  "statusBefore": "provisional"
                 }
               }
             },
@@ -983,8 +998,10 @@
               "$extensions": {
                 "app.caelos": {
                   "lifecycle": "promoted",
-                  "status": "provisional",
-                  "decision": "Daniel · 2026-12-09 · surface textures and elevation shadows"
+                  "status": "canon",
+                  "decision": "Daniel 2026-12-13 (CLS-184, softer shared shadows): \"Approve the softer shadows\". Earlier: Daniel · 2026-12-09 · surface textures and elevation shadows",
+                  "platform": "desktop",
+                  "statusBefore": "provisional"
                 }
               }
             },
@@ -994,8 +1011,10 @@
               "$extensions": {
                 "app.caelos": {
                   "lifecycle": "promoted",
-                  "status": "provisional",
-                  "decision": "Daniel · CLS-184 · softer shared elevation shadows"
+                  "status": "canon",
+                  "decision": "Daniel 2026-12-13 (CLS-184, softer shared shadows): \"Approve the softer shadows\". Earlier: Daniel · CLS-184 · softer shared elevation shadows",
+                  "platform": "desktop",
+                  "statusBefore": "provisional"
                 }
               }
             },
@@ -1005,8 +1024,10 @@
               "$extensions": {
                 "app.caelos": {
                   "lifecycle": "promoted",
-                  "status": "provisional",
-                  "decision": "Daniel · CLS-184 · softer shared elevation shadows"
+                  "status": "canon",
+                  "decision": "Daniel 2026-12-13 (CLS-184, softer shared shadows): \"Approve the softer shadows\". Earlier: Daniel · CLS-184 · softer shared elevation shadows",
+                  "platform": "desktop",
+                  "statusBefore": "provisional"
                 }
               }
             }
@@ -1273,7 +1294,8 @@
               "app.caelos": {
                 "lifecycle": "promoted",
                 "status": "canon",
-                "decision": "D85"
+                "decision": "D85",
+                "platform": "shared"
               }
             }
           },
@@ -1284,7 +1306,8 @@
               "app.caelos": {
                 "lifecycle": "promoted",
                 "status": "canon",
-                "decision": "D85"
+                "decision": "D85",
+                "platform": "shared"
               }
             }
           },
@@ -1295,7 +1318,8 @@
               "app.caelos": {
                 "lifecycle": "promoted",
                 "status": "canon",
-                "decision": "D85"
+                "decision": "D85",
+                "platform": "shared"
               }
             }
           },
@@ -1306,7 +1330,8 @@
               "app.caelos": {
                 "lifecycle": "promoted",
                 "status": "canon",
-                "decision": "D85"
+                "decision": "D85",
+                "platform": "shared"
               }
             }
           },
@@ -1317,7 +1342,8 @@
               "app.caelos": {
                 "lifecycle": "promoted",
                 "status": "canon",
-                "decision": "D85"
+                "decision": "D85",
+                "platform": "shared"
               }
             }
           },
@@ -1328,7 +1354,8 @@
               "app.caelos": {
                 "lifecycle": "promoted",
                 "status": "canon",
-                "decision": "D85"
+                "decision": "D85",
+                "platform": "shared"
               }
             }
           },
@@ -1339,7 +1366,8 @@
               "app.caelos": {
                 "lifecycle": "promoted",
                 "status": "canon",
-                "decision": "D85"
+                "decision": "D85",
+                "platform": "shared"
               }
             }
           },
@@ -1350,7 +1378,8 @@
               "app.caelos": {
                 "lifecycle": "promoted",
                 "status": "canon",
-                "decision": "D85"
+                "decision": "D85",
+                "platform": "shared"
               }
             }
           },
@@ -1361,7 +1390,8 @@
               "app.caelos": {
                 "lifecycle": "promoted",
                 "status": "canon",
-                "decision": "D85"
+                "decision": "D85",
+                "platform": "shared"
               }
             }
           },
@@ -1372,7 +1402,8 @@
               "app.caelos": {
                 "lifecycle": "promoted",
                 "status": "canon",
-                "decision": "D85"
+                "decision": "D85",
+                "platform": "shared"
               }
             }
           },
@@ -1383,7 +1414,8 @@
               "app.caelos": {
                 "lifecycle": "promoted",
                 "status": "canon",
-                "decision": "D85"
+                "decision": "D85",
+                "platform": "shared"
               }
             }
           },
@@ -1394,7 +1426,8 @@
               "app.caelos": {
                 "lifecycle": "promoted",
                 "status": "canon",
-                "decision": "D85"
+                "decision": "D85",
+                "platform": "shared"
               }
             }
           },
@@ -1405,7 +1438,8 @@
               "app.caelos": {
                 "lifecycle": "promoted",
                 "status": "canon",
-                "decision": "D85"
+                "decision": "D85",
+                "platform": "shared"
               }
             }
           },
@@ -1416,7 +1450,8 @@
               "app.caelos": {
                 "lifecycle": "promoted",
                 "status": "canon",
-                "decision": "D85"
+                "decision": "D85",
+                "platform": "shared"
               }
             }
           },
@@ -1427,7 +1462,8 @@
               "app.caelos": {
                 "lifecycle": "promoted",
                 "status": "canon",
-                "decision": "D85"
+                "decision": "D85",
+                "platform": "shared"
               }
             }
           },
@@ -1438,7 +1474,8 @@
               "app.caelos": {
                 "lifecycle": "promoted",
                 "status": "canon",
-                "decision": "D85"
+                "decision": "D85",
+                "platform": "shared"
               }
             }
           },
@@ -1449,7 +1486,8 @@
               "app.caelos": {
                 "lifecycle": "promoted",
                 "status": "canon",
-                "decision": "D85"
+                "decision": "D85",
+                "platform": "shared"
               }
             }
           },
@@ -1460,7 +1498,8 @@
               "app.caelos": {
                 "lifecycle": "promoted",
                 "status": "canon",
-                "decision": "D85"
+                "decision": "D85",
+                "platform": "shared"
               }
             }
           },
@@ -1471,7 +1510,8 @@
               "app.caelos": {
                 "lifecycle": "promoted",
                 "status": "canon",
-                "decision": "D85"
+                "decision": "D85",
+                "platform": "shared"
               }
             }
           },
@@ -1482,7 +1522,8 @@
               "app.caelos": {
                 "lifecycle": "promoted",
                 "status": "canon",
-                "decision": "D85"
+                "decision": "D85",
+                "platform": "shared"
               }
             }
           }
@@ -1494,10 +1535,11 @@
             "$value": "{sys.color.ready}",
             "$extensions": {
               "app.caelos": {
-                "lifecycle": "draft",
+                "lifecycle": "promoted",
                 "status": "canon",
                 "platform": "desktop",
-                "decision": "Daniel · 2026-12-09 · Alert colour and material picks"
+                "decision": "Daniel 2026-12-09: \"hairline edge of both. Catalog is fine\". Earlier: Daniel · 2026-12-09 · Alert colour and material picks",
+                "statusBefore": "canon"
               }
             }
           },
@@ -1506,10 +1548,11 @@
             "$value": "{base.opacity.fraction-0-07}",
             "$extensions": {
               "app.caelos": {
-                "lifecycle": "draft",
+                "lifecycle": "promoted",
                 "status": "canon",
                 "platform": "desktop",
-                "decision": "Daniel · 2026-12-09 · Alert colour and material picks"
+                "decision": "Daniel 2026-12-09: \"hairline edge of both. Catalog is fine\". Earlier: Daniel · 2026-12-09 · Alert colour and material picks",
+                "statusBefore": "canon"
               }
             }
           }
@@ -1521,10 +1564,11 @@
             "$value": "{base.opacity.fraction-59-of-255}",
             "$extensions": {
               "app.caelos": {
-                "lifecycle": "draft",
+                "lifecycle": "promoted",
                 "status": "canon",
                 "platform": "desktop",
-                "decision": "Daniel · 2026-12-09 · Alert colour and material picks"
+                "decision": "Daniel 2026-12-09: \"glow around the yellow card. Catalog's fine\". Earlier: Daniel · 2026-12-09 · Alert colour and material picks",
+                "statusBefore": "canon"
               }
             }
           }
@@ -1536,10 +1580,11 @@
             "$value": "{base.opacity.fraction-0-55}",
             "$extensions": {
               "app.caelos": {
-                "lifecycle": "draft",
-                "status": "provisional",
+                "lifecycle": "promoted",
+                "status": "canon",
                 "platform": "desktop",
-                "decision": "AlertCount_Designer_2026-12-09.csv · rows 31–32 · command chip"
+                "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: AlertCount_Designer_2026-12-09.csv · rows 31–32 · command chip",
+                "statusBefore": "provisional"
               }
             }
           },
@@ -1548,10 +1593,11 @@
             "$value": "{base.radius.sm}",
             "$extensions": {
               "app.caelos": {
-                "lifecycle": "draft",
-                "status": "provisional",
+                "lifecycle": "promoted",
+                "status": "canon",
                 "platform": "desktop",
-                "decision": "AlertCount_Designer_2026-12-09.csv · rows 31–32 · command chip"
+                "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: AlertCount_Designer_2026-12-09.csv · rows 31–32 · command chip",
+                "statusBefore": "provisional"
               }
             }
           }
@@ -2935,7 +2981,8 @@
               "reduced-transparency"
             ],
             "statusBefore": "partial",
-            "statusRuling": "Daniel 2026-12-04"
+            "statusRuling": "Daniel 2026-12-04",
+            "platform": "shared"
           }
         },
         "foreground": {
@@ -3265,7 +3312,8 @@
               "lifecycle": "promoted",
               "status": "canon",
               "statusBefore": "provisional",
-              "statusRuling": "Daniel 2026-12-04"
+              "statusRuling": "Daniel 2026-12-04",
+              "platform": "shared"
             }
           }
         },
@@ -3289,7 +3337,8 @@
               "lifecycle": "promoted",
               "status": "canon",
               "statusBefore": "provisional",
-              "statusRuling": "Daniel 2026-12-04"
+              "statusRuling": "Daniel 2026-12-04",
+              "platform": "shared"
             }
           }
         },
@@ -3311,7 +3360,8 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "canon"
+              "status": "canon",
+              "platform": "shared"
             }
           }
         },
@@ -3321,7 +3371,8 @@
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",
-              "status": "canon"
+              "status": "canon",
+              "platform": "shared"
             }
           }
         },
@@ -3362,7 +3413,8 @@
             "app.caelos": {
               "lifecycle": "promoted",
               "status": "canon",
-              "decision": "D31"
+              "decision": "D31",
+              "platform": "shared"
             }
           }
         },
@@ -3373,7 +3425,8 @@
             "app.caelos": {
               "lifecycle": "promoted",
               "status": "canon",
-              "decision": "D31"
+              "decision": "D31",
+              "platform": "shared"
             }
           }
         },
@@ -3384,7 +3437,8 @@
             "app.caelos": {
               "lifecycle": "promoted",
               "status": "canon",
-              "decision": "D31"
+              "decision": "D31",
+              "platform": "shared"
             }
           }
         },
@@ -3399,7 +3453,8 @@
               "figmaPreviousNames": [
                 "primitives/shared/glass/panel/base-alpha",
                 "primitives/shared/glass/menu/base-alpha"
-              ]
+              ],
+              "platform": "shared"
             }
           }
         },
@@ -3414,7 +3469,8 @@
               "figmaPreviousNames": [
                 "primitives/shared/glass/panel/blur",
                 "primitives/shared/glass/menu/blur"
-              ]
+              ],
+              "platform": "shared"
             }
           }
         },
@@ -3429,7 +3485,8 @@
               "figmaPreviousNames": [
                 "primitives/shared/glass/panel/tint",
                 "primitives/shared/glass/menu/tint"
-              ]
+              ],
+              "platform": "shared"
             }
           }
         },
@@ -3444,7 +3501,8 @@
               "figmaPreviousNames": [
                 "primitives/shared/glass/panel/saturation",
                 "primitives/shared/glass/menu/saturation"
-              ]
+              ],
+              "platform": "shared"
             }
           }
         }
@@ -3720,7 +3778,8 @@
               "lifecycle": "promoted",
               "status": "canon",
               "statusBefore": "provisional",
-              "statusRuling": "Daniel 2026-12-04"
+              "statusRuling": "Daniel 2026-12-04",
+              "platform": "shared"
             }
           }
         },
@@ -3756,7 +3815,8 @@
               "lifecycle": "promoted",
               "status": "canon",
               "statusBefore": "provisional",
-              "statusRuling": "Daniel 2026-12-04"
+              "statusRuling": "Daniel 2026-12-04",
+              "platform": "shared"
             }
           }
         },
@@ -3768,7 +3828,8 @@
               "lifecycle": "promoted",
               "status": "canon",
               "statusBefore": "provisional",
-              "statusRuling": "Daniel 2026-12-04"
+              "statusRuling": "Daniel 2026-12-04",
+              "platform": "shared"
             }
           }
         },
@@ -3828,7 +3889,8 @@
               "lifecycle": "promoted",
               "status": "canon",
               "statusBefore": "provisional",
-              "statusRuling": "Daniel 2026-12-04"
+              "statusRuling": "Daniel 2026-12-04",
+              "platform": "shared"
             }
           }
         },
@@ -3864,7 +3926,8 @@
               "lifecycle": "promoted",
               "status": "canon",
               "statusBefore": "provisional",
-              "statusRuling": "Daniel 2026-12-04"
+              "statusRuling": "Daniel 2026-12-04",
+              "platform": "shared"
             }
           }
         },
@@ -3876,7 +3939,8 @@
               "lifecycle": "promoted",
               "status": "canon",
               "statusBefore": "provisional",
-              "statusRuling": "Daniel 2026-12-04"
+              "statusRuling": "Daniel 2026-12-04",
+              "platform": "shared"
             }
           }
         },
@@ -3888,7 +3952,8 @@
               "lifecycle": "promoted",
               "status": "canon",
               "statusBefore": "provisional",
-              "statusRuling": "Daniel 2026-12-04"
+              "statusRuling": "Daniel 2026-12-04",
+              "platform": "shared"
             }
           }
         },

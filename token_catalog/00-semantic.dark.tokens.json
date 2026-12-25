@@ -270,11 +270,12 @@
         "$value": "{base.color.peach-gold-ink}",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "draft",
+            "lifecycle": "promoted",
             "status": "canon",
-            "decision": "Daniel · 2026-12-09 · approved gold ink in full-picks proof · CLS-180",
+            "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: Daniel · 2026-12-09 · approved gold ink in full-picks proof · CLS-180",
             "figmaName": "color/peach-gold-ink",
-            "platform": "desktop"
+            "platform": "desktop",
+            "statusBefore": "canon"
           }
         },
         "$description": "Progress text on a tonal attention surface."
@@ -683,7 +684,8 @@
             "lifecycle": "promoted",
             "status": "canon",
             "statusBefore": "provisional",
-            "statusRuling": "Daniel 2026-12-04"
+            "statusRuling": "Daniel 2026-12-04",
+            "platform": "shared"
           }
         }
       },
@@ -707,7 +709,8 @@
             "lifecycle": "promoted",
             "status": "canon",
             "statusBefore": "provisional",
-            "statusRuling": "Daniel 2026-12-04"
+            "statusRuling": "Daniel 2026-12-04",
+            "platform": "shared"
           }
         }
       },
@@ -749,7 +752,8 @@
               "figmaPreviousNames": [
                 "sys/material/panel/base-alpha",
                 "sys/material/menu/base-alpha"
-              ]
+              ],
+              "platform": "shared"
             }
           }
         },
@@ -764,7 +768,8 @@
               "figmaPreviousNames": [
                 "sys/material/panel/blur",
                 "sys/material/menu/blur"
-              ]
+              ],
+              "platform": "shared"
             }
           }
         },
@@ -779,7 +784,8 @@
               "figmaPreviousNames": [
                 "sys/material/panel/tint",
                 "sys/material/menu/tint"
-              ]
+              ],
+              "platform": "shared"
             }
           }
         },
@@ -794,7 +800,8 @@
               "figmaPreviousNames": [
                 "sys/material/panel/saturation",
                 "sys/material/menu/saturation"
-              ]
+              ],
+              "platform": "shared"
             }
           }
         }
