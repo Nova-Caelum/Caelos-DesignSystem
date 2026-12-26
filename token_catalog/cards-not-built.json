@@ -2,7 +2,7 @@
   {
     "card": "controls.shared.button-menu-row",
     "platform": "desktop",
-    "reason": "The feather behind the row (its angle, its two ends and its blur) and the stack order below the words do not say which platform they are for. Its behavior is not tested yet: the row that asks for a second press."
+    "reason": "The feather behind the row (its angle, its two ends and its blur) does not say which platform it is for. Its behavior is not tested yet: the row that asks for a second press."
   },
   {
     "card": "controls.shared.button",
@@ -12,11 +12,11 @@
   {
     "card": "controls.shared.button-menu-row",
     "platform": "mobile",
-    "reason": "The feather behind the row and the stack order below the words do not say which platform they are for. Its behavior is not tested yet: the row that asks for a second press."
+    "reason": "The feather behind the row does not say which platform it is for. Its behavior is not tested yet: the row that asks for a second press."
   },
   {
     "card": "overlays.shared.flow-item-menu",
     "platform": "mobile",
-    "reason": "The width of the menu, the weight of its words, and the feather and stack order of its rows do not say which platform they are for. Its behavior is not written and not tested yet: open, close and the keyboard."
+    "reason": "The width of the menu, the weight of its words, and the feather of its rows do not say which platform they are for. Its behavior is not written and not tested yet: open, close and the keyboard."
   }
 ]
