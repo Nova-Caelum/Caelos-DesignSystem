@@ -14,10 +14,13 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { classOf } from '../atelier-engine/lib/card-parts.mjs';
 import { loadCatalog, loadRecipes } from '../atelier-engine/lib/recipe.mjs';
 import { materialRecipe } from '../src/material-preset.mjs';
 import { readManifest } from '../scripts/figma-reference/manifest.mjs';
+import { answerForGithub } from '../viewer/check-viewer.mjs';
+import { chrome } from './helpers/drawn-cards.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const fixtureRoot = path.join(root, 'tests/fixtures/viewer');
@@ -252,6 +255,8 @@ before(() => {
     javascript = readFileSync(path.join(out, 'app.js'), 'utf8');
   }
 
+  // The components import their behavior code from the package's own folder, three folders up.
+  cpSync(path.join(root, 'src/behavior'), path.join(workspace, 'src/behavior'), { recursive: true });
   const generatedLive = run(process.execPath, [
     path.join(root, 'scripts/generate-components.mjs'),
     '--catalog', path.join(root, 'token_catalog'),
@@ -960,6 +965,48 @@ for (const platform of ['desktop', 'mobile']) {
     }
   });
 }
+
+test('the page of built components draws a card with a behavior file in an empty app, and gives nothing extra to one without', () => {
+  const hasFile = ({ card }) => existsSync(path.join(root, 'src/behavior', `${card}.ts`));
+  const written = liveGeneration.cards.written;
+  for (const name of ['AlertPermission', 'AlertQuestion']) assert.ok(written.some((item) => item.name === name && hasFile(item)), name);
+  assert.ok(written.some((item) => !hasFile(item)));
+  const page = cardMarkup(tierMarkup('recipes'));
+  for (const item of written) {
+    const card = recipeCard(item.card);
+    const className = classOf(card, item.platform);
+    const cards = page.filter((markup) => markup.includes(`class="${className}"`));
+    assert.ok(cards.length > 0, item.name);
+    for (const markup of cards) {
+      assert.match(markup, /data-preview="live"/u, item.name);
+      assert.doesNotMatch(markup, / behavior=/u, `${item.name}: the app's part is not an attribute of the page`);
+      if (!hasFile(item)) continue;
+      const { title = card.examples.default.question[0].title } = card.examples.default;
+      assert.ok(markup.replaceAll('&#x27;', "'").replaceAll('&quot;', '"').includes(title), `${item.name} shows its example`);
+    }
+  }
+});
+
+test('in a browser, the cards with a behavior file work on the page of built components', async () => {
+  const browser = await chrome();
+  try {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+    await answerForGithub(page);
+    await page.goto(`${pathToFileURL(path.join(workspace, 'live-dist/index.html')).href}#tier-recipes`);
+    const permission = page.getByRole('dialog', { name: recipeCard('overlays.shared.alert-permission').examples.default.title }).first();
+    const before = await page.getByRole('dialog').count();
+    await permission.getByRole('button', { name: 'Clarify' }).click();
+    await permission.getByRole('button', { name: 'Deny' }).click();
+    assert.equal(await page.getByRole('dialog').count(), before - 1, 'the card that heard Deny closes, and no other');
+    const [first, second] = recipeCard('overlays.shared.alert-question').examples.default.question.map(({ title }) => title);
+    await page.getByRole('group', { name: first }).getByRole('button', { name: 'Next question' }).first().click();
+    assert.ok(await page.getByRole('group', { name: second }).first().isVisible());
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
 
 test('the page of built components gives the reason for each card and platform that is not built', () => {
   const list = JSON.parse(readFileSync(path.join(root, 'token_catalog/cards-not-built.json'), 'utf8'));

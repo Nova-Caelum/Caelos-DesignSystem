@@ -1,6 +1,6 @@
 // What the tests of the card writer share: write the cards in memory, compile them, draw them.
 import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -24,11 +24,21 @@ export const cardNamed = (short, from = recipes) => (
 export const write = (short, { platform = 'desktop', from = recipes, by = accepting() } = {}) => (
   writeCard(cardNamed(short, from), { recipes: from, platform, audit: by }));
 
-// Every card of one platform, and its index, as one map of files.
+// The behavior files of the repo that these cards call, and what those files share. A shared file has no id in its name.
+const behaviorFolder = path.join(root, 'src/behavior');
+const behaviorFiles = readdirSync(behaviorFolder).filter((name) => name.endsWith('.ts'));
+function behaviorOf(results) {
+  const called = results.filter(({ manifest }) => manifest?.behavior.written).map(({ card }) => `${card.id}.ts`);
+  if (!called.length) return {};
+  const shared = (name) => name.split('.').length === 2;
+  return Object.fromEntries(behaviorFiles.filter((name) => shared(name) || called.includes(name)).map((name) => [`/src/behavior/${name}`, readFileSync(path.join(behaviorFolder, name), 'utf8')]));
+}
+
+// Every card of one platform, its index, and the behavior files it calls, as one map of files.
 export function writeAll(platform, { from = recipes, by = accepting() } = {}) {
   const results = [...from.cards.values()].filter((card) => serves(card.platform, platform))
     .map((card) => ({ card, ...writeCard(card, { recipes: from, platform, audit: by }) }));
-  const files = {};
+  const files = behaviorOf(results);
   for (const { files: own = {} } of results) {
     for (const [name, text] of Object.entries(own)) files[folder(platform) + name] = text;
   }
@@ -111,11 +121,16 @@ export async function html(files, platform, jsx) {
   return module.exports;
 }
 
+// An app that gives a card with a behavior file what it asks for, and does nothing with what it hears.
+const QUIET_APP = `behavior={{
+  onAnswer() {}, onAnswers() {}, onClarify() {}, messageBox: { read: () => '', write() {}, focus() {}, onSend: () => () => {} },
+} as any}`;
+
 // One example of a card, as JSX. A card with a size setting from the app gets the setting named here.
 export function exampleJsx(result, { example = 'default', host, more = '' } = {}) {
   const props = exampleProps(result.card, result.card.examples[example], recipes);
   const setting = host ?? result.manifest.host.settings?.[0];
-  return `<C.${result.name} {...${JSON.stringify(props)} as any}${setting ? ` host="${setting}"` : ''} ${more} />`;
+  return `<C.${result.name} {...${JSON.stringify(props)} as any}${setting ? ` host="${setting}"` : ''} ${result.manifest.behavior.written ? QUIET_APP : ''} ${more} />`;
 }
 
 // A new card, on the desktop only, whose values the catalog accepts.

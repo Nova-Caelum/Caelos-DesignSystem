@@ -47,6 +47,7 @@ fixed:                      # the same on every Permission Alert
       font-weight: "{overlays.shared.alert.title-weight}"
       line-height: "{overlays.shared.alert.title-line}"
       flex: 1 1 12rem        # with less room than this, the tag moves to the next line
+      min-width: 0           # one very long word does not push the tag out of the card
     tag:
       textContent: Permission
       white-space: nowrap

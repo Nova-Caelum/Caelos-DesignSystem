@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 
+import { classOf } from '../../atelier-engine/lib/card-parts.mjs';
 import { chrome, computed, draw as drawFiles, safari } from '../helpers/drawn-cards.mjs';
 import { PANEL, withCards } from '../helpers/new-card.mjs';
 import { bundle, exampleJsx, folder, permissionWithDeny, root, tokens, writeAll } from '../helpers/written-cards.mjs';
@@ -13,9 +14,9 @@ const publishedCss = fixture('published-button.css');
 const published = JSON.parse(fixture('published-button.computed.json'));
 const PLATFORMS = ['desktop', 'mobile'];
 const written = Object.fromEntries(PLATFORMS.map((platform) => [platform, writeAll(platform)]));
-// What the package ships for one platform: the files on disk.
-const shipped = (platform) => Object.fromEntries(readdirSync(path.join(root, folder(platform)))
-  .map((name) => [folder(platform) + name, readFileSync(path.join(root, folder(platform), name), 'utf8')]));
+// What the package ships for one platform: the files on disk, with the behavior files that they import.
+const shipped = (platform) => Object.fromEntries([folder(platform), '/src/behavior/'].flatMap((from) => (
+  readdirSync(path.join(root, from)).map((name) => [from + name, readFileSync(path.join(root, from, name), 'utf8')]))));
 const VARIANTS = ['primary', 'tonal', 'text'];
 const PAINT = ['color', 'textShadow', 'textDecorationLine', 'backgroundColor', 'backgroundImage', 'backdropFilter', 'boxShadow'];
 const STATES = ['hover', 'focus', 'pressed', 'success', 'disabled'];
@@ -228,6 +229,23 @@ test('a card with a rule on its space takes all the space that the app gives, al
   const widths = await Promise.all(Object.keys(around).map((id) => page.$eval(`#${id} [role=dialog]`, (element) => element.getBoundingClientRect().width)));
   assert.deepEqual(widths, [500, 500, 500]);
   await page.close();
+});
+
+test('a title with one very long word does not push the rest of the header out of the card', async () => {
+  const example = (name) => written.desktop.results.find((result) => result.name === name);
+  for (const name of ['AlertPermission', 'AlertQuestion']) {
+    for (const width of [360, 780]) {
+      const page = await draw(blink, 'desktop', `<div style={{ width: ${width} }}>${exampleJsx(example(name))}</div>`);
+      const outside = await page.evaluate((base) => {
+        const card = document.querySelector(base);
+        const edge = card.getBoundingClientRect().right;
+        card.querySelector(`${base}__title`).textContent = 'word_with_no_space_'.repeat(9);
+        return [...card.querySelectorAll(`${base}__header > *, ${base}__header button`)].filter((part) => part.getBoundingClientRect().right > edge).map((part) => part.className);
+      }, `.${classOf(example(name).card, 'desktop')}`);
+      assert.deepEqual(outside, [], `${name} ${width}px`);
+      await page.close();
+    }
+  }
 });
 
 test('the holding card wins, whichever file comes first', async () => {

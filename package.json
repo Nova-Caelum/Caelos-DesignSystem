@@ -19,6 +19,7 @@
   },
   "files": [
     "generated/",
+    "src/behavior/",
     "assets/icons/main-chat/",
     "src/tier-2/canvas/",
     "assets/icons/authored/",

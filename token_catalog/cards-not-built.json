@@ -1,23 +1,8 @@
 [
   {
-    "card": "controls.shared.button-answer",
-    "platform": "desktop",
-    "reason": "Its behavior is not tested yet: what happens when a person chooses the answer."
-  },
-  {
     "card": "controls.shared.button-menu-row",
     "platform": "desktop",
     "reason": "The feather behind the row (its angle, its two ends and its blur) and the stack order below the words do not say which platform they are for. Its behavior is not tested yet: the row that asks for a second press."
-  },
-  {
-    "card": "overlays.shared.alert-permission",
-    "platform": "desktop",
-    "reason": "Its behavior is not written and not tested yet: open, deny, clarify, allow and the keyboard."
-  },
-  {
-    "card": "overlays.shared.alert-question",
-    "platform": "desktop",
-    "reason": "Its behavior is not written and not tested yet: the question, open, answer, other, previous and next. The answer button inside it is not built either."
   },
   {
     "card": "controls.shared.button",

@@ -5,6 +5,13 @@ import { Glyph, GlyphNotes } from './Glyph';
 import { identifierText } from './Identifier';
 import { FigmaSpecimen, FigmaTierOneSpecimen, Specimen, formatTokenValue } from './Specimen';
 
+// The app around a card that has a behavior file. There is none here: the message box is empty and stays empty, and
+// whatever else the card calls does nothing.
+const nothing = () => {};
+const quietApp = new Proxy({ messageBox: { read: () => '', write: nothing, focus: nothing, onSend: () => nothing } }, {
+  get: (app, name) => Reflect.get(app, name) ?? nothing,
+});
+
 export function StateCard({ family, state, stateId, components, slot }: {
   family: CatalogFamily;
   state: string;
@@ -51,6 +58,7 @@ export function StateCard({ family, state, stateId, components, slot }: {
         ) : Component ? (
           <Component
             {...(card.props ?? { variant: state, disabled: state === 'disabled', children: family.title })}
+            {...(card.props?.behavior ? { behavior: quietApp } : {})}
             onClick={handleClick}
             onKeyDown={handleKeyDown}
           />

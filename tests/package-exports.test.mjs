@@ -48,7 +48,7 @@ function packageFiles() {
       }
     }
     cpSync(resolve(root, "assets/icons/main-chat"), resolve(packRoot, "assets/icons/main-chat"), { recursive: true });
-    cpSync(resolve(root, "src/tier-2/canvas"), resolve(packRoot, "src/tier-2/canvas"), { recursive: true });
+    cpSync(resolve(root, "src"), resolve(packRoot, "src"), { recursive: true });
 
     const output = execFileSync(
       "npm",
@@ -88,6 +88,22 @@ test("package files include all public export targets", () => {
   assert.ok(packageJson.files.includes("assets/icons/main-chat/"));
   assert.ok(packageJson.files.includes("assets/icons/authored/"));
   assert.ok(packageJson.files.includes("src/tier-2/canvas/"));
+});
+
+test("npm pack includes every file that a built component imports, and that file's own imports", () => {
+  const packedFiles = new Set(packageFiles());
+  const wanted = [...packedFiles].filter((file) => file.startsWith("generated/components/") && /\.tsx?$/u.test(file));
+  assert.ok(wanted.some((file) => file.endsWith("/AlertPermission.tsx")));
+  const seen = new Set(wanted);
+  for (const file of seen) {
+    for (const [, name] of readFileSync(resolve(root, file), "utf8").matchAll(/^(?:import|export)\b[^;]*?['"](\.{1,2}\/[^'"]+)['"];/gmu)) {
+      const target = relative(root, resolve(root, dirname(file), name));
+      const found = [target, `${target}.ts`, `${target}.tsx`].find((path) => packedFiles.has(path));
+      assert.ok(found, `${file} imports ${name}, which is not in the package`);
+      if (/\.tsx?$/u.test(found)) seen.add(found);
+    }
+  }
+  assert.ok(seen.has("src/behavior/message-box.ts"));
 });
 
 test("a git install runs no lifecycle script of the package", () => {

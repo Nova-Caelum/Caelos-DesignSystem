@@ -51,7 +51,7 @@ function checkConsumer({cmd, consumer, checkout, output, input, pkg, info, sourc
   assert.deepEqual(JSON.parse(read(join(installed,'generated/compiled/manifest.json'))), output.manifest);
 
   writeFileSync(join(consumer,'consumer.tsx'), `
-import Practice, { Button, ${component} as Named, type Item, type Props } from "caelos-design-system-catalog/components/desktop";
+import Practice, { AlertPermission, Button, ${component} as Named, type AlertPermissionProps, type Item, type Props } from "caelos-design-system-catalog/components/desktop";
 const row: Item = { id: "one", label: "One", disabled: true };
 const props: Props = { label: "Choices", items:[row], active: row.id, onSelect(id) { id.toUpperCase(); } };
 const elements = [<Practice {...props}/>, <Named {...props}/>, <Button label="Legacy" variant="tonal" disabled/>];
@@ -61,6 +61,11 @@ const missing: Item = {id: "id",label:"text"};
 const wrong = <Practice {...props} onSelect={(value: number) => {}}/>;
 // @ts-expect-error the Button's variants still apply
 const wrongLegacy = <Button label="Legacy" variant="invalid"/>;
+const app: AlertPermissionProps["behavior"] = { onAnswer(answer) { answer satisfies "deny" | "allow"; }, onClarify(question) { question.trim(); },
+  messageBox: { read: () => "", write() {}, focus() {}, onSend: () => () => {} } };
+const alert = <AlertPermission title="Run it?" behavior={app}/>;
+// @ts-expect-error the Alert does nothing without the app
+const wrongAlert = <AlertPermission title="Run it?"/>;
 `);
   const tsc = join(checkout,'node_modules/typescript/bin/tsc');
   for (const mode of ['NodeNext','Bundler']) {
@@ -72,7 +77,7 @@ const wrongLegacy = <Button label="Legacy" variant="invalid"/>;
 import assert from "node:assert/strict";
 import {createElement as h} from "react";
 import {renderToStaticMarkup as render} from "react-dom/server";
-import Choice, {Button, ${component} as Practice} from "caelos-design-system-catalog/components/desktop";
+import Choice, {AlertPermission, AlertQuestion, Button, ${component} as Practice} from "caelos-design-system-catalog/components/desktop";
 assert.equal(Practice, Choice);
 const nav = render(h(Practice,{label:"Choices",items:[{id:"one",label:"One",disabled:true},
     {id:"two",label:"Two",disabled:false}],active:"one",onSelect(){}}));
@@ -81,6 +86,11 @@ assert(nav.includes('disabled="">One</button>') && nav.includes('>Two</button>')
 assert.equal(nav.match(/disabled/g)?.length,1);
 const legacy = render(h(Button,{disabled:true,label:"Legacy"}));
 assert(legacy.includes('disabled=""') && legacy.includes(">Legacy</span>"));
+const app = {onAnswer(){},onAnswers(){},onClarify(){},messageBox:{read:()=>"",write(){},focus(){},onSend:()=>()=>{}}};
+const permission = render(h(AlertPermission,{title:"Run it?",behavior:app}));
+assert(permission.includes('role="dialog"') && permission.includes('aria-pressed="false"'), permission);
+const question = render(h(AlertQuestion,{question:[{title:"First?",answer:["One"]},{title:"Second?",answer:["Two"]}],behavior:app}));
+assert.equal(question.match(/ hidden=""/g)?.length, 1, question);
 console.log(JSON.stringify({nav,legacy,tokens:import.meta.resolve("caelos-design-system-catalog/tokens.css"),
   components:import.meta.resolve("caelos-design-system-catalog/components.css")}));
 `);
@@ -110,7 +120,13 @@ console.log(JSON.stringify({nav,legacy,tokens:import.meta.resolve("caelos-design
   const bundled = bundle.outputFiles.find(f => f.path.endsWith('.css')).text;
   assert(bundled.includes('.caelos-desktop-button') && bundled.includes(output.bindings[0].selector));
   assert.deepEqual(missing(bundled),[]);
-  return {typeChecks:['NodeNext','Bundler'], invalidExamples:3, missingFromCatalog,
+  // The source entry too: it is what an app gets from the package as it is published.
+  const sources = esbuild.buildSync({absWorkingDir:consumer,stdin:{ resolveDir:consumer, contents:
+    'export {AlertPermission,AlertQuestion} from "caelos-design-system-catalog/components-source";'},
+    write:false,bundle:true,platform:'browser',format:'esm',outdir:'sources',jsx:'automatic',external:['react'],metafile:true});
+  const behaviors = Object.keys(sources.metafile.inputs).filter(file => file.includes('/src/behavior/')).length;
+  assert.equal(behaviors,3);
+  return {behaviors,typeChecks:['NodeNext','Bundler'], invalidExamples:4, missingFromCatalog,
     browserBundleSelfContained:true, exportMutation:'ERR_PACKAGE_PATH_NOT_EXPORTED', restored:true,
     nav:before.nav, legacy:before.legacy, fileCount:info.entryCount};
 }
