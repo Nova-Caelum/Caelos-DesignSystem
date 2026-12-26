@@ -6,6 +6,7 @@ import { useBehavior, type BehaviorProps } from '../../../src/behavior/overlays.
 import { ButtonPart, type ButtonProps } from './Button';
 import { ButtonAnswerPart, type ButtonAnswerProps } from './ButtonAnswer';
 import { IconPart, type IconProps } from './Icon';
+import { InputPart, type InputProps } from './Input';
 import './AlertQuestion.css';
 
 // One plain word fills the one thing that ButtonAnswer must have.
@@ -36,6 +37,7 @@ export type AlertQuestionBehavior = {
     answers?: (questionIndex: number) => ComponentPropsWithRef<'div'>;
     answer?: (questionIndex: number, answerIndex: number) => Partial<ButtonAnswerProps>;
     other?: (questionIndex: number) => Partial<ButtonAnswerProps>;
+    input?: (questionIndex: number) => Partial<InputProps>;
   };
 };
 
@@ -119,7 +121,20 @@ export function AlertQuestionPart(props: AlertQuestionProps & { held?: string })
                     held="caelos-desktop-alert-question__answer"
                   />
                 ))}
-                <ButtonAnswerPart label="Other" {...parts.other?.(questionIndex)} held="caelos-desktop-alert-question__other" />
+                <ButtonAnswerPart
+                  label="Other"
+                  aria-controls={`${id}-input-${questionIndex}`}
+                  {...parts.other?.(questionIndex)}
+                  held="caelos-desktop-alert-question__other"
+                />
+                <InputPart
+                  id={`${id}-input-${questionIndex}`}
+                  label="Other answer"
+                  placeholder="Other answer"
+                  isLabelHidden
+                  {...parts.input?.(questionIndex)}
+                  held="caelos-desktop-alert-question__input"
+                />
               </div>
             </div>
           </div>

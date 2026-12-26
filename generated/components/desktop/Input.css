@@ -1,0 +1,98 @@
+/* Written by the engine from recipes/controls.shared.input.yaml. Do not edit it: change the card. */
+.caelos-desktop-input__input {
+  all: unset;
+  cursor: auto;
+}
+.caelos-desktop-input__input:where(:disabled) {
+  cursor: not-allowed;
+}
+.caelos-desktop-input,
+.caelos-desktop-input__label,
+.caelos-desktop-input__control,
+.caelos-desktop-input__input,
+.caelos-desktop-input__description {
+  background-color: transparent;
+  background-image: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  border: none;
+  outline: none;
+  padding: 0;
+  margin: 0;
+  gap: 0;
+  display: block;
+  box-sizing: border-box;
+}
+.caelos-desktop-input {
+  letter-spacing: calc(var(--base-type-tracking-ui) * 1em);
+  word-spacing: calc(var(--base-type-word-spacing-ui) * 1em);
+  color: var(--primitives-shared-typography-tone-default);
+  text-shadow: none;
+  text-decoration-line: none;
+  font-family: var(--controls-shared-input-family);
+  font-size: var(--controls-shared-input-text-size);
+  line-height: var(--controls-shared-input-text-line);
+  font-weight: var(--controls-shared-input-text-weight);
+}
+.caelos-desktop-input__label {
+  color: var(--controls-shared-input-foreground);
+  margin-bottom: var(--controls-shared-input-label-gap);
+}
+.caelos-desktop-input__control {
+  position: relative;
+  isolation: isolate;
+  background-color: color-mix(in srgb, var(--controls-shared-input-cloud-body) calc(var(--controls-shared-input-cloud-body-alpha) * 100%), transparent);
+  background-image: linear-gradient(calc(var(--controls-shared-input-cloud-angle) * 1deg), color-mix(in srgb, var(--controls-shared-input-cloud-rest-start) calc(var(--controls-shared-input-cloud-rest-start-alpha) * 100%), transparent), color-mix(in srgb, var(--controls-shared-input-cloud-rest-end) calc(var(--controls-shared-input-cloud-rest-end-alpha) * 100%), transparent));
+}
+.caelos-desktop-input__control::before {
+  content: "";
+  position: absolute;
+  inset: var(--controls-shared-input-cloud-inset);
+  z-index: var(--controls-shared-input-cloud-underlay);
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: linear-gradient(calc(var(--controls-shared-input-cloud-angle) * 1deg), color-mix(in srgb, var(--controls-shared-input-cloud-wash-start) calc(var(--controls-shared-input-cloud-wash-start-alpha) * 100%), transparent), color-mix(in srgb, var(--controls-shared-input-cloud-wash-end) calc(var(--controls-shared-input-cloud-wash-end-alpha) * 100%), transparent));
+  opacity: var(--controls-shared-input-cloud-wash-rest);
+}
+.caelos-desktop-input__control {
+  color: var(--controls-shared-input-foreground);
+  border-radius: var(--controls-shared-input-radius);
+}
+.caelos-desktop-input__input {
+  width: 100%;
+  min-height: var(--controls-shared-input-min-height);
+  padding: var(--controls-shared-input-block-inset) var(--controls-shared-input-control-inset);
+}
+.caelos-desktop-input__input::placeholder {
+  color: var(--controls-shared-input-supporting-ink);
+}
+.caelos-desktop-input__description {
+  color: var(--controls-shared-input-supporting-ink);
+  margin-top: var(--controls-shared-input-description-gap);
+}
+:where(.caelos-desktop-input:has(.caelos-desktop-input__input:hover, .caelos-desktop-input__input[data-state="hover"]):not(:has(.caelos-desktop-input__input:disabled))) .caelos-desktop-input__control::before {
+  opacity: var(--controls-shared-input-cloud-wash-hover);
+}
+:where(.caelos-desktop-input:has(.caelos-desktop-input__input:hover, .caelos-desktop-input__input[data-state="hover"]):not(:has(.caelos-desktop-input__input:disabled))) .caelos-desktop-input__control {
+  color: var(--controls-shared-input-hover-foreground);
+}
+:where(.caelos-desktop-input:has(.caelos-desktop-input__input:focus-visible, .caelos-desktop-input__input[data-state="focus"])) .caelos-desktop-input__control::before {
+  opacity: var(--controls-shared-input-cloud-wash-focus);
+}
+:where(.caelos-desktop-input:has(.caelos-desktop-input__input:focus-visible, .caelos-desktop-input__input[data-state="focus"])) .caelos-desktop-input__control {
+  color: var(--controls-shared-input-focus-foreground);
+  box-shadow: var(--controls-shared-input-cloud-inset) var(--controls-shared-input-cloud-inset) var(--controls-shared-input-focus-glow-blur) color-mix(in srgb, var(--controls-shared-input-focus-glow-ink) calc(var(--controls-shared-input-focus-glow-opacity) * 100%), transparent);
+}
+:where(.caelos-desktop-input:has(.caelos-desktop-input__input:disabled)) .caelos-desktop-input__control {
+  opacity: var(--controls-shared-input-cloud-disabled-alpha);
+}
+:where(.caelos-desktop-input[data-is-label-hidden]) .caelos-desktop-input__label {
+  display: none;
+}
+.caelos-desktop-input:where([hidden]),
+.caelos-desktop-input__label:where([hidden]),
+.caelos-desktop-input__control:where([hidden]),
+.caelos-desktop-input__input:where([hidden]),
+.caelos-desktop-input__description:where([hidden]) {
+  display: none;
+}

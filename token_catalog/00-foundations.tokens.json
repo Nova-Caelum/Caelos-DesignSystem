@@ -6067,7 +6067,8 @@
             ],
             "decision": "Unrecorded",
             "statusBefore": "provisional",
-            "statusRuling": "Daniel 2026-12-04"
+            "statusRuling": "Daniel 2026-12-04",
+            "platform": "desktop"
           }
         },
         "$description": "Reusable opacity value. Original applications and evidence are retained in provenance."
@@ -6098,7 +6099,8 @@
             ],
             "decision": "Unrecorded",
             "statusBefore": "provisional",
-            "statusRuling": "Daniel 2026-12-04"
+            "statusRuling": "Daniel 2026-12-04",
+            "platform": "desktop"
           }
         },
         "$description": "Reusable opacity value. Original applications and evidence are retained in provenance."
@@ -6129,7 +6131,8 @@
             ],
             "decision": "Unrecorded",
             "statusBefore": "provisional",
-            "statusRuling": "Daniel 2026-12-04"
+            "statusRuling": "Daniel 2026-12-04",
+            "platform": "desktop"
           }
         },
         "$description": "Reusable opacity value. Original applications and evidence are retained in provenance."
@@ -6838,7 +6841,8 @@
             ],
             "decision": "Unrecorded",
             "statusBefore": "provisional",
-            "statusRuling": "Daniel 2026-12-04"
+            "statusRuling": "Daniel 2026-12-04",
+            "platform": "desktop"
           }
         },
         "$description": "Reusable stack value. Original applications and evidence are retained in provenance."

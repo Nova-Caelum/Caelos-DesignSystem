@@ -5,6 +5,7 @@ import { useId, type ComponentPropsWithRef } from 'react';
 import { useBehavior, type BehaviorProps } from '../../../src/behavior/overlays.shared.alert-permission';
 import { ButtonPart, type ButtonProps } from './Button';
 import { IconPart, type IconProps } from './Icon';
+import { InputPart, type InputProps } from './Input';
 import './AlertPermission.css';
 
 type Own = {
@@ -32,6 +33,7 @@ export type AlertPermissionBehavior = {
     deny?: Partial<ButtonProps>;
     clarify?: Partial<ButtonProps>;
     allow?: Partial<ButtonProps>;
+    input?: Partial<InputProps>;
   };
 };
 
@@ -90,6 +92,7 @@ export function AlertPermissionPart(props: AlertPermissionProps & { held?: strin
               label="Clarify"
               variant="tonal"
               size="md"
+              aria-controls={`${id}-input`}
               {...parts.clarify}
               held="caelos-desktop-alert-permission__clarify"
             />
@@ -102,6 +105,14 @@ export function AlertPermissionPart(props: AlertPermissionProps & { held?: strin
               held="caelos-desktop-alert-permission__allow"
             />
           </div>
+          <InputPart
+            id={`${id}-input`}
+            label="Clarifying question"
+            placeholder="Clarifying question"
+            isLabelHidden
+            {...parts.input}
+            held="caelos-desktop-alert-permission__input"
+          />
         </div>
       </div>
     </div>

@@ -1,0 +1,6 @@
+id: controls.shared.input.cloud-focus
+description: The wash behind the words of a text field while the keyboard is in it.
+tier: 2
+
+styles:
+  "::before": { opacity: "{controls.shared.input.cloud.wash-focus}" }

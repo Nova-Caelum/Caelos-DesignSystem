@@ -1,0 +1,6 @@
+id: controls.shared.input.cloud-hover
+description: The wash behind the words of a text field while the mouse is on it.
+tier: 2
+
+styles:
+  "::before": { opacity: "{controls.shared.input.cloud.wash-hover}" }

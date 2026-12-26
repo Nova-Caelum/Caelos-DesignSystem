@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { AlertPermissionBehavior, AlertPermissionProps } from '../../generated/components/desktop/AlertPermission';
-import { moveKeyboard, useReply, type MessageBox } from './message-box';
+import { moveKeyboard, useField, type MessageBox } from './message-box';
 
 export type BehaviorProps = {
   /** The person's answer. It comes once. */
@@ -12,17 +12,19 @@ export type BehaviorProps = {
 
 export function useBehavior({ behavior: { onAnswer, onClarify, messageBox } }: AlertPermissionProps): AlertPermissionBehavior {
   const [closed, setClosed] = useState(false);
-  const reply = useReply(messageBox, 'clarifying question:', onClarify);
+  const field = useField((question) => {
+    onClarify(question);
+    moveKeyboard(messageBox);
+  });
   const finish = (answer: 'deny' | 'allow') => {
     setClosed(true);
     onAnswer(answer);
-    reply.leave();
     moveKeyboard(messageBox);
   };
 
-  // Command+Enter and Control+Enter, before anything on the page hears them: the message box would send the draft.
+  // Command+Enter and Control+Enter, before anything on the page hears them: the message box would send the words in it.
   useEffect(() => {
-    if (closed || reply.writing) return;
+    if (closed || field.open) return;
     const press = (event: KeyboardEvent) => {
       const allows = event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey;
       // A key that was down before the card came is not an answer.
@@ -39,12 +41,13 @@ export function useBehavior({ behavior: { onAnswer, onClarify, messageBox } }: A
     parts: {
       root: { hidden: closed },
       deny: { onClick: () => finish('deny') },
-      clarify: { 'aria-pressed': reply.writing, onClick: () => reply.begin() },
+      clarify: field.button,
       allow: {
         onClick: () => finish('allow'),
         // The browser makes a click of these keys. Only the shortcut allows from the keyboard.
         onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') event.preventDefault(); },
       },
+      input: field.input,
     },
   };
 }

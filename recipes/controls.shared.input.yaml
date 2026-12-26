@@ -1,0 +1,58 @@
+id: controls.shared.input
+isVariantOf: none
+description: One line that a person types in. Its label is above it, or only a screen reader hears it. A description can be below it. Hover turns the words blue. While the keyboard is in it, the words are cream and the field glows.
+tier: 2
+platform: desktop
+lifecycle: draft
+
+slots:                      # what goes inside. Different on each field. What a person types is not a slot: it belongs to the app
+  label:       { part: label, accepts: [text], min: 1, max: 1 }
+  placeholder: { part: placeholder, accepts: [text], max: 1 }
+  description: { part: description, accepts: [text], max: 1 }
+
+props:                      # what you choose. Different on each field
+  disabled:      { type: boolean, default: false }
+  isLabelHidden: { type: boolean, default: false }
+
+examples:
+  default: { label: Workspace name, placeholder: Name your workspace, description: You can change it later. }
+
+fixed:                      # the same on every field
+  anatomy:
+    root:
+      contains: [label, control, description]
+      font-family: "{controls.shared.input.family}"
+      font-size: "{controls.shared.input.text-size}"
+      line-height: "{controls.shared.input.text-line}"
+      font-weight: "{controls.shared.input.text-weight}"
+    label:             # slot
+      color: "{controls.shared.input.foreground}"
+      margin-bottom: "{controls.shared.input.label-gap}"
+    control:           # the box that you see. The states paint it
+      layerStyle: controls.shared.input.cloud
+      contains: [input]
+      color: "{controls.shared.input.foreground}"
+      border-radius: "{controls.shared.input.radius}"
+    input:             # what a person types in
+      contains: [placeholder]
+      width: 100%
+      min-height: "{controls.shared.input.min-height}"
+      padding: "{controls.shared.input.block-inset} {controls.shared.input.control-inset}"
+    placeholder:       # slot
+      color: "{controls.shared.input.supporting-ink}"
+    description:       # slot
+      color: "{controls.shared.input.supporting-ink}"
+      margin-top: "{controls.shared.input.description-gap}"
+
+  rules:                    # focus beats hover, and the label and the description keep their look
+    - { id: hover, when: { state: hover }, control: { layerStyle: controls.shared.input.cloud-hover, color: "{controls.shared.input.hover-foreground}" } }
+    - id: focus
+      when: { state: focus }
+      control:
+        layerStyle: controls.shared.input.cloud-focus
+        color: "{controls.shared.input.focus-foreground}"
+        box-shadow: "{controls.shared.input.cloud.inset} {controls.shared.input.cloud.inset} {controls.shared.input.focus-glow-blur} color-mix(in srgb, {controls.shared.input.focus-glow-ink} {controls.shared.input.focus-glow-opacity}, transparent)"
+    - { id: disabled, when: { disabled: true }, control: { opacity: "{controls.shared.input.cloud.disabled-alpha}" } }
+    - { id: label-hidden, when: { isLabelHidden: true }, label: { display: none } }
+
+  accessibility: { input: { role: textbox, aria-labelledby: label, aria-describedby: description } }

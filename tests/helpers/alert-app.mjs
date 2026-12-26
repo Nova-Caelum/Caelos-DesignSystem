@@ -17,20 +17,12 @@ const APP = `
   function App({ children: card, slow = false, later = false, strict = false }) {
     const [open, setOpen] = useState(!later);
     const box = useRef(null);
-    const listeners = useRef(new Set());
     window.showCard = () => flushSync(() => setOpen(true));
     window.takeCard = () => flushSync(() => setOpen(false));
     const heard = (what) => { record.heard.push(what); if (!slow) setOpen(false); };
-    const [messageBox] = useState({
-      read: () => box.current.value,
-      write: (words) => { box.current.value = words; },
-      focus: () => box.current.focus(),
-      onSend: (listener) => { listeners.current.add(listener); return () => { listeners.current.delete(listener); }; },
-    });
+    const messageBox = { focus: () => box.current.focus() };
     const send = () => {
-      const words = box.current.value;
-      if ([...listeners.current].some((listener) => listener(words))) return;
-      record.sent.push(words);
+      record.sent.push(box.current.value);
       box.current.value = '';
     };
     const behavior = {
@@ -68,23 +60,38 @@ async function open(browser, card, how = '') {
       }
       throw new Error(`the keyboard does not reach ${name}`);
     },
-    /** What the app heard, the messages it sent, the words in the box, and where the keyboard is. */
+    /** What the app heard, the messages it sent, the words in the box and in the open field, and where the keyboard is. */
     told: () => page.evaluate(() => {
       const at = document.activeElement;
-      const name = at.id || at.getAttribute('aria-label') || at.textContent;
+      const field = [...document.querySelectorAll('input')].find((one) => one.checkVisibility());
+      const name = at === field ? 'field' : at.id || at.getAttribute('aria-label') || at.textContent;
       const { heard, sent, behind } = window.record;
-      return { heard, sent, behind, box: document.querySelector('#box').value, keyboard: at === document.body ? 'nowhere' : name };
+      return {
+        heard, sent, behind, box: document.querySelector('#box').value, field: field?.value ?? 'closed',
+        keyboard: at === document.body ? 'nowhere' : name,
+      };
     }),
     look: (name) => page.button(name).evaluate((element) => {
       const { color, backgroundColor, backgroundImage, boxShadow, backdropFilter } = getComputedStyle(element);
       return { color, backgroundColor, backgroundImage, boxShadow, backdropFilter, drawings: element.querySelectorAll('svg').length };
     }),
     pressed: (name) => page.button(name).getAttribute('aria-pressed'),
+    /** What a screen reader hears about a button that opens a field: the state, and which element it opens. */
+    async opened(name) {
+      const { state, opens } = await page.button(name).evaluate((element) => ({
+        state: element.getAttribute('aria-expanded'), opens: document.getElementById(element.getAttribute('aria-controls'))?.tagName,
+      }));
+      assert.equal(opens, 'INPUT', name);
+      assert.equal(await page.pressed(name), null, `${name} opens something, and it is not a switch`);
+      return state === 'true';
+    },
+    /** Where a part of the card is, by the end of its class. */
+    place: (part) => page.locator(`[class*=alert-][class$=__${part}]`).filter({ visible: true }).last().boundingBox(),
   });
 }
 
 // What `told` gives when nothing happened yet.
-const QUIET = { heard: [], sent: [], behind: 0, box: DRAFT, keyboard: 'nowhere' };
+const QUIET = { heard: [], sent: [], behind: 0, box: DRAFT, field: 'closed', keyboard: 'nowhere' };
 
 /**
  * Every step of a sentence on its own page, in Chromium and in Safari's engine: [its name, what a person does, `how`].
@@ -103,32 +110,108 @@ export async function steps(card, all) {
 }
 
 /**
- * The app takes the card away, whatever the person was doing: a draft that is put away comes back, and other words in
- * the box stay as they are. `write` is the button that starts a reply. `finish` answers the card.
+ * What the two Alerts say the same about their field: `write` is the button that opens it, `name` is what a screen
+ * reader hears, and `sends` is what the app hears and what a person sees when the words "my own" are sent.
  */
-export const takenAway = (write, start, finish) => {
-  const take = (page) => page.evaluate(() => window.takeCard());
-  const whileWriting = async (page, same) => {
+export const fieldSteps = (write, name, sends) => [
+  ['the field opens, the keyboard goes there, and the button looks the same', async (page, same) => {
+    const look = await page.look(write);
+    assert.equal(await page.opened(write), false);
+    assert.equal(await page.getByRole('textbox', { name, exact: true }).count(), 0);
+    await page.press(write);
+    await same({ field: '', keyboard: 'field' });
+    assert.equal(await page.opened(write), true);
+    assert.deepEqual(await page.look(write), look);
+    assert.equal(look.drawings, 0, 'no check mark');
+    const field = page.getByRole('textbox', { name, exact: true });
+    assert.equal(await field.getAttribute('placeholder'), name);
+    assert.equal(await page.getByText(name, { exact: true }).filter({ visible: true }).count(), 0, 'only a screen reader hears the label');
+  }],
+  ['Enter sends the words', async (page, same) => {
+    await page.press(write);
+    await page.keyboard.type('  my own ');
+    await page.keyboard.press('Enter');
+    await same(sends);
+    assert.equal(await page.opened(write), false);
+  }],
+  ['the same in StrictMode', async (page, same) => {
     await same();
     await page.press(write);
-    await page.keyboard.type('half a rep');
-    await same({ box: `${start}half a rep`, keyboard: 'box' });
-    await take(page);
-    await same({ keyboard: 'box' });
-  };
-  const withOtherWords = (before, heard) => async (page, same) => {
-    await before(page);
-    await page.fill('#box', 'new words');
-    await take(page);
-    await same({ heard, box: 'new words', keyboard: 'box' });
-  };
-  return [
-    ['the app takes the card away, and the draft comes back exactly', whileWriting],
-    ['the same in StrictMode', whileWriting, 'strict'],
-    ['the app takes a card away that nobody used, and the words in the box stay', withOtherWords(async () => {}, []), 'strict'],
-    ['the app takes the card away late, and the words written since stay', withOtherWords(async (page) => {
-      await page.press(write);
-      await finish.press(page);
-    }, finish.heard), 'slow strict'],
-  ];
-};
+    await page.keyboard.type('my own');
+    await page.keyboard.press('Enter');
+    await same(sends);
+  }, 'strict'],
+  ['a double Enter does nothing more', async (page, same) => {
+    await page.press(write);
+    await page.keyboard.type('my own');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await same(sends);
+  }],
+  ['an Enter that stays down does nothing more', async (page, same) => {
+    await page.press(write);
+    await page.keyboard.type('my own');
+    await page.keyboard.down('Enter');
+    await page.pause();
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await same(sends);
+  }],
+  ['an empty one is not sent', async (page, same) => {
+    await page.press(write);
+    await page.keyboard.press('Enter');
+    await same({ field: '', keyboard: 'field' });
+    await page.keyboard.type('  ');
+    await page.keyboard.press('Enter');
+    await same({ field: '  ', keyboard: 'field' });
+  }],
+  ['the Enter that ends a word of an input method sends nothing', async (page, same) => {
+    await page.press(write);
+    await page.keyboard.type('my own');
+    // A browser says so in two ways: `isComposing`, and in Safari the key code 229.
+    for (const more of [{ isComposing: true }, { keyCode: 229 }]) {
+      await page.locator('input:focus').dispatchEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...more });
+    }
+    await same({ field: 'my own', keyboard: 'field' });
+  }],
+  ['a second press only moves the keyboard back', async (page, same) => {
+    await page.press(write);
+    await page.keyboard.type('my');
+    await page.click('#box');
+    await same({ field: 'my', keyboard: 'box' });
+    await page.press(write);
+    await same({ field: 'my', keyboard: 'field' });
+    assert.equal(await page.opened(write), true);
+    await page.keyboard.type(' own');
+    await page.keyboard.press('Enter');
+    await same(sends);
+  }],
+  ['a double-click opens it once', async (page, same) => {
+    await page.button(write).dblclick();
+    await same({ field: '', keyboard: 'field' });
+  }],
+  ...['Enter', 'Space'].map((key) => [`${key} on the button, pressed twice, writes and sends nothing`, async (page, same) => {
+    await page.reach(write);
+    await page.keyboard.press(key);
+    await page.keyboard.press(key);
+    await same({ field: '', keyboard: 'field' });
+    await page.keyboard.type('my own');
+    await page.pause();
+    await page.keyboard.press('Enter');
+    await same(sends);
+  }]),
+  ['the message box sends as always, also while the field is open', async (page, same) => {
+    await page.press(write);
+    await page.keyboard.type('my');
+    await page.click('#box');
+    await page.keyboard.press('Enter');
+    await same({ sent: [DRAFT], box: '', field: 'my', keyboard: 'box' });
+  }],
+  ['the app takes the card away, and the draft was never touched', async (page, same) => {
+    await page.press(write);
+    await page.keyboard.type('my');
+    await page.evaluate(() => window.takeCard());
+    await same();
+  }, 'strict'],
+];

@@ -55,7 +55,7 @@ fixed:                      # the same on every Permission Alert
       line-height: "{overlays.shared.alert.kicker-line}"
       color: "color-mix(in srgb, {overlays.shared.alert.kicker-color} {primitives.shared.typography.on-attention-alpha}, transparent)"
     body:
-      contains: [description, command, actions]
+      contains: [description, command, actions, input]
       padding-left: "calc({overlays.shared.alert.icon-size} + {overlays.shared.alert.icon-gap})"
     description:       # slot
       font-size: "{overlays.shared.alert.body-size}"
@@ -85,6 +85,11 @@ fixed:                      # the same on every Permission Alert
       slots: { label: Allow, keyboard-shortcut: [Command, CornerDownLeft] }
       props: { variant: primary, size: md }
       justify-self: end
+    input:                 # there only while you write
+      component: controls.shared.input
+      slots: { label: Clarifying question, placeholder: Clarifying question }
+      props: { isLabelHidden: true }
+      margin-top: "{base.space.px-15}"
 
   rules:
     - id: narrow
@@ -95,12 +100,12 @@ fixed:                      # the same on every Permission Alert
 
   behavior:
     open:    The keyboard stays where it was.
-    deny:    The request is refused, the card closes and the keyboard goes to the message box. If your draft was put away, it comes back.
-    clarify: Your draft is put away, "clarifying question:" starts the message box, and the keyboard goes there. The request stays open. While you write, its look does not change, and a second press does nothing new. When you send, only the words after "clarifying question:" go, and your draft comes back. An empty one is not sent. If the app takes the card away, the draft comes back to the message box.
-    allow:   The request goes ahead, the card closes and the keyboard goes to the message box. If your draft was put away, it comes back. Enter alone never allows, even when the keyboard is on Allow.
-    keyboard: { Meta+Enter: allow, Control+Enter: allow }   # works everywhere while the card is up, but not while Clarify is on
+    deny:    The request is refused, the card closes and the keyboard goes to the message box.
+    clarify: A text field opens below the buttons, and the keyboard goes there. The request stays open. Enter sends the words as your question, the field closes and the keyboard goes to the message box. An empty one is not sent. While the field is open, a second press on Clarify only moves the keyboard back to it.
+    allow:   The request goes ahead, the card closes and the keyboard goes to the message box. Enter alone never allows, even when the keyboard is on Allow or in the text field.
+    keyboard: { Meta+Enter: allow, Control+Enter: allow }   # works everywhere while the card is up, but not while the text field is open
 
-  accessibility: { role: dialog, aria-labelledby: title, aria-describedby: description, clarify: { aria-pressed: true while you write } }
+  accessibility: { role: dialog, aria-labelledby: title, aria-describedby: description, clarify: { aria-expanded: true while the text field is open, aria-controls: input } }
 
   needs-from-host:
     text-size: 14px

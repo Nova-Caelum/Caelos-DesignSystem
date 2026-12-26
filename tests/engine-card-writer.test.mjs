@@ -83,7 +83,7 @@ test('every line of a part weighs one class, and the holding card weighs two', (
       for (const one of selector.split(/,\s*(?![^()]*\))/)) {
         let bare = one;
         for (let before; before !== bare;) { before = bare; bare = bare.replace(/:where\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g, ''); }
-        bare = bare.replace('::before', '');
+        bare = bare.replace(/::(before|placeholder)$/, '');
         const classes = bare.match(/\.[\w-]+/g) ?? [];
         assert.doesNotMatch(bare, /\[|:/, `a condition outside :where() in ${one}`);
         assert.ok(classes.length === 1 || (classes.length === 2 && classes[0] === classes[1]), one);
@@ -188,9 +188,12 @@ test('the cursor on anything you can press', () => {
   assert.equal(recipes.defaults.behavior.cursor, 'pointer on anything you can press, not-allowed when it is disabled, auto everywhere else');
   const button = (className) => [[className, 'pointer'], [`${className}:where(:disabled)`, 'not-allowed']];
   const own = { Button: 'button', ButtonAnswer: 'button-answer', ButtonMenuRow: 'button-menu-row' };
+  // You type in a text field: auto gives it the text cursor of the browser.
+  const field = [['.caelos-desktop-input__input', 'auto'], ['.caelos-desktop-input__input:where(:disabled)', 'not-allowed']];
   for (const platform of PLATFORMS) {
     for (const { name, files } of every[platform].results) {
-      assert.deepEqual(cursors(files[`${name}.css`]), own[name] ? button(`.caelos-${platform}-${own[name]}`) : [], `${platform} ${name}`);
+      const expected = own[name] ? button(`.caelos-${platform}-${own[name]}`) : name === 'Input' ? field : [];
+      assert.deepEqual(cursors(files[`${name}.css`]), expected, `${platform} ${name}`);
     }
   }
   // A part that is a button of its own.

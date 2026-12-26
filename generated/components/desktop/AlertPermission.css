@@ -98,6 +98,9 @@
 .caelos-desktop-alert-permission__allow.caelos-desktop-alert-permission__allow {
   justify-self: end;
 }
+.caelos-desktop-alert-permission__input.caelos-desktop-alert-permission__input {
+  margin-top: var(--base-space-px-15);
+}
 @container caelos-desktop-alert-permission (max-width: 384px) {
   .caelos-desktop-alert-permission__body {
     padding-left: 0;

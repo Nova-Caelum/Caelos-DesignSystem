@@ -1129,7 +1129,8 @@
               "textHierarchy": "Rest: muted label and entered field text; dim supporting and placeholder text. Hover: editable field text uses hover-foreground blue. Focus: entered text uses the primary text role across text, search and multiline inputs; labels and supporting copy keep their own roles. Focus retains its Cloud wash and soft glow. Disabled and error treatments remain distinct."
             },
             "statusBefore": "partial",
-            "statusRuling": "Daniel 2026-12-04"
+            "statusRuling": "Daniel 2026-12-04",
+            "platform": "desktop"
           }
         },
         "label-gap": {
