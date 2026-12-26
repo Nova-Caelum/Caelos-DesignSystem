@@ -226,6 +226,8 @@
 :where(.caelos-desktop-button[data-size="md"]) .caelos-desktop-button__label {
   font-size: var(--base-type-size-px-13);
   line-height: var(--base-type-line-px-19-5);
+  letter-spacing: calc(var(--base-type-tracking-ui) * 1em);
+  word-spacing: calc(var(--base-type-word-spacing-ui) * 1em);
 }
 :where(.caelos-desktop-button[data-size="md"][data-variant="primary"]) .caelos-desktop-button__label {
   font-size: var(--base-type-size-px-10-5);

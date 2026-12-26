@@ -216,6 +216,23 @@ test('the line of an icon is 1/12 of its frame, in the files that ship for each 
   }
 });
 
+test('the letters and words of a Button are spaced for the size of its label, not for the size of the Button', async () => {
+  const [ui, primary, words] = ['tracking-ui', 'tracking-ui-primary', 'word-spacing-ui']
+    .map((name) => Number(new RegExp(`--base-type-${name}: ([\\d.]+);`).exec(tokens)[1]));
+  for (const platform of PLATFORMS) {
+    for (const size of ['md', 'lg']) {
+      for (const variant of VARIANTS) {
+        const page = await draw(blink, platform, `<C.Button label="Allow this one" size="${size}" variant="${variant}" />`);
+        const label = Object.values(await computed(page, `.caelos-${platform}-button__label`, ['fontSize', 'letterSpacing', 'wordSpacing'])).map(parseFloat);
+        const [text] = label;
+        const wanted = [text, text * (size === 'md' && variant === 'primary' ? primary : ui), text * words];
+        assert.deepEqual(label.map((number) => number.toFixed(3)), wanted.map((number) => number.toFixed(3)), `${platform} ${size} ${variant}`);
+        await page.close();
+      }
+    }
+  }
+});
+
 // ---------------------------------------------------------------- a card that is new to the repo
 
 test('a slot that takes free content draws what the screen puts in it, and the text has the default size of the platform', async () => {
