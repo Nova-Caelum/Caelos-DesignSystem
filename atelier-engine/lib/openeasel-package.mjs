@@ -44,24 +44,31 @@ function exportNames(source, path, expected = []) {
 // Input is a trusted local public catalog checkout and a fresh package shadow.
 // Compile its actual entry, preserving all its named exports. Hoist side-effect
 // CSS into one explicitly importable file so Node can render without a loader.
+// The components go to the top of the runtime folder, and what they import from
+// src/ goes below them, such as behavior/.
 function compileLegacy(checkout, shadow, runtime, name, {platform, types}) {
   const ts = createRequire(join(checkout, 'package.json'))('typescript');
   const rootDir = dirname(join(shadow, componentsOf(platform)));
+  const placed = path => join(runtime, relative(path.startsWith(rootDir + sep) ? rootDir : join(shadow, 'src'), path));
   const program = ts.createProgram([join(rootDir, 'index.ts')], {
-    rootDir, outDir: runtime, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext,
+    rootDir: shadow, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext,
     moduleResolution: ts.ModuleResolutionKind.Bundler, jsx: ts.JsxEmit.ReactJSX,
     strict: true, types: ['react'], declaration: true, noEmitOnError: true,
     typeRoots: [join(dirname(shadow), 'node_modules/@types')],
   });
   const styles = new Set();
-  const result = program.emit(undefined, (path, body) => {
+  const result = program.emit(undefined, (source, body) => {
+    const path = placed(source);
     assert(path.startsWith(runtime + sep));
     const code = body.replace(/^import ['"](\.\/[^'"]+\.css)['"];\n/gm, (_, name) => {
-      const css = resolve(rootDir, relative(runtime,dirname(path)),name);
+      const css = resolve(dirname(source), name);
       assert(css.startsWith(rootDir + sep));
       styles.add(css);
       return '';
-    }).replace(/^((?:import|export) [^;\n]+ from ['"]\.\/[^'".]+)(['"]);$/gm, '$1.js$2;');
+    }).replace(/^((?:import|export) [^;\n]+ from ['"])(\.[^'"]+)(['"];)$/gm, (_, start, name, end) => {
+      const found = relative(dirname(path), placed(resolve(dirname(source), name)));
+      return start + (found.startsWith('.') ? found : './' + found) + '.js' + end;
+    });
     const entry = path === join(runtime, 'index.js') || path === join(runtime, 'index.d.ts');
     const additions = entry ? 'export { default, default as ' + name + ' } from "./scoped/components.js";\n' +
       (path.endsWith('.d.ts') ? 'export type { ' + types.join(', ') + ' } from "./scoped/components.js";\n' : '') : '';

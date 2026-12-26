@@ -1,0 +1,130 @@
+/* Written by the engine from recipes/overlays.shared.alert-permission.yaml. Do not edit it: change the card. */
+.caelos-desktop-alert-permission--space {
+  container-type: inline-size;
+  container-name: caelos-desktop-alert-permission;
+  width: 100%;
+}
+.caelos-desktop-alert-permission,
+.caelos-desktop-alert-permission__header,
+.caelos-desktop-alert-permission__title,
+.caelos-desktop-alert-permission__tag,
+.caelos-desktop-alert-permission__body,
+.caelos-desktop-alert-permission__description,
+.caelos-desktop-alert-permission__command,
+.caelos-desktop-alert-permission__actions {
+  background-color: transparent;
+  background-image: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  border: none;
+  outline: none;
+  padding: 0;
+  margin: 0;
+  gap: 0;
+  display: block;
+  box-sizing: border-box;
+}
+.caelos-desktop-alert-permission {
+  font-family: var(--primitives-shared-typography-family-ui);
+  font-weight: var(--base-type-weight-medium);
+  color: var(--primitives-shared-typography-tone-default);
+  text-shadow: none;
+  text-decoration-line: none;
+  width: 100%;
+  padding: var(--overlays-shared-alert-padding-top) var(--primitives-shared-spacing-inset-compact) var(--primitives-shared-spacing-inset-compact) var(--primitives-shared-spacing-inset-compact);
+  border: var(--overlays-shared-alert-edge-width) solid color-mix(in srgb, var(--primitives-shared-surface-hairline-color) calc(var(--primitives-shared-surface-hairline-alpha) * 100%), transparent);
+  border-radius: var(--overlays-shared-alert-radius);
+  font-size: var(--host-text-size, 14px);
+  line-height: var(--host-line-height, 1.55);
+  letter-spacing: calc(var(--base-type-tracking-ui) * var(--base-type-size-px-13));
+  word-spacing: calc(var(--base-type-word-spacing-ui) * var(--base-type-size-px-13));
+  background-color: color-mix(in srgb, var(--overlays-shared-alert-progress-color) calc(var(--overlays-shared-alert-bed-alpha) * 100%), var(--primitives-shared-surface-layer-elevated));
+  background-image: linear-gradient(calc(var(--overlays-shared-alert-wash-angle) * 1deg), color-mix(in srgb, var(--overlays-shared-alert-progress-color) calc(var(--primitives-shared-surface-button-wash-rest-alpha) * 100%), transparent), transparent calc(var(--overlays-shared-alert-wash-end) * 100%));
+  box-shadow: var(--base-space-px-0) var(--primitives-shared-surface-shadow-elevated-wide-offset-y) var(--primitives-shared-surface-shadow-elevated-wide-blur) color-mix(in srgb, var(--primitives-shared-surface-shadow-ink) calc(var(--primitives-shared-surface-shadow-elevated-wide-opacity) * 100%), transparent), var(--base-space-px-0) var(--primitives-shared-surface-shadow-elevated-close-offset-y) var(--primitives-shared-surface-shadow-elevated-close-blur) color-mix(in srgb, var(--primitives-shared-surface-shadow-ink) calc(var(--primitives-shared-surface-shadow-elevated-close-opacity) * 100%), transparent), 0 0 var(--overlays-shared-alert-glow-blur) color-mix(in srgb, var(--overlays-shared-alert-progress-color) calc(var(--primitives-shared-surface-attention-glow-alpha) * 100%), transparent);
+}
+.caelos-desktop-alert-permission__header {
+  display: flex;
+  align-items: center;
+  gap: var(--overlays-shared-alert-icon-gap);
+  flex-wrap: wrap;
+}
+.caelos-desktop-alert-permission__icon.caelos-desktop-alert-permission__icon {
+  width: var(--overlays-shared-alert-icon-size);
+  height: var(--overlays-shared-alert-icon-size);
+  color: var(--overlays-shared-alert-progress-color);
+}
+.caelos-desktop-alert-permission__title {
+  font-size: var(--overlays-shared-alert-title-size);
+  font-weight: var(--overlays-shared-alert-title-weight);
+  line-height: var(--overlays-shared-alert-title-line);
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.caelos-desktop-alert-permission__tag {
+  white-space: nowrap;
+  font-size: var(--overlays-shared-alert-hint-size);
+  line-height: var(--overlays-shared-alert-kicker-line);
+  color: color-mix(in srgb, var(--overlays-shared-alert-kicker-color) calc(var(--primitives-shared-typography-on-attention-alpha) * 100%), transparent);
+}
+.caelos-desktop-alert-permission__body {
+  padding-left: calc(var(--overlays-shared-alert-icon-size) + var(--overlays-shared-alert-icon-gap));
+}
+.caelos-desktop-alert-permission__description {
+  font-size: var(--overlays-shared-alert-body-size);
+  line-height: var(--host-line-height, 1.55);
+  color: var(--primitives-shared-typography-tone-muted);
+  margin-top: var(--overlays-shared-alert-fine-gap);
+}
+.caelos-desktop-alert-permission__command {
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--base-space-px-6) var(--base-space-px-9) var(--base-space-px-6) var(--base-space-px-9);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--primitives-shared-typography-family-mono);
+  font-size: var(--primitives-shared-typography-size-code);
+  color: var(--primitives-shared-typography-tone-muted);
+  background-color: color-mix(in srgb, var(--primitives-shared-surface-layer-chrome) calc(var(--primitives-shared-surface-command-fill-alpha) * 100%), transparent);
+  border-radius: var(--primitives-shared-surface-command-radius);
+  margin-top: var(--base-space-px-9);
+}
+.caelos-desktop-alert-permission__actions {
+  display: grid;
+  grid-template-columns: max-content max-content minmax(0, 1fr);
+  align-items: center;
+  gap: var(--primitives-shared-spacing-inline-cluster);
+  margin-top: var(--base-space-px-15);
+}
+.caelos-desktop-alert-permission__allow.caelos-desktop-alert-permission__allow {
+  justify-self: end;
+}
+@container caelos-desktop-alert-permission (max-width: 384px) {
+  .caelos-desktop-alert-permission__body {
+    padding-left: 0;
+  }
+}
+@container caelos-desktop-alert-permission (max-width: 384px) {
+  .caelos-desktop-alert-permission__actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container caelos-desktop-alert-permission (max-width: 384px) {
+  .caelos-desktop-alert-permission__allow.caelos-desktop-alert-permission__allow {
+    justify-self: stretch;
+  }
+}
+@container caelos-desktop-alert-permission (max-width: 384px) {
+  .caelos-desktop-alert-permission__allow.caelos-desktop-alert-permission__allow :where(.caelos-desktop-button__keyboard-shortcut) {
+    display: none;
+  }
+}
+.caelos-desktop-alert-permission:where([hidden]),
+.caelos-desktop-alert-permission__header:where([hidden]),
+.caelos-desktop-alert-permission__title:where([hidden]),
+.caelos-desktop-alert-permission__tag:where([hidden]),
+.caelos-desktop-alert-permission__body:where([hidden]),
+.caelos-desktop-alert-permission__description:where([hidden]),
+.caelos-desktop-alert-permission__command:where([hidden]),
+.caelos-desktop-alert-permission__actions:where([hidden]) {
+  display: none;
+}

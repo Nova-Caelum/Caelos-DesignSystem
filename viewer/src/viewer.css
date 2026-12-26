@@ -276,6 +276,14 @@ h1 {
   padding: var(--sys-space-inset-compact);
 }
 
+/* A card with its own space (StateCard.tsx finds it) takes the width that the app gives it, and this place is narrower
+   than a chat. So the card is laid out at 360px, and StateCard.tsx scales it down to its place. */
+.live-component[data-own-space] > * {
+  flex: none;
+  transform-origin: top left;
+  width: calc(var(--base-size-px-280) + var(--base-size-px-60) + var(--base-size-px-20));
+}
+
 .unavailable { color: var(--sys-color-peach-gold); }
 .swatch-list {
   display: flex;

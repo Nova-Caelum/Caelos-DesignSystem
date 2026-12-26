@@ -1,6 +1,10 @@
 /* Written by the engine from recipes/controls.shared.button.yaml. Do not edit it: change the card. */
 .caelos-desktop-button {
   all: unset;
+  cursor: pointer;
+}
+.caelos-desktop-button:where(:disabled) {
+  cursor: not-allowed;
 }
 .caelos-desktop-button,
 .caelos-desktop-button__label,

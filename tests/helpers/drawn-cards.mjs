@@ -1,5 +1,6 @@
 // What the browser checks of the written cards share: a real browser, and a page with some cards on it.
 import { createRequire } from 'node:module';
+import { after } from 'node:test';
 
 import { bundle, cssOf, folder, tokens } from './written-cards.mjs';
 
@@ -16,6 +17,21 @@ export async function safari() {
   } catch (error) {
     throw new Error(`WebKit does not start. Run "npx playwright install webkit", or set CAELOS_WEBKIT_EXECUTABLE to the pw_run.sh of an installed build. ${error.message}`);
   }
+}
+
+/**
+ * Chromium and Safari's engine, for a file of checks that runs in both: gives the function that gets them. The first
+ * check that asks starts them, and they close after the last one. A browser that stays open keeps the run from ending,
+ * so when one does not start, the other one closes.
+ */
+export function bothBrowsers() {
+  let started;
+  const start = async () => {
+    const blink = await chrome();
+    try { return [blink, await safari()]; } catch (error) { await blink.close(); throw error; }
+  };
+  after(async () => { await Promise.all((await started?.catch(() => []) ?? []).map((browser) => browser.close())); });
+  return () => (started ??= start());
 }
 
 // A page with some JSX drawn on it by React, from the written `files` of `platform`. C holds the components,

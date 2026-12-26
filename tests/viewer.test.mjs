@@ -14,10 +14,13 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { classOf } from '../atelier-engine/lib/card-parts.mjs';
 import { loadCatalog, loadRecipes } from '../atelier-engine/lib/recipe.mjs';
 import { materialRecipe } from '../src/material-preset.mjs';
 import { readManifest } from '../scripts/figma-reference/manifest.mjs';
+import { answerForGithub } from '../viewer/check-viewer.mjs';
+import { chrome } from './helpers/drawn-cards.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const fixtureRoot = path.join(root, 'tests/fixtures/viewer');
@@ -960,6 +963,88 @@ for (const platform of ['desktop', 'mobile']) {
     }
   });
 }
+
+test('the page of built components draws a card with a behavior file in an empty app, and gives nothing extra to one without', () => {
+  const hasFile = ({ card }) => existsSync(path.join(root, 'src/behavior', `${card}.ts`));
+  const written = liveGeneration.cards.written;
+  for (const name of ['AlertPermission', 'AlertQuestion']) assert.ok(written.some((item) => item.name === name && hasFile(item)), name);
+  assert.ok(written.some((item) => !hasFile(item)));
+  const page = cardMarkup(tierMarkup('recipes'));
+  for (const item of written) {
+    const card = recipeCard(item.card);
+    const className = classOf(card, item.platform);
+    const cards = page.filter((markup) => markup.includes(`class="${className}"`));
+    assert.ok(cards.length > 0, item.name);
+    for (const markup of cards) {
+      assert.match(markup, /data-preview="live"/u, item.name);
+      assert.doesNotMatch(markup, / behavior=/u, `${item.name}: the app's part is not an attribute of the page`);
+      if (!hasFile(item)) continue;
+      const { title = card.examples.default.question[0].title } = card.examples.default;
+      assert.ok(markup.replaceAll('&#x27;', "'").replaceAll('&quot;', '"').includes(title), `${item.name} shows its example`);
+    }
+  }
+});
+
+test('in a browser, the cards with a behavior file work on the page of built components', async () => {
+  const browser = await chrome();
+  try {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+    await answerForGithub(page);
+    await page.goto(`${pathToFileURL(path.join(workspace, 'live-dist/index.html')).href}#tier-recipes`);
+    const permission = page.getByRole('dialog', { name: recipeCard('overlays.shared.alert-permission').examples.default.title }).first();
+    const before = await page.getByRole('dialog').count();
+    await permission.getByRole('button', { name: 'Clarify' }).click();
+    await permission.getByRole('button', { name: 'Deny' }).click();
+    assert.equal(await page.getByRole('dialog').count(), before - 1, 'the card that heard Deny closes, and no other');
+    const [first, second] = recipeCard('overlays.shared.alert-question').examples.default.question.map(({ title }) => title);
+    await page.getByRole('group', { name: first }).getByRole('button', { name: 'Next question' }).first().click();
+    assert.ok(await page.getByRole('group', { name: second }).first().isVisible());
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test('a card with its own space is laid out at 360px, and drawn as large as its place', async () => {
+  const browser = await chrome();
+  try {
+    const page = await browser.newPage();
+    await answerForGithub(page);
+    await page.goto(`${pathToFileURL(path.join(workspace, 'live-dist/index.html')).href}#tier-recipes`);
+    const measured = () => page.locator('.live-component > *').evaluateAll((cards) => cards
+      .filter((card) => getComputedStyle(card).containerType !== 'normal')
+      .map((card) => {
+        const drawn = card.getBoundingClientRect();
+        const place = card.parentElement.getBoundingClientRect();
+        const edge = parseFloat(getComputedStyle(card.parentElement).padding);
+        return {
+          name: card.className, width: card.offsetWidth, height: card.offsetHeight,
+          left: drawn.left - place.left - edge, right: place.right - edge - drawn.right,
+          top: drawn.top - place.top - edge, bottom: place.bottom - edge - drawn.bottom,
+          readout: card.closest('.state-card').querySelector('.card-heading span').textContent,
+        };
+      }));
+    const check = (cards) => {
+      for (const { name, width, height, left, right, top, bottom, readout } of cards) {
+        assert.equal(width, 360, name);
+        for (const [side, room] of Object.entries({ left, right, top, bottom })) assert.ok(Math.abs(room) < 0.1, `${name}, ${side}: ${room}px`);
+        assert.equal(readout, `360 × ${height} px`, name);
+      }
+    };
+    await page.waitForFunction(() => !document.body.innerText.includes('Measuring'));
+    const before = await measured();
+    for (const alert of ['alert-permission', 'alert-question']) assert.ok(before.some(({ name }) => name.includes(alert)), alert);
+    check(before);
+    // The next question has another height. Its place follows.
+    const [{ title }] = recipeCard('overlays.shared.alert-question').examples.default.question;
+    await page.getByRole('group', { name: title }).getByRole('button', { name: 'Next question' }).first().click();
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const after = await measured();
+    assert.notDeepEqual(after.map(({ height }) => height), before.map(({ height }) => height));
+    check(after);
+  } finally { await browser.close(); }
+});
 
 test('the page of built components gives the reason for each card and platform that is not built', () => {
   const list = JSON.parse(readFileSync(path.join(root, 'token_catalog/cards-not-built.json'), 'utf8'));

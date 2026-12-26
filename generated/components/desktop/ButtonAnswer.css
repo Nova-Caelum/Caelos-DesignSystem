@@ -1,0 +1,109 @@
+/* Written by the engine from recipes/controls.shared.button-answer.yaml. Do not edit it: change the card. */
+.caelos-desktop-button-answer {
+  all: unset;
+  cursor: pointer;
+}
+.caelos-desktop-button-answer:where(:disabled) {
+  cursor: not-allowed;
+}
+.caelos-desktop-button-answer,
+.caelos-desktop-button-answer__label {
+  background-color: transparent;
+  background-image: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  border: none;
+  outline: none;
+  padding: 0;
+  margin: 0;
+  gap: 0;
+  display: block;
+  box-sizing: border-box;
+}
+.caelos-desktop-button-answer {
+  font-family: var(--primitives-shared-typography-family-ui);
+  font-weight: var(--base-type-weight-medium);
+  letter-spacing: calc(var(--base-type-tracking-ui) * 1em);
+  word-spacing: calc(var(--base-type-word-spacing-ui) * 1em);
+  color: var(--primitives-shared-typography-tone-default);
+  text-shadow: none;
+  text-decoration-line: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  white-space: normal;
+  width: 100%;
+  height: auto;
+  min-height: var(--base-size-px-36);
+  padding: var(--base-space-px-8) var(--base-space-px-16) var(--base-space-px-8) var(--base-space-px-24);
+  gap: var(--base-space-px-15);
+  border: 1px solid transparent;
+  border-radius: var(--base-radius-px-10);
+  font-size: var(--base-type-size-px-13);
+  line-height: var(--base-type-line-px-19-5);
+}
+.caelos-desktop-button-answer__checkmark.caelos-desktop-button-answer__checkmark {
+  width: 15px;
+  height: 15px;
+}
+.caelos-desktop-button-answer {
+  box-shadow: none;
+  backdrop-filter: none;
+  background-color: color-mix(in srgb, var(--primitives-shared-cloud-body) calc(var(--primitives-shared-cloud-body-alpha) * 100%), transparent);
+  background-image: linear-gradient(calc(var(--primitives-shared-cloud-angle) * 1deg), color-mix(in srgb, var(--primitives-shared-cloud-wash-start) calc(var(--primitives-shared-cloud-wash-start-alpha) * 100%), transparent), color-mix(in srgb, var(--primitives-shared-cloud-wash-end) calc(var(--primitives-shared-cloud-wash-end-alpha) * 100%), transparent));
+  color: var(--primitives-shared-typography-tone-muted);
+}
+.caelos-desktop-button-answer:where([data-selected]) {
+  box-shadow: none;
+  backdrop-filter: none;
+  background-color: color-mix(in srgb, var(--primitives-shared-cloud-body) calc(var(--primitives-shared-cloud-body-alpha) * 100%), transparent);
+  background-image: linear-gradient(calc(var(--primitives-shared-cloud-angle) * 1deg), color-mix(in srgb, var(--primitives-shared-cloud-wash-start) calc(var(--primitives-shared-cloud-wash-start-alpha) * 100%), transparent), color-mix(in srgb, var(--primitives-shared-cloud-wash-end) calc(var(--primitives-shared-cloud-wash-end-alpha) * 100%), transparent));
+  color: var(--primitives-shared-typography-tone-default);
+}
+.caelos-desktop-button-answer:where(:is(:focus-visible, [data-state="focus"])) {
+  backdrop-filter: none;
+  color: var(--primitives-shared-recipes-focus-foreground);
+  background-color: color-mix(in srgb, var(--primitives-shared-cloud-body) calc(var(--primitives-shared-cloud-body-alpha) * 100%), transparent);
+  background-image: linear-gradient(calc(var(--primitives-shared-cloud-angle) * 1deg), color-mix(in srgb, var(--primitives-shared-cloud-wash-start) calc(var(--primitives-shared-cloud-wash-start-alpha) * 100%), transparent), color-mix(in srgb, var(--primitives-shared-cloud-wash-end) calc(var(--primitives-shared-cloud-wash-end-alpha) * 100%), transparent));
+  box-shadow: var(--primitives-shared-surface-button-glow-offset) var(--primitives-shared-surface-button-glow-offset) var(--primitives-shared-recipes-focus-glow-blur) color-mix(in srgb, var(--primitives-shared-recipes-focus-glow-ink) calc(var(--primitives-shared-recipes-focus-glow-opacity) * 100%), transparent);
+}
+.caelos-desktop-button-answer:where(:is(:hover, [data-state="hover"]):not(:disabled)) {
+  backdrop-filter: none;
+  color: var(--primitives-shared-recipes-focus-foreground);
+  background-color: color-mix(in srgb, var(--primitives-shared-cloud-body) calc(var(--primitives-shared-cloud-body-alpha) * 100%), transparent);
+  background-image: linear-gradient(calc(var(--primitives-shared-cloud-angle) * 1deg), color-mix(in srgb, var(--primitives-shared-cloud-wash-start) calc(var(--primitives-shared-cloud-wash-start-alpha) * 100%), transparent), color-mix(in srgb, var(--primitives-shared-cloud-wash-end) calc(var(--primitives-shared-cloud-wash-end-alpha) * 100%), transparent));
+  box-shadow: var(--primitives-shared-surface-button-glow-offset) var(--primitives-shared-surface-button-glow-offset) var(--primitives-shared-recipes-focus-glow-blur) color-mix(in srgb, var(--primitives-shared-recipes-focus-glow-ink) calc(var(--primitives-shared-recipes-focus-glow-opacity) * 100%), transparent);
+}
+.caelos-desktop-button-answer:where(:is(:active, [data-state="pressed"]):not(:disabled)) {
+  box-shadow: none;
+  background-color: color-mix(in srgb, var(--primitives-shared-glass-body) calc(var(--primitives-shared-glass-base-alpha) * 100%), transparent);
+  background-image: linear-gradient(to right, color-mix(in srgb, var(--primitives-shared-glass-tint-ink) calc(var(--primitives-shared-glass-tint) * 100%), transparent), color-mix(in srgb, var(--primitives-shared-glass-tint-ink) calc(var(--primitives-shared-glass-tint) * var(--primitives-shared-glass-falloff-strength) * 100%), transparent) calc(var(--primitives-shared-glass-falloff-at) * 100%));
+  backdrop-filter: blur(calc(var(--primitives-shared-glass-blur) * var(--host-overlap, var(--primitives-shared-glass-overlap-covered)))) saturate(calc(var(--primitives-shared-glass-saturation-neutral) + (var(--primitives-shared-glass-saturation) - var(--primitives-shared-glass-saturation-neutral)) * var(--host-overlap, var(--primitives-shared-glass-overlap-covered))));
+  color: var(--sys-color-ready);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .caelos-desktop-button-answer:where(:is(:active, [data-state="pressed"]):not(:disabled)) {
+    background-color: var(--primitives-shared-glass-body);
+    background-image: none;
+    backdrop-filter: none;
+  }
+}
+@supports not (backdrop-filter: none) {
+  .caelos-desktop-button-answer:where(:is(:active, [data-state="pressed"]):not(:disabled)) {
+    background-color: var(--primitives-shared-glass-body);
+    background-image: none;
+    backdrop-filter: none;
+  }
+}
+.caelos-desktop-button-answer:where(:disabled) {
+  background-image: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  color: var(--primitives-shared-typography-tone-dim);
+  background-color: var(--primitives-shared-surface-button-disabled-bed);
+}
+.caelos-desktop-button-answer:where([hidden]),
+.caelos-desktop-button-answer__label:where([hidden]) {
+  display: none;
+}

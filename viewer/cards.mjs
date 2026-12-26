@@ -19,6 +19,10 @@ const showing = (card, state) => {
   return Object.hasOwn(card.props, state) ? { [camel(state)]: true } : { 'data-state': state };
 };
 
+// A card with a behavior file also needs what the app gives it. This page is only data, so it says that the card needs
+// it, and StateCard.tsx gives it.
+const fromApp = (audit, id) => (audit.behavior(id) ? { behavior: {} } : {});
+
 // One row for each choice of the card: every variant in every size, then the same with each switch on. A switch that
 // is a state has a column instead. A switch with its own row of looks has the same look for every variant, so it is
 // shown on the first one. With a switch on, each slot for one thing is filled: an icon-only Button needs its icon.
@@ -53,12 +57,12 @@ export function readCards(directory, cards) {
 }
 
 // The states of one written card, each with the props that show it: what the component must have, and the state.
-export function liveCard({ recipes, written }, id) {
+export function liveCard({ recipes, audit, written }, id) {
   const found = written.find(({ card, platform }) => card === id && platform === 'desktop');
   if (!found) return undefined;
   const card = recipes.cards.get(id);
   const props = toProps(card, Object.fromEntries(must(card).map((name) => [name, card.examples.default[name]])), recipes);
-  return { componentName: `${found.platform}/${found.name}`, states: statesOf(card).map((state) => [state, { ...props, ...showing(card, state) }]) };
+  return { componentName: `${found.platform}/${found.name}`, states: statesOf(card).map((state) => [state, { ...props, ...fromApp(audit, id), ...showing(card, state) }]) };
 }
 
 export function cardsPage({ recipes, audit, written, notBuilt }, sourceUrl) {
@@ -80,7 +84,7 @@ export function cardsPage({ recipes, audit, written, notBuilt }, sourceUrl) {
       path: [family.path, ...title].join('.'), title: [name, ...title].join(' · '), recipe: JSON.stringify(props, null, 2),
       leftOut: glyphsLeftOut, componentName: `${platform}/${name}`, states: columns.map(([column]) => column),
       cards: Object.fromEntries(columns.map(([column, more]) => [column, {
-        tokens: [], source, sourceHref: `${sourceUrl}/${source}`, sourcePath: id, lifecycle: card.lifecycle, props: { ...props, ...more },
+        tokens: [], source, sourceHref: `${sourceUrl}/${source}`, sourcePath: id, lifecycle: card.lifecycle, props: { ...props, ...fromApp(audit, id), ...more },
       }])),
     }));
   }

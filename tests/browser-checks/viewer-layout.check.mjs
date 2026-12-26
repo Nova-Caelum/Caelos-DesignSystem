@@ -31,6 +31,9 @@ async function serve(route) {
 // with the first card of each family opened, and with all of them opened.
 const reportOnly = new Set();
 const disclosureStates = ['collapsed', 'first-open', 'all-open'];
+// The same text is not equally wide everywhere: Chromium on Linux gives each letter a whole number of pixels. So the
+// built components are also measured in a much wider font. The Figma pages are drawn for their own font only.
+const cases = [[1600], [1600, 'monospace', 'tab-tier-recipes']];
 
 // Builds the viewer from the current source into a temporary folder, so the
 // check never depends on an earlier build (CI runs no build first).
@@ -49,11 +52,13 @@ test('FC-4 every tab has uniform rows, aligned drawings and sections, and unbrok
       status: 200, contentType: 'application/json', body: '{"sha":"layout-check"}',
     }));
     const failures = [];
-    for (const width of [1600]) {
+    for (const [width, font, only] of cases) {
       await page.setViewportSize(Object.fromEntries([['width', width], ['height', 1200]]));
       await page.goto(`${origin}/`, { waitUntil: 'load' });
+      if (font) await page.addStyleTag({ content: `:root { --base-type-family-ui: ${font}; }` });
       await page.evaluate(() => document.fonts.ready);
-      const tabs = await page.locator('[role="tab"]').evaluateAll((nodes) => nodes.map((node) => node.id));
+      const tabs = (await page.locator('[role="tab"]').evaluateAll((nodes) => nodes.map((node) => node.id)))
+        .filter((id) => !only || id === only);
       assert.ok(tabs.length > 0, 'the build must contain tabs');
       const counts = Object.fromEntries(['I1', 'I2', 'I3', 'I4', 'I5', 'I6', 'I7'].map((key) => [key, 0]));
       let rows = 0, multiCardRows = 0, cards = 0, families = 0;
@@ -237,19 +242,19 @@ test('FC-4 every tab has uniform rows, aligned drawings and sections, and unbrok
             if (row.row.length > 1) multiCardRows++;
             layouts.add(`${row.capacity} columns / ${row.row[0].width.toFixed(2)}px`);
             for (const invariant of row.failed) counts[invariant]++;
-            if (row.failed.some((invariant) => !reportOnly.has(invariant))) tabFailures.push({ width, tab, disclosure, ...row });
+            if (row.failed.some((invariant) => !reportOnly.has(invariant))) tabFailures.push({ width, font, tab, disclosure, ...row });
           }
           if (result.page.scrollWidth > result.page.innerWidth) {
             counts.I6++;
-            tabFailures.push({ width, tab, disclosure, family: 'document', failed: ['I6'], ...result.page });
+            tabFailures.push({ width, font, tab, disclosure, family: 'document', failed: ['I6'], ...result.page });
           }
           // First five offending rows per tab, with bounded text/overflow samples.
           for (const failure of tabFailures.slice(0, 5)) t.diagnostic(JSON.stringify(failure, (key, value) =>
             ['broken', 'overflow'].includes(key) ? value.slice(0, 5) : value));
-          failures.push(...tabFailures.map(({ width, tab, family, index, failed }) => ({ width, tab, disclosure, family, index, failed })));
+          failures.push(...tabFailures.map(({ family, index, failed }) => ({ width, font, tab, disclosure, family, index, failed })));
         }
       }
-      t.diagnostic(`${width}px, summed over ${disclosureStates.length} disclosure states: ${families} families, ${rows} rows (${multiCardRows} multi-card), ${cards} cards; failing rows ${JSON.stringify(counts)} (report only: ${[...reportOnly].join(', ')}); ${[...layouts].join('; ')}`);
+      t.diagnostic(`${width}px${font ? `, ${font}` : ''}, summed over ${disclosureStates.length} disclosure states: ${families} families, ${rows} rows (${multiCardRows} multi-card), ${cards} cards; failing rows ${JSON.stringify(counts)} (report only: ${[...reportOnly].join(', ')}); ${[...layouts].join('; ')}`);
     }
     assert.equal(failures.length, 0, `${failures.length} offending rows/pages; ${JSON.stringify(failures.slice(0, 5))}`);
   } finally {

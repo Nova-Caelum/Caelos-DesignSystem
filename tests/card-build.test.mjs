@@ -20,7 +20,7 @@ const name = ({ platform, card }) => `${platform} ${card}`;
 function checkout(t) {
   const work = mkdtempSync(path.join(tmpdir(), 'caelos-card-build-'));
   t.after(() => rmSync(work, { recursive: true, force: true }));
-  for (const folder of ['recipes', 'token_catalog', 'tests/behavior']) cpSync(path.join(root, folder), path.join(work, folder), { recursive: true });
+  for (const folder of ['recipes', 'token_catalog', 'tests/behavior', 'src/behavior']) cpSync(path.join(root, folder), path.join(work, folder), { recursive: true });
   symlinkSync(path.join(root, 'assets'), path.join(work, 'assets'), 'dir');
   mkdirSync(path.join(work, 'templates'));
   const file = (at) => path.join(work, at);
@@ -55,7 +55,10 @@ test('every card is built for each platform that it serves, or it is on the list
     assert.deepEqual([...output[`${platform}/index.ts`].matchAll(/export \{ (\w+),/g)].map(([, one]) => one), names);
   }
   // What an app imports compiles, on both platforms, also with no card built.
-  const files = Object.fromEntries(Object.entries(output).filter(([file]) => file.includes('/')).map(([file, text]) => [`/generated/components/${file}`, text]));
+  const files = Object.fromEntries([
+    ...Object.entries(output).filter(([file]) => file.includes('/')).map(([file, text]) => [`/generated/components/${file}`, text]),
+    ...readdirSync(work.file('src/behavior')).map((file) => [`/src/behavior/${file}`, readFileSync(work.file(`src/behavior/${file}`), 'utf8')]),
+  ]);
   files['/use.ts'] = "import * as desktop from './generated/components/desktop';\nimport * as mobile from './generated/components/mobile';\nexport { desktop, mobile };\n";
   assert.deepEqual(diagnostics(files), []);
 });
@@ -71,14 +74,13 @@ test('the build run twice gives the same files, and takes away a file that no ca
 
 test('a refused card that is not on the list stops the build with every reason, and nothing is written', (t) => {
   const work = checkout(t);
-  const [taken, ...rest] = listed.filter(({ card }) => card === 'overlays.shared.alert-permission');
-  assert.deepEqual(rest, []);
+  const reasonsOf = ({ card, platform }) => generateComponent(recipes.cards.get(card), { platform, catalog, recipes, audit }).reasons ?? [];
+  const taken = listed.find((entry) => reasonsOf(entry).length > 1);
+  assert.ok(taken, 'the list has a card with more than one reason');
   work.list((list) => list.filter((entry) => name(entry) !== name(taken)));
   const { status, stderr } = work.build();
   assert.equal(status, 1);
-  const { reasons } = generateComponent(cardNamed('alert-permission'), { platform: 'desktop', catalog, recipes, audit });
-  assert.ok(reasons.length > 1);
-  for (const reason of reasons) assert.ok(stderr.includes(`${taken.card} on ${taken.platform}: ${reason}`), reason);
+  for (const reason of reasonsOf(taken)) assert.ok(stderr.includes(`${taken.card} on ${taken.platform}: ${reason}`), reason);
   assert.deepEqual(work.output(), {});
 });
 

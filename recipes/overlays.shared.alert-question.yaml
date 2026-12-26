@@ -25,6 +25,9 @@ fixed:                      # the same on every Question Alert
     root:
       layerStyle: [overlays.shared.alert, primitives.shared.glass]   # the box, then the glass
       contains: [question]
+      font-size: "{base.type.size.px-13}"
+      line-height: "{base.type.line.px-19-5}"
+      background-image: "linear-gradient({base.angle.degrees-125}, color-mix(in srgb, {primitives.shared.glass.tint-ink} {primitives.shared.glass.tint}, transparent), color-mix(in srgb, {primitives.shared.glass.tint-ink} calc({primitives.shared.glass.tint} * {primitives.shared.glass.falloff-strength}), transparent) {primitives.shared.glass.falloff-at})"   # the light of the glass, from the top left here. For a person who asks for less see-through, a faint tint of it stays on the solid card
       box-shadow: "{primitives.shared.surface.shadow.elevated}"
     question:          # slot
       contains: [header, body]
@@ -44,6 +47,7 @@ fixed:                      # the same on every Question Alert
       font-weight: "{overlays.shared.alert.title-weight}"
       line-height: "{overlays.shared.alert.title-line}"
       flex: 1 1 12rem        # with less room than this, the counter and arrows move to the next line
+      min-width: 0           # one very long word does not push them out of the card
     pagination:
       contains: [tag, previous, next]
       display: flex

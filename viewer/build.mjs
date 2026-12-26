@@ -1271,6 +1271,8 @@ function dataPlugin(catalog, generated, written) {
   return {
     name: 'viewer-data',
     setup(buildContext) {
+      // The components can be built into any folder. The behavior file that one imports, named by its card, stays in this package.
+      buildContext.onResolve({ filter: /^[./]+\/src\/behavior\/[a-z]+\.[a-z]+\.[a-z-]+$/ }, ({ path: name }) => ({ path: path.join(root, 'src/behavior', `${path.basename(name)}.ts`) }));
       buildContext.onResolve({ filter: /^viewer:data$/ }, () => ({ path: 'viewer:data', namespace: 'viewer-data' }));
       buildContext.onLoad({ filter: /.*/, namespace: 'viewer-data' }, () => ({
         loader: 'ts',

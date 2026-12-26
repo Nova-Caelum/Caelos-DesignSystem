@@ -1,7 +1,7 @@
 // The style sheet of a card. The order of the lines is the only precedence: every line of a part weighs one class,
 // and its conditions sit inside :where(). A card that holds another one writes the class twice.
 import { surfaceShadows } from '../../src/tier-1/surface-shadows.mjs';
-import { goneWith, isMap, kebab, classOf, list, POINTED } from './card-parts.mjs';
+import { goneWith, isMap, kebab, classOf, elementOf, list, POINTED } from './card-parts.mjs';
 import { tokenName } from './openeasel-lint.mjs';
 import { cssValue } from './recipe.mjs';
 
@@ -103,9 +103,17 @@ export function writeCss(model) {
   if (model.space) {
     put(`.${className}--space`, written('container-type', 'inline-size'));
     put(`.${className}--space`, written('container-name', className));
+    // The space is what the app gives, not what the card needs: in a row, this element would be 0 wide.
+    put(`.${className}--space`, written('width', '100%'));
   }
-  // Nothing of the browser's own button is left (README, "What the values mean").
-  if (element === 'button') put(select(root), written('all', 'unset'));
+  // Nothing of the browser's own button is left (README, "What the values mean"). Its cursor is the one in defaults.yaml.
+  const cursor = (state) => written('cursor', state === 'disabled' ? 'not-allowed' : 'pointer');
+  for (const part of own) {
+    if ((part === root ? element : elementOf(model.roleOf(part.name))) !== 'button') continue;
+    put(select(part), written('all', 'unset'));
+    put(select(part), cursor());
+    put(`${select(part)}:where(:disabled)`, cursor('disabled'));
+  }
   const everyPart = own.map((part) => select(part)).join(',\n');
   for (const [name, value] of Object.entries({ ...defaults.surface, ...defaults.spacing })) put(everyPart, written(name, value));
   for (const [name, value] of Object.entries(defaults.text)) put(select(root), written(name, value));
@@ -122,11 +130,11 @@ export function writeCss(model) {
   };
   const base = { '': ownLines(''), [BEFORE]: ownLines(BEFORE) };
   // What a line is when no look sets it. When a short name on the part covers it, that whole family comes back.
-  const without = (name, from) => {
+  const without = (name, from, state) => {
     const short = [...from.keys()].find((key) => sets(key, name));
     const family = [...from.values()].filter((line) => line.name === name || sets(name, line.name)
       || (short && (line.name === short || sets(short, line.name))));
-    return short || from.has(name) ? family : [written(name, 'unset'), ...family];
+    return short || from.has(name) ? family : [name === 'cursor' && element === 'button' ? cursor(state) : written(name, 'unset'), ...family];
   };
   const propRows = model.states.map(({ row }) => row).filter((row) => Object.hasOwn(model.props, row));
   for (const { row, looks } of model.states) {
@@ -147,7 +155,7 @@ export function writeCss(model) {
         // A layer that this look does not have, and that the part does not have, is not there.
         if (layer && names.size && !mine.length && !from.size) { put(selector, { ...written('content', 'none'), layer }); continue; }
         const set = (name) => plain.some((line) => line.name === name || sets(line.name, name));
-        for (const name of names) if (!set(name)) for (const line of without(name, from)) put(selector, { ...line, around: [], layer });
+        for (const name of names) if (!set(name)) for (const line of without(name, from, state)) put(selector, { ...line, around: [], layer });
         for (const line of plain) put(selector, line);
       }
       for (const line of all.filter(({ around }) => around.length)) put(selector, line);
