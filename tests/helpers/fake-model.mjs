@@ -12,7 +12,7 @@ export const probe = (name) => {
   return { id, card, gaps };
 };
 // A small card for the phone that builds. `line` is its gap, and `more` are lines for `fixed`.
-export const small = (id, tier, { line = '"{base.space.px-2}"', accepts = 'any', more = '' } = {}) => ({ id, gaps: [], card: `id: ${id}
+export const small = (id, tier, { line = '"{base.space.px-2}"', accepts = 'free-content', more = '' } = {}) => ({ id, gaps: [], card: `id: ${id}
 isVariantOf: none
 description: One place for what the screen puts in it.
 tier: ${tier}

@@ -22,7 +22,7 @@ component,anatomy,Tokens Studio; Adobe,standard
 layerStyle,anatomy; states,Panda CSS,standard
 textContent,anatomy; rules,W3C DOM,standard
 text,slots,Tokens Studio,standard
-any,slots,Tokens Studio,standard
+free-content,slots,"Adobe says ""free content"" in prose",ours: Daniel said good 26 Dec
 glyph,icon prop,our icon catalog,ours: already in the catalog
 states,fixed,Adobe,standard
 hover,states,W3C CSS,standard

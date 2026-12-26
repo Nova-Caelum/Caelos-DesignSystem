@@ -5833,7 +5833,7 @@
     }
    },
    "messages": [
-    "slot answer: accepts component:controls.shared.buton, which is not text, a component or a slot"
+    "slot answer: accepts component:controls.shared.buton, which is not text, free-content, a component or a slot"
    ]
   },
   {

@@ -218,7 +218,7 @@ test('the line of an icon is 1/12 of its frame, in the files that ship for each 
 
 // ---------------------------------------------------------------- a card that is new to the repo
 
-test('a slot that takes any draws what the screen puts in it, and the text has the default size of the platform', async () => {
+test('a slot that takes free content draws what the screen puts in it, and the text has the default size of the platform', async () => {
   const from = withCards([PANEL]);
   for (const [platform, ...text] of [['desktop', '14px', '20px'], ['mobile', '16px', '24px']]) {
     const { files } = writeAll(platform, { from });

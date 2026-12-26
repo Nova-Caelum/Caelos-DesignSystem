@@ -263,7 +263,7 @@ test("assemble instructions preserve mapped components and original app-kit mark
   const instructions = readFileSync(path.join(root, "atelier-engine/contracts/assemble.instructions.md"), "utf8");
   assert.match(instructions, /needComponents/iu);
   assert.match(instructions, /variant and props/iu);
-  assert.match(instructions, /slot that takes any content gets the original content/iu);
+  assert.match(instructions, /slot that takes free content gets the original content/iu);
   assert.ok(instructions.includes("caelos-design-system-catalog/components/<platform>"));
   assert.doesNotMatch(instructions, /template|contentSlot|emptyComponents|`via`/iu);
   assert.match(instructions, /never replace visible content with nothing/iu);

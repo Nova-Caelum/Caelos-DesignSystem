@@ -6,7 +6,7 @@ A card is one YAML file in the format of `recipes/README.md`. Read that file in 
 
 ## A card describes the component, not this screen
 - Write what is true in every place that uses it. What differs from place to place is a slot or a prop. The words, numbers and data of this screen appear only under `examples`.
-- What is listed in `inside` is not part of this card. Each of those is a component of its own. The part that they sit in takes a slot with `accepts: [any]`, and the screen puts them there. Do not name them, copy their look or describe what they do.
+- What is listed in `inside` is not part of this card. Each of those is a component of its own, and the part that they sit in takes a slot. When that part always takes the same component, name it: `accepts: ["component:<id>"]`, also when that component has no card in `recipes/` yet. When it takes one of a short fixed list, name each one. `accepts: [free-content]` is only for a part where the screen decides what goes in, such as the panel under a tab. Do not copy their look or describe what they do.
 - A part belongs on the card only when the component has it by itself, wherever it is used.
 - The parts keep the order that the screen shows.
 - Where the places differ in a way that is not a slot, a prop or a state, write what most places do and add a gap for the others.

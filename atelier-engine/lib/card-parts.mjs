@@ -17,14 +17,16 @@ const ELEMENTS = { button: 'button', menuitem: 'button', switch: 'button' };
 export const elementOf = (role) => ELEMENTS[role];
 
 // What a card cannot do without. One plain word fills it when there is only one (README, "Parts and slots").
+// A slot inside another slot is filled there.
 export const must = (card) => [
-  ...entries(card.slots).filter(([, slot]) => slot.min).map(([name]) => name),
+  ...entries(card.slots).filter(([name, slot]) => slot.min && !entries(card.slots).some(([, other]) => heldSlots(card, other).includes(name))).map(([name]) => name),
   ...entries(card.props).filter(([, prop]) => prop.required).map(([name]) => name),
 ];
 export const takesOne = (slot) => slot.max === 1;
-export const takesAny = (slot) => Boolean(slot?.accepts.includes('any'));
-// The card that a slot takes, and the slots that a slot holds.
-export const cardIn = (slot) => slot?.accepts.find((accepted) => accepted.startsWith('component:'))?.slice(10);
+export const takesFreeContent = (slot) => Boolean(slot?.accepts.includes('free-content'));
+// The cards that a slot takes, the one that is drawn in it, and the slots that a slot holds.
+const cardsIn = (slot) => slot?.accepts.filter((accepted) => accepted.startsWith('component:')).map((accepted) => accepted.slice(10)) ?? [];
+export const cardIn = (slot) => cardsIn(slot)[0];
 export const heldSlots = (card, slot) => slot.accepts.filter((name) => Object.hasOwn(card.slots, name));
 // A list that the catalog keeps, such as the icon list, is named instead of written out.
 export const listOf = (prop) => (typeof prop?.enum === 'string' ? prop.enum : undefined);
@@ -101,6 +103,10 @@ export function readCard(card, { recipes, platform, audit, say, holders = [] }) 
     if (!leftOut.includes(line)) leftOut.push(line);
     return true;
   };
+  for (const [name, slot] of Object.entries(slots)) {
+    const named = cardsIn(slot);
+    if (named.length > 1) say(`${place(`slot ${name}`)}: it takes ${named.join(' or ')}, and a slot draws only one component today`);
+  }
   findOpen(place('card'), { slots: card.slots, props: card.props, accessibility: card.fixed.accessibility });
   for (const part of parts.values()) findOpen(place(part.name), part.object);
   const rules = list(card.fixed.rules ?? []).filter(isMap).map(({ id, when, ...changed }) => {

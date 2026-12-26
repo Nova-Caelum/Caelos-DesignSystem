@@ -26,7 +26,7 @@ platform: shared
 lifecycle: draft
 slots:
   title: { part: title, accepts: [text], min: 1, max: 1 }
-  body: { part: body, accepts: [any], max: 1 }
+  body: { part: body, accepts: [free-content], max: 1 }
 props:
   selected: { type: boolean, default: false }
 examples:
@@ -48,7 +48,7 @@ platform: mobile
 lifecycle: draft
 
 slots:
-  group: { part: group, accepts: [any], min: 1 }
+  group: { part: group, accepts: [free-content], min: 1 }
 
 props:
   aria-label: { type: string, required: true }

@@ -326,7 +326,7 @@ test('a match with a shared piece is a gap: a card with that id would replace th
 });
 
 test('a card that names a component without a card yet, drafted at the same time, is no wrong answer', async (t) => {
-  const holds = { ...popover, card: popover.card.replace(/accepts: \[any\]/u, `accepts: ["component:${TAB}"]`) };
+  const holds = { ...popover, card: popover.card.replace(/accepts: \[free-content\]/u, `accepts: ["component:${TAB}"]`) };
   assert.notEqual(holds.card, popover.card);
   const { integrate, rows, model } = await job(t, [POPOVER, TAB], { [POPOVER]: [holds], [TAB]: [tab] });
   ok(integrate());

@@ -1,7 +1,8 @@
 // The React component of a card: its props, its element, its parts in order, and what a screen reader hears.
 import { createRequire } from 'node:module';
 
-import { camel, cardIn, elementOf, entries, heldSlots, isMap, kebab, list, listOf, must, nameOf, pascal, settingsOf, takesAny, takesOne, toProps } from './card-parts.mjs';
+import { camel, cardIn, elementOf, entries, heldSlots, isMap, kebab, list, listOf, must, nameOf, pascal, settingsOf, takesFreeContent, takesOne, toProps } from './card-parts.mjs';
+import { serves } from './catalog-platform.mjs';
 
 const { aria } = createRequire(import.meta.url)('aria-query');
 
@@ -134,7 +135,7 @@ export function writeReact(model) {
     return `\`${String(text).replace(/[`\\$]/g, '\\$&').replace('{aria-posinset}', `\${${at(parts.get(copied), scope)} + 1}`).replace('{aria-setsize}', `\${${count(parts.get(copied), scope)}}`)}\``;
   };
   function wordsOf(part, scope) {
-    const base = takesAny(part.slot) || part.slot?.accepts.includes('text') ? own(part, scope) : Object.hasOwn(part.object, 'textContent') ? counted(part.object.textContent, part, scope) : null;
+    const base = takesFreeContent(part.slot) || part.slot?.accepts.includes('text') ? own(part, scope) : Object.hasOwn(part.object, 'textContent') ? counted(part.object.textContent, part, scope) : null;
     const changed = changes(part).filter((change) => change.textContent !== undefined)
       .map((change) => [answers(change.conditions, scope), counted(change.textContent, part, scope)]);
     return changed.length ? choose(changed, base ?? 'undefined') : base;
@@ -147,7 +148,7 @@ export function writeReact(model) {
       if (part.slot.min) return null;
       if (part.many) return `${slotValue(part.slotName, scope)}?.length`;
       const given = wordsOf(part, scope) ?? own(part, scope);
-      if (!takesAny(part.slot)) return given;
+      if (!takesFreeContent(part.slot)) return given;
       asksContent = true;
       return `hasContent(${given})`;
     }
@@ -176,7 +177,7 @@ export function writeReact(model) {
       }
       if (type === 'string') {
         if (!named) return [key, prop ?? quote(value)];
-        if (takesAny(named.slot)) say(`accessibility ${key}: ${value} takes whatever the screen gives, so it may have no words. Use aria-labelledby`);
+        if (takesFreeContent(named.slot)) say(`accessibility ${key}: ${value} takes whatever the screen gives, so it may have no words. Use aria-labelledby`);
         const spoken = wordsOf(named, scope);
         if (!spoken) say(`accessibility ${key}: ${value} has no words of its own`);
         return [key, spoken];
@@ -206,7 +207,7 @@ export function writeReact(model) {
   const needsBehavior = (part) => part.target && !part.slot && audit.behavior(part.target.id);
   function heldPart(part, scope, first) {
     const { target } = part;
-    if (settingsOf(target)) say(`${part.name}: ${target.id} needs a setting from the app, and this card has no place for it`);
+    if (settingsOf(target) && serves(target.platform, platform)) say(`${part.name}: ${target.id} needs a setting from the app, and this card has no place for it`);
     if (needsBehavior(part) && !behaves) say(`${part.name}: ${target.id} has a behavior file, so ${card.id} needs one that gives it its behavior`);
     const given = part.slot ? (takesWord(target) ? `${asShort(target)}(${own(part, scope)})` : own(part, scope)) : null;
     const changed = changes(part);
@@ -294,7 +295,7 @@ export function writeReact(model) {
   const slotType = (slotName, slot) => {
     const { target } = parts.get(slot.part);
     const nested = heldSlots(card, slot);
-    let type = takesAny(slot) ? 'ReactNode' : slot.accepts.includes('text') ? 'string' : '';
+    let type = takesFreeContent(slot) ? 'ReactNode' : slot.accepts.includes('text') ? 'string' : '';
     if (nested.length) type = `{ ${nested.map((inner) => `${plainKey(local(inner))}${optional(slots[inner].min)}: ${slotType(inner, slots[inner])}`).join('; ')} }`;
     if (target) type = [type, `${held(target)}${takesWord(target) ? 'OrWord' : 'Props'}`].filter(Boolean).join(' | ');
     return takesOne(slot) ? type : `${type.includes(' | ') && !nested.length ? `(${type})` : type}[]`;
@@ -337,7 +338,7 @@ export function writeReact(model) {
 
   // ---- the file
   const fromReact = [...(asksContent ? ['Children'] : []), ...(identified.size ? ['useId'] : [])];
-  const reactTypes = ['ComponentPropsWithRef', ...(Object.values(slots).some(takesAny) ? ['ReactNode'] : [])];
+  const reactTypes = ['ComponentPropsWithRef', ...(Object.values(slots).some(takesFreeContent) ? ['ReactNode'] : [])];
   const helpers = [
     ...(asksContent ? ["// React draws nothing for null, true, false, '' and an empty list. The number 0 is content.",
       "const hasContent = (given: ReactNode) => Children.toArray(given).some((one) => one !== '');", ''] : []),

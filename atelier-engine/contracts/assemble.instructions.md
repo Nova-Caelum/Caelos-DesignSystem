@@ -4,7 +4,7 @@ Read the handed or crafted wireframe, the original screen, `generated-components
 
 Write the requested page `.tsx`. The components that exist for this job are the `components` of `generated-components.json`. Import each one by that name from `caelos-design-system-catalog/components/<platform>`, where `<platform>` is the `platform` of that file. Use no other component: a component of the other platform is not for this screen. `generated/components/<platform>/<name>.tsx` in the checkout shows its props.
 
-A `needComponents` row with a `component` renders with that component, passing its variant and props, unless an apply disposition below requires the original element. A slot that takes any content gets the original content of that place: the same elements in the same order, with their glyphs and their text. A component must never replace visible content with nothing.
+A `needComponents` row with a `component` renders with that component, passing its variant and props, unless an apply disposition below requires the original element. A slot that takes free content gets the original content of that place: the same elements in the same order, with their glyphs and their text. A component must never replace visible content with nothing.
 
 A component with a `behavior` in `generated-components.json` does nothing without the prop `behavior`. That file has its type, `BehaviorProps`. Give every member of it, from what the original screen already has. When the screen has no such thing, do not invent one and do not leave the prop out: keep the original element of that need, and say in `keptMarkup` which member the app has to give first.
 

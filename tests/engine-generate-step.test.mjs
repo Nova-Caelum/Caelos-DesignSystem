@@ -153,6 +153,14 @@ test('when the inner card does not land, the outer card says so', (t) => {
   assert.deepEqual(state(still()), before);
 });
 
+test('an outer card that does not fit the inner card of the same run says why, and what to do', (t) => {
+  const { clone } = cloneRepository(t);
+  const { landed, drafts } = made(clone, job(t, [{ ...NOTE, card: NOTE.card.replace('{ title: Saved }', '{ label: Saved }') }, NOTICE]));
+  assert.deepEqual(landed.map(({ id }) => id), [NOTICE.id]);
+  assert.deepEqual(drafts.map(({ id, reasons }) => ({ id, reasons })), [{ id: NOTE.id, reasons: [{ message: 'example default: body needs title',
+    next: `The card of ${NOTICE.id} landed after this one was written. Correct this one by hand, and add it as recipes/${NOTE.id}.yaml`, waitsFor: 'correction' }] }]);
+});
+
 test('one good card lands beside one that does not build', (t) => {
   const { clone } = cloneRepository(t);
   const { landed, drafts } = made(clone, job(t, [NOTICE, probe('popover')].map((answer) => ({ ...answer })), {

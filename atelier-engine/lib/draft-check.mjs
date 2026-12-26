@@ -27,13 +27,15 @@ const REFUSED = [
   [/ has a behavior file, so (\S+) needs one /, 'code', ([, id]) => `Write src/behavior/${id}.ts and its test`],
   [/^glyph (\S+): no drawing at (\S+)$/, 'drawing', ([, glyph, file]) => `Add the drawing of ${glyph}, ${file}, or name another glyph`],
   [/^value \{/, 'catalog', () => 'Correct this value in the catalog'],
+  [/^(\S+) is a \w+ card, not a (\w+) one$/, 'decision', ([, id, platform]) => `Decide if ${id} serves ${platform} too, or if ${platform} gets a component with its own id`],
+  [/ a slot draws only one component today$/, 'engine', () => 'Keep the draft. A card cannot say yet which component each thing is, and Daniel decides how it says that'],
 ];
 // `wrong` is what the model can put right. The other lines wait for a person or for code.
 function refusal(id, reason) {
   for (const [pattern, waitsFor, next] of REFUSED) {
     const match = pattern.exec(reason);
     if (!match) continue;
-    const message = waitsFor === 'decision' ? `${match[1]} is undecided` : reason.replace(`behavior of ${id}: `, 'behavior: ');
+    const message = reason.replace(/\. Decide it, then build the card\.$/, '').replace(`behavior of ${id}: `, 'behavior: ');
     return { kind: 'BUILD', id, message, next: next(match), waitsFor, wrong: false };
   }
   return { kind: 'BUILD', id, message: reason, next: 'Correct the card', waitsFor: 'correction', wrong: true };

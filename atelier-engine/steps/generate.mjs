@@ -207,9 +207,9 @@ function giveWayToCard(root, id) {
   return true;
 }
 
+const holds = (text, id) => new RegExp(`\\b(?:component|isVariantOf):\\s*["']?${id.replaceAll('.', '\\.')}(?![\\w.-])`, 'u').test(text);
 // A card after the cards that it holds.
 export function innerFirst(cards) {
-  const holds = (text, id) => new RegExp(`\\b(?:component|isVariantOf):\\s*["']?${id.replaceAll('.', '\\.')}(?![\\w.-])`, 'u').test(text);
   const placed = new Set();
   const place = (card) => (placed.has(card) ? [] : [
     ...(placed.add(card), cards.filter((other) => holds(card.card, other.id)).flatMap(place)), card]);
@@ -312,7 +312,12 @@ export async function generate(jobFolder) {
         const isNew = lacksYes(id, design, allowances);
         const entry = isNew && yes && { component: id, ...yes };
         const { lines, builds } = await checkDrafts({ root: repositoryRoot, platform, drafts: [{ id, card, tier }], browser, beside });
-        const reasons = lines.map(({ message, next, waitsFor }) => ({ message, next, waitsFor, ...shownAt(message, gaps) }));
+        // Integrate found nothing wrong in this card. So it is wrong now because of a card that it holds, which came later.
+        // A rewind to Integrate would draft that landed card again too, and write over it.
+        const later = landed.find((done) => holds(card, done.id));
+        const nextOf = ({ wrong, next }) => (wrong && later
+          ? `The card of ${later.id} landed after this one was written. Correct this one by hand, and add it as recipes/${id}.yaml` : next);
+        const reasons = lines.map((line) => ({ message: line.message, next: nextOf(line), waitsFor: line.waitsFor, ...shownAt(line.message, gaps) }));
         if (isNew && !yes) reasons.push({ message: `${id} is new to the design system, and no person said yes to it`, next: `Rewind to kind-gate, and answer new:${id}`, waitsFor: 'decision' });
         // Integrate asks nothing about a card that waits, so a low card can come here without an answer.
         if (answer.answer === 'draft') reasons.push({ message: 'You asked to keep it as a draft', next: 'Rewind to Integrate and answer land, or change the card', waitsFor: 'decision' });

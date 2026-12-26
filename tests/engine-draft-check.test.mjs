@@ -85,6 +85,44 @@ test('FORMAT: a value that CSS does not have, also on a card with an open line',
   assert.deepEqual(lines(open, 'BUILD'), ['root: gap is undecided']);
 });
 
+// A card for the desktop whose one part takes other cards.
+const holder = (accepts, things) => ({ id: 'patterns.shared.box', card: `id: patterns.shared.box
+isVariantOf: none
+description: A box around other cards.
+tier: 4
+platform: desktop
+lifecycle: draft
+slots:
+  body: { part: body, accepts: [${accepts.map((id) => `"component:${id}"`)}] }
+props: none
+examples:
+  default: { body: ${things} }
+fixed:
+  anatomy:
+    root: { contains: [body], display: grid }
+    body: {}
+  accessibility: { role: group }
+` });
+
+test('a card that holds a card of the other platform waits for a decision, and that is no mistake of the model', async () => {
+  const menu = 'overlays.shared.flow-item-menu';
+  // The second one is the example on the card of the menu: its rows are inside its groups.
+  for (const things of ['[]', JSON.stringify([recipes.cards.get(menu).examples.default])]) {
+    assert.deepEqual((await check(holder([menu], things), desktop)).lines, [{
+      kind: 'BUILD', id: 'patterns.shared.box', message: `${menu} is a mobile card, not a desktop one`,
+      next: `Decide if ${menu} serves desktop too, or if desktop gets a component with its own id`, waitsFor: 'decision', wrong: false }], things);
+  }
+});
+
+test('a slot that names two cards waits, whatever its examples give: the writer would draw each thing as the first card', async () => {
+  const [icon, button] = ['primitives.shared.icon', 'controls.shared.button'];
+  for (const things of ['[{ glyph: Plus }, { label: Go }]', '[Plus, Go]', '[]']) {
+    assert.deepEqual((await check(holder([icon, button], things), desktop)).lines, [{
+      kind: 'BUILD', id: 'patterns.shared.box', message: `slot body: it takes ${icon} or ${button}, and a slot draws only one component today`,
+      next: 'Keep the draft. A card cannot say yet which component each thing is, and Daniel decides how it says that', waitsFor: 'engine', wrong: false }], things);
+  }
+});
+
 test('without a browser it says that the values were not tested, and it never says OK', async () => {
   const { lines: said, builds, tested } = await check(notice((text) => text.replace('text-align: center', 'text-align: middle')), { ...desktop, browser: undefined });
   assert.deepEqual([said, builds, tested], [[], [NOTICE_LINE.id], false]);
