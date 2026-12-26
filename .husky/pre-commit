@@ -1,26 +1,57 @@
-set -eu
-git_root=$(pwd)
-snapshot=$(mktemp -d)
-trap 'rm -rf "$snapshot"' EXIT
-git checkout-index --all --prefix="$snapshot/"
-# Test fixtures create their own repositories. Do not pass this checkout's
-# Git directory or index into those repositories.
-export NODE_PATH="$(pwd)/node_modules"
-repo_env=$(git rev-parse --local-env-vars)
-if git rev-parse --verify -q HEAD >/dev/null; then
-  catalog_base=HEAD
-else
-  catalog_base=none
-fi
-changed_tests=$(git diff --cached --name-only --diff-filter=d -- 'tests/*.test.mjs')
-(
-  unset $repo_env
-  # After a commit in a large fixture, git repacks in the background. It then writes new files into .git
-  # while the test deletes the folder, and the delete fails with ENOTEMPTY.
-  export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=maintenance.auto GIT_CONFIG_VALUE_0=false
-  cd "$snapshot"
-  # A commit runs the catalog checks and the test files that it changes. The required check `unit` runs every test on
-  # the pull request, before the merge. To run every test here: npm test.
-  CAELOS_CHECK_ENGINE_SKIP="the check unit runs every engine test on the pull request" CAELOS_CATALOG_GIT_ROOT="$git_root" npm run check:catalog -- --base "$catalog_base"
-  [ -z "$changed_tests" ] || node --test --test-concurrency=4 $changed_tests
-)
+#!/bin/sh
+# Runs only the checks that fit the files in this commit. The repository's own list, .commit-checks, says which.
+# The full test suite runs on GitHub before the merge, never here.
+#
+# .commit-checks, one rule per line:   <git patterns> : <command>
+#   - A changed file belongs to the FIRST rule that matches it. A command runs once, for all of its files.
+#   - "$@" in a command is the list of its files that still exist. When none is left, the command does not run.
+#   - The command - means: nothing to check.
+#   - A file that no rule matches is named, and the commit goes on.
+#
+# The same file in every repository. Canonical: _agentOS/system/git-hooks_library/pre-commit; change it there, then copy.
+# Never bypass it with --no-verify: change the list.
+# shellcheck disable=SC2086 # patterns and file lists are split into words on purpose; set -f stops globbing
+set +e # Husky starts this file with sh -e, and here a grep that finds nothing is normal
+set -uf
+cd "$(git rev-parse --show-toplevel)" || exit 1
+[ -f .commit-checks ] || exit 0
+
+changed() { git -c core.quotePath=false diff --cached --name-only --no-renames "$@"; }
+rest=$(changed)
+[ -n "$rest" ] || exit 0
+
+# Commands must not inherit this commit's Git variables: a test that makes its own repository would write into this one.
+# A command that needs the staged content reads the index file named by COMMIT_CHECKS_INDEX.
+COMMIT_CHECKS_INDEX=$(git rev-parse --path-format=absolute --git-path index)
+export COMMIT_CHECKS_INDEX
+git_variables=$(git rev-parse --local-env-vars)
+newline='
+'
+while IFS= read -r rule <&3 || [ -n "$rule" ]; do
+  case $rule in '' | '#'*) continue ;; esac
+  patterns=${rule%% : *}
+  command=${rule#* : }
+  if [ "$patterns" = "$rule" ]; then
+    echo "commit checks: .commit-checks has a line without ' : ': $rule" >&2
+    exit 1
+  fi
+  mine=$(changed -- $patterns | grep -Fx -e "$rest")
+  [ -n "$mine" ] || continue
+  rest=$(printf '%s\n' "$rest" | grep -vFx -e "$mine")
+  if [ "$command" = - ]; then
+    echo "commit checks: nothing to run for" $mine
+  else
+    # shellcheck disable=SC2016 # the literal text "$@"
+    case $command in
+      *'"$@"'*) mine=$(changed --diff-filter=d -- $patterns | grep -Fx -e "$mine") || continue ;;
+    esac
+    echo "commit checks: $command"
+    (
+      unset $git_variables
+      IFS=$newline
+      exec sh -c "$command" sh $mine
+    ) 3<&- || { echo "commit checks: that check failed. Fix it, then commit again." >&2; exit 1; }
+  fi
+  [ -n "$rest" ] || exit 0
+done 3< .commit-checks
+echo "commit checks: no rule for" $rest "(GitHub runs the full tests before the merge)"
