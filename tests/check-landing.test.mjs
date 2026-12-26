@@ -91,7 +91,13 @@ for (const [name, files, ...expected] of [
   ['a component that is new, without a yes, is refused', card(), NEW],
 ]) {
   test(`check:catalog, as GitHub runs it: ${name}`, () => {
-    const { status, text } = said(spawnSync('npm', ['run', 'check:catalog', '--', '--candidate', candidate(files, ['.']), '--base', 'HEAD', '--git-root', base], {
+    const folder = candidate(files, ['.']);
+    // A card that passes comes with the component files that it builds; check:generated compares them.
+    if (!expected.length) {
+      execFileSync(process.execPath, [path.join(root, 'scripts/generate-components.mjs'), '--catalog', path.join(folder, 'token_catalog'),
+        '--out', path.join(folder, 'generated/components')], { cwd: root, stdio: 'pipe' });
+    }
+    const { status, text } = said(spawnSync('npm', ['run', 'check:catalog', '--', '--candidate', folder, '--base', 'HEAD', '--git-root', base], {
       cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: { ...process.env, CAELOS_CHECK_ENGINE_SKIP: 'this test is about the cards' },
     }));
     assert.equal(status, expected.length ? 1 : 0, text);
