@@ -56,11 +56,16 @@ test('a card comes back in the shape of the engine seam', () => {
   assert.deepEqual(Object.keys(refused).sort(), ['name', 'reasons', 'status']);
 });
 
-test('all seven cards come out: a shared card for each platform, another card for its own', () => {
+test('every card comes out: a shared card for each platform, another card for its own', () => {
   for (const platform of PLATFORMS) for (const item of every[platform].results) assert.deepEqual(item.reasons ?? [], [], `${platform} ${item.name}`);
-  assert.deepEqual(every.desktop.results.map(({ name }) => name).sort(), ['AlertPermission', 'AlertQuestion', 'Button', 'ButtonAnswer', 'ButtonMenuRow', 'Icon']);
-  assert.deepEqual(every.mobile.results.map(({ name }) => name).sort(), ['Button', 'ButtonMenuRow', 'FlowItemMenu', 'Icon']);
-  assert.equal(new Set(PLATFORMS.flatMap((platform) => every[platform].results.map(({ card }) => card.id))).size, 7);
+  // The names that show the rule. The engine lands more cards.
+  const shared = ['Button', 'ButtonMenuRow', 'Icon'];
+  const own = { desktop: ['AlertPermission', 'AlertQuestion', 'ButtonAnswer'], mobile: ['FlowItemMenu'] };
+  for (const platform of PLATFORMS) {
+    const names = every[platform].results.map(({ name }) => name);
+    assert.deepEqual([...shared, ...own.desktop, ...own.mobile].filter((name) => names.includes(name)), [...shared, ...own[platform]]);
+  }
+  assert.deepEqual(new Set(PLATFORMS.flatMap((platform) => every[platform].results.map(({ card }) => card.id))), new Set(recipes.cards.keys()));
 });
 
 test('a card is not written for a platform it does not serve', () => {
@@ -232,7 +237,6 @@ test('wrong use does not compile', () => {
     '<Button label="Go" variant="loud" />': /loud/,
     '<Button label="Go" held="mine" />': /held/,
     '<Icon glyph="Nothing" />': /Nothing/,
-    '<Icon glyph="QwenCloud" />': /QwenCloud/,
     '<Icon />': /glyph/,
     '<AlertQuestion question={[{ title: "Which?" }]} />': /answer/,
     '<ButtonMenuRow label="Rename" />': /icon/,
@@ -306,10 +310,22 @@ test('an icon uses the 24px drawing when it is comfortable, and the 20px drawing
   assert.match(await draw('<C.Icon glyph="GitHub" />'), /<g stroke="none">/);
 });
 
+// The icon list with one more glyph, which has no drawing.
+const NONE = 'NoDrawing';
+const undrawn = (by = accepting()) => ({ ...by, drawings: (list) => new Map(by.drawings(list)).set(NONE, { missing: `assets/icons/default/${NONE}.svg` }) });
+
 test('a glyph in the icon list with no drawing is not in the type, and the manifest says so', () => {
-  const { manifest } = result('desktop', 'Icon');
-  assert.deepEqual(manifest.glyphsLeftOut.map(({ glyph }) => glyph), ['QwenCloud']);
+  const { manifest, files } = write('icon', { by: undrawn() });
+  assert.deepEqual(manifest.glyphsLeftOut.map(({ glyph }) => glyph), [NONE]);
   assert.match(manifest.glyphsLeftOut[0].reason, /no drawing/);
+  assert.ok(!files['Icon.tsx'].includes(NONE));
+});
+
+test('every glyph in the real icon list has a drawing, also the one that only its source names', () => {
+  for (const platform of PLATFORMS) assert.deepEqual(result(platform, 'Icon').manifest.glyphsLeftOut, [], platform);
+  const [, drawing] = [...audit.drawings('primitives.shared.icon.glossary')].find(([glyph]) => glyph === 'QwenCloud');
+  const path24 = readFileSync(path.join(root, 'assets/brands/qwencloud.svg'), 'utf8').match(/ d="([^"]+)"/)[1];
+  for (const profile of ['default', 'comfortable']) assert.ok(drawing.profiles[profile].lines.includes(path24), profile);
 });
 
 test('the question list: one copy each, the card counts, and the arrows stop at the ends', async () => {
@@ -497,12 +513,12 @@ test('refused: a prop that changes with the size of the space, or with the mouse
 });
 
 test('refused: a glyph with no drawing, wherever the card names it', () => {
-  const none = 'QwenCloud';
-  const says = (change, short = 'alert-permission') => changed(short, change).reasons.join('\n');
-  assert.match(says((card) => { card.fixed.anatomy.icon.props.glyph = none; }), /glyph QwenCloud: no drawing/);
-  assert.match(says((card) => { card.fixed.anatomy.allow.slots['keyboard-shortcut'] = ['Command', none]; }), /glyph QwenCloud: no drawing/);
-  assert.match(says((card) => { card.examples.default.icon = none; }, 'button'), /glyph QwenCloud: no drawing/);
-  assert.match(says((card) => { card.examples.default.glyph = none; }, 'icon'), /glyph QwenCloud: no drawing/);
+  const none = NONE;
+  const says = (change, short = 'alert-permission') => changed(short, change, { by: undrawn() }).reasons.join('\n');
+  assert.match(says((card) => { card.fixed.anatomy.icon.props.glyph = none; }), /glyph NoDrawing: no drawing/);
+  assert.match(says((card) => { card.fixed.anatomy.allow.slots['keyboard-shortcut'] = ['Command', none]; }), /glyph NoDrawing: no drawing/);
+  assert.match(says((card) => { card.examples.default.icon = none; }, 'button'), /glyph NoDrawing: no drawing/);
+  assert.match(says((card) => { card.examples.default.glyph = none; }, 'icon'), /glyph NoDrawing: no drawing/);
 });
 
 test('refused: a sentence with no test', () => {
@@ -565,10 +581,10 @@ test('refused: every reason is named, not only the first, and the reasons of a c
   const options = withValue('test.draft', leaf(px, { status: 'draft', platform: 'mobile' }));
   const { reasons } = changed('button', (card) => {
     card.fixed.anatomy.root.height = '{test.draft}';
-    card.examples.default.icon = 'QwenCloud';
+    card.examples.default.icon = NONE;
     card.fixed.rules.push({ id: 'odd', when: { container: { max: '300px' } }, label: { textContent: 'Now' } });
-  }, { ...options, by: { ...options.by, sentence: (id, key) => [`behavior of ${id}: no test for "${key}"`] } });
-  for (const part of [/draft/, /platform-mismatch/, /QwenCloud/, /rule odd/, /no test for "isLabelHidden"/]) assert.match(reasons.join('\n'), part);
+  }, { ...options, by: { ...undrawn(options.by), sentence: (id, key) => [`behavior of ${id}: no test for "${key}"`] } });
+  for (const part of [/draft/, /platform-mismatch/, /NoDrawing/, /rule odd/, /no test for "isLabelHidden"/]) assert.match(reasons.join('\n'), part);
   const icon = cardNamed('icon');
   const outer = write('button', { by: { ...accepting(), value: (link) => (link === 'base.size.px-24' ? ['value {base.size.px-24}: draft x'] : []) } });
   assert.deepEqual(outer.reasons, ['value {base.size.px-24}: draft x'], `Button holds ${icon.id}`);

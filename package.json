@@ -46,11 +46,12 @@
     "check:app": "node scripts/check-app.mjs --check-contract --baseline gate-baseline.json",
     "check:behaviour": "node scripts/behaviour-check/run-behaviours.mjs",
     "check:cards": "node scripts/check-cards.mjs",
-    "check:catalog": "node scripts/check-recipes.mjs --catalog scripts/check-tier-drift.cjs check:cards check:recipes check:kinds check:ratchet check:generated check:duplicates check:engine build:viewer --",
+    "check:catalog": "node scripts/check-recipes.mjs --catalog scripts/check-tier-drift.cjs check:cards check:landing check:recipes check:kinds check:ratchet check:generated check:duplicates check:engine build:viewer --",
     "check:duplicates": "node scripts/check-duplicates.mjs",
     "check:engine": "node scripts/check-engine.mjs",
     "check:generated": "node scripts/check-generated.mjs",
     "check:kinds": "node scripts/check-kinds.mjs",
+    "check:landing": "node scripts/check-landing.mjs",
     "check:recipes": "node scripts/check-recipes.mjs",
     "check:ratchet": "node scripts/check-ratchet.mjs"
   },

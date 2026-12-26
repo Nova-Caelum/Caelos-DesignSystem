@@ -22,83 +22,47 @@ const input = (name) => inputs.find((file) => path.basename(file) === name);
 const readJson = (name) => JSON.parse(readFileSync(input(name), 'utf8'));
 const writeJson = (name, value) => writeFileSync(path.join(checkout, name), `${JSON.stringify(value, null, 2)}\n`);
 
-const switchTemplate = `export const requiredFields = ["kind","layerOrder"];
-export const contract = {
-  role: 'switch',
-  roleAt: 'root',
-  layers: 'record',
-  states: ['focus-visible'],
-  parts: [],
-  innerRoles: [],
-  contentSlot: false,
-};
-
-export function validate() {
-  return null;
-}
-
-export function render({ className, name }) {
-  return {
-    tsx: \`export function Switch() { return <button type="button" role="switch" aria-checked="false" className="\${className}" data-entry="\${name}" />; }\`,
-    css: \`.\${className}:focus-visible { outline: none; color: var(--fixture-color); }\`,
-  };
-}
-`;
-
 if (output === 'wireframe.json') {
   writeJson(output, {
     container: 'plain',
-    arrangement: [{ region: 'main', needs: ['switch-control'] }],
+    arrangement: [{ region: 'main', needs: ['saved-notice', 'save-action'] }],
     needs: [{
-      id: 'switch-control', what: 'A switch control', purpose: 'Toggle the setting', role: 'switch',
-      states: ['focus-visible'], parts: [], observedAs: { role: 'switch', name: 'Enable' }, triggers: ['toggle-setting'],
+      id: 'saved-notice', what: 'One line that says that the note is saved', purpose: 'Say that the note is saved', role: 'status',
+      states: [], parts: [], observedAs: { role: 'status', name: 'Saved' }, triggers: ['save-note'],
+    }, {
+      id: 'save-action', what: 'A control that saves the note', purpose: 'Save the note', role: 'button',
+      states: ['active'], parts: [], observedAs: { role: 'button', name: 'Save' }, triggers: ['save-note'],
     }],
   });
 } else if (output === 'match.json') {
-  writeJson(output, { matches: [{ need: 'switch-control', match: 'none, new kind', kind: 'switch' }] });
-} else if (output === 'template-drafts.json') {
-  const decision = readJson('kind-decisions.json').needs[0].decision;
-  writeJson(output, {
-    drafts: decision === 'new switch' ? [{
-      kind: 'switch', action: 'new', file: 'templates/switch.mjs', source: switchTemplate,
-      sample: { kind: 'switch', layerOrder: ['control'] },
-    }] : [],
-  });
+  writeJson(output, { matches: [
+    { need: 'saved-notice', match: 'none, new kind', kind: 'notice-line' },
+    { need: 'save-action', match: 'controls.shared.button' },
+  ] });
 } else if (output === 'integrate.json') {
-  if (!input('template-land.json') || !existsSync(input('template-land.json'))) process.exit(67);
-  const job = readJson('job.json');
-  const landed = readJson('template-land.json').landed.some(({ kind }) => kind === 'switch');
-  writeJson(output, landed ? {
-    jobId: job.id,
-    drafts: [{
-      need: 'switch-control', entry: 'controls.shared.switch', tier: 2, case: 'complete-existing',
-      recipe: { lifecycle: 'draft', draftedBy: job.id, kind: 'switch', gapFill: 'reference', layerOrder: ['control'] },
+  const { id } = readJson('card-needs.json');
+  writeJson(output, {
+    jobId: 'the-model-does-not-know',
+    cards: [{
+      id, card: process.env.CAELOS_FAKE_CARD,
+      confidence: { score: 9, reason: 'Every value has a catalog value.', unsure: [] },
     }],
     gaps: [],
-  } : {
-    jobId: job.id,
-    drafts: [],
-    gaps: [{
-      need: 'switch-control', entry: 'controls.shared.switch', gapFill: 'placeholder', flagged: true,
-      detail: 'The switch kind was deferred', neededKind: 'switch',
-    }],
   });
 } else if (output === 'assemble.json') {
-  const generated = existsSync(path.join(checkout, 'generated/components/Switch.tsx'));
-  writeJson(output, generated ? {
+  // The page uses what generated-components.json says that this platform has.
+  const { platform, needComponents } = readJson('generated-components.json');
+  const { component } = needComponents.find(({ need }) => need === 'saved-notice');
+  const names = ['Button', ...(component ? [component] : [])];
+  if (names.some((name) => !existsSync(path.join(checkout, `generated/components/${platform}/${name}.tsx`)))) process.exit(68);
+  writeJson(output, {
     path: 'app/new-kind/page.tsx',
-    source: "import { Switch } from 'caelos-design-system-catalog/components';\n\nexport default function Page() {\n  function handleToggle() {}\n  return <div onClick={handleToggle} role=\"switch\" aria-label=\"Enable\"><Switch /></div>;\n}\n",
-    importedEntries: ['controls.shared.switch'],
+    source: `import { ${names.join(', ')} } from 'caelos-design-system-catalog/components/${platform}';\n\nexport default function Page() {\n  function handleSave() {}\n  return <main>${component
+      ? `<${component} title="Saved" />` : '<p role="status" aria-label="Saved">Saved</p>'}<Button label="Save" onClick={handleSave} /></main>;\n}\n`,
+    importedEntries: ['controls.shared.button', ...(component ? ['patterns.shared.notice-line'] : [])],
     slotStylesheets: [],
-    handlers: ['handleToggle'],
-    keptMarkup: [],
-  } : {
-    path: 'app/new-kind/page.tsx',
-    source: "import { Button } from 'caelos-design-system-catalog/components';\n\nexport default function Page() {\n  function handleToggle() {}\n  return <div><Button>Deferred</Button><div onClick={handleToggle} role=\"switch\" aria-label=\"Enable\" /></div>;\n}\n",
-    importedEntries: ['controls.shared.button'],
-    slotStylesheets: [],
-    handlers: ['handleToggle'],
-    keptMarkup: [{ need: 'switch-control', reason: 'No catalog component was generated for the deferred switch.' }],
+    handlers: ['handleSave'],
+    keptMarkup: component ? [] : [{ need: 'saved-notice', reason: 'There is no component for this line yet.' }],
   });
 } else {
   process.stderr.write(`unexpected output ${output}\n`);

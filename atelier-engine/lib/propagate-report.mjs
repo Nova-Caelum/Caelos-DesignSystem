@@ -400,7 +400,7 @@ function componentFilesAt(folder, commit) {
     'ls-tree', '-r', '--name-only', commit, '--', 'generated/components',
   ]).trim();
   return output.split('\n')
-    .filter((file) => /^generated\/components\/[^/]+\.(?:css|tsx)$/u.test(file));
+    .filter((file) => /^generated\/components\/(?:(?:desktop|mobile)\/)?[^/]+\.(?:css|tsx)$/u.test(file));
 }
 
 function componentEvidence({ folder, commit, files, ownership }) {

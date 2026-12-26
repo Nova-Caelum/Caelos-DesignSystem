@@ -1,4 +1,4 @@
 export default function SourceScreen() {
   function handlePrimaryAction() {}
-  return <button onClick={handlePrimaryAction}>Run</button>;
+  return <main><button onClick={handlePrimaryAction}>Run</button><button id="stop-action">Stop</button></main>;
 }

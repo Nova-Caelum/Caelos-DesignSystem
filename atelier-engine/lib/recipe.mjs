@@ -107,10 +107,12 @@ const HOST = /\{host\.([\w-]+)\}/g;
 const hostNames = (value) => [...new Set([...JSON.stringify(value).matchAll(HOST)].map((match) => match[1]))].sort();
 
 // A slot that takes whatever the screen puts in it.
-const takesAny = (slot) => Array.isArray(slot.accepts) && slot.accepts.includes('any');
-// What a card cannot do without.
+const takesFreeContent = (slot) => Array.isArray(slot.accepts) && slot.accepts.includes('free-content');
+// The slots that live inside another slot.
+const innerSlots = (slots) => new Set(Object.values(slots).flatMap((slot) => or(slot.accepts, []).filter((name) => has(slots, name))));
+// What a card cannot do without. A slot inside another slot is filled there.
 const must = (card) => [
-  ...Object.entries(isObject(card.slots) ? card.slots : {}).filter(([, slot]) => truthy(slot.min)).map(([name]) => name),
+  ...Object.entries(isObject(card.slots) ? card.slots : {}).filter(([name, slot]) => truthy(slot.min) && !innerSlots(card.slots).has(name)).map(([name]) => name),
   ...Object.entries(isObject(card.props) ? card.props : {}).filter(([, prop]) => truthy(prop.required)).map(([name]) => name),
 ];
 
@@ -166,13 +168,13 @@ export function checkCard(card, context) {
     }
     const accepts = or(slot.accepts, []);
     for (const accepted of accepts) {
-      if (!(accepted === 'text' || accepted === 'any' || has(slots, accepted) || (accepted.startsWith('component:') && cards.has(accepted.slice(10))))) {
-        say(`slot ${name}: accepts ${accepted}, which is not text, a component or a slot`);
+      if (!(accepted === 'text' || accepted === 'free-content' || has(slots, accepted) || (accepted.startsWith('component:') && cards.has(accepted.slice(10))))) {
+        say(`slot ${name}: accepts ${accepted}, which is not text, free-content, a component or a slot`);
       }
     }
-    if (takesAny(slot)) {
-      if (accepts.length > 1) say(`slot ${name}: any takes whatever the screen gives, so it must be the only thing that the slot accepts`);
-      if (truthy(get(get(anatomy, slot.part), 'component'))) say(`slot ${name}: ${slot.part} is another card, and any needs a part of this card`);
+    if (takesFreeContent(slot)) {
+      if (accepts.length > 1) say(`slot ${name}: free-content takes whatever the screen gives, so it must be the only thing that the slot accepts`);
+      if (truthy(get(get(anatomy, slot.part), 'component'))) say(`slot ${name}: ${slot.part} is another card, and free-content needs a part of this card`);
     }
   }
   for (const name of [...Object.keys(slots), ...Object.keys(props)]) {
@@ -206,7 +208,7 @@ export function checkCard(card, context) {
     for (const look of list(or(object.layerStyle, []))) if (!styles.has(look)) say(`${where}: no recipe named ${show(look)}`);
   };
 
-  // What the screen puts in a slot that takes any is not on a card. A plain word stands for it.
+  // What the screen puts in a slot that takes free content is not on a card. A plain word stands for it.
   const standIn = (where, name, value) => {
     if (!list(value).every((item) => ['string', 'number'].includes(typeof item))) {
       say(`${where}: ${name} takes whatever the screen gives. Write one plain word for each thing`);
@@ -226,7 +228,7 @@ export function checkCard(card, context) {
     for (const [key, value] of Object.entries(or(object.slots, {}))) {
       const slot = get(target.slots, key);
       if (slot === undefined) { say(`${where}: ${key} is not a slot`); continue; }
-      if (takesAny(slot)) standIn(where, key, value);
+      if (takesFreeContent(slot)) standIn(where, key, value);
       else if (!slot.accepts.includes('text') && value !== 'none') {
         for (const glyph of list(value)) if (!glyphs.has(glyph)) say(`${where}: glyph ${show(glyph)} is not in the catalog`);
       }
@@ -312,8 +314,7 @@ export function checkCard(card, context) {
   const given = or(fixed['needs-from-host'], {});
   for (const name of hostNames(fixed)) if (!has(given, name)) say(`{host.${name}}: not listed under needs-from-host`);
 
-  // Slots that live inside another slot.
-  const inner = new Set(Object.values(slots).flatMap((slot) => or(slot.accepts, []).filter((name) => has(slots, name))));
+  const inner = innerSlots(slots);
   const example = (where, object, names) => {
     if (!isObject(object)) { say(`${where}: write the name of each thing`); return; }
     for (const key of Object.keys(object)) {
@@ -328,16 +329,17 @@ export function checkCard(card, context) {
       }
       const many = list(value);
       if (many.length < (slot.min ?? 0) || many.length > (slot.max ?? 99)) say(`${where}: wrong number of ${key}`);
-      if (takesAny(slot)) standIn(where, key, value);
+      if (takesFreeContent(slot)) standIn(where, key, value);
       const nested = or(slot.accepts, []).filter((name) => has(slots, name));
-      for (const accepted of or(slot.accepts, [])) {
-        const target = accepted.startsWith('component:') ? cards.get(accepted.slice(10)) : undefined;
-        for (const item of target ? many : []) {
-          if (!isObject(item) && must(target).length !== 1) {
-            say(`${where}: ${key} ${show(item)} fills one thing, and ${target.id} needs ${show(must(target))}`);
-          }
-          if (isObject(item)) for (const need of must(target)) if (!has(item, need)) say(`${where}: ${key} needs ${need}`);
+      // An item does not say which of two cards it fills, so it is tested only when the slot takes one card. The writer
+      // refuses a slot that takes more.
+      const named = or(slot.accepts, []).filter((accepted) => accepted.startsWith('component:'));
+      const target = named.length === 1 ? cards.get(named[0].slice(10)) : undefined;
+      for (const item of target ? many : []) {
+        if (!isObject(item) && must(target).length !== 1) {
+          say(`${where}: ${key} ${show(item)} fills one thing, and ${target.id} needs ${show(must(target))}`);
         }
+        if (isObject(item)) for (const need of must(target)) if (!has(item, need)) say(`${where}: ${key} needs ${need}`);
       }
       if (nested.length) many.forEach((item, index) => example(`${where}, ${key} ${index + 1}`, item, nested));
     }
@@ -644,7 +646,7 @@ export function loadRecipes(folder, { catalog = loadCatalog(path.join(folder, '.
   };
   const lib = new Map([...cards, ...pieces, ...looks, ['defaults', defaults ?? {}]]);
   const source = { lib, values: catalog.values, context };
-  const result = { cards, looks, pieces, defaults, lib, context, catalog, problems };
+  const result = { cards, looks, pieces, defaults, lib, files, context, catalog, problems };
   if (!entries.length) return result;
 
   // A file that is not shaped like a card can stop a check. That is a problem with the file, not a crash.

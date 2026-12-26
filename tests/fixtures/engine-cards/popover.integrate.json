@@ -1,0 +1,32 @@
+{
+  "jobId": "try-apply-chat-6",
+  "cards": [
+    {
+      "id": "overlays.shared.Popover",
+      "card": "id: overlays.shared.Popover\nisVariantOf: none\ndescription: A rounded glass panel that opens below its anchor and lines up with its right edge.\ntier: 3\nplatform: mobile\nlifecycle: draft\n\nslots:\n  body: { part: body, accepts: [free-content], min: 1 }\n\nprops:\n  aria-label: { type: string, required: true }\n\nexamples:\n  default:\n    aria-label: Usage\n    body: [\"32% used\"]\n\nfixed:\n  anatomy:\n    root:\n      layerStyle: primitives.shared.glass\n      contains: [body]\n      position: absolute\n      top: \"calc(100% + {base.space.px-6})\"\n      right: 0\n      z-index: undecided\n      display: grid\n      gap: \"{sys.space.stack}\"\n      width: undecided\n      padding: \"{base.space.px-12}\"\n      border-radius: \"{primitives.shared.surface.card-radius}\"\n      font-size: \"{host.text-size}\"\n      line-height: \"{host.text-line}\"\n    body: {}\n\n  behavior:\n    open: Activating the trigger shows the panel without moving focus into it.\n    close: Activating the trigger again or pressing outside both the trigger and the panel closes it.\n    keyboard: { Escape: close and return focus to the trigger }\n\n  accessibility: { role: region }  # The aria-label prop names the region.\n\n  needs-from-host:\n    text-size: { compact: \"{base.type.size.px-12}\", default: \"{base.type.size.px-16}\", comfortable: \"{base.type.size.px-18}\" }\n    text-line: { compact: \"{base.type.line.px-20}\", default: \"{base.type.line.px-24}\", comfortable: \"{base.type.line.px-24}\" }\n    touch-target: { compact: \"{base.size.px-44}\", default: \"{base.size.px-48}\", comfortable: \"{base.size.px-54}\" }\n    place: The trigger and panel share a relatively positioned wrapper. The trigger points to the panel with aria-controls and reports its open state with aria-expanded.\n"
+    }
+  ],
+  "gaps": [
+    {
+      "id": "overlays.shared.Popover",
+      "line": "fixed.anatomy.root.layerStyle",
+      "shown": "saturate(1.35) at full overlap",
+      "source": "kit/materials.css:21",
+      "detail": "The portal uses this factor at kit/materials.css:193. The card follows the approved shared glass saturation of 1.25 at full overlap."
+    },
+    {
+      "id": "overlays.shared.Popover",
+      "line": "fixed.anatomy.root.z-index",
+      "shown": "40",
+      "source": "components/chat/chat-screen.module.css:210",
+      "detail": "No approved mobile stacking order matches 40."
+    },
+    {
+      "id": "overlays.shared.Popover",
+      "line": "fixed.anatomy.root.width",
+      "shown": "min(280px, calc(100vw - 24px))",
+      "source": "components/chat/chat-screen.module.css:213",
+      "detail": "The inset matches {base.space.px-24}. The cap {base.size.px-280} has no declared platform, and no approved mobile width matches it."
+    }
+  ]
+}

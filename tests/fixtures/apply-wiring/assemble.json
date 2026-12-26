@@ -1,8 +1,17 @@
 {
   "path": "app/apply-wiring/page.tsx",
-  "source": "import { Button } from 'caelos-design-system-catalog/components';\n\nexport default function Page() {\n  function handlePrimaryAction() {}\n  return <Button onClick={handlePrimaryAction}>Run</Button>;\n}\n",
-  "importedEntries": ["controls.shared.button"],
+  "source": "import { Button } from 'caelos-design-system-catalog/components/desktop';\n\nexport default function Page() {\n  function handlePrimaryAction() {}\n  return (\n    <main>\n      <button onClick={handlePrimaryAction}>Run</button>\n      <Button label=\"Stop\" />\n    </main>\n  );\n}\n",
+  "importedEntries": [
+    "controls.shared.button"
+  ],
   "slotStylesheets": [],
-  "handlers": ["handlePrimaryAction"],
-  "keptMarkup": []
+  "handlers": [
+    "handlePrimaryAction"
+  ],
+  "keptMarkup": [
+    {
+      "need": "primary-action",
+      "reason": "units.chat.composer-root has no component yet."
+    }
+  ]
 }

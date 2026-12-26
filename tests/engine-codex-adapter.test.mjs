@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
-  chmodSync, cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, renameSync, rmSync,
-  symlinkSync, writeFileSync,
+  chmodSync, cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -269,19 +268,83 @@ test('CODEX_HOME is stripped from inherited spawn env and kept when explicitly s
   });
 });
 
-test('cleanup keeps the original error when worktree removal also fails', (t) => {
+// What another call could read or change: the refs, the index, HEAD and the list of worktrees.
+const stateOf = (gitRoot) => ({
+  refs: command(gitRoot, ['git', 'for-each-ref']),
+  head: command(gitRoot, ['git', 'rev-parse', '--symbolic-full-name', 'HEAD', 'HEAD^{commit}']),
+  worktrees: command(gitRoot, ['git', 'worktree', 'list', '--porcelain']),
+  index: readFileSync(path.join(command(gitRoot, ['git', 'rev-parse', '--absolute-git-dir']), 'index'), 'base64'),
+});
+
+test('a checkout leaves no record in the source repository while a call has it', (t) => {
   const work = makeRepository(t);
-  const hiddenGit = path.join(work.gitRoot, '.git-hidden');
-  try {
-    assert.throws(() => withDetachedCheckout({
-      gitRoot: work.gitRoot, baseCommit: work.baseCommit,
-    }, () => {
-      renameSync(path.join(work.gitRoot, '.git'), hiddenGit);
-      throw new Error('original model failure');
-    }), /original model failure/);
-  } finally {
-    if (existsSync(hiddenGit)) renameSync(hiddenGit, path.join(work.gitRoot, '.git'));
+  const worktree = path.join(work.root, 'worktree');
+  command(work.gitRoot, ['git', 'worktree', 'add', '-q', '-b', 'run', worktree]);
+  for (const gitRoot of [work.gitRoot, worktree]) {
+    const before = stateOf(gitRoot);
+    const during = withDetachedCheckout({ gitRoot, baseCommit: work.baseCommit }, ({ checkout }) => {
+      assert.equal(command(checkout, ['git', 'rev-parse', 'HEAD']), work.baseCommit);
+      assert.equal(command(checkout, ['git', 'status', '--porcelain']), '');
+      return stateOf(gitRoot);
+    });
+    assert.deepEqual(during, before);
+    assert.deepEqual(stateOf(gitRoot), before);
   }
+});
+
+test('a checkout has no remote, and what a call does with its refs stays in it', (t) => {
+  const work = makeRepository(t);
+  command(work.gitRoot, ['git', 'remote', 'add', 'origin', 'https://github.com/example/example.git']);
+  const before = stateOf(work.gitRoot);
+  withDetachedCheckout({ gitRoot: work.gitRoot, baseCommit: work.baseCommit }, ({ checkout }) => {
+    assert.equal(command(checkout, ['git', 'remote']), '');
+    assert.equal(spawnSync('git', ['symbolic-ref', '-q', 'HEAD'], { cwd: checkout }).status, 1, 'HEAD is detached');
+    command(checkout, ['git', 'branch', 'from-model']);
+    command(checkout, ['git', 'tag', 'from-model']);
+  });
+  assert.deepEqual(stateOf(work.gitRoot), before);
+});
+
+test('a valid step passes when the source is a worktree', (t) => {
+  const work = makeRepository(t);
+  const worktree = path.join(work.root, 'worktree');
+  command(work.gitRoot, ['git', 'worktree', 'add', '-q', '-b', 'run', worktree]);
+  assert.deepEqual(runCodexStep({ ...stepOptions(work, 'valid'), gitRoot: worktree }).outputs, ['result.json']);
+});
+
+test('attack: what a model writes in the git folder of its checkout hides no file and runs no program', (t) => {
+  const work = makeRepository(t);
+  command(work.gitRoot, ['git', 'config', 'core.hooksPath', '.husky/_']);
+  const options = stepOptions(work, 'hide-extra');
+  options.env.ENGINE_STUB_RAN = path.join(work.root, 'ran');
+  assert.throws(() => runCodexStep(options), /undeclared file (surprise\.txt|\.husky)/);
+  assert.equal(existsSync(options.env.ENGINE_STUB_RAN), false);
+  assert.equal(existsSync(path.join(work.jobFolder, 'result.json')), false);
+});
+
+// A folder that nobody can empty.
+function lock(t, container) {
+  const locked = path.join(container, 'locked');
+  mkdirSync(locked);
+  writeFileSync(path.join(locked, 'file'), '');
+  chmodSync(locked, 0o500);
+  t.after(() => { chmodSync(locked, 0o700); rmSync(container, { recursive: true, force: true }); });
+}
+
+test('a cleanup that fails keeps the answer of the call', (t) => {
+  const work = makeRepository(t);
+  assert.equal(withDetachedCheckout({ gitRoot: work.gitRoot, baseCommit: work.baseCommit }, ({ container }) => {
+    lock(t, container);
+    return 'the answer';
+  }), 'the answer');
+});
+
+test('a cleanup that fails keeps the error of the call', (t) => {
+  const work = makeRepository(t);
+  assert.throws(() => withDetachedCheckout({ gitRoot: work.gitRoot, baseCommit: work.baseCommit }, ({ container }) => {
+    lock(t, container);
+    throw new Error('original model failure');
+  }), /original model failure/);
 });
 
 test('attack: a declared output cannot escape through a committed symbolic link', (t) => {

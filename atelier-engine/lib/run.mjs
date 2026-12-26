@@ -9,6 +9,7 @@ import { createEventWriter, finishedSteps, readEvents } from './events.mjs';
 import { checkCraftAnchors } from './craft-anchors.mjs';
 import { assertCodexAvailable, runCodexStep } from '../adapters/codex.mjs';
 import { isRefusedModel, storeEngineOutputHashes } from './evidence.mjs';
+import { requireFaithfulCopy } from '../steps/faithful-copy.mjs';
 
 const cli = fileURLToPath(new URL('../cli.mjs', import.meta.url));
 
@@ -83,6 +84,20 @@ function currentSnapshotPath(value) {
   return value.startsWith('engine/') ? `atelier-engine/${value.slice('engine/'.length)}` : value;
 }
 
+function runScript(name, row, jobFolder, more = []) {
+  const script = resolveScript(row.script);
+  if (!existsSync(script)) throw new Error(`step ${name} script ${row.script} does not exist; restore it and try again`);
+  runProcess(process.execPath, [script, name, '--job', jobFolder, ...more], `step ${name}`);
+}
+
+function requireOutputs(name, row, jobFolder) {
+  for (const output of row.outputs) {
+    if (!existsSync(jobFile(jobFolder, output))) {
+      throw new Error(`step ${name} did not write ${output}; fix the script and try again`);
+    }
+  }
+}
+
 export function executeStep(name, folder, options = {}) {
   const jobFolder = path.resolve(folder);
   const chain = readChainSnapshot(jobFolder);
@@ -110,6 +125,11 @@ export function executeStep(name, folder, options = {}) {
       checkCraftAnchors(chain.chain, jobFolder, craft?.craft_anchors);
     }
     const requestedModel = requireAllowedModel(selectedModel(options.model));
+    if (row.script) {
+      runScript(name, row, jobFolder, ['--model', requestedModel]);
+      requireOutputs(name, row, jobFolder);
+      return { skipped: false, model: requestedModel };
+    }
     if (isReplayModel(requestedModel)) {
       const sourceFolder = replaySourceFolder(requestedModel);
       const model = `replay:${sourceFolder}`;
@@ -150,22 +170,11 @@ export function executeStep(name, folder, options = {}) {
       model: requestedModel,
       command: process.env.CAELOS_CODEX_COMMAND || 'codex',
     });
-    for (const output of row.outputs) {
-      if (!existsSync(jobFile(jobFolder, output))) {
-        throw new Error(`step ${name} did not write ${output}; fix the script and try again`);
-      }
-    }
+    requireOutputs(name, row, jobFolder);
     return { skipped: false, model: reply.model };
-  } else {
-    const script = resolveScript(row.script);
-    if (!existsSync(script)) throw new Error(`step ${name} script ${row.script} does not exist; restore it and try again`);
-    runProcess(process.execPath, [script, name, '--job', jobFolder], `step ${name}`);
   }
-  for (const output of row.outputs) {
-    if (!existsSync(jobFile(jobFolder, output))) {
-      throw new Error(`step ${name} did not write ${output}; fix the script and try again`);
-    }
-  }
+  runScript(name, row, jobFolder);
+  requireOutputs(name, row, jobFolder);
   return { skipped: false };
 }
 
@@ -264,7 +273,10 @@ export function runJob(folder, options = {}) {
   const previous = readEvents(jobFolder);
   const start = resumeIndex(chain, previous);
   for (const row of chain.steps.slice(0, start)) verifyFinish(jobFolder, row);
-  if (start >= chain.steps.length) return { complete: true, resumed: true };
+  if (start >= chain.steps.length) {
+    requireFaithfulCopy(jobFolder);
+    return { complete: true, resumed: true };
+  }
 
   if (!replaySource && chain.steps.slice(start).some(({ kind }) => kind === 'model')) {
     harnessCheck({ command: process.env.CAELOS_CODEX_COMMAND || 'codex' });
@@ -291,6 +303,8 @@ export function runJob(folder, options = {}) {
     try {
       const stepResult = stepRunner({ jobFolder, row, model });
       verifyFinish(jobFolder, row);
+      // No run ends as complete with a difference that nobody accepted, also in a chain that does not ask.
+      if (row === chain.steps.at(-1)) requireFaithfulCopy(jobFolder);
       const anchors = row.step === 'craft' && checkCraftAnchors(chain.chain, jobFolder);
       catalogCheck({ jobFolder, row });
       events.emit('node.exit', row.step, {

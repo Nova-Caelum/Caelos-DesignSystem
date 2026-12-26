@@ -7,6 +7,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { diagnose } from '../atelier-engine/steps/diagnose.mjs';
+import { designOfThatDay, read } from './helpers/real-job.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const diagnoseStep = path.join(repository, 'atelier-engine', 'steps', 'diagnose.mjs');
@@ -35,6 +36,7 @@ function jobWithMatches(t, matches, {
   const job = mkdtempSync(path.join(tmpdir(), 'engine-diagnose-step-'));
   t.after(() => rmSync(job, { recursive: true, force: true }));
   const jobNeeds = needs ?? [need];
+  writeFileSync(path.join(job, 'job.json'), `${JSON.stringify({ id: 'diagnose-fixture', platform: 'desktop' })}\n`);
   writeFileSync(path.join(job, 'match.json'), `${JSON.stringify({ matches }, null, 2)}\n`);
   writeFileSync(path.join(job, 'wireframe.json'), `${JSON.stringify({
     container: 'plain',
@@ -93,7 +95,7 @@ function runDiagnose(job) {
     encoding: 'utf8',
   });
   assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
-  return JSON.parse(readFileSync(path.join(job, 'recipe-requirements.json'), 'utf8'));
+  return JSON.parse(readFileSync(path.join(job, 'card-needs.json'), 'utf8'));
 }
 
 function diagnoseFailure(job) {
@@ -238,7 +240,7 @@ test('diagnose refuses observedAs absent from the behaviour list', (t) => {
 });
 
 test('d. diagnose accepts a part locator listed in behaviours regardless of the need role', (t) => {
-  const job = jobWithMatches(t, [], {
+  const job = jobWithMatches(t, [{ need: 'sheet-grabber', match: 'none' }], {
     need: {
       id: 'sheet-grabber', what: 'A sheet grabber', purpose: 'Indicate the sheet can move',
       role: 'visual', states: [], parts: [],
@@ -272,87 +274,33 @@ test('e. diagnose refuses a part locator absent from behaviours parts', (t) => {
   assert.match(error, /absent from behaviours\.json parts/u);
 });
 
-test('diagnose reports required fields for an entry with a known kind', async (t) => {
+test('diagnose says which component has a card and which has none', async (t) => {
+  const needs = [
+    { id: 'primary-action', what: 'A button', purpose: 'Run', role: 'button', states: [], parts: [], triggers: ['none'] },
+    { id: 'menu', what: 'A menu', purpose: 'Choose', role: 'menu', states: [], parts: [], triggers: ['none'] },
+  ];
   const job = jobWithMatches(t, [
-    { need: 'primary-action', match: 'controls.shared.button' },
-  ]);
+    { need: 'primary-action', match: 'controls.shared.button' }, { need: 'menu', match: 'overlays.shared.menu' },
+  ], { needs });
 
-  // The Button has a card, and no kind any more. This is its record as the older route needs it.
-  const controls = JSON.parse(readFileSync(path.join(repository, 'token_catalog/02-controls.tokens.json'), 'utf8'));
-  controls.controls.shared.button.$extensions['app.caelos'].kind = 'button';
-  const requirements = await diagnose({ jobFolder: job, catalog: [{ tier: 2, value: controls }] });
-  const { requiredFields: buttonRequiredFields } = await import('../templates/button.mjs');
-  assert.deepEqual(requirements.templates.button, buttonRequiredFields);
-  assert.deepEqual(requirements.entries[0], {
-    entry: 'controls.shared.button',
-    tier: 2,
-    kind: 'button',
-    requiredFields: buttonRequiredFields,
-    missingFields: [],
-    needsKind: false,
-    currentRecipe: requirements.entries[0].currentRecipe,
+  await diagnose({ jobFolder: job, design: designOfThatDay() });
+  assert.deepEqual(read(job, 'card-needs.json'), {
+    jobId: 'diagnose-fixture',
+    platform: 'desktop',
+    rows: [
+      { id: 'controls.shared.button', tier: 2, platform: 'desktop', status: 'has-card', needs: ['primary-action'], inside: [] },
+      { id: 'overlays.shared.menu', tier: 3, platform: 'desktop', status: 'no-card', needs: ['menu'], inside: [] },
+    ],
   });
-  assert.equal(requirements.entries[0].currentRecipe.kind, 'button');
 });
 
-test('diagnose reports that a kindless entry needs a kind', (t) => {
-  const job = jobWithMatches(t, [
-    { need: 'menu', match: 'overlays.shared.menu' },
-  ], {
-    need: {
-      id: 'menu', what: 'A menu', purpose: 'Exercise a kindless entry',
-      role: 'menu', states: [], parts: [], triggers: ['none'],
-    },
-  });
-
-  const requirements = runDiagnose(job);
-  assert.deepEqual(requirements.entries[0], {
-    entry: 'overlays.shared.menu',
-    tier: 3,
-    kind: null,
-    requiredFields: null,
-    missingFields: null,
-    needsKind: true,
-    currentRecipe: requirements.entries[0].currentRecipe,
-  });
-  assert.equal(Object.hasOwn(requirements.entries[0].currentRecipe, 'kind'), false);
+test('a match with no rows is refused: every need has one', (t) => {
+  assert.match(diagnoseFailure(jobWithMatches(t, [])), /missing match row for wireframe\.json need "primary-action"/u);
 });
 
-test('diagnose reports an unknown kind without throwing', async (t) => {
-  const job = jobWithMatches(t, [
-    { need: 'mystery', match: 'controls.shared.mystery' },
-  ], {
-    need: {
-      id: 'mystery', what: 'A mystery control', purpose: 'Exercise an unknown kind',
-      role: 'button', states: [], parts: [], triggers: ['none'],
-    },
-  });
-  const catalog = [{
-    tier: 2,
-    value: {
-      controls: {
-        shared: {
-          mystery: {
-            $extensions: {
-              'app.caelos': { kind: 'foo' },
-            },
-          },
-        },
-      },
-    },
-  }];
-
-  const requirements = await diagnose({ jobFolder: job, catalog });
-  assert.deepEqual(requirements.entries[0], {
-    entry: 'controls.shared.mystery',
-    tier: 2,
-    kind: 'foo',
-    requiredFields: null,
-    missingFields: null,
-    needsKind: false,
-    unknownKind: true,
-    currentRecipe: { kind: 'foo' },
-  });
+test('a component that has a card and no catalog entry is known', (t) => {
+  const job = jobWithMatches(t, [{ need: 'primary-action', match: 'overlays.shared.alert-question' }]);
+  assert.equal(runDiagnose(job).rows[0].status, 'has-card');
 });
 
 test('diagnose fails when a composer part names a missing parent slot', async (t) => {
@@ -400,10 +348,8 @@ test('diagnose passes a composer whose slots and role paths are covered', async 
   }));
 });
 
-test('diagnose marks a region without slotRoles as identity unverified', async (t) => {
+test('diagnose passes a region without slotRoles: there is nothing to compare', async (t) => {
   const job = jobWithMatches(t, composerMatches(), { needs: composerNeeds, behaviours: null });
 
-  const requirements = await diagnose({ jobFolder: job, catalog: composerCatalog() });
-
-  assert.equal(requirements.entries[0].identity, 'unverified');
+  await assert.doesNotReject(diagnose({ jobFolder: job, catalog: composerCatalog() }));
 });

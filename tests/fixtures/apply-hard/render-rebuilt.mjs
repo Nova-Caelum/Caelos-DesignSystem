@@ -32,8 +32,8 @@ export async function renderRebuilt({ assembleFile, clone, output, fixtures }) {
     plugins: [{
       name: 'catalog-components',
       setup(context) {
-        context.onResolve({ filter: /^caelos-design-system-catalog\/components$/ }, () => ({
-          path: path.join(clone, 'generated', 'components', 'index.ts'),
+        context.onResolve({ filter: /^caelos-design-system-catalog\/components\/desktop$/ }, () => ({
+          path: path.join(clone, 'generated', 'components', 'desktop', 'index.ts'),
         }));
       },
     }],
@@ -42,7 +42,7 @@ export async function renderRebuilt({ assembleFile, clone, output, fixtures }) {
   const markup = renderToStaticMarkup(createElement(module.default));
   const styles = [
     readFileSync(path.join(clone, 'generated', 'tokens.css'), 'utf8'),
-    ...cssFiles(path.join(clone, 'generated', 'components')),
+    ...cssFiles(path.join(clone, 'generated', 'components', 'desktop')),
     readFileSync(path.join(fixtures, 'base.css.fixture'), 'utf8'),
     ...cssFiles(path.join(clone, 'generated', 'slots')),
     readFileSync(path.join(fixtures, 'tokens.css'), 'utf8'),

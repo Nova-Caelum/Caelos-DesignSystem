@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
-  cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync,
+  cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -87,7 +87,15 @@ function buildComponents(designSystem) {
   assert.equal(result.status, 0, result.stdout + result.stderr);
 }
 
+// The build writes the component of a card in the folder of its platform.
+function moveComponents(designSystem, platform) {
+  const folder = path.join(designSystem, 'generated', 'components');
+  mkdirSync(path.join(folder, platform), { recursive: true });
+  for (const file of ['Button.css', 'Button.tsx']) renameSync(path.join(folder, file), path.join(folder, platform, file));
+}
+
 function makeWork(t, {
+  componentPlatform = null,
   extraTierZeroChange = false,
   deleteThemeAlias = false,
   generatedButton = false,
@@ -119,8 +127,9 @@ function makeWork(t, {
   buildTokens(designSystem);
   if (generatedButton || staleInlineButton) {
     buildComponents(designSystem);
+    if (componentPlatform) moveComponents(designSystem, componentPlatform);
     if (staleInlineButton) {
-      const buttonCss = path.join(designSystem, 'generated', 'components', 'Button.css');
+      const buttonCss = path.join(designSystem, 'generated', 'components', componentPlatform ?? '', 'Button.css');
       writeFileSync(buttonCss, readFileSync(buttonCss, 'utf8')
         .replaceAll('var(--base-space-px-16)', '16px'));
     }
@@ -174,7 +183,10 @@ function makeWork(t, {
   const edit = applyPropagateEdit({ jobFolder });
   assert.equal(edit.token, 'base.space.px-16');
   if (!staleGenerated) buildTokens(designSystem);
-  if (generatedButton) buildComponents(designSystem);
+  if (generatedButton) {
+    buildComponents(designSystem);
+    if (componentPlatform) moveComponents(designSystem, componentPlatform);
+  }
   let generatedCss = readFileSync(path.join(designSystem, 'generated', 'tokens.css'), 'utf8');
   if (mixedUnmappedLine) generatedCss = generatedCss.replace(/\}\s*$/u, '  --fixture-unknown: after;\n}\n');
   if (literalDependent) {
@@ -206,8 +218,8 @@ function makeWork(t, {
     'generated/tokens.css',
     'generated/tailwind-theme.css',
     ...(generatedButton || staleInlineButton ? [
-      'generated/components/Button.css',
-      'generated/components/Button.tsx',
+      path.posix.join('generated/components', componentPlatform ?? '', 'Button.css'),
+      path.posix.join('generated/components', componentPlatform ?? '', 'Button.tsx'),
     ] : []),
   ];
   writeFileSync(editFile, `${JSON.stringify(editRecord, null, 2)}\n`);
@@ -498,6 +510,15 @@ test('a stale Button component that inlined the old value is missed', async (t) 
   assert.ok(report.missed_dependents.includes('controls.shared.button'));
   assert.ok(!report.dependents_without_built_output.some(({ name }) => name === 'controls.shared.button'));
 });
+
+for (const componentPlatform of ['desktop', 'mobile']) {
+  test(`the component of a card, in the ${componentPlatform} folder, is reached, and missed when it is stale`, async (t) => {
+    const fresh = await writePropagateReport({ jobFolder: (await makeWork(t, { generatedButton: true, componentPlatform })).jobFolder });
+    assert.ok(fresh.actual_dependents.includes('controls.shared.button'));
+    const stale = await writePropagateReport({ jobFolder: (await makeWork(t, { staleInlineButton: true, componentPlatform })).jobFolder });
+    assert.ok(stale.missed_dependents.includes('controls.shared.button'));
+  });
+}
 
 test('B6: deleting the theme alias changes no control status', async (t) => {
   const withAlias = await makeWork(t, { useThemeAlias: true });

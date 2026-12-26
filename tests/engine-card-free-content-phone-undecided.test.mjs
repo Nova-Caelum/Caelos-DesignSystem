@@ -20,11 +20,11 @@ const swap = (text, ...pairs) => {
   return text;
 };
 const readerSays = (before, after) => messages(withCards([swap(PANEL, before, after)]));
-const BODY = 'body: { part: body, accepts: [any], max: 1 }';
+const BODY = 'body: { part: body, accepts: [free-content], max: 1 }';
 
-// ---------------------------------------------------------------- any
+// ---------------------------------------------------------------- free content
 
-test('a slot that takes any: read, written, typed as whatever React draws, and drawn as it comes', async () => {
+test('a slot that takes free content: read, written, typed as whatever React draws, and drawn as it comes', async () => {
   const from = withCards([PANEL]);
   assert.deepEqual(from.problems, []);
   for (const platform of PLATFORMS) {
@@ -46,7 +46,7 @@ test('no content, no part: what React draws nothing for is no content, and the n
   assert.match(await html(files, 'desktop', '<C.Panel title="Usage" body={0} />'), /__body">0</);
 });
 
-test('any with no max: one copy of the part for each thing, and the first copy is still the first', async () => {
+test('free content with no max: one copy of the part for each thing, and the first copy is still the first', async () => {
   const from = withCards([DECIDED]);
   assert.deepEqual(from.problems, []);
   const { files, results } = writeAll('mobile', { from });
@@ -81,7 +81,7 @@ fixed:
   accessibility: { role: group }
 `;
 
-test('a card that holds a card with an any slot: its own words, or what the app gives', async () => {
+test('a card that holds a card with a slot for free content: its own words, or what the app gives', async () => {
   const from = withCards([PANEL, HOLDER]);
   assert.deepEqual(from.problems, []);
   const { files } = writeAll('desktop', { from });
@@ -91,9 +91,9 @@ test('a card that holds a card with an any slot: its own words, or what the app 
   assert.match(drawn, /__body"><i>element<\/i><\/div>/);
 });
 
-test('one plain word fills a held card whose one need is the any slot', async () => {
+test('one plain word fills a held card whose one need is free content', async () => {
   const bare = swap(PANEL,
-    '  title: { part: title, accepts: [text], min: 1, max: 1 }\n', '', BODY, 'body: { part: body, accepts: [any], min: 1, max: 1 }',
+    '  title: { part: title, accepts: [text], min: 1, max: 1 }\n', '', BODY, 'body: { part: body, accepts: [free-content], min: 1, max: 1 }',
     'title: Usage, ', '', 'contains: [title, body]', 'contains: [body]', '    title: { font-weight: "{base.type.weight.medium}" }\n', '',
     ', aria-labelledby: title', '');
   const holder = swap(HOLDER, '{ title: Usage, body: Contents }', 'Contents', 'title: Fixed, ', '');
@@ -105,21 +105,23 @@ test('one plain word fills a held card whose one need is the any slot', async ()
   assert.match(await html(files, 'desktop', '<C.Holder group={{ body: <i>element</i> }} />'), /__body"><i>element<\/i><\/div>/);
 });
 
-const ALONE = 'patterns.shared.panel: slot body: any takes whatever the screen gives, so it must be the only thing that the slot accepts';
+const ALONE = 'patterns.shared.panel: slot body: free-content takes whatever the screen gives, so it must be the only thing that the slot accepts';
 const WORD = 'body takes whatever the screen gives. Write one plain word for each thing';
 for (const [name, before, after, expected] of [
-  ['any next to text', 'accepts: [any]', 'accepts: [any, text]', ALONE],
-  ['any next to a component', 'accepts: [any]', 'accepts: [component:primitives.shared.icon, any]', ALONE],
-  ['any next to a slot', 'accepts: [any]', 'accepts: [any, title]', ALONE],
-  ['any on a part that is another card', 'body: { padding: "{base.space.px-8}" }', 'body: { component: primitives.shared.icon }',
-    'patterns.shared.panel: slot body: body is another card, and any needs a part of this card'],
+  ['free content next to text', 'accepts: [free-content]', 'accepts: [free-content, text]', ALONE],
+  ['free content next to a component', 'accepts: [free-content]', 'accepts: [component:primitives.shared.icon, free-content]', ALONE],
+  ['free content next to a slot', 'accepts: [free-content]', 'accepts: [free-content, title]', ALONE],
+  ['free content on a part that is another card', 'body: { padding: "{base.space.px-8}" }', 'body: { component: primitives.shared.icon }',
+    'patterns.shared.panel: slot body: body is another card, and free-content needs a part of this card'],
   ['an example that describes the contents', 'body: Contents', 'body: { title: Contents }', `patterns.shared.panel: example default: ${WORD}`],
   ['an example that switches the contents on', 'body: Contents', 'body: true', `patterns.shared.panel: example default: ${WORD}`],
+  ['any, which was the word for it before', 'accepts: [free-content]', 'accepts: [any]',
+    'patterns.shared.panel: slot body: accepts any, which is not text, free-content, a component or a slot'],
 ]) {
   test(`refused: ${name}`, () => assert.ok(readerSays(before, after).includes(expected), readerSays(before, after).join('\n')));
 }
 
-test('refused: a held card that gets more than a plain word for its any slot', () => {
+test('refused: a held card that gets more than a plain word for its free content', () => {
   const said = messages(withCards([PANEL, swap(HOLDER, 'body: Words', 'body: { title: Words }')]));
   assert.ok(said.includes(`units.shared.holder: header: ${WORD}`), said.join('\n'));
 });
@@ -205,7 +207,7 @@ for (const [name, before, after, ...expected] of [
   ['a style, also in part of a value', 'padding: "{base.space.px-8}"', 'padding: "{base.space.px-8} undecided"', open('body', 'padding')],
   ['words', 'body: { padding: "{base.space.px-8}" }', 'body: { textContent: undecided }', open('body', 'textContent')],
   ['when a part is there', 'body: { padding: "{base.space.px-8}" }', 'body: { when: { selected: undecided } }', open('body', 'when.selected')],
-  ['a slot', BODY, 'body: { part: body, accepts: [any], max: undecided }', open('card', 'slots.body.max')],
+  ['a slot', BODY, 'body: { part: body, accepts: [free-content], max: undecided }', open('card', 'slots.body.max')],
   ['a prop', 'default: false', 'default: undecided', open('card', 'props.selected.default')],
   ['the list of a prop', 'type: boolean, default: false', 'enum: undecided', open('card', 'props.selected.enum')],
   ['the type of a prop', 'type: boolean, default: false', 'type: undecided', open('card', 'props.selected.type')],

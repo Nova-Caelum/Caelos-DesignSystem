@@ -203,13 +203,15 @@ function descendantText(children) {
   return normalized.length > 0 ? normalized : null;
 }
 
-function elementName(element, attributes, sourceFile) {
-  if (attributes.has("aria-label")) {
-    const label = staticString(attributes.get("aria-label"));
+function elementName(element, attributes, sourceFile, componentNames) {
+  const written = (name) => {
+    const label = attributes.has(name) ? staticString(attributes.get(name)) : null;
     return label === null ? null : label.replace(/\s+/g, " ").trim();
-  }
+  };
+  if (attributes.has("aria-label")) return written("aria-label");
   if (attributes.has("aria-labelledby")) return null;
   const tag = element.tagName.getText(sourceFile);
+  if (Object.hasOwn(componentNames, tag)) return written(componentNames[tag]);
   if (["input", "textarea", "select"].includes(tag)) return null;
   if (ts.isJsxSelfClosingElement(element)) return null;
   return descendantText(element.parent.children);
@@ -225,12 +227,11 @@ function expressionHandler(expression, sourceFile) {
   return "inline";
 }
 
-export function findActionHandlers(source, fileName = "screen.tsx", { componentRoles = {} } = {}) {
+function parseScreen(source, fileName) {
   const extension = path.extname(fileName).toLowerCase();
   if (![".jsx", ".tsx"].includes(extension)) {
     throw new InputError(`screen '${fileName}' is not JSX or TSX`, "pass the React screen's .jsx or .tsx source file");
   }
-  validateComponentRoles(componentRoles, `screen '${fileName}' options`);
   const kind = extension === ".tsx" ? ts.ScriptKind.TSX : ts.ScriptKind.JSX;
   const sourceFile = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, kind);
   if (sourceFile.parseDiagnostics.length > 0) {
@@ -238,7 +239,32 @@ export function findActionHandlers(source, fileName = "screen.tsx", { componentR
     const message = ts.flattenDiagnosticMessageText(diagnostic.messageText, " ");
     throw new InputError(`screen '${fileName}' is invalid JSX: ${message}`, "fix the source syntax and rerun the handler check");
   }
+  return sourceFile;
+}
 
+function forEachElement(sourceFile, inspect) {
+  function visit(node) {
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) inspect(node);
+    ts.forEachChild(node, visit);
+  }
+  visit(sourceFile);
+}
+
+// Every use of the components `tags`, and if it gets `prop` by name. Nobody can see what a spread holds.
+export function componentUses(source, fileName, tags, prop) {
+  const sourceFile = parseScreen(source, fileName);
+  const uses = [];
+  forEachElement(sourceFile, (element) => {
+    const tag = element.tagName.getText(sourceFile);
+    if (tags.has(tag)) uses.push({ tag, at: positionAt(sourceFile, element.tagName).at, given: attributesByName(element, sourceFile).has(prop) });
+  });
+  return uses;
+}
+
+// `componentNames` maps a component to the prop that holds its accessible name.
+export function findActionHandlers(source, fileName = "screen.tsx", { componentRoles = {}, componentNames = {} } = {}) {
+  validateComponentRoles(componentRoles, `screen '${fileName}' options`);
+  const sourceFile = parseScreen(source, fileName);
   const entries = [];
   function inspectElement(element) {
     const tag = element.tagName.getText(sourceFile);
@@ -248,7 +274,7 @@ export function findActionHandlers(source, fileName = "screen.tsx", { componentR
       tag,
       at: tagPosition.at,
       role: elementRole(tag, attributes, componentRoles),
-      name: elementName(element, attributes, sourceFile),
+      name: elementName(element, attributes, sourceFile, componentNames),
     };
     for (const attribute of element.attributes.properties) {
       if (ts.isJsxSpreadAttribute(attribute)) {
@@ -263,11 +289,7 @@ export function findActionHandlers(source, fileName = "screen.tsx", { componentR
       entries.push({ prop, handler: expressionHandler(expression, sourceFile), ...positionAt(sourceFile, attribute), element: { ...sharedElement } });
     }
   }
-  function visit(node) {
-    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) inspectElement(node);
-    ts.forEachChild(node, visit);
-  }
-  visit(sourceFile);
+  forEachElement(sourceFile, inspectElement);
 
   const identitiesByTarget = new Map();
   for (const entry of entries) {
@@ -384,8 +406,9 @@ export function checkSourceCoverage({ source, screen, listSource, listFile }) {
   return coverageForList(source, screen, list);
 }
 
-function coverageForList(source, screen, list) {
-  const entries = findActionHandlers(source, screen, { componentRoles: list.componentRoles });
+// What the list says of a component wins from what its own card says.
+function coverageForList(source, screen, list, { roles, names } = {}) {
+  const entries = findActionHandlers(source, screen, { componentRoles: { ...roles, ...list.componentRoles }, componentNames: names });
   return { entries, ...compareHandlers(entries, list) };
 }
 
@@ -396,12 +419,12 @@ export async function checkListCoverage({ listFile, list }) {
   return coverageForList(source, screen, list);
 }
 
-export async function checkHandlers({ screen, list }) {
+export async function checkHandlers({ screen, list, components }) {
   const listSource = await readRegularFile(list, "behaviour list");
   const behaviourList = parseList(listSource, list);
   const screenFile = screen ? path.resolve(screen) : resolveScreen(list, behaviourList);
   const source = await readRegularFile(screenFile, "screen source");
-  return coverageForList(source, screenFile, behaviourList);
+  return coverageForList(source, screenFile, behaviourList, components);
 }
 
 function coverageDescription(entry) {

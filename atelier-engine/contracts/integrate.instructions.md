@@ -1,23 +1,48 @@
-# Integrate
+# Integrate: write the recipe card for one component
 
-draft only fields whose dispositions row is `fill`
+`card-needs.json` holds one component that needs a card: its id, tier and platform; `needs`, every place on this screen that uses it; and `inside`, the components that sit in it. Write one card that serves every place in `needs`.
 
-Read the job id, `wireframe.json`, `match.json`, the reference, the recipe schema, and `recipe-requirements.json`. Return draft objects only inside `integrate.json`; the generate step lands them in the appropriate catalog tier files. `integrate.json` must match the schema. `draftedBy` is the job id on every draft.
+A card is one YAML file in the format of `recipes/README.md`. Read that file in full first. Then read the cards in `recipes/` that are closest to yours, `recipes/pieces.csv` (every line that a card may have), `recipes/words.csv` (every word of ours) and `recipes/defaults.yaml` (what a card need not say).
 
-Read `recipe-requirements.json` and fill every missing required field for each recipe from the reference screen. Use a reference value as a draft. If the reference does not show a value, record a gap for that field and leave the draft out. A marked placeholder may be drafted only when the reference itself supplies that placeholder. Set `kind` only when every required field for that kind is filled; otherwise leave `kind` out and record the gap.
+## A card describes the component, not this screen
+- Write what is true in every place that uses it. What differs from place to place is a slot or a prop. The words, numbers and data of this screen appear only under `examples`.
+- What is listed in `inside` is not part of this card. Each of those is a component of its own, and the part that they sit in takes a slot. When that part always takes the same component, name it: `accepts: ["component:<id>"]`, also when that component has no card in `recipes/` yet. When it takes one of a short fixed list, name each one. `accepts: [free-content]` is only for a part where the screen decides what goes in, such as the panel under a tab. Do not copy their look or describe what they do.
+- A part belongs on the card only when the component has it by itself, wherever it is used.
+- The parts keep the order that the screen shows.
+- Where the places differ in a way that is not a slot, a prop or a state, write what most places do and add a gap for the others.
 
-Take every `kind` from `kind-decisions.json`: a need decided `reuse <kind>` takes that kind; a need decided `new <kind>` or `extend <template>` takes it only if `template-land.json` lists it under `landed`. Any other need gets no `kind` and a gap with `neededKind`. Never choose a kind yourself.
+## Words
+- Use a word only for what it means. `previous` is the control that goes back, not a tab that comes first.
+- When no word in `words.csv` and no ARIA name says what a part or prop is, leave it out and add a gap: `line` is `word`, `shown` is what the thing is. Never borrow a word.
 
-An empty Match result means Integrate writes `integrate.json` with no entries and stops. The Apply chain needs no conditional for this case.
+## What is already decided
+Read the component's own entry in `token_catalog/` first. A `canon` entry holds decisions.
+- Its variants, its states and its note win. Name a variant as the entry names it.
+- One of its values wins only when that value states the platform of the card, or `shared`. A value that states no platform is unknown, and a value of the other platform is not for you. Do not use it, and do not copy its number onto the card. Take what the screen itself shows, through a value that serves the card's platform, also when that happens to be the same number. Add one gap for the entry that names those values.
+- A variant that the entry has and that no place in `needs` shows is not on the card. Add one gap that names it.
+- Where the screen shows something else than a decision, write the decision and add a gap with what the screen shows.
 
-Never copy another entry's `madeOf`, variants, paints, or layers. A `madeOf` lists only entries that the reference shows this component is built from; otherwise leave `madeOf` out. Draft a variant only when the reference supplies its values; otherwise record a gap and leave the draft out. Do not draft empty variants or empty entries.
+## Where the values come from
+- The source screen decides. Find the element, follow its classes to the style sheets, and read what it really looks like in every state it has.
+- For each value, find the catalog value in `token_catalog/` that says the same, for the platform of the card. Use the highest tier that names the purpose. A value is usable only when it is approved and serves that platform. The check below tells you.
+- Never invent a value and never take a near one. When no usable catalog value says the same, write `undecided` on that line and add a gap with the value that the screen shows and the file and line where you read it.
+- Plain layout needs no catalog value: a CSS keyword, `0`, a percent, a flex factor such as `1 1 0`, a grid track such as `1fr`, and `calc()` that joins one of these to a catalog value, such as `calc(100% + {base.space.px-6})`. Every length, colour, strength, time, curve and stacking order does.
+- A card with one `undecided` line is not built until a person decides it. So write `undecided` only when the catalog truly has no value that says the same.
+- When each place picks one value from a list that the catalog has, write a prop with that list: `undecided` is only for a value that nobody has decided.
+- When a part is a component that has a card in `recipes/`, use that card (`component:`). Do not copy its look.
+- On the phone, the person's size setting picks the size of text, icons and touch targets. A phone card with text takes them from the app: `{host.text-size}`, `{host.text-line}`, `{host.touch-target}`, with the three values under `needs-from-host`, as `overlays.shared.flow-item-menu.yaml` does.
+- Do not say what the defaults already say.
 
-Layer and content names are identifiers. Convert a part named with two or more words to kebab-case, so `status icon` becomes `status-icon`.
+## What the card must cover
+- Every state that the screen or `behaviours.json` shows for this component.
+- `behavior`: one plain sentence for each thing that this component does and that CSS cannot do. What the app does after that belongs to the app. `keyboard` maps a key to the name of one of these sentences, such as `{ Escape: close }`, or to a few plain words, such as `{ ArrowDown: next row }`.
+- `accessibility`: what the screen already gives a screen reader for this component.
+- At least one example.
+- `lifecycle` is always `draft`.
 
-A gap must never stop the job. Record every drafted reference or placeholder choice in `gaps` and in the recipe's `gapFill`. The gap rule fills field values. It never chooses a kind.
+## Check your own work
+Run the card check on your `integrate.json` until no `FORMAT` line and no `RAW` line is left. A `RAW` line is a number or colour that you wrote by hand: link the catalog value that says the same, or write `undecided` and a gap. Fix every `BUILD` line that you can fix by choosing the right catalog value. A `BUILD` line that stays is a gap: write it down once for each line of the card. A `BUILD` line that says a behavior has no test is expected. Do not add a gap for it, and do not add one for a value that comes from `defaults.yaml` or from another card.
+Then read your card once more and ask of each part: would this still be right in another place in the app? If not, take it out.
 
-When new paint is needed by an entry above tier 2, make two drafts: a paint draft at tier 1 or 2 and the higher-tier entry draft that uses it.
-
-For an existing entry whose generator recipe is incomplete, fill only its missing recipe fields from the reference as drafts. Set `lifecycle` to `draft`, set `draftedBy` to the job id, set `gapFill`, use the `complete-existing` case, and list it for sign-off. Use only fields defined by the recipe schema. Follow the named requirements diagnostic; do not restate its refusal rules.
-
-Do not write a generator template for a missing kind. Fill and flag that gap instead.
+## Output
+`integrate.json`: `{ "jobId", "cards": [{ "id", "card", "confidence": { "score", "reason", "unsure" } }], "gaps": [{ "id", "line", "shown", "source", "detail" }] }`. `card` is the whole YAML text. `score` is a whole number from 0 to 10: how sure you are that you chose the right catalog values and the right recipe for this component. `reason` is one plain sentence. `unsure` lists the lines of the card that you are not sure of. A person reads every card with 6 or lower before it lands, so a low number is useful and an inflated one does harm. `line` is the place on the card, `shown` is what the screen shows, `source` is `file:line`.

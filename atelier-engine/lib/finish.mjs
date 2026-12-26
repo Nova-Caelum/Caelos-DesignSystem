@@ -6,6 +6,8 @@ import { pathToFileURL } from 'node:url';
 import {
   jobFoldersUnder, readEngineOutputHashes, signoffRouteAt, writeCompleteEvidenceSet,
 } from './evidence.mjs';
+import { requireFaithfulCopy } from '../steps/faithful-copy.mjs';
+import { writeCardsReport } from './cards-report.mjs';
 import { pinApp } from '../steps/pin-app.mjs';
 import { runGateAtCommit } from './gate-at-commit.mjs';
 import { isStateRecord, jobStateSignoffProblems } from './state-signoff.mjs';
@@ -161,6 +163,12 @@ export async function finishJob({
   const job = json(path.join(jobFolder, 'job.json'), 'job.json');
   if (!job.finish || !job.finish.designSystem) throw new Error('job.json must contain finish.designSystem configuration');
   const record = requireSignoff(jobFolder, job);
+  try {
+    requireFaithfulCopy(jobFolder);
+  } catch (error) {
+    throw new Error(`finish refused: ${error.message}`);
+  }
+  writeCardsReport(jobFolder);
   if (job.finish.blockers?.length) throw new Error(`finish refused: ${job.finish.blockers.join('; ')}`);
   const evidence = evidenceFolder || job.finish.evidenceFolder;
   if (!evidence) throw new Error('finish requires an evidence folder argument or job.finish.evidenceFolder');

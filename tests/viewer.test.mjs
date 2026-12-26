@@ -953,7 +953,7 @@ for (const platform of ['desktop', 'mobile']) {
     const leftOut = liveGeneration.cards.written.find((item) => item.name === 'Icon' && item.platform === platform).glyphsLeftOut.map(({ glyph }) => glyph);
     const written = readFileSync(path.join(workspace, `live-generated/components/${platform}/Icon.tsx`), 'utf8');
     const drawings = [...written.matchAll(/^ {2}(\w+): \{ default: \[/gmu)].map((match) => match[1]);
-    assert.ok(drawings.length > 0 && leftOut.length > 0);
+    assert.ok(drawings.length > 0);
     const rows = builtRows().filter(({ path: name }) => name.startsWith(`${platform}.primitives.shared.icon.`));
     assert.deepEqual(rows.map(({ path: name }) => name.split('.').at(-1)).sort(), [...recipeCard('primitives.shared.icon').props.size.enum].sort());
     for (const { cards, markup } of rows) {

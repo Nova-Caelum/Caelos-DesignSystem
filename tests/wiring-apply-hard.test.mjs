@@ -13,7 +13,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseJsonSchema, validateJsonOutput } from '../atelier-engine/lib/clean-run.mjs';
 import { renderRebuilt } from './fixtures/apply-hard/render-rebuilt.mjs';
 import { declareShared } from './fixtures/declared-catalog.mjs';
-import { buildOlderButton } from './helpers/older-button.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const fixtures = path.join(repository, 'tests', 'fixtures', 'apply-hard');
@@ -93,7 +92,6 @@ test('hard-case screen runs through Apply and verifies the real rebuilt page', a
     .find((folder) => folder && existsSync(folder));
   assert.ok(modules, 'no node_modules found next to the repository or in NODE_PATH');
   symlinkSync(modules, path.join(clone, 'node_modules'), 'dir');
-  buildOlderButton(clone);
   const gitEnv = cleanGitEnvironment();
   requireSuccess(run('git', ['init', '--quiet'], clone, gitEnv), 'git init');
   requireSuccess(run('git', ['config', 'gc.auto', '0'], clone, gitEnv), 'git config gc.auto');
@@ -156,8 +154,17 @@ test('hard-case screen runs through Apply and verifies the real rebuilt page', a
     await renderRebuilt({
       assembleFile: path.join(job, 'assemble.json'), clone, output: rebuilt, fixtures,
     });
-    const result = runJob(job, { model: 'gpt-5.6-sol', catalogCheck: () => {} });
-    assert.deepEqual(result, { complete: true, resumed: true });
+    // The Button of the card has its own look, and this screen drew another one. The run stops for a person.
+    assert.deepEqual(runJob(job, { model: 'gpt-5.6-sol', catalogCheck: () => {} }), { complete: false, resumed: true });
+    const asked = readFileSync(path.join(job, 'kind-confirm.md'), 'utf8');
+    assert.ok(asked.startsWith('INTEGRATE STEP: RUN PAUSED — LOW CONFIDENCE\n'), asked);
+    assert.match(asked, /Questions: 1 /u);
+    assert.match(asked, /1\. controls\.shared\.button does not look like the source screen: \d+ properties in 1 place\n/u);
+    assert.match(asked, /Places: copy-message-control\n/u);
+    const confirm = (answer) => run(process.execPath, [path.join(clone, 'atelier-engine/cli.mjs'), 'confirm', '--job', job, `1=${answer}`], clone, gitEnv);
+    assert.match(confirm('accept').stderr, /accept needs a reason in words/u);
+    requireSuccess(confirm('accept:The Button of the design system wins on this screen'), 'ae confirm');
+    assert.deepEqual(runJob(job, { model: 'gpt-5.6-sol', catalogCheck: () => {} }), { complete: true, resumed: true });
   } finally {
     if (previousCodexCommand === undefined) delete process.env.CAELOS_CODEX_COMMAND;
     else process.env.CAELOS_CODEX_COMMAND = previousCodexCommand;
@@ -166,10 +173,15 @@ test('hard-case screen runs through Apply and verifies the real rebuilt page', a
   const dispositions = readJson(path.join(job, 'dispositions.json'));
   const changedApplyRows = dispositions.rows.filter((row) => row.outcome === 'apply'
     && row.canon && row.observed !== row.canon.value);
-  const verify = readJson(path.join(job, 'verify-diff.json'));
+  // Every difference that has no written reason is of the Button, and stays visible with the reason that the person gave.
+  const { differences, unexplained, ...verify } = readJson(path.join(job, 'verify-diff.json'));
+  assert.ok(unexplained > 0);
+  assert.deepEqual([...new Set(differences.map(({ need }) => need))], ['copy-message-control']);
+  const { accepted } = readJson(path.join(job, 'faithful-copy.json'));
+  assert.deepEqual(new Set(accepted.map(({ property }) => property)), new Set(differences.map(({ property }) => property)));
+  assert.ok(accepted.every(({ component, reason }) => component === 'controls.shared.button' && reason === 'The Button of the design system wins on this screen'));
   assert.deepEqual(verify, {
     explained: changedApplyRows.length,
-    unexplained: 0,
     vanished: 0,
     unrealised: 0,
     changedUnmeasured: 0,

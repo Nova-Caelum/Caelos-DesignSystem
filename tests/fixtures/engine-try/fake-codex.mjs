@@ -61,63 +61,33 @@ const values = {
       ...(process.env.CAELOS_FAKE_PAUSE ? { kind: 'switch' } : {}),
     }],
   },
-  'template-drafts.json': { drafts: [] },
 };
-
-if (outputs.includes('integrate.json')) {
-  const kindMatchesFile = inputs.find((input) => path.basename(input) === 'kind-matches.json');
-  if (!kindMatchesFile || !existsSync(kindMatchesFile)) {
-    process.stderr.write('integrate input is missing kind-matches.json\n');
-    process.exit(67);
-  }
-  const kindDecisionsFile = inputs.find((input) => path.basename(input) === 'kind-decisions.json');
-  if (!kindDecisionsFile || !existsSync(kindDecisionsFile)) {
-    process.stderr.write('integrate input is missing kind-decisions.json\n');
-    process.exit(68);
-  }
-  const templateLandFile = inputs.find((input) => path.basename(input) === 'template-land.json');
-  if (!templateLandFile || !existsSync(templateLandFile)) {
-    process.stderr.write('integrate input is missing template-land.json\n');
-    process.exit(69);
-  }
-  const jobFile = inputs.find((input) => path.basename(input) === 'job.json');
-  const job = JSON.parse(readFileSync(jobFile, 'utf8'));
-  if (job.chain === 'apply-try' && !inputs.some((input) => path.basename(input) === 'dispositions.json')) {
-    process.stderr.write('integrate input is missing dispositions.json\n');
-    process.exit(71);
-  }
-  values['integrate.json'] = {
-    jobId: job.id,
-    drafts: [{
-      need: 'primary-action',
-      entry: 'controls.shared.button',
-      tier: 2,
-      case: 'complete-existing',
-      recipe: {
-        lifecycle: 'draft',
-        draftedBy: job.id,
-        kind: 'button',
-        gapFill: 'reference',
-        layerOrder: ['fixture-root'],
-      },
-    }],
-    gaps: [],
-  };
-}
 
 if (outputs.includes('assemble.json')) {
   const behavioursFile = inputs.find((input) => path.basename(input) === 'behaviours.json');
   const behaviours = JSON.parse(readFileSync(behavioursFile, 'utf8'));
   const verified = behaviours.lines.length > 0;
+  // The page takes the Button of the design system where this platform has one, and else keeps its own markup.
+  const generatedFile = inputs.find((input) => path.basename(input) === 'generated-components.json');
+  const { platform, needComponents } = JSON.parse(readFileSync(generatedFile, 'utf8'));
+  const { component } = needComponents.find(({ need }) => need === 'primary-action');
+  const press = verified ? ' onClick={handlePrimaryAction}' : '';
+  const lines = [
+    ...(process.env.CAELOS_FAKE_ASSEMBLE_MARKER ? [`// ${process.env.CAELOS_FAKE_ASSEMBLE_MARKER}`] : []),
+    ...(component ? [`import { ${component} } from 'caelos-design-system-catalog/components/${platform}';`, ''] : []),
+    'export default function Page() {',
+    ...(verified ? ['  function handlePrimaryAction() {}'] : []),
+    `  return ${component ? `<${component} label="Run"${press} />` : `<button${press}>Run</button>`};`,
+    '}',
+    '',
+  ];
   values['assemble.json'] = {
     path: 'app/engine-try/page.tsx',
-    source: `${process.env.CAELOS_FAKE_ASSEMBLE_MARKER ? `// ${process.env.CAELOS_FAKE_ASSEMBLE_MARKER}\n` : ''}${verified
-      ? "import { Button } from 'caelos-design-system-catalog/components';\n\nexport default function Page() {\n  function handlePrimaryAction() {}\n  return <Button onClick={handlePrimaryAction}>Run</Button>;\n}\n"
-      : "import { Button } from 'caelos-design-system-catalog/components';\n\nexport default function Page() {\n  return <Button>Run</Button>;\n}\n"}`,
-    importedEntries: ['controls.shared.button'],
+    source: lines.join('\n'),
+    importedEntries: component ? ['controls.shared.button'] : [],
     slotStylesheets: [],
     handlers: verified ? ['handlePrimaryAction'] : [],
-    keptMarkup: [],
+    keptMarkup: component ? [] : [{ need: 'primary-action', reason: `${platform} has no component for it yet.` }],
   };
 }
 

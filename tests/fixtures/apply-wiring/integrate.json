@@ -1,19 +1,25 @@
 {
   "jobId": "apply-wiring-fixture",
-  "drafts": [
+  "cards": [
     {
-      "need": "primary-action",
-      "entry": "controls.shared.button",
-      "tier": 2,
-      "case": "complete-existing",
-      "recipe": {
-        "lifecycle": "draft",
-        "draftedBy": "apply-wiring-fixture",
-        "kind": "button",
-        "gapFill": "reference",
-        "layerOrder": ["fixture-root"]
+      "id": "units.chat.composer-root",
+      "card": "id: units.chat.composer-root\nisVariantOf: none\ndescription: The box where a person writes a message.\ntier: 5\nplatform: desktop\nlifecycle: draft\nslots:\n  body: { part: body, accepts: [free-content], min: 1 }\nprops: none\nexamples:\n  default: { body: Run }\nfixed:\n  anatomy:\n    root: { contains: [body], display: grid, gap: undecided }\n    body: {}\n  accessibility: { role: group }\n",
+      "confidence": {
+        "score": 8,
+        "reason": "The catalog has every value but the gap.",
+        "unsure": [
+          "fixed.anatomy.root.gap"
+        ]
       }
     }
   ],
-  "gaps": []
+  "gaps": [
+    {
+      "id": "units.chat.composer-root",
+      "line": "fixed.anatomy.root.gap",
+      "shown": "nine pixels",
+      "source": "source-screen:3",
+      "detail": "No catalog value says the same."
+    }
+  ]
 }

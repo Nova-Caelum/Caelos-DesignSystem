@@ -67,15 +67,20 @@ export function cardAudit({ root, catalog, tests = path.join(root, 'tests/behavi
     const keys = list.split('.');
     const node = keys.slice(0, -1).reduce((at, key) => at?.[key], catalog);
     const names = new Map();
+    // The drawing of a profile, or the one drawing that the entry names for every profile.
+    const own = (file, source) => (source && !existsSync(path.join(root, file)) ? source : file);
     const add = (entry) => {
       if (!entry || typeof entry !== 'object') return;
-      if (Object.hasOwn(entry, 'glyph')) names.set(entry.glyph, names.get(entry.glyph) ?? entry.profileSources);
+      if (Object.hasOwn(entry, 'glyph')) {
+        const first = names.get(entry.glyph);
+        names.set(entry.glyph, { ...entry.profileSources, ...first, source: first?.source ?? entry.source });
+      }
       Object.values(entry).forEach(add);
     };
     add(node?.$extensions?.[EXTENSION]?.[keys.at(-1)]);
     return new Map([...names].map(([name, sources]) => {
       const files = Object.fromEntries(['default', 'comfortable'].map((profile) => [
-        profile, sources?.[profile] ?? `assets/icons/${profile}/${name}.svg`]));
+        profile, sources[profile] ?? own(`assets/icons/${profile}/${name}.svg`, sources.source)]));
       const missing = Object.values(files).find((file) => !existsSync(path.join(root, file)));
       if (missing) return [name, { missing }];
       const profiles = Object.fromEntries(Object.entries(files).map(([profile, file]) => [profile, drawing(file)]));

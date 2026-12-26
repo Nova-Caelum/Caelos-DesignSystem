@@ -119,6 +119,7 @@ test('verify-diff accepts a canon apply difference and records corrected send ev
     neverMeasured: 0,
     neverMeasuredRebuilt: 0,
     needs: 2,
+    differences: [],
   });
   assert.deepEqual(JSON.parse(readFileSync(path.join(jobFolder, 'verify-diff.json'), 'utf8')), result);
   assert.equal(
@@ -143,6 +144,7 @@ test('verify-diff rejects an apply row the rebuilt app did not realise', async (
     neverMeasured: 0,
     neverMeasuredRebuilt: 0,
     needs: 2,
+    differences: [],
   });
 });
 
@@ -219,11 +221,21 @@ test('verify-diff writes all measurement count keys for a passing run', async (t
   });
 });
 
-test('verify-diff rejects an unexplained spacing difference and names the need and category', async (t) => {
+test('verify-diff records each unexplained difference for the pause, and does not fail for that alone', async (t) => {
   const jobFolder = await fixture(t, { padding: String(5) + 'px' });
-  await assert.rejects(verifyDiff({ jobFolder }), /send-message-button.*spacing/iu);
-  const result = JSON.parse(readFileSync(path.join(jobFolder, 'verify-diff.json'), 'utf8'));
+  const result = await verifyDiff({ jobFolder });
   assert.equal(result.unexplained, pageStates.length);
+  assert.deepEqual(result.differences, pageStates.map(({ name: state }) => ({
+    need: 'send-message-button', state, property: 'padding-top', category: 'spacing',
+    original: String(4) + 'px', rebuilt: String(5) + 'px',
+  })));
+  assert.deepEqual(JSON.parse(readFileSync(path.join(jobFolder, 'verify-diff.json'), 'utf8')), result);
+});
+
+test('verify-diff fails with both in the message when something else is wrong beside an unexplained difference', async (t) => {
+  const jobFolder = await fixture(t, { padding: String(5) + 'px', glyph: '0' + 'px' });
+  await assert.rejects(verifyDiff({ jobFolder }), /unexplained differences:[\s\S]*padding-top[\s\S]*vanished needs:[\s\S]*alpha-glyph/u);
+  assert.equal(JSON.parse(readFileSync(path.join(jobFolder, 'verify-diff.json'), 'utf8')).differences.length > 0, true);
 });
 
 test('verify-diff rejects a visible original glyph that becomes a zero box', async (t) => {

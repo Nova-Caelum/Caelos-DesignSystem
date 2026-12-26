@@ -1,0 +1,67 @@
+{
+  "jobId": "try-apply-chat-6",
+  "cards": [
+    {
+      "id": "controls.shared.tabTrigger",
+      "card": "id: controls.shared.tabTrigger\nisVariantOf: none\ndescription: One filled tab shows a label or an icon. The selected tab has a violet fill and blue text or artwork.\ntier: 2\nplatform: mobile\nlifecycle: draft\n\nslots:\n  label: { part: label, accepts: [text], min: 1, max: 1 }\n  icon: { part: icon, accepts: [component:primitives.shared.icon], max: 1 }\n\nprops:\n  variant: { enum: [filled], default: filled }\n  selected: { type: boolean, default: false }   # false is unselected\n  disabled: { type: boolean, default: false }\n  isLabelHidden: { type: boolean, default: false }   # supply an icon when true\n  aria-controls: { type: string }   # panel ID when the tab list supplies one\n\nexamples:\n  default: { label: OpenRouter, selected: true }\n  unselected: { label: ChatGPT }\n  selected-icon: { label: Caelos Gateway, icon: Aelpha, isLabelHidden: true, selected: true }\n  unselected-icon: { label: Qwen Cloud, icon: QwenCloud, isLabelHidden: true }\n\nfixed:\n  anatomy:\n    root:\n      contains: [icon, label]\n      height: \"{host.touch-target}\"\n      min-height: \"{host.touch-target}\"\n      background-color: \"{sys.color.elevated-2}\"\n      font-size: \"{host.text-size}\"\n      line-height: \"{host.text-line}\"\n    icon:\n      when: { isLabelHidden: true }\n      component: primitives.shared.icon\n      props: { size: \"{host.size}\" }\n    label: {}\n\n  states:\n    filled:   # Selection persists through interaction in the rules below.\n      default:  { layerStyle: primitives.shared.layerStyles.ink-rest }\n      hover:    { layerStyle: primitives.shared.layerStyles.ink-rest }\n      focus:    { layerStyle: primitives.shared.layerStyles.ink-rest }\n      pressed:  { layerStyle: primitives.shared.layerStyles.ink-rest }\n      selected: { layerStyle: primitives.shared.layerStyles.ink-rest }\n      disabled: { layerStyle: primitives.shared.layerStyles.surface-disabled }\n\n  rules:\n    - id: visible-label\n      when: { isLabelHidden: false }\n      root:\n        display: inline-flex\n        flex: 1 1 0\n        align-items: center\n        justify-content: center\n        min-width: 0\n        white-space: nowrap\n        padding-inline: \"{base.space.px-8}\"\n        border: \"{base.border.px-1} solid transparent\"\n        border-radius: \"{base.radius.px-22}\"\n    - id: icon-only\n      when: { isLabelHidden: true }\n      root:\n        display: inline-grid\n        place-items: center\n        flex: none\n        width: \"{host.touch-target}\"\n        min-width: \"{host.touch-target}\"\n        padding-inline: undecided\n        border-radius: 50%\n      label: { display: none }\n    - id: unselected-label\n      when: { isLabelHidden: false, selected: false, disabled: false }\n      root: { color: \"{primitives.shared.typography.tone.muted}\" }\n    - id: label-focus\n      when: { state: focus, isLabelHidden: false, disabled: false }\n      root:\n        box-shadow: \"0 0 {primitives.shared.recipes-focus.glow-blur} color-mix(in srgb, {primitives.shared.recipes-focus.glow-ink} {primitives.shared.recipes-focus.glow-opacity}, transparent)\"\n    - id: selected\n      when: { selected: true, disabled: false }\n      root:\n        background-color: \"{sys.color.structural-violet}\"\n        color: \"{sys.color.action-blue-hover}\"\n        box-shadow: undecided\n    - id: icon-hover\n      when: { state: hover, isLabelHidden: true }\n      root: { color: \"{primitives.shared.icon.ink}\" }\n    - id: icon-focus\n      when: { state: focus, isLabelHidden: true, disabled: false }\n      root:\n        box-shadow: \"0 0 {primitives.shared.recipes-focus.glow-blur} color-mix(in srgb, {primitives.shared.recipes-focus.glow-ink} {primitives.shared.recipes-focus.glow-opacity}, transparent)\"\n\n  behavior:\n    activate: A press asks the tab list to select this tab unless it is disabled.\n    isLabelHidden: An icon-only tab uses its label as the button title.\n    selected: Each enabled tab is a Tab stop unless the list uses roving focus, in which case only the selected tab is a Tab stop.\n    keyboard:   # The tab list handles these keys only when it manages focus.\n      ArrowRight: focus and select next tab with wraparound\n      ArrowLeft: focus and select previous tab with wraparound\n      Home: focus and select first tab\n      End: focus and select last tab\n\n  accessibility: { role: tab, aria-label: label, aria-selected: selected, aria-disabled: disabled }\n\n  needs-from-host:\n    size: { compact: compact, default: default, comfortable: comfortable }\n    touch-target: { compact: \"{base.size.px-44}\", default: \"{base.size.px-48}\", comfortable: \"{base.size.px-54}\" }\n    text-size: { compact: \"{base.type.size.px-12}\", default: \"{base.type.size.px-16}\", comfortable: \"{base.type.size.px-18}\" }\n    text-line: { compact: \"{base.type.line.px-20}\", default: \"{base.type.line.px-24}\", comfortable: \"{base.type.line.px-24}\" }\n"
+    }
+  ],
+  "gaps": [
+    {
+      "id": "controls.shared.tabTrigger",
+      "line": "fixed.anatomy.root",
+      "shown": "The phone supplies label size, line height and touch target. Text tabs have rounded corners and icon tabs are circular.",
+      "source": "token_catalog/02-controls.tokens.json:2314",
+      "detail": "The canon entry controls.shared.tabTrigger omits the platform on type-size, type-line, type-family, type-weight, pad-x, pad-y, height, radius and underline. None establishes a mobile value."
+    },
+    {
+      "id": "controls.shared.tabTrigger",
+      "line": "props.variant",
+      "shown": "All four tabs use filled surfaces.",
+      "source": "token_catalog/02-controls.tokens.json:2292",
+      "detail": "The canon appearance underline has no example in these uses and is omitted."
+    },
+    {
+      "id": "controls.shared.tabTrigger",
+      "line": "fixed.rules.visible-label.root.padding-inline",
+      "shown": "var(--base-space-px-8) on text tabs",
+      "source": "components/chat/usage-tabs.module.css:15",
+      "detail": "The canon note names space/px-15 at token_catalog/02-controls.tokens.json:2309. The pad-x value lacks a platform, so visible labels follow the mobile stylesheet."
+    },
+    {
+      "id": "controls.shared.tabTrigger",
+      "line": "fixed.rules.icon-only.root.padding-inline",
+      "shown": "The icon button keeps --kit-button-pad-x, which resolves to 15px at kit/caelos-kit-tokens.css:385.",
+      "source": "kit/components.css:12",
+      "detail": "The inherited inset matches tabTrigger.pad-x, which has no platform. Linking the same value through base.space.px-15 would bypass that restriction. Confirm the mobile inset for icon-only tabs."
+    },
+    {
+      "id": "controls.shared.tabTrigger",
+      "line": "fixed.anatomy.icon.props.size",
+      "shown": "The icon mask is 22px wide and 22px high at every setting.",
+      "source": "components/chat/model-selector-sheet.module.css:448",
+      "detail": "The phone size setting selects the shared icon size on this card."
+    },
+    {
+      "id": "controls.shared.tabTrigger",
+      "line": "fixed.rules.selected.root.box-shadow",
+      "shown": "inset 0 0 0 var(--primitives-foundation-separator-thickness) color-mix(in srgb, var(--sys-color-action-blue) 34%, transparent)",
+      "source": "components/chat/usage-tabs.module.css:27",
+      "detail": "The same ring appears in components/chat/model-selector-sheet.module.css:170. The separator thickness and Action Blue are approved. The only exact strength, base.opacity.fraction-0-34, is draft at token_catalog/00-foundations.tokens.json:6456."
+    },
+    {
+      "id": "controls.shared.tabTrigger",
+      "line": "examples.selected-icon.icon",
+      "shown": "The gateway uses /ae-mark.svg.",
+      "source": "lib/providers.ts:11",
+      "detail": "The provider alias identifies Aelpha. Its catalog glyph uses different artwork from the source mask. Confirm which drawing to use."
+    },
+    {
+      "id": "controls.shared.tabTrigger",
+      "line": "examples.unselected-icon.icon",
+      "shown": "The tab uses /qwencloud.svg.",
+      "source": "lib/providers.ts:14",
+      "detail": "QwenCloud is the catalog glyph and assets/brands/qwencloud.svg matches the source. The build requires a drawing at assets/icons/default/QwenCloud.svg, which is missing."
+    }
+  ]
+}

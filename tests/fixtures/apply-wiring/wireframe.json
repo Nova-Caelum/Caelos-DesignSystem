@@ -3,7 +3,10 @@
   "arrangement": [
     {
       "region": "main",
-      "needs": ["primary-action"]
+      "needs": [
+        "primary-action",
+        "stop-action"
+      ]
     }
   ],
   "needs": [
@@ -12,10 +15,34 @@
       "what": "A control that runs the primary action",
       "purpose": "Run the primary action",
       "role": "button",
-      "states": ["active"],
+      "states": [
+        "active"
+      ],
       "parts": [],
-      "observedAs": { "role": "button", "name": "Run" },
-      "triggers": ["run-primary-action"]
+      "observedAs": {
+        "role": "button",
+        "name": "Run"
+      },
+      "triggers": [
+        "run-primary-action"
+      ]
+    },
+    {
+      "id": "stop-action",
+      "what": "A control that stops the primary action",
+      "purpose": "Stop the primary action",
+      "role": "button",
+      "states": [
+        "active"
+      ],
+      "parts": [],
+      "triggers": [
+        "stop-primary-action"
+      ],
+      "observedAs": {
+        "role": "button",
+        "name": "Stop"
+      }
     }
   ]
 }

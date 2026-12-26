@@ -24,31 +24,10 @@ if (!inputLine || !outputLine) {
 const fixtures = path.dirname(fileURLToPath(import.meta.url));
 const checkout = process.argv[checkoutIndex + 1];
 if (outputLine[1].split(', ').includes('integrate.json')) {
-  const inputs = inputLine[1].split(', ');
-  const requirements = inputs.find((input) => path.basename(input) === 'recipe-requirements.json');
-  if (!requirements || !existsSync(requirements)) {
-    process.stderr.write('integrate input is missing recipe-requirements.json\n');
+  const given = inputLine[1].split(', ').find((input) => path.basename(input) === 'card-needs.json');
+  if (!given || !existsSync(given)) {
+    process.stderr.write('integrate input is missing card-needs.json\n');
     process.exit(67);
-  }
-  const kindMatches = inputs.find((input) => path.basename(input) === 'kind-matches.json');
-  if (!kindMatches || !existsSync(kindMatches)) {
-    process.stderr.write('integrate input is missing kind-matches.json\n');
-    process.exit(68);
-  }
-  const kindDecisions = inputs.find((input) => path.basename(input) === 'kind-decisions.json');
-  if (!kindDecisions || !existsSync(kindDecisions)) {
-    process.stderr.write('integrate input is missing kind-decisions.json\n');
-    process.exit(69);
-  }
-  const templateLand = inputs.find((input) => path.basename(input) === 'template-land.json');
-  if (!templateLand || !existsSync(templateLand)) {
-    process.stderr.write('integrate input is missing template-land.json\n');
-    process.exit(70);
-  }
-  const dispositions = inputs.find((input) => path.basename(input) === 'dispositions.json');
-  if (dispositions && !existsSync(dispositions)) {
-    process.stderr.write('integrate input is missing dispositions.json\n');
-    process.exit(71);
   }
 }
 if (outputLine[1].split(', ').includes('assemble.json')) {

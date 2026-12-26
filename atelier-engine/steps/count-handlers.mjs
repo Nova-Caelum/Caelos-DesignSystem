@@ -1,11 +1,11 @@
 import {
-  mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync,
+  existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
-  checkHandlers, formatCoverageRefusal, InputError,
+  checkHandlers, componentUses, formatCoverageRefusal, InputError,
 } from '../../scripts/behaviour-check/count-handlers.mjs';
 
 class StepInputError extends Error {
@@ -65,6 +65,27 @@ function validateHandlerManifest(assemble, behavioursFile) {
   }
 }
 
+// What Generate says of the components: `pick('role')` is the role of each one that has it, by its name on the page.
+function designSystemComponents(jobFolder) {
+  const file = path.join(jobFolder, 'generated-components.json');
+  const { components, needComponents = [] } = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { components: [] };
+  const pick = (field) => Object.fromEntries(components.filter((row) => row[field]).map((row) => [row.component, row[field]]));
+  return { pick, needComponents };
+}
+
+// The app gives a component its behavior. A page that leaves that out has a component that does nothing, or none at all.
+// The page does not say which place an element is, so one use counts for every place of that component.
+function behaviorProblems({ source, path: page, keptMarkup = [] }, { pick, needComponents }) {
+  const files = pick('behavior');
+  const uses = componentUses(source, page, new Set(Object.keys(files)), 'behavior');
+  const unsaid = needComponents.filter(({ need, component }) => Object.hasOwn(files, component ?? '')
+    && !uses.some(({ tag }) => tag === component) && !keptMarkup.some((row) => row.need === need));
+  return [
+    ...uses.filter(({ given }) => !given).map(({ tag, at }) => `${tag} at ${at} has no behavior: give it the prop behavior (BehaviorProps in ${files[tag]}), or keep the element of the source screen and say in keptMarkup what the app has to give first`),
+    ...unsaid.map(({ need, component }) => `${need} has ${component}, and the page neither uses it nor says in keptMarkup why`),
+  ];
+}
+
 function writeResult(jobFolder, result, passed) {
   writeFileSync(
     path.join(jobFolder, 'handler-count.json'),
@@ -82,7 +103,11 @@ export async function countHandlers({ jobFolder }) {
 
   try {
     writeFileSync(temporaryScreen, assemble.source);
-    const result = await checkHandlers({ screen: temporaryScreen, list: behavioursFile });
+    const design = designSystemComponents(jobFolder);
+    const checked = await checkHandlers({
+      screen: temporaryScreen, list: behavioursFile, components: { roles: design.pick('role'), names: design.pick('nameFrom') },
+    });
+    const result = { ...checked, problems: [...checked.problems, ...behaviorProblems(assemble, design)] };
     const passed = result.missing.length === 0 && result.problems.length === 0;
     writeResult(jobFolder, result, passed);
     if (!passed) {

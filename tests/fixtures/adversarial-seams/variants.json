@@ -30,14 +30,14 @@
     "description": "Return no template drafts despite nonempty new/extend decisions."
   },
   {
-    "id": "integrate-empty-results",
+    "id": "integrate-other-component",
     "contract": "integrate",
-    "description": "Return no drafts or gaps despite nonempty fill dispositions."
+    "description": "Answer with a card of another component. Integrate refuses it (tests/engine-integrate-step.test.mjs)."
   },
   {
     "id": "integrate-optional-fields-absent",
     "contract": "integrate",
-    "description": "Remove every optional recipe field from one draft."
+    "description": "Leave out the confidence, and what the screen shows in each gap."
   },
   {
     "id": "assemble-empty-handlers",

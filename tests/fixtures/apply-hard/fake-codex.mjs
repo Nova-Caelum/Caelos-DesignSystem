@@ -25,7 +25,7 @@ const fixtures = path.dirname(fileURLToPath(import.meta.url));
 const checkout = process.argv[checkoutIndex + 1];
 const outputs = outputLine[1].split(', ');
 if (outputs.includes('integrate.json')) {
-  for (const required of ['recipe-requirements.json', 'kind-matches.json', 'kind-decisions.json', 'template-land.json', 'dispositions.json']) {
+  for (const required of ['card-needs.json', 'source-screen']) {
     const input = inputLine[1].split(', ').find((candidate) => path.basename(candidate) === required);
     if (!input || !existsSync(input)) {
       process.stderr.write(`integrate input is missing ${required}\n`);
@@ -33,8 +33,8 @@ if (outputs.includes('integrate.json')) {
     }
   }
 }
-if (outputs.includes('assemble.json') && !existsSync(path.join(checkout, 'generated', 'components', 'Button.tsx'))) {
-  process.stderr.write('assemble checkout is missing generated/components/Button.tsx\n');
+if (outputs.includes('assemble.json') && !existsSync(path.join(checkout, 'generated', 'components', 'desktop', 'Button.tsx'))) {
+  process.stderr.write('assemble checkout is missing generated/components/desktop/Button.tsx\n');
   process.exit(68);
 }
 for (const output of outputs) copyFileSync(path.join(fixtures, output), path.join(checkout, output));

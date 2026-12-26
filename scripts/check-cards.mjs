@@ -15,7 +15,7 @@ import {
 
 const catalog = 'token_catalog';
 const olderFile = `${catalog}/older-recipes.json`;
-const allowancesFile = `${catalog}/card-rules.exceptions.json`;
+export const allowancesFile = `${catalog}/card-rules.exceptions.json`;
 const notBuiltFile = `${catalog}/cards-not-built.json`;
 const readmeFile = 'recipes/README.md';
 const wordsFile = 'recipes/words.csv';
@@ -116,7 +116,7 @@ const isCatalogJson = (file) => file.startsWith(`${catalog}/`) && /\.json$/i.tes
   ![olderFile, allowancesFile, notBuiltFile, schemaFile].includes(file);
 
 // Every file under a candidate folder. A symlink counts as a file and is never followed.
-function candidateFiles(context, folder) {
+export function candidateFiles(context, folder) {
   const out = [];
   const walk = (relative) => {
     let stat;
@@ -154,16 +154,17 @@ function parseList(data, label) {
 
 const filled = (value) => typeof value === 'string' && value.trim();
 
-function parseAllowances(data, label) {
+export function parseAllowances(data, label) {
   const valid = Array.isArray(data) && data.every((entry) => {
     if (!object(entry) || !filled(entry.words) || !/^\d{4}-\d{2}-\d{2}$/.test(entry.date)) return false;
     const keys = Object.keys(entry).sort().join();
     if (keys === 'date,word,words') return Boolean(filled(entry.word));
+    if (keys === 'component,date,words') return Boolean(filled(entry.component));
     return keys === 'date,file,sha256,words' && ruleFiles.includes(entry.file) && /^[0-9a-f]{64}$/.test(entry.sha256);
   });
   if (!valid) {
-    throw new Error(`${label}: each entry needs "words" (what Daniel said), "date" (YYYY-MM-DD) and either "word" ` +
-      `(a word of our own) or "file" (${ruleFiles.join(', ')}) with "sha256" of the new file`);
+    throw new Error(`${label}: each entry needs "words" (what Daniel said), "date" (YYYY-MM-DD) and one of: "word" ` +
+      `(a word of our own), "component" (the id of a new component), or "file" (${ruleFiles.join(', ')}) with "sha256" of the new file`);
   }
   return data;
 }
@@ -369,7 +370,7 @@ const STEPS = [
   [/the line ".*" is gone$/, () => '. Put it back, or take its line out of recipes/pieces.csv'],
   [/: the catalog value .* is not used$/, () => `. Use it on a card, or name it in ${allowedFile} with the reason`],
 ];
-const nextStep = (message, read) => {
+export const nextStep = (message, read) => {
   for (const [pattern, step] of STEPS) {
     const match = pattern.exec(message);
     if (match) return step(match, read);

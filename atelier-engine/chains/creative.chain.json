@@ -23,41 +23,23 @@
       "step": "diagnose",
       "kind": "script",
       "script": "atelier-engine/steps/diagnose.mjs",
-      "inputs": ["wireframe.json", "match.json", "behaviours.json"],
-      "outputs": ["recipe-requirements.json", "kind-matches.json"],
+      "inputs": ["job.json", "wireframe.json", "match.json", "behaviours.json"],
+      "outputs": ["card-needs.json"],
       "check": "npm run check:catalog"
     },
     {
       "step": "kind-gate",
       "kind": "script",
       "script": "atelier-engine/steps/kind-gate.mjs",
-      "inputs": ["kind-matches.json"],
-      "outputs": ["kind-decisions.json", "kind-confirm.md", "kind-confirm.json"],
-      "check": "npm run check:catalog"
-    },
-    {
-      "step": "template",
-      "kind": "model",
-      "instructions": "atelier-engine/contracts/template.instructions.md",
-      "schema": "atelier-engine/contracts/template.schema.json",
-      "inputs": ["kind-decisions.json", "kind-matches.json", "wireframe.json", "reference"],
-      "outputs": ["template-drafts.json"],
-      "check": "npm run check:catalog"
-    },
-    {
-      "step": "template-land",
-      "kind": "script",
-      "script": "atelier-engine/steps/template-land.mjs",
-      "inputs": ["template-drafts.json"],
-      "outputs": ["template-land.json"],
+      "inputs": ["job.json", "card-needs.json"],
+      "outputs": ["card-decisions.json", "kind-confirm.md", "kind-confirm.json"],
       "check": "npm run check:catalog"
     },
     {
       "step": "integrate",
-      "kind": "model",
-      "instructions": "atelier-engine/contracts/integrate.instructions.md",
-      "schema": "atelier-engine/contracts/integrate.schema.json",
-      "inputs": ["job.json", "wireframe.json", "match.json", "recipe-requirements.json", "kind-matches.json", "kind-decisions.json", "template-land.json", "reference"],
+      "kind": "script",
+      "script": "atelier-engine/steps/integrate.mjs",
+      "inputs": ["job.json", "card-decisions.json"],
       "outputs": ["integrate.json"],
       "check": "npm run check:catalog"
     },
@@ -65,7 +47,7 @@
       "step": "generate",
       "kind": "script",
       "script": "atelier-engine/steps/generate.mjs",
-      "inputs": ["integrate.json", "match.json", "kind-decisions.json"],
+      "inputs": ["job.json", "card-decisions.json", "integrate.json"],
       "outputs": ["generated-components.json"],
       "check": "npm run check:catalog"
     },
@@ -74,7 +56,7 @@
       "kind": "model",
       "instructions": "atelier-engine/contracts/assemble.instructions.md",
       "schema": "atelier-engine/contracts/assemble.schema.json",
-      "inputs": ["wireframe.json", "match.json", "integrate.json", "generated-components.json", "behaviours.json"],
+      "inputs": ["wireframe.json", "match.json", "generated-components.json", "behaviours.json"],
       "outputs": ["assemble.json"],
       "check": "npm run check:catalog"
     },
@@ -82,7 +64,7 @@
       "step": "count-handlers",
       "kind": "script",
       "script": "atelier-engine/steps/count-handlers.mjs",
-      "inputs": ["assemble.json", "behaviours.json"],
+      "inputs": ["assemble.json", "behaviours.json", "generated-components.json"],
       "outputs": ["handler-count.json"],
       "check": "npm run check:catalog"
     },
@@ -90,7 +72,7 @@
       "step": "finish",
       "kind": "script",
       "script": "atelier-engine/lib/finish.mjs",
-      "inputs": ["integrate.json", "assemble.json", "handler-count.json"],
+      "inputs": ["card-decisions.json", "integrate.json", "generated-components.json", "assemble.json", "handler-count.json"],
       "outputs": ["finish.json"],
       "check": "npm run check:catalog"
     }
