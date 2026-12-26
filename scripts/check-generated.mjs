@@ -1,11 +1,15 @@
 import { spawnSync } from 'node:child_process';
-import { lstatSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { buildLock } from './build-lock.mjs';
+import { differingBuilderFiles } from './builder-files.mjs';
 
 const generatedDirectory = 'generated';
 const lockFile = 'token_catalog/versions.lock.json';
+const trustedRoot = fileURLToPath(new URL('..', import.meta.url));
 
 function candidateDirectory(args) {
   const index = args.indexOf('--candidate');
@@ -135,6 +139,52 @@ function compareBuildToIndex(root, gitRoot, ownedGenerated) {
   return clean;
 }
 
+function cardFiles(root) {
+  return new Set(generatedFiles(root).filter((file) => /^generated\/components\/(?:desktop|mobile)\//u.test(file)));
+}
+
+// The card components, built again by this checkout's builder and templates. The candidate is only read.
+function compareCandidateComponents(candidate) {
+  const committed = cardFiles(candidate);
+  // A candidate from before the cards has no card to compare with.
+  if (!existsSync(path.join(candidate, 'recipes')) && !committed.size) {
+    console.log('check:generated: candidate lock matches trusted rebuild; component outputs skipped');
+    return true;
+  }
+  console.log('check:generated: candidate lock matches trusted rebuild');
+  const differing = differingBuilderFiles(trustedRoot, candidate);
+  if (differing.length) {
+    console.log(`check:generated: builder files differ from main's: ${differing.join(', ')}; the component files are checked on main after the merge`);
+    return true;
+  }
+  const temporary = mkdtempSync(path.join(tmpdir(), 'check-generated-cards-'));
+  try {
+    const build = run(process.execPath, [path.join(trustedRoot, 'scripts/generate-components.mjs'),
+      '--catalog', path.join(candidate, 'token_catalog'), '--templates', path.join(trustedRoot, 'templates'),
+      '--openeasel', path.join(temporary, 'openeasel'), '--out', path.join(temporary, 'generated/components'),
+    ], { cwd: trustedRoot, encoding: 'utf8' });
+    if (build.status !== 0) {
+      throw new Error(`main's builder cannot build the candidate's cards. Change the recipe card that is named below, run npm run build:all, and commit the result.\n${build.stderr}`);
+    }
+    const built = cardFiles(temporary);
+    let clean = true;
+    for (const file of [...new Set([...committed, ...built])].sort()) {
+      const change = 'Do not edit a component file. Change its recipe card or token, ';
+      const [problem, next] = !built.has(file) ? ['component file has no card', 'Delete it, or write its recipe card in recipes/. Then ']
+        : !committed.has(file) ? ['component file is missing', change]
+          : readFileSync(path.join(candidate, file)).equals(readFileSync(path.join(temporary, file))) ? []
+            : ['component file differs from what its card builds', change];
+      if (!problem) continue;
+      console.error(`check:generated: ${problem}: ${file}\n  ${next}run npm run build:all, and commit the result.`);
+      clean = false;
+    }
+    if (clean) console.log(`check:generated: ${built.size} component files match a build of the candidate's cards`);
+    return clean;
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
+}
+
 const args = process.argv.slice(2);
 const candidate = candidateDirectory(args);
 if (args.includes('--candidate')) {
@@ -156,12 +206,18 @@ if (args.includes('--candidate')) {
       if (differing) {
         console.error(`check:generated: candidate lock differs from trusted rebuild at entry: ${differing}`);
         process.exitCode = 1;
-      } else {
-        console.log('check:generated: candidate lock matches trusted rebuild; component outputs skipped');
       }
     } catch (error) {
       console.error(`check:generated: could not rebuild candidate lock: ${error.message}`);
       process.exitCode = 1;
+    }
+    if (!process.exitCode) {
+      try {
+        if (!compareCandidateComponents(path.resolve(candidate))) process.exitCode = 1;
+      } catch (error) {
+        console.error(`check:generated: ${error.message}`);
+        process.exitCode = 1;
+      }
     }
   }
 } else {
