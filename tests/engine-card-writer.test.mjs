@@ -174,6 +174,30 @@ test('a look that does not name the edge gives back the edge of the part, not a 
   assert.equal(danger.filter(({ lines }) => lines['border-color']).length, 2);
 });
 
+// The cursor lines of a sheet, in order: [the selector, the value].
+const cursors = (css) => blocks(css).filter(({ lines }) => lines.cursor).map(({ selector, lines }) => [selector, lines.cursor]);
+
+test('the cursor on anything you can press', () => {
+  // The two words that the writer uses are the ones in this sentence.
+  assert.equal(recipes.defaults.behavior.cursor, 'pointer on anything you can press, not-allowed when it is disabled, auto everywhere else');
+  const button = (className) => [[className, 'pointer'], [`${className}:where(:disabled)`, 'not-allowed']];
+  const own = { Button: 'button', ButtonAnswer: 'button-answer', ButtonMenuRow: 'button-menu-row' };
+  for (const platform of PLATFORMS) {
+    for (const { name, files } of every[platform].results) {
+      assert.deepEqual(cursors(files[`${name}.css`]), own[name] ? button(`.caelos-${platform}-${own[name]}`) : [], `${platform} ${name}`);
+    }
+  }
+  // A part that is a button of its own.
+  const part = changed('alert-permission', (card) => { card.fixed.accessibility.header = { role: 'button' }; });
+  assert.deepEqual(cursors(part.files['AlertPermission.css']), button('.caelos-desktop-alert-permission__header'));
+  // What the card says wins, and a state that does not say it gets the usual one back.
+  const said = (change) => cursors(changed('button-answer', change).files['ButtonAnswer.css']).slice(2);
+  assert.deepEqual(said((card) => { card.fixed.anatomy.root.cursor = 'help'; }), [['.caelos-desktop-button-answer', 'help']]);
+  const inHover = said((card) => { card.fixed.states.hover.cursor = 'help'; });
+  const at = (state) => inHover.find(([selector]) => selector.includes(state))[1];
+  assert.deepEqual([at('data-state="hover"'), at('data-state="pressed"'), at(':where(:disabled)')], ['help', 'pointer', 'not-allowed']);
+});
+
 test('the size of the space gives the card one outer element, and only then', () => {
   const css = file('desktop', 'AlertPermission.css');
   assert.match(css, /container-type: inline-size/);
@@ -482,7 +506,8 @@ test('refused: a glyph with no drawing, wherever the card names it', () => {
 });
 
 test('refused: a sentence with no test', () => {
-  const by = { ...audit, value: () => [], sentence: (id, key) => (key === 'deny' ? [] : audit.sentence(id, key)) };
+  const untested = cardAudit({ root, catalog, tests: path.join(root, 'tests/no-such-folder') });
+  const by = { ...audit, value: () => [], sentence: (id, key) => (key === 'deny' ? [] : untested.sentence(id, key)) };
   const { reasons } = write('alert-permission', { by });
   const own = reasons.filter((reason) => reason.includes('alert-permission'));
   assert.deepEqual(own, ['open', 'clarify', 'allow', 'keyboard'].map((key) => `behavior of overlays.shared.alert-permission: no test for "${key}"`));

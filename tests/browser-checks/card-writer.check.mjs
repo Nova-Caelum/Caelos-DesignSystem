@@ -219,6 +219,17 @@ test('a card with less room: the space decides, not the window', async () => {
   await page.close();
 });
 
+test('a card with a rule on its space takes all the space that the app gives, also in a row', async () => {
+  const alert = exampleJsx(written.desktop.results.find(({ name }) => name === 'AlertPermission'));
+  // A plain box, a row in the middle, and a grid cell that does not stretch what is in it.
+  const around = { block: '', flex: "justifyContent: 'center'", grid: "justifyItems: 'center'" };
+  const page = await draw(blink, 'desktop', Object.entries(around).map(([display, more]) => (
+    `<div id="${display}" style={{ display: '${display}', width: 500, ${more} }}>${alert}</div>`)).join(''));
+  const widths = await Promise.all(Object.keys(around).map((id) => page.$eval(`#${id} [role=dialog]`, (element) => element.getBoundingClientRect().width)));
+  assert.deepEqual(widths, [500, 500, 500]);
+  await page.close();
+});
+
 test('the holding card wins, whichever file comes first', async () => {
   const names = Object.entries(written.desktop.files).filter(([name]) => name.endsWith('.css')).map(([, text]) => text);
   const page = await blink.newPage();
