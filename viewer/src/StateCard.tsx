@@ -5,10 +5,10 @@ import { Glyph, GlyphNotes } from './Glyph';
 import { identifierText } from './Identifier';
 import { FigmaSpecimen, FigmaTierOneSpecimen, Specimen, formatTokenValue } from './Specimen';
 
-// The app around a card that has a behavior file. There is none here: the message box is empty and stays empty, and
-// whatever else the card calls does nothing.
+// The app around a card that has a behavior file. There is none here: there is no message box for the keyboard to go
+// to, and whatever else the card calls does nothing.
 const nothing = () => {};
-const quietApp = new Proxy({ messageBox: { read: () => '', write: nothing, focus: nothing, onSend: () => nothing } }, {
+const quietApp = new Proxy({ messageBox: { focus: nothing } }, {
   get: (app, name) => Reflect.get(app, name) ?? nothing,
 });
 

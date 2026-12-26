@@ -1,21 +1,10 @@
-// What the Alerts share: the message box of the app, a reply that a person writes there, and where the keyboard goes.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+// What the Alerts share: the message box of the app, the text field that a button opens, and where the keyboard goes.
+import { useLayoutEffect, useRef, useState, type KeyboardEvent as Press } from 'react';
 
-/** The app owns the message box. This is what a card may do with it. */
+/** The app owns the message box. A card sends the keyboard there, and never touches the words in it. */
 export type MessageBox = {
-  read: () => string;
-  /**
-   * A card also writes when the app takes it away, to bring the draft back. The box can go away at the same moment,
-   * so keep the words outside of its element.
-   */
-  write: (words: string) => void;
   /** The keyboard goes to the box, at the end of the words. */
   focus: () => void;
-  /**
-   * The box asks `listener` before each send. True: the card has dealt with these words, so the box sends
-   * nothing and keeps what is in it. Gives back the function that stops the listening.
-   */
-  onSend: (listener: (words: string) => boolean) => () => void;
 };
 
 // The usual time of a double-click. The browser counts the presses of the mouse itself, but not those of a key.
@@ -47,40 +36,30 @@ export function moveKeyboard(place: { focus: () => void }) {
 }
 
 /**
- * A reply in the message box. `begin` puts the draft away and writes `start` there, or the words that it gets.
- * `leave` brings the draft back, and so does the app when it takes the card away. `onReply` gets what a person sends,
- * without `start`, when there is any.
+ * The text field that a button of an Alert opens, with `begin`. `input` is what that part gets, and `onSend` gets the
+ * words that a person sends with Enter. `close` keeps the words in the field. `clear` takes them away too.
  */
-export function useReply(messageBox: MessageBox, start: string, onReply: (words: string) => void) {
-  const [writing, setWriting] = useState(false);
-  // The words that were put away. Null when nothing is away.
-  const draft = useRef<string | null>(null);
-  const box = useRef(messageBox);
-  useLayoutEffect(() => { box.current = messageBox; });
-  const begin = (words?: string) => {
-    if (draft.current === null) {
-      draft.current = messageBox.read();
-      messageBox.write(words || `${start} `);
-      setWriting(true);
-    }
-    moveKeyboard(messageBox);
+export function useField(onSend: (words: string) => void) {
+  // A new object for each press, so that a second press on a button that stays moves the keyboard again.
+  const [field, setField] = useState({ open: false });
+  const input = useRef<HTMLInputElement>(null);
+  // The keyboard cannot go to a field that is not there, so it moves once the field is drawn.
+  useLayoutEffect(() => { if (field.open) moveKeyboard(input.current!); }, [field]);
+  const begin = () => setField({ open: true });
+  const close = () => setField({ open: false });
+  const clear = () => {
+    input.current!.value = '';
+    close();
   };
-  const leave = () => {
-    if (draft.current === null) return;
-    box.current.write(draft.current);
-    draft.current = null;
-    setWriting(false);
+  const onKeyDown = (event: Press<HTMLInputElement>) => {
+    // An input method ends a word with Enter too. Safari says so only by the key code.
+    if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.keyCode === 229) return;
+    // A form around the card must not hear it.
+    event.preventDefault();
+    const words = event.currentTarget.value.trim();
+    if (!words || event.repeat || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    clear();
+    onSend(words);
   };
-  useLayoutEffect(() => leave, []);
-  useEffect(() => messageBox.onSend((words) => {
-    if (draft.current === null) return false;
-    const reply = words.replace(start, '').trim();
-    if (reply) {
-      onReply(reply);
-      leave();
-    }
-    moveKeyboard(messageBox);
-    return true;
-  }));
-  return { writing, begin, leave };
+  return { open: field.open, begin, close, clear, input: { ref: input, hidden: !field.open, onKeyDown } };
 }

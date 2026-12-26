@@ -1,4 +1,27 @@
 piece,line
+controls.shared.input.cloud,description
+controls.shared.input.cloud,id
+controls.shared.input.cloud,styles > ::before > background-image
+controls.shared.input.cloud,styles > ::before > border-radius
+controls.shared.input.cloud,styles > ::before > content
+controls.shared.input.cloud,styles > ::before > inset
+controls.shared.input.cloud,styles > ::before > opacity
+controls.shared.input.cloud,styles > ::before > pointer-events
+controls.shared.input.cloud,styles > ::before > position
+controls.shared.input.cloud,styles > ::before > z-index
+controls.shared.input.cloud,styles > background-color
+controls.shared.input.cloud,styles > background-image
+controls.shared.input.cloud,styles > isolation
+controls.shared.input.cloud,styles > position
+controls.shared.input.cloud,tier
+controls.shared.input.cloud-focus,description
+controls.shared.input.cloud-focus,id
+controls.shared.input.cloud-focus,styles > ::before > opacity
+controls.shared.input.cloud-focus,tier
+controls.shared.input.cloud-hover,description
+controls.shared.input.cloud-hover,id
+controls.shared.input.cloud-hover,styles > ::before > opacity
+controls.shared.input.cloud-hover,tier
 defaults,behavior > cursor
 defaults,behavior > keyboard > Enter
 defaults,behavior > keyboard > Space

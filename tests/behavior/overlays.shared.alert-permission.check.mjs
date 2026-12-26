@@ -3,9 +3,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { DRAFT, steps as stepsOf, takenAway } from '../helpers/alert-app.mjs';
+import { DRAFT, fieldSteps, steps as stepsOf } from '../helpers/alert-app.mjs';
 
-const START = 'clarifying question: ';
 const CARD = '<C.AlertPermission title="Run it?" command="ls" behavior={behavior} />';
 const shows = (page) => page.getByRole('dialog').isVisible();
 const steps = (all) => stepsOf(CARD, all);
@@ -38,20 +37,13 @@ test('deny', () => steps([
     assert.equal(await shows(page), false);
     await same({ heard: ['deny'], keyboard: 'box' });
   }, 'slow'],
-  ['the draft comes back exactly', async (page, same) => {
+  ['words in the field are not sent', async (page, same) => {
     await page.press('Clarify');
     await page.keyboard.type('why');
     await page.press('Deny');
+    assert.equal(await shows(page), false);
     await same({ heard: ['deny'], keyboard: 'box' });
-  }],
-  ['words written after the draft came back stay', async (page, same) => {
-    await page.press('Clarify');
-    await page.keyboard.type('why');
-    await page.keyboard.press('Enter');
-    await page.fill('#box', 'new words');
-    await page.press('Deny');
-    await same({ heard: [{ question: 'why' }, 'deny'], box: 'new words', keyboard: 'box' });
-  }],
+  }, 'slow'],
   ['the second press of the mouse does nothing to the page behind', async (page, same) => {
     await page.button('Deny').dblclick();
     await same({ heard: ['deny'], keyboard: 'box' });
@@ -92,58 +84,46 @@ test('deny', () => steps([
 ]));
 
 test('clarify', () => steps([
-  ['the draft goes away, and the words after the start go to the agent', async (page, same) => {
+  ...fieldSteps({
+    write: 'Clarify', name: 'Clarifying question', sends: { heard: [{ question: 'my own' }], keyboard: 'box' }, opened: (page) => page.opened('Clarify'),
+  }),
+  ['the button looks the same while the field is open', async (page) => {
     const look = await page.look('Clarify');
-    assert.equal(await page.pressed('Clarify'), 'false');
     await page.press('Clarify');
-    await same({ box: START, keyboard: 'box' });
-    assert.equal(await page.pressed('Clarify'), 'true');
-    assert.deepEqual(await page.look('Clarify'), look, 'its look does not change');
-    await page.keyboard.type('why this file?');
-    await page.keyboard.press('Enter');
-    assert.equal(await shows(page), true, 'the request stays open');
-    assert.equal(await page.pressed('Clarify'), 'false');
-    await same({ heard: [{ question: 'why this file?' }], keyboard: 'box' });
+    assert.deepEqual(await page.look('Clarify'), look);
+    assert.equal(look.drawings, 0, 'no check mark');
   }],
-  ['a second press does nothing new', async (page, same) => {
+  ['a second press only moves the keyboard back', async (page, same) => {
     await page.press('Clarify');
-    await page.keyboard.type('why');
-    await page.press('Clarify');
-    await page.keyboard.type(' now');
-    await same({ box: `${START}why now`, keyboard: 'box' });
-    await page.keyboard.press('Enter');
-    await same({ heard: [{ question: 'why now' }], keyboard: 'box' });
-  }],
-  ['a double-click', async (page, same) => {
-    await page.button('Clarify').dblclick();
-    await same({ box: START, keyboard: 'box' });
-  }],
-  ['an empty one is not sent', async (page, same) => {
-    await page.press('Clarify');
-    await page.keyboard.type('  ');
-    await page.click('#send');
-    await same({ box: `${START}  `, keyboard: 'box' });
-    assert.equal(await page.pressed('Clarify'), 'true');
-  }],
-  ['the send button of the app does the same as Enter', async (page, same) => {
-    await page.press('Clarify');
-    await page.keyboard.type('why');
-    await page.click('#send');
-    await same({ heard: [{ question: 'why' }], keyboard: 'box' });
-  }],
-  ['a second Enter does not send the draft that came back', async (page, same) => {
-    await page.press('Clarify');
-    await page.keyboard.type('why');
-    await page.keyboard.press('Enter');
-    await page.keyboard.press('Enter');
-    await same({ heard: [{ question: 'why' }], keyboard: 'box' });
-  }],
-  ['a person who does not clarify sends as always', async (page, same) => {
+    await page.keyboard.type('my');
     await page.click('#box');
+    await same({ field: 'my', keyboard: 'box' });
+    await page.press('Clarify');
+    await same({ field: 'my', keyboard: 'field' });
+    assert.equal(await page.opened('Clarify'), true);
+    await page.keyboard.type(' own');
     await page.keyboard.press('Enter');
-    await same({ sent: [DRAFT], box: '', keyboard: 'box' });
+    await same({ heard: [{ question: 'my own' }], keyboard: 'box' });
   }],
-  ...takenAway('Clarify', START, { press: (page) => page.press('Deny'), heard: ['deny'] }),
+  ['the field is as wide as the row of buttons, and stands below it by the space above that row', async (page) => {
+    const command = await page.place('command');
+    const row = await page.place('actions');
+    await page.press('Clarify');
+    const field = await page.place('input');
+    assert.deepEqual([field.x, field.width], [row.x, row.width]);
+    assert.equal(field.y - (row.y + row.height), row.y - (command.y + command.height));
+    assert.deepEqual(await page.place('actions'), row, 'the buttons stay where they were');
+  }],
+  ['the request stays open, and a second question can follow', async (page, same) => {
+    for (const words of ['why', 'who']) {
+      await page.press('Clarify');
+      await same({ heard: words === 'who' ? [{ question: 'why' }] : [], field: '', keyboard: 'field' });
+      await page.keyboard.type(words);
+      await page.keyboard.press('Enter');
+      assert.equal(await shows(page), true);
+    }
+    await same({ heard: [{ question: 'why' }, { question: 'who' }], keyboard: 'box' });
+  }],
 ]));
 
 test('allow', () => steps([
@@ -152,7 +132,7 @@ test('allow', () => steps([
     assert.equal(await shows(page), false);
     await same({ heard: ['allow'], keyboard: 'box' });
   }],
-  ['the card closes on its own, and the draft comes back exactly', async (page, same) => {
+  ['the card closes on its own, and words in the field are not sent', async (page, same) => {
     await page.press('Clarify');
     await page.keyboard.type('why');
     await page.press('Allow');
@@ -168,6 +148,19 @@ test('allow', () => steps([
     for (const key of ['Enter', 'Shift+Enter', 'Alt+Enter', 'Space']) await page.keyboard.press(key);
     assert.equal(await shows(page), true);
     await same({ keyboard: 'Allow' });
+  }],
+  ['no Enter in the field allows, and the space bar does not', async (page, same) => {
+    await page.press('Clarify');
+    await page.pause();
+    for (const key of ['Enter', 'Shift+Enter', 'Alt+Enter', 'Meta+Enter', 'Control+Enter', 'Space']) await page.keyboard.press(key);
+    assert.equal(await shows(page), true);
+    await same({ field: ' ', keyboard: 'field' });
+    await page.keyboard.type('why');
+    for (const key of ['Shift+Enter', 'Alt+Enter', 'Meta+Enter', 'Control+Enter']) await page.keyboard.press(key);
+    await same({ field: ' why', keyboard: 'field' });
+    await page.keyboard.press('Enter');
+    assert.equal(await shows(page), true);
+    await same({ heard: [{ question: 'why' }], keyboard: 'box' });
   }],
 ]));
 
@@ -187,20 +180,25 @@ test('keyboard', () => steps(['Meta+Enter', 'Control+Enter'].flatMap((keys) => [
     await page.keyboard.press(keys);
     await same({ heard: ['allow'], keyboard: 'box' });
   }]),
-  [`${keys} while Clarify is on goes to the message box`, async (page, same) => {
+  [`${keys} while the field is open does not allow, from the field or from Allow`, async (page, same) => {
     await page.press('Clarify');
     await page.keyboard.type('why');
     await page.keyboard.press(keys);
-    assert.equal(await shows(page), true);
-    await same({ heard: [{ question: 'why' }], keyboard: 'box' });
-  }],
-  [`${keys} while Clarify is on does not allow, also from Allow`, async (page, same) => {
-    await page.press('Clarify');
+    await same({ field: 'why', keyboard: 'field' });
     await page.pause();
     await page.reach('Allow');
     await page.keyboard.press(keys);
     assert.equal(await shows(page), true);
-    await same({ box: START, keyboard: 'Allow' });
+    await same({ field: 'why', keyboard: 'Allow' });
+  }],
+  [`${keys} allows again when the field is closed`, async (page, same) => {
+    await page.press('Clarify');
+    await page.keyboard.type('why');
+    await page.keyboard.press('Enter');
+    await page.pause();
+    await page.keyboard.press(keys);
+    assert.equal(await shows(page), false);
+    await same({ heard: [{ question: 'why' }, 'allow'], keyboard: 'box' });
   }],
   [`${keys} twice does not send the draft`, async (page, same) => {
     await page.keyboard.press(keys);

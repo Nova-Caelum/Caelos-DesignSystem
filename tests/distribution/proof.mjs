@@ -62,7 +62,7 @@ const wrong = <Practice {...props} onSelect={(value: number) => {}}/>;
 // @ts-expect-error the Button's variants still apply
 const wrongLegacy = <Button label="Legacy" variant="invalid"/>;
 const app: AlertPermissionProps["behavior"] = { onAnswer(answer) { answer satisfies "deny" | "allow"; }, onClarify(question) { question.trim(); },
-  messageBox: { read: () => "", write() {}, focus() {}, onSend: () => () => {} } };
+  messageBox: { focus() {} } };
 const alert = <AlertPermission title="Run it?" behavior={app}/>;
 // @ts-expect-error the Alert does nothing without the app
 const wrongAlert = <AlertPermission title="Run it?"/>;
@@ -86,11 +86,13 @@ assert(nav.includes('disabled="">One</button>') && nav.includes('>Two</button>')
 assert.equal(nav.match(/disabled/g)?.length,1);
 const legacy = render(h(Button,{disabled:true,label:"Legacy"}));
 assert(legacy.includes('disabled=""') && legacy.includes(">Legacy</span>"));
-const app = {onAnswer(){},onAnswers(){},onClarify(){},messageBox:{read:()=>"",write(){},focus(){},onSend:()=>()=>{}}};
+const app = {onAnswer(){},onAnswers(){},onClarify(){},messageBox:{focus(){}}};
 const permission = render(h(AlertPermission,{title:"Run it?",behavior:app}));
-assert(permission.includes('role="dialog"') && permission.includes('aria-pressed="false"'), permission);
+assert(permission.includes('role="dialog"') && permission.includes('aria-expanded="false"'), permission);
 const question = render(h(AlertQuestion,{question:[{title:"First?",answer:["One"]},{title:"Second?",answer:["Two"]}],behavior:app}));
-assert.equal(question.match(/ hidden=""/g)?.length, 1, question);
+// The second question, and the field of each question, wait out of sight.
+assert.equal(question.match(/<[^>]* hidden=""[^>]*alert-question__question"/g)?.length, 1, question);
+assert.equal(question.match(/<input[^>]* hidden=""/g)?.length, 2, question);
 console.log(JSON.stringify({nav,legacy,tokens:import.meta.resolve("caelos-design-system-catalog/tokens.css"),
   components:import.meta.resolve("caelos-design-system-catalog/components.css")}));
 `);

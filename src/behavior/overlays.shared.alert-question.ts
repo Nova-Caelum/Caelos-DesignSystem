@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { AlertQuestionBehavior, AlertQuestionProps } from '../../generated/components/desktop/AlertQuestion';
-import { moveKeyboard, useReply, type MessageBox } from './message-box';
+import { moveKeyboard, useField, type MessageBox } from './message-box';
 
 export type BehaviorProps = {
   /** The words of every answer, in the order of the questions. They come once, when each question has one. */
@@ -17,29 +17,26 @@ export function useBehavior({ question: questions, behavior: { onAnswers, messag
   const [answers, setAnswers] = useState<(Answer | undefined)[]>([]);
   // The question that shows, and the button that the keyboard goes to when it comes.
   const [shown, setShown] = useState<{ at: number; keyboard?: 'answer' | Arrow }>({ at: 0 });
-  // For each question, what was in the message box when a person left Other.
-  const kept = useRef<string[]>([]);
   const buttons = { answer: useRef<HTMLButtonElement>(null), previous: useRef<HTMLButtonElement>(null), next: useRef<HTMLButtonElement>(null) };
 
-  const give = (answer: Answer, keyboard?: 'answer') => {
+  const give = (answer: Answer) => {
     const all = questions.map((_, at) => (at === shown.at ? answer : answers[at]));
     const missing = all.findIndex((one) => !one);
-    kept.current[shown.at] = '';
     setAnswers(all);
-    if (missing >= 0) return setShown({ at: missing, keyboard });
+    if (missing >= 0) return setShown({ at: missing, keyboard: 'answer' });
     setClosed(true);
     onAnswers(all.map((one) => one!.words));
     moveKeyboard(messageBox);
   };
-  const reply = useReply(messageBox, 'other answer:', (words) => give({ words }));
+  // Each question has a field of its own, so its words are still there when a person comes back.
+  const field = useField((words) => give({ words }));
   const pick = (place: number) => {
     const answer = questions[shown.at].answer[place];
-    reply.leave();
-    give({ words: typeof answer === 'string' ? answer : answer.label, place }, 'answer');
+    field.clear();
+    give({ words: typeof answer === 'string' ? answer : answer.label, place });
   };
   const turn = (arrow: Arrow) => {
-    if (reply.writing) kept.current[shown.at] = messageBox.read();
-    reply.leave();
+    field.close();
     setShown({ at: shown.at + (arrow === 'next' ? 1 : -1), keyboard: arrow });
   };
 
@@ -63,7 +60,9 @@ export function useBehavior({ question: questions, behavior: { onAnswers, messag
         selected: answers[at]?.place === place,
         onClick: () => pick(place),
       }),
-      other: (at) => ({ 'aria-pressed': reply.writing && at === shown.at, onClick: () => reply.begin(kept.current[at]) }),
+      // It turns into the field. It is not one of the answers that you pick, so it has no pressed state.
+      other: () => ({ hidden: field.open, 'aria-pressed': undefined, onClick: field.begin }),
+      input: (at) => (at === shown.at ? field.input : { hidden: true }),
     },
   };
 }

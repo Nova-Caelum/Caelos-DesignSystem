@@ -6,6 +6,8 @@ import { after, before, test } from 'node:test';
 
 import { classOf } from '../../atelier-engine/lib/card-parts.mjs';
 import { droppedValues } from '../../atelier-engine/lib/css-kept.mjs';
+import { controlPreset, fieldSurfaceRecipe } from '../../src/tier-3/control-preset.mjs';
+import { recipeCss } from '../../viewer/recipe-css.mjs';
 import { chrome, computed, draw as drawFiles, safari } from '../helpers/drawn-cards.mjs';
 import { FIELD, PANEL, withCards } from '../helpers/new-card.mjs';
 import {
@@ -216,6 +218,23 @@ test('the line of an icon is 1/12 of its frame, in the files that ship for each 
   }
 });
 
+test('the letters and words of a Button are spaced for the size of its label, not for the size of the Button', async () => {
+  const [ui, primary, words] = ['tracking-ui', 'tracking-ui-primary', 'word-spacing-ui']
+    .map((name) => Number(new RegExp(`--base-type-${name}: ([\\d.]+);`).exec(tokens)[1]));
+  for (const platform of PLATFORMS) {
+    for (const size of ['md', 'lg']) {
+      for (const variant of VARIANTS) {
+        const page = await draw(blink, platform, `<C.Button label="Allow this one" size="${size}" variant="${variant}" />`);
+        const label = Object.values(await computed(page, `.caelos-${platform}-button__label`, ['fontSize', 'letterSpacing', 'wordSpacing'])).map(parseFloat);
+        const [text] = label;
+        const wanted = [text, text * (size === 'md' && variant === 'primary' ? primary : ui), text * words];
+        assert.deepEqual(label.map((number) => number.toFixed(3)), wanted.map((number) => number.toFixed(3)), `${platform} ${size} ${variant}`);
+        await page.close();
+      }
+    }
+  }
+});
+
 // ---------------------------------------------------------------- a card that is new to the repo
 
 test('a slot that takes free content draws what the screen puts in it, and the text has the default size of the platform', async () => {
@@ -313,6 +332,109 @@ for (const [engine, open] of [['Chromium', chrome], ['WebKit', safari]]) {
       await page.getByText('Name', { exact: true }).click();
       assert.equal(await page.evaluate(() => document.activeElement.id), 'own', 'a press on the label goes to the field');
       assert.equal(await page.locator('.caelos-desktop-one-line:has(#gone)').boundingBox(), null, 'all of a hidden field is gone');
+      await page.close();
+    } finally { await browser.close(); }
+  });
+}
+
+// The published recipe is paint only. The size, the corners and the type come from the same catalog entry as the card's.
+const publishedField = [
+  ...Object.entries(controlPreset.globalCss).map(([selector, lines]) => recipeCss(selector, lines)),
+  recipeCss('.published-field', fieldSurfaceRecipe.base),
+  `.published-field { border-radius: var(--controls-shared-input-radius); }
+  .published-field input { all: unset; box-sizing: border-box; display: block; width: 100%; min-height: var(--controls-shared-input-min-height);
+    padding: var(--controls-shared-input-block-inset) var(--controls-shared-input-control-inset); }
+  .published-field input::placeholder { color: var(--controls-shared-input-supporting-ink); }`,
+].join('\n');
+
+const paintOf = (box) => box.evaluate((element, names) => [undefined, '::before'].map((layer) => {
+  const style = getComputedStyle(element, layer);
+  return Object.fromEntries(names.map((name) => [name, style[name]]));
+}), [...PAINT, 'opacity', 'borderRadius', 'position', 'inset', 'zIndex', 'isolation', 'pointerEvents', 'content', 'width', 'height']);
+
+// The box, its wash, the words and a picture of a field in each state, made with a real mouse and keyboard. The first
+// field of the page is on, and the second one is off.
+async function fieldStates(browser, jsx) {
+  const page = await draw(browser, 'desktop', `<main>${jsx}</main>`, {
+    css: `${publishedField}\nmain { display: grid; gap: 40px; padding: 40px; width: 400px;
+      font: var(--controls-shared-input-text-weight) var(--controls-shared-input-text-size)/var(--controls-shared-input-text-line) var(--controls-shared-input-family);
+      letter-spacing: calc(var(--base-type-tracking-ui) * 1em); word-spacing: calc(var(--base-type-word-spacing-ui) * 1em); }`,
+  });
+  assert.deepEqual(page.messages, []);
+  const [on, off] = [0, 1].map((at) => page.locator('input').nth(at));
+  const found = {};
+  for (const [state, field, make] of [
+    ['rest', on, () => {}],
+    ['hover', on, () => on.hover()],
+    ['focus', on, () => on.focus()],
+    ['focus under the mouse, with words', on, async () => { await on.click(); await page.keyboard.type('Research'); }],
+    ['off', off, () => {}],
+    ['off under the mouse', off, () => off.hover({ force: true })],
+  ]) {
+    await page.mouse.move(990, 790);
+    await page.evaluate(() => document.activeElement?.blur());
+    await make();
+    const box = field.locator('..');
+    found[state] = {
+      styles: [
+        ...await paintOf(box),
+        await field.evaluate((element) => { const { color, opacity, padding } = getComputedStyle(element); return { color, opacity, padding }; }),
+      ],
+      // The whole page, so that the glow around the field is in the picture too.
+      picture: `data:image/png;base64,${(await page.screenshot({ caret: 'hide' })).toString('base64')}`,
+    };
+  }
+  await page.close();
+  return found;
+}
+
+// How many pixels of two pictures differ by more than one step of 255, and the largest step. Chromium on Linux gives one
+// step between two pictures of the same paint now and then (one run of three, with a typed word in the field). The
+// smallest real change here is hover on an empty field: two steps.
+const apart = (page, pictures) => page.evaluate(async (sources) => {
+  const [one, two] = await Promise.all(sources.map(async (source) => {
+    const image = Object.assign(new Image(), { src: source });
+    await image.decode();
+    const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    return context.getImageData(0, 0, image.width, image.height).data;
+  }));
+  if (one.length !== two.length) return { pixels: Infinity, step: Infinity };
+  let [pixels, step] = [0, 0];
+  for (let at = 0; at < one.length; at += 4) {
+    const far = Math.max(...[0, 1, 2].map((channel) => Math.abs(one[at + channel] - two[at + channel])));
+    if (far > 1) pixels += 1;
+    step = Math.max(step, far);
+  }
+  return { pixels, step };
+}, pictures);
+
+for (const [engine, open] of [['Chromium', chrome], ['WebKit', safari]]) {
+  test(`${engine}: the text field has the paint of the published one in each state, by its styles and by its picture`, async () => {
+    const browser = await open();
+    try {
+      const more = 'placeholder="Name your workspace"';
+      const now = await fieldStates(browser, `<C.Input label="Name" isLabelHidden ${more} /><C.Input label="Off" isLabelHidden disabled ${more} />`);
+      const before = await fieldStates(browser, `<div className="published-field"><input ${more} /></div><div className="published-field"><input disabled ${more} /></div>`);
+      const blank = await browser.newPage();
+      for (const state of Object.keys(before)) {
+        assert.deepEqual(now[state].styles, before[state].styles, state);
+        const { pixels, step } = await apart(blank, [now[state].picture, before[state].picture]);
+        assert.equal(pixels, 0, `${state}: ${pixels} pixels of the picture are not the published ones, by up to ${step} of 255`);
+      }
+      // Both sides could miss a state and still agree, and the picture check could see nothing.
+      for (const state of ['hover', 'focus', 'off']) assert.ok((await apart(blank, [now.rest.picture, now[state].picture])).pixels > 100, `${state} looks like rest`);
+      await blank.close();
+      const seen = (state) => JSON.stringify(now[state].styles.slice(0, 2));
+      assert.equal(new Set(['rest', 'hover', 'focus', 'off'].map(seen)).size, 4);
+      assert.equal(seen('off under the mouse'), seen('off'));
+      // A state that the app holds has the paint of the real one.
+      const page = await draw(browser, 'desktop', '<C.Input label="Name" data-state="hover" /><C.Input label="Name" data-state="focus" />');
+      for (const [at, state] of ['hover', 'focus'].entries()) {
+        const [box, wash] = await paintOf(page.locator('.caelos-desktop-input__control').nth(at));
+        assert.deepEqual([box.color, box.boxShadow, wash.opacity], [now[state].styles[0].color, now[state].styles[0].boxShadow, now[state].styles[1].opacity], state);
+      }
       await page.close();
     } finally { await browser.close(); }
   });
@@ -443,85 +565,54 @@ test('glass turns solid for a person who asks for less see-through', async () =>
 
 // ---------------------------------------------------------------- a card that talks to the app
 
-// An app with a message box of its own. It tells the page what it heard and what it sent. `slow` is an app that
-// does not take the card away after the answer.
+// An app with a message box of its own. It tells the page what it heard. `slow` is an app that does not take the card
+// away after the answer.
 const APP = `
-  const heard = [], sent = [];
-  Object.assign(window, { heard, sent });
+  const heard = [];
+  Object.assign(window, { heard });
   function App({ slow = false }) {
     const [open, setOpen] = useState(true);
     const box = useRef(null);
-    const listeners = useRef(new Set());
-    const [messageBox] = useState({
-      read: () => box.current.value,
-      write: (words) => { box.current.value = words; },
-      focus: () => box.current.focus(),
-      onSend: (listener) => { listeners.current.add(listener); return () => { listeners.current.delete(listener); }; },
-    });
-    const send = () => {
-      const words = box.current.value;
-      if ([...listeners.current].some((listener) => listener(words))) return;
-      sent.push(words);
-      box.current.value = '';
-    };
     const behavior = {
       onAnswer: (answer) => { heard.push(answer); if (!slow) setOpen(false); },
-      onClarify: (question) => { heard.push({ question }); },
-      messageBox,
+      messageBox: { focus: () => box.current.focus() },
     };
     return <>
       {open ? <C.AlertPermission title="Run it?" behavior={behavior} /> : null}
-      <input id="box" ref={box} defaultValue="half a draft" onKeyDown={(event) => { if (event.key === 'Enter') send(); }} />
+      <input id="box" ref={box} defaultValue="half a draft" />
     </>;
   }
 `;
 const CARD = '[role=dialog]';
-const told = (page) => page.evaluate(() => ({ heard: window.heard, sent: window.sent, box: document.querySelector('#box').value, at: document.activeElement.id }));
+const told = (page) => page.evaluate(() => ({ heard: window.heard, box: document.querySelector('#box').value, at: document.activeElement.id }));
 
 async function denied(browser) {
   const files = permissionWithDeny();
   const open = (jsx) => draw(browser, 'desktop', jsx, { app: APP, files });
-  const press = (page, name) => page.getByRole('button', { name }).click();
+  const deny = (page) => page.getByRole('button', { name: 'Deny' });
 
-  // The draft is away, and other words are in the box.
   const page = await open('<App />');
   assert.equal(await page.locator('[behavior]').count(), 0);
-  await press(page, 'Clarify');
-  await page.keyboard.type('why');
-  assert.deepEqual(await told(page), { heard: [], sent: [], box: 'clarifying question: why', at: 'box' });
-  await press(page, 'Deny');
+  await deny(page).click();
   assert.equal(await page.locator(CARD).count(), 0);
-  assert.deepEqual(await told(page), { heard: ['deny'], sent: [], box: 'half a draft', at: 'box' });
+  assert.deepEqual(await told(page), { heard: ['deny'], box: 'half a draft', at: 'box' });
   assert.deepEqual(page.messages, []);
   await page.close();
 
-  // No draft was put away, and the app is slow: the card closes on its own.
+  // The app is slow: the card closes on its own.
   const slow = await open('<App slow />');
-  await press(slow, 'Deny');
+  await deny(slow).click();
   assert.equal(await slow.locator(CARD).isVisible(), false);
-  assert.deepEqual(await told(slow), { heard: ['deny'], sent: [], box: 'half a draft', at: 'box' });
+  assert.deepEqual(await told(slow), { heard: ['deny'], box: 'half a draft', at: 'box' });
   await slow.close();
 
   // A person who presses twice. The second press lands on the page behind the card.
   const twice = await open('<App slow />');
-  await twice.getByRole('button', { name: 'Deny' }).dblclick();
+  await deny(twice).dblclick();
   assert.deepEqual((await told(twice)).heard, ['deny']);
   await twice.close();
-
-  // A send has brought the draft back already, so Deny leaves the new words alone.
-  const later = await open('<App />');
-  await press(later, 'Clarify');
-  await later.keyboard.press('Enter');
-  assert.deepEqual(await told(later), { heard: [], sent: [], box: 'clarifying question: ', at: 'box' }, 'an empty question is not sent');
-  await later.keyboard.type('why');
-  await later.keyboard.press('Enter');
-  assert.deepEqual(await told(later), { heard: [{ question: 'why' }], sent: [], box: 'half a draft', at: 'box' });
-  await later.fill('#box', 'new words');
-  await press(later, 'Deny');
-  assert.deepEqual(await told(later), { heard: [{ question: 'why' }, 'deny'], sent: [], box: 'new words', at: 'box' });
-  await later.close();
 }
-const DENY = 'Deny on the real Permission card: the app hears it once, the draft is back, the keyboard is in the message box';
+const DENY = 'Deny on the real Permission card: the app hears it once, the draft stays, the keyboard is in the message box';
 test(`Chromium: ${DENY}`, () => denied(blink));
 test(`WebKit: ${DENY}`, async () => {
   const browser = await safari();

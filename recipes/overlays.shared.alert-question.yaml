@@ -73,7 +73,7 @@ fixed:                      # the same on every Question Alert
       contains: [answers]
       padding-left: "calc({overlays.shared.alert.icon-size} + {overlays.shared.alert.icon-gap})"   # in, like every Alert
     answers:
-      contains: [answer, other]
+      contains: [answer, other, input]
       display: flex
       flex-direction: column
       gap: "{overlays.shared.alert.compact-gap}"
@@ -84,6 +84,10 @@ fixed:                      # the same on every Question Alert
     other:
       component: controls.shared.button-answer
       slots: { label: Other }
+    input:                 # takes the place of Other while you write
+      component: controls.shared.input
+      slots: { label: Other answer, placeholder: Other answer }
+      props: { isLabelHidden: true }
 
   rules:
     - { id: first, when: { first: question }, previous: { props: { disabled: true } } }
@@ -97,12 +101,12 @@ fixed:                      # the same on every Question Alert
   behavior:
     question: One question shows at a time. The first one shows first.
     open:     The keyboard stays where it was.
-    answer:   It counts at once. The first question without an answer shows, and the keyboard goes to its first answer. When every question has an answer, all answers are sent, the card closes and the keyboard goes to the message box. If your draft was put away, it comes back.
-    other:    Your draft is put away, "other answer:" starts the message box, and the keyboard goes there. When you send, the words after "other answer:" are your answer, the next question shows, and the keyboard stays in the message box. An empty one is not sent. While you write, its look does not change, there is no check mark, and a second press does nothing new. When you come back to the question later, Other still has no check mark. If the app takes the card away, the draft comes back to the message box.
-    previous: Goes back one question. If you were writing under Other, those words are kept and your draft comes back. Press Other there again to go on writing. The keyboard stays on the arrow. When that arrow is off, it goes to the first answer.
-    next:     Goes to the next question. The words under Other and the keyboard do the same as with previous.
+    answer:   It counts at once. The first question without an answer shows, and the keyboard goes to its first answer. When every question has an answer, all answers are sent, the card closes and the keyboard goes to the message box.
+    other:    Other turns into a text field in the same row, and the keyboard goes there. Enter sends the words as your answer, and the next question shows. An empty one is not sent. When you pick another answer or use an arrow, the field closes and Other is a button again.
+    previous: Goes back one question. If you were writing in the field, those words are kept for that question. When you come back, press Other to go on writing. The keyboard stays on the arrow. When that arrow is off, it goes to the first answer.
+    next:     Goes to the next question. The words in the field and the keyboard do the same as with previous.
 
-  accessibility: { role: group, aria-labelledby: title, answers: { role: group, aria-label: Suggested answers }, other: { aria-pressed: true while you write } }
+  accessibility: { role: group, aria-labelledby: title, answers: { role: group, aria-label: Suggested answers }, other: { aria-pressed: none } }
 
   needs-from-host:
     place: 10px above the message box, as wide as it, at most 780px

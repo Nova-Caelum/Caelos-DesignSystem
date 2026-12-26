@@ -96,5 +96,6 @@ separator,part,W3C ARIA; Adobe,standard
 activate,behavior,Tokens Studio; W3C ARIA,standard
 open,behavior,W3C HTML; the catalog,standard
 close,behavior,W3C HTML; Adobe,standard
+control,part,Ark UI; the catalog,standard
 input,part,W3C HTML; Ark UI,standard
 placeholder,part,W3C HTML (the placeholder attribute); W3C CSS ::placeholder,standard
