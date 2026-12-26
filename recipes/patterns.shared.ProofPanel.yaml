@@ -1,0 +1,23 @@
+id: patterns.shared.ProofPanel
+isVariantOf: none
+description: The panel that holds the content of the selected tab.
+tier: 4
+platform: mobile
+lifecycle: draft
+
+slots:
+  body: { part: root, accepts: [free-content], min: 1 }
+
+props:
+  aria-labelledby: { type: string, required: true }
+
+examples:
+  default: { body: Usage, aria-labelledby: openrouter-tab }
+
+fixed:
+  anatomy:
+    root:
+      display: grid
+      gap: "{base.space.px-2}"
+
+  accessibility: { role: tabpanel }
