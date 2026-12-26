@@ -5,6 +5,7 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 
 import { chrome, computed, draw as drawFiles, safari } from '../helpers/drawn-cards.mjs';
+import { PANEL, withCards } from '../helpers/new-card.mjs';
 import { bundle, exampleJsx, folder, permissionWithDeny, root, tokens, writeAll } from '../helpers/written-cards.mjs';
 
 const fixture = (name) => readFileSync(path.join(root, 'tests/fixtures/recipes', `${name}.fixture`), 'utf8');
@@ -146,7 +147,9 @@ for (const platform of PLATFORMS) {
       if (name.startsWith('pressed')) { await page.hover('#one'); await page.mouse.down(); }
       const box = await computed(page, '#one', ['height', 'padding', 'borderRadius', 'gap', 'fontSize']);
       const icon = await computed(page, '#one svg', ['width', 'height']);
-      assert.deepEqual([...Object.values(box), ...Object.values(icon)], expected);
+      // The card does not say the size of its text. The defaults say 14px, and 16px on the phone.
+      const text = platform === 'mobile' ? expected.with(4, '16px') : expected;
+      assert.deepEqual([...Object.values(box), ...Object.values(icon)], text);
       assert.equal((await computed(page, '#one', ['boxSizing'])).boxSizing, 'border-box', 'the height holds the padding and the edge');
       if (wide) assert.equal((await computed(page, '#one', ['width'])).width, wide);
       const label = await computed(page, '#one .' + `caelos-${platform}-button__label`, ['display']);
@@ -156,13 +159,36 @@ for (const platform of PLATFORMS) {
   }
 }
 
-test('the line of an icon is 1/12 of its frame', async () => {
-  const page = await draw(blink, 'desktop', '<C.Icon id="a" glyph="Plus" size="compact" /><C.Icon id="b" glyph="Plus" /><C.Icon id="c" glyph="Plus" size="comfortable" />');
-  for (const [id, size] of [['a', 16], ['b', 20], ['c', 24]]) {
-    const drawn = await computed(page, `#${id}`, ['width', 'height', 'strokeWidth', 'fill']);
-    assert.deepEqual(Object.values(drawn), [`${size}px`, `${size}px`, '8.33333%', 'none']);
+test('the line of an icon is 1/12 of its frame, in the files that ship for each platform', async () => {
+  for (const platform of PLATFORMS) {
+    const page = await draw(blink, platform, '<C.Icon id="a" glyph="Plus" size="compact" /><C.Icon id="b" glyph="Plus" /><C.Icon id="c" glyph="Plus" size="comfortable" />',
+      { files: shipped(platform) });
+    for (const [id, size] of [['a', 16], ['b', 20], ['c', 24]]) {
+      const drawn = await computed(page, `#${id}`, ['width', 'height', 'strokeWidth', 'fill']);
+      assert.deepEqual(Object.values(drawn), [`${size}px`, `${size}px`, '8.33333%', 'none'], platform);
+    }
+    await page.close();
   }
-  await page.close();
+});
+
+// ---------------------------------------------------------------- a card that is new to the repo
+
+test('a slot that takes any draws what the screen puts in it, and the text has the default size of the platform', async () => {
+  const from = withCards([PANEL]);
+  for (const [platform, ...text] of [['desktop', '14px', '20px'], ['mobile', '16px', '24px']]) {
+    const { files } = writeAll(platform, { from });
+    const page = await draw(blink, platform, '<C.Panel title="Usage" body={<Counter />} /><C.Panel title="Nothing" />', {
+      files,
+      app: 'const Counter = () => { const [count, add] = useState(0); return <button id="count" onClick={() => add(count + 1)}>{count}</button>; };',
+    });
+    await page.click('#count');
+    const body = `.caelos-${platform}-panel__body`;
+    assert.equal(await page.locator(`${body} > #count`).innerText(), '1', 'the element of the screen is alive in the part');
+    assert.equal(await page.locator(body).count(), 1, 'no content, no part');
+    assert.deepEqual(Object.values(await computed(page, `.caelos-${platform}-panel__title`, ['fontSize', 'lineHeight'])), text, platform);
+    assert.deepEqual(page.messages, [], platform);
+    await page.close();
+  }
 });
 
 // ---------------------------------------------------------------- the other cards

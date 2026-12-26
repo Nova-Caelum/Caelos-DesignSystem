@@ -945,19 +945,21 @@ test('the page of built components shows the written Button in every variant, si
   }
 });
 
-test('the page of built components shows every drawing of the written Icon, and names the ones it leaves out', () => {
-  const leftOut = liveGeneration.cards.written.find(({ name }) => name === 'Icon').glyphsLeftOut.map(({ glyph }) => glyph);
-  const written = readFileSync(path.join(workspace, 'live-generated/components/desktop/Icon.tsx'), 'utf8');
-  const drawings = [...written.matchAll(/^ {2}(\w+): \{ default: \[/gmu)].map((match) => match[1]);
-  assert.ok(drawings.length > 0 && leftOut.length > 0);
-  const rows = builtRows().filter(({ path: name }) => name.startsWith('desktop.primitives.shared.icon.'));
-  assert.deepEqual(rows.map(({ path: name }) => name.split('.').at(-1)).sort(), [...recipeCard('primitives.shared.icon').props.size.enum].sort());
-  for (const { cards, markup } of rows) {
-    assert.deepEqual(cards.map((card) => /data-state-card="([^"]+)"/u.exec(card)[1]).sort(), [...drawings].sort());
-    for (const card of cards) assert.match(card, /<svg\b[^>]*class="caelos-desktop-icon"/u);
-    for (const glyph of leftOut) assert.match(markup, new RegExp(`Has no (?:<!-- -->)?${glyph}\\b`, 'u'));
-  }
-});
+for (const platform of ['desktop', 'mobile']) {
+  test(`the page of built components shows every drawing of the written Icon, and names the ones it leaves out: ${platform}`, () => {
+    const leftOut = liveGeneration.cards.written.find((item) => item.name === 'Icon' && item.platform === platform).glyphsLeftOut.map(({ glyph }) => glyph);
+    const written = readFileSync(path.join(workspace, `live-generated/components/${platform}/Icon.tsx`), 'utf8');
+    const drawings = [...written.matchAll(/^ {2}(\w+): \{ default: \[/gmu)].map((match) => match[1]);
+    assert.ok(drawings.length > 0 && leftOut.length > 0);
+    const rows = builtRows().filter(({ path: name }) => name.startsWith(`${platform}.primitives.shared.icon.`));
+    assert.deepEqual(rows.map(({ path: name }) => name.split('.').at(-1)).sort(), [...recipeCard('primitives.shared.icon').props.size.enum].sort());
+    for (const { cards, markup } of rows) {
+      assert.deepEqual(cards.map((card) => /data-state-card="([^"]+)"/u.exec(card)[1]).sort(), [...drawings].sort());
+      for (const card of cards) assert.match(card, new RegExp(`<svg\\b[^>]*class="caelos-${platform}-icon"`, 'u'));
+      for (const glyph of leftOut) assert.match(markup, new RegExp(`Has no (?:<!-- -->)?${glyph}\\b`, 'u'));
+    }
+  });
+}
 
 test('the page of built components gives the reason for each card and platform that is not built', () => {
   const list = JSON.parse(readFileSync(path.join(root, 'token_catalog/cards-not-built.json'), 'utf8'));

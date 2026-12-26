@@ -3894,8 +3894,8 @@
           },
           "$extensions": {
             "app.caelos": {
-              "lifecycle": "draft",
-              "status": "draft",
+              "lifecycle": "promoted",
+              "status": "canon",
               "gapFill": "reference",
               "platform": "mobile",
               "valueKind": "type",
@@ -3907,7 +3907,8 @@
               "family": "base.type.line",
               "figmaName": "type/line/px-30",
               "formerPaths": [],
-              "decision": "Pending sign-off: drafted by gap repair from the screen value (CLS-192); not approved"
+              "decision": "Daniel 2026-12-08: \"i accept all your recommendations\", on the phone text sizes, label 16/24 and body 20/30 (SheetEntries_FigmaSheet_2026-12-08, lines 46 to 51 and 68; sheet_entries_a1b_rulings). Earlier: Pending sign-off: drafted by gap repair from the screen value (CLS-192); not approved",
+              "statusBefore": "draft"
             }
           }
         }

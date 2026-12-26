@@ -18,7 +18,7 @@ export function writeCard(card, { recipes, platform, audit }, holders = []) {
   for (const other of recipes.cards.values()) {
     if (other.id !== card.id && nameOf(other) === name && serves(other.platform, platform)) say(`${card.id} and ${other.id} are both called ${name}`);
   }
-  const model = readCard(card, { recipes, platform, audit, say });
+  const model = readCard(card, { recipes, platform, audit, say, holders });
   const { css, used } = writeCss(model);
   const react = writeReact(model);
   for (const link of used) audit.value(link, platform).forEach(say);
