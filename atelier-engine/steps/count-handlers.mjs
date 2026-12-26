@@ -74,6 +74,7 @@ function designSystemComponents(jobFolder) {
 }
 
 // The app gives a component its behavior. A page that leaves that out has a component that does nothing, or none at all.
+// The page does not say which place an element is, so one use counts for every place of that component.
 function behaviorProblems({ source, path: page, keptMarkup = [] }, { pick, needComponents }) {
   const files = pick('behavior');
   const uses = componentUses(source, page, new Set(Object.keys(files)), 'behavior');

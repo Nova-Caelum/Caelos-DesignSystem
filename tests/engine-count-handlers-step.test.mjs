@@ -100,7 +100,7 @@ test('(a3) a component with behavior gets it from the page, or the page says wha
     assert.match(result.stderr, /AlertPermission at 1:\d+ has no behavior.*BehaviorProps in src\/behavior\/overlays\.shared\.alert-permission\.ts.*keptMarkup/u);
     assert.equal(readResult(job).passed, false);
   }
-  // Left out: the page has to say why, for each place. A component without behavior is no question here.
+  // Not used at all: the page has to say why. A component without behavior is no question here.
   assemble('<main />');
   assert.match(runAdapter(job).stderr, /permission has AlertPermission, and the page neither uses it nor says in keptMarkup why/u);
   assemble('<main />', [{ need: 'permission', reason: 'The app has to give messageBox first.' }]);
