@@ -108,28 +108,28 @@ function compareBuildToIndex(root, gitRoot, ownedGenerated) {
   const built = new Set(generatedFiles(root));
   const files = [...new Set([...staged.keys(), ...built])].sort();
   let clean = true;
+  const refuse = (problem, file, next) => {
+    console.error(`check:generated: ${problem}: ${file}\n  ${next}`);
+    clean = false;
+  };
   for (const file of files) {
     if (file.startsWith(`${generatedDirectory}/`) && !ownedGenerated.has(file)) {
-      console.error(`check:generated: generated file has no build owner: ${file}`);
-      clean = false;
+      refuse('generated file has no build owner', file, 'No build writes this file. When its card or token is gone, take the file out too. When a person wrote it, it belongs in src/, or it needs a card.');
       continue;
     }
     const hash = staged.get(file);
     if (!hash) {
-      console.error(`check:generated: generated file is not staged: ${file}`);
-      clean = false;
+      refuse('generated file is not staged', file, 'The build writes this file. Run npm run build:all, and git add it.');
       continue;
     }
     if (!built.has(file)) {
-      console.error(`check:generated: staged generated file is not produced by the build: ${file}`);
-      clean = false;
+      refuse('staged generated file is not produced by the build', file, 'Run npm run build:all, and read why the build does not write this file.');
       continue;
     }
     const blob = run('git', ['-C', gitRoot, 'cat-file', 'blob', hash]);
     if (blob.status !== 0) throw new Error(`could not read staged generated file: ${file}`);
     if (!blob.stdout.equals(readFileSync(path.join(root, file)))) {
-      console.error(`check:generated: built output differs from staged file: ${file}`);
-      clean = false;
+      refuse('built output differs from staged file', file, 'The build writes this file, so a change by hand is lost. Change its recipe card or token, run npm run build:all, and git add the result.');
     }
   }
   return clean;

@@ -143,6 +143,6 @@ writeFileSync('generated/components/Button.tsx', 'export const Button = "fresh";
   commit('one number by hand, and one file by hand');
   const result = check(cwd);
   assert.notEqual(result.status, 0, `${result.stdout}\n${result.stderr}`);
-  assert.match(result.stderr, /built output differs from staged file: generated\/components\/desktop\/Button\.css/u);
-  assert.match(result.stderr, /has no build owner: generated\/components\/desktop\/Extra\.css/u);
+  assert.match(result.stderr, /built output differs from staged file: generated\/components\/desktop\/Button\.css\n {2}The build writes this file, so a change by hand is lost\. Change its recipe card or token/u);
+  assert.match(result.stderr, /has no build owner: generated\/components\/desktop\/Extra\.css\n {2}No build writes this file/u);
 });
