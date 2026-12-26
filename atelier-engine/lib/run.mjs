@@ -194,9 +194,9 @@ function defaultStepRunner({ jobFolder, row, model }) {
   return parseStepResult(processResult.stdout, row.step);
 }
 
-// The engine code cannot change inside a run, and every engine commit ran the whole suite in the
-// pre-commit hook, so the check after each step skips the engine tests (out loud) and keeps the catalog checks.
-const engineUnchangedInRun = 'engine code does not change inside a run; every engine commit ran the full suite in the pre-commit hook';
+// The engine code cannot change inside a run, and the check `unit` ran every engine test before the engine
+// change merged, so the check after each step skips the engine tests (out loud) and keeps the catalog checks.
+const engineUnchangedInRun = 'engine code does not change inside a run; the check unit ran every engine test before the merge';
 
 function defaultCatalogCheck() {
   runProcess('npm', ['run', 'check:catalog'], 'npm run check:catalog', {

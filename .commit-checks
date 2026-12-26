@@ -1,0 +1,7 @@
+# What a commit checks, by the files it changes. First match wins; "$@" is the matched files; - is nothing.
+# .husky/pre-commit reads this file and explains the format. GitHub runs every test before a merge (the check unit).
+
+# Documents that no check reads. recipes/README.md is not here: the card check reads it.
+README.md AGENTS.md GLYPH-SIZING.md LOADING-CANDIDATES.md TIER1-CLEAN-SHEET.md docs : -
+tests/*.test.mjs : sh scripts/staged-snapshot.sh node --test --test-concurrency=4 "$@"
+* : CAELOS_CHECK_ENGINE_SKIP="the check unit runs every engine test on the pull request" sh scripts/staged-snapshot.sh npm run check:catalog -- --base HEAD
