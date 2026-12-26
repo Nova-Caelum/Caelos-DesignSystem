@@ -1,18 +1,38 @@
 {
-  "jobId": "job-fixture",
-  "drafts": [
+  "jobId": "try-apply-chat-6",
+  "cards": [
     {
-      "need": "priority-banner",
-      "entry": "units.shared.priorityBanner",
-      "tier": 4,
-      "case": "new-entry",
-      "recipe": {
-        "lifecycle": "draft",
-        "draftedBy": "job-fixture",
-        "gapFill": "placeholder",
-        "rawColor": "unknown-field"
+      "id": "overlays.shared.Popover",
+      "confidence": {
+        "score": 7,
+        "reason": "The sizes and colors come from the screen, and two of them have no catalog value.",
+        "unsure": [
+          "fixed.anatomy.root.width"
+        ]
       }
     }
   ],
-  "gaps": []
+  "gaps": [
+    {
+      "id": "overlays.shared.Popover",
+      "line": "fixed.anatomy.root.layerStyle",
+      "shown": "saturate(1.35) at full overlap",
+      "source": "kit/materials.css:21",
+      "detail": "The portal uses this factor at kit/materials.css:193. The card follows the approved shared glass saturation of 1.25 at full overlap."
+    },
+    {
+      "id": "overlays.shared.Popover",
+      "line": "fixed.anatomy.root.z-index",
+      "shown": "40",
+      "source": "components/chat/chat-screen.module.css:210",
+      "detail": "No approved mobile stacking order matches 40."
+    },
+    {
+      "id": "overlays.shared.Popover",
+      "line": "fixed.anatomy.root.width",
+      "shown": "min(280px, calc(100vw - 24px))",
+      "source": "components/chat/chat-screen.module.css:213",
+      "detail": "The inset matches {base.space.px-24}. The cap {base.size.px-280} has no declared platform, and no approved mobile width matches it."
+    }
+  ]
 }

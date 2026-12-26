@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { cardsReport } from './cards-report.mjs';
 import { storeEngineOutputHashes } from './evidence.mjs';
 
 const read = file => JSON.parse(readFileSync(file, 'utf8'));
@@ -64,7 +65,6 @@ export function prepareFinishInputs(jobFolder, worktrees) {
     evidenceFolder: path.join(path.dirname(jobFolder), 'evidence'),
     behaviourResults: 'behaviour-results.json',
     gateResults: 'gate-results.json',
-    integrateResults: 'integrate.json',
     designSystem: repositoryConfig(designSystem, head, job.tryBase.designSystem),
     app: { ...repositoryConfig(app, head, job.tryBase.app), dependency },
   };
@@ -124,7 +124,7 @@ export function prepareFinishInputs(jobFolder, worktrees) {
     `- Changed files and project rules, ${report.errors} errors, ${report.changedTierZeroFailures} names without Tier 0`,
     `- Full app (gate-full.json), ${report.fullErrors} errors, ${report.namesNotReachingTier0.length} names without Tier 0`,
     ...problems.map(problem => `- Blocked. ${problem}`),
-    '', 'Promotion and reviewed integration are separate.', '',
+    '', 'Promotion and reviewed integration are separate.', '', ...cardsReport(jobFolder), '',
   ].join('\n'));
   write(jobFile, { ...job, finish });
   return { blockers: problems };

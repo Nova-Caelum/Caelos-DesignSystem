@@ -10,6 +10,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { installAppDependencies } from '../atelier-engine/lib/try.mjs';
 import { finishJob } from '../atelier-engine/lib/finish.mjs';
+import { expectedStates } from '../atelier-engine/lib/state-signoff.mjs';
 import { scopeGateReport } from '../atelier-engine/lib/try-finish.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
@@ -120,7 +121,7 @@ function setup(t, options = {}) {
     copyFileSync(path.join(landFixture, name), path.join(app, name));
   }
   mkdirSync(path.join(app, 'app', 'start'), { recursive: true });
-  copyFileSync(path.join(fixtures, 'app-screen.tsx'), path.join(app, 'app', 'start', 'page.tsx'));
+  copyFileSync(path.join(fixtures, 'own-markup-screen.tsx'), path.join(app, 'app', 'start', 'page.tsx'));
   if (options.validNextConfig !== false) {
     copyFileSync(path.join(fixtures, 'next.config.mjs'), path.join(app, 'next.config.mjs'));
   } else {
@@ -220,7 +221,7 @@ test('ae try refuses uncovered handlers at the requested commit before creating 
     args: ['--observe', observe, '--behaviours', list],
   });
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /onClick at 5:18.*handlePrimaryAction/u);
+  assert.match(result.stderr, /onClick at 3:18.*handlePrimaryAction/u);
   assert.equal(existsSync(path.join(context.jobsRoot, 'uncovered')), false);
   assert.equal(existsSync(path.join(context.runsRoot, 'uncovered')), false);
 });
@@ -259,9 +260,10 @@ test('ae try lays out and runs a screen job in isolated worktrees', async (t) =>
     pageStates: [{ name: 'rest', before: [] }],
   }, null, 2)}\n`);
   const result = tryCommand(context, 'screen-job', ['--screen', 'app/start/page.tsx'], {
+    platform: 'desktop',
     args: [
       '--observe', observeFile,
-      '--behaviours', path.join(fixtures, 'behaviours.json'),
+      '--behaviours', path.join(fixtures, 'own-markup-behaviours.json'),
       '--reference', path.join(fixtures, 'reference'),
     ],
   });
@@ -293,7 +295,12 @@ test('ae try lays out and runs a screen job in isolated worktrees', async (t) =>
   assert.deepEqual(finish.blockers, []);
   assert.equal(finish.app.repository, 'fixture/app');
   assert.equal(finish.app.dependency, '@caelos/design-system');
-  writeFileSync(path.join(summary.jobFolder, 'signoff.json'), JSON.stringify({ status: 'promoted' }));
+  // The page uses a card that is built, and no draft of the catalog: Daniel signs its states, not a promote record.
+  writeFileSync(path.join(summary.jobFolder, 'signoff.json'), JSON.stringify({
+    jobId: 'screen-job', route: 'states', status: 'approved', signedAt: '2026-12-25T10:00:00.000Z',
+    signerWords: 'each state looks right', viewer: 'https://viewer.example.invalid/#screen-job',
+    states: expectedStates(artifact('wireframe.json')).map((state) => ({ ...state, approved: true })),
+  }));
   const started = await finishJob({
     jobFolder: summary.jobFolder,
     git: { push: async ({ head }) => assert.equal(head, 'run/screen-job') },
@@ -308,8 +315,8 @@ test('ae try lays out and runs a screen job in isolated worktrees', async (t) =>
   assert.equal(summary.copyMethods.appNodeModules, 'npm ci');
   assert.equal(lstatSync(path.join(summary.appWorktree, 'node_modules')).isSymbolicLink(), false);
   assert.ok(realpathSync(path.join(summary.appWorktree, 'node_modules')).startsWith(`${realpathSync(summary.appWorktree)}${path.sep}`));
-  assert.equal(readFileSync(path.join(summary.jobFolder, 'source-screen'), 'utf8'), readFileSync(path.join(fixtures, 'app-screen.tsx'), 'utf8'));
-  assert.equal(readFileSync(path.join(summary.jobFolder, 'behaviours.json'), 'utf8'), readFileSync(path.join(fixtures, 'behaviours.json'), 'utf8'));
+  assert.equal(readFileSync(path.join(summary.jobFolder, 'source-screen'), 'utf8'), readFileSync(path.join(fixtures, 'own-markup-screen.tsx'), 'utf8'));
+  assert.equal(readFileSync(path.join(summary.jobFolder, 'behaviours.json'), 'utf8'), readFileSync(path.join(fixtures, 'own-markup-behaviours.json'), 'utf8'));
   assert.equal(existsSync(path.join(summary.jobFolder, 'reference', 'NOTE.md')), true);
   assert.equal(success('git', ['branch', '--show-current'], summary.designSystemWorktree, context.env).stdout.trim(), 'run/screen-job');
   assert.equal(success('git', ['branch', '--show-current'], summary.appWorktree, context.env).stdout.trim(), 'run/screen-job');
@@ -319,9 +326,16 @@ test('ae try lays out and runs a screen job in isolated worktrees', async (t) =>
   assert.equal(success('git', ['rev-parse', 'HEAD'], summary.appWorktree, context.env).stdout.trim(), landed.commit);
   assert.equal(existsSync(path.join(summary.appWorktree, 'app', 'engine-try', 'page.tsx')), true);
   assert.equal(
-    readFileSync(path.join(summary.appWorktree, 'node_modules', 'caelos-design-system-catalog', 'generated', 'components', 'Button.tsx'), 'utf8'),
-    readFileSync(path.join(summary.designSystemWorktree, 'generated', 'components', 'Button.tsx'), 'utf8'),
+    readFileSync(path.join(summary.appWorktree, 'node_modules', 'caelos-design-system-catalog', 'generated', 'components', 'desktop', 'Button.tsx'), 'utf8'),
+    readFileSync(path.join(summary.designSystemWorktree, 'generated', 'components', 'desktop', 'Button.tsx'), 'utf8'),
   );
+  // The page uses the Button of its card, and the run says in plain words what its cards did.
+  assert.match(readFileSync(path.join(summary.appWorktree, 'app', 'engine-try', 'page.tsx'), 'utf8'),
+    /import \{ Button \} from 'caelos-design-system-catalog\/components\/desktop';[\s\S]*<Button label="Run" onClick=/u);
+  assert.equal(summary.cardsReport, path.join(summary.jobFolder, 'cards-report.md'));
+  for (const name of ['cards-report.md', 'run-summary.md']) {
+    assert.match(readFileSync(path.join(summary.jobFolder, name), 'utf8'), /The platform is desktop\./u, name);
+  }
   assert.equal(
     readFileSync(path.join(summary.appWorktree, 'node_modules', 'caelos-design-system-catalog', 'src', 'extra', 'index.ts'), 'utf8'),
     readFileSync(path.join(summary.designSystemWorktree, 'src', 'extra', 'index.ts'), 'utf8'),
@@ -401,7 +415,7 @@ test('ae try resumes a confirmed job, reports ok, and syncs package files', (t) 
   assert.equal(summary.jobFolder, jobFolder);
   assert.ok(summary.copyMethods.packageFiles.length > 0);
   assert.equal(
-    existsSync(path.join(summary.appWorktree, 'node_modules', 'caelos-design-system-catalog', 'generated', 'components', 'Button.tsx')),
+    existsSync(path.join(summary.appWorktree, 'node_modules', 'caelos-design-system-catalog', 'generated', 'components', 'mobile', 'Icon.tsx')),
     true,
   );
 });

@@ -1,273 +1,124 @@
+// Diagnose: which components are on the screen, and which of the four each one is (card-needs.json).
 import assert from 'node:assert/strict';
 import {
-  mkdtempSync, readFileSync, rmSync, writeFileSync,
+  cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import test from 'node:test';
+import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { diagnose } from '../atelier-engine/steps/diagnose.mjs';
-import { loadTemplates } from '../scripts/generate-components.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const loadedTemplates = await loadTemplates(path.join(root, 'templates'));
-const matchingTemplates = new Map(
-  ['button', 'disclosure', 'input', 'menu', 'sheet', 'tabs']
-    .map((kind) => {
-      const template = loadedTemplates.get(kind);
-      return [kind, { ...template, contract: structuredClone(template.contract) }];
-    }),
-);
-matchingTemplates.get('button').contract.states = ['active', 'aria-disabled'];
-matchingTemplates.get('button').contract.contentSlot = false;
-matchingTemplates.get('disclosure').contract.states = ['aria-disabled', 'aria-expanded'];
+const run6 = path.join(root, 'tests/fixtures/adversarial-seams/run6');
+const inputs = ['job.json', 'wireframe.json', 'match.json', 'behaviours.json'];
 
-function writeJson(folder, name, value) {
-  writeFileSync(path.join(folder, name), `${JSON.stringify(value, null, 2)}\n`);
+// The real outputs of Craft and Match on the phone's chat screen. `change` edits them in a copy.
+async function rowsOf({ platform = 'mobile', change = () => {} } = {}) {
+  const jobFolder = mkdtempSync(path.join(tmpdir(), 'card-needs-'));
+  try {
+    for (const name of inputs) cpSync(path.join(run6, name), path.join(jobFolder, name));
+    const read = (name) => JSON.parse(readFileSync(path.join(jobFolder, name), 'utf8'));
+    const wireframe = read('wireframe.json');
+    const match = read('match.json');
+    change({ needs: wireframe.needs, matches: match.matches });
+    writeFileSync(path.join(jobFolder, 'wireframe.json'), JSON.stringify(wireframe));
+    writeFileSync(path.join(jobFolder, 'match.json'), JSON.stringify(match));
+    writeFileSync(path.join(jobFolder, 'job.json'), JSON.stringify({ ...read('job.json'), platform }));
+    await diagnose({ jobFolder });
+    const written = read('card-needs.json');
+    for (const older of ['kind-matches.json', 'recipe-requirements.json']) assert.ok(!existsSync(path.join(jobFolder, older)), older);
+    return written;
+  } finally { rmSync(jobFolder, { recursive: true }); }
 }
+const rowOf = (needs, id) => needs.rows.find((row) => row.id === id);
+const NEW = (id, what = 'A dial') => ({
+  id, what, purpose: 'Turns.', role: 'spinbutton', states: [], parts: [], triggers: ['none'], parent: 'usage-panel',
+});
 
-function jobWith(needs) {
-  const folder = mkdtempSync(path.join(tmpdir(), 'kind-match-'));
-  writeJson(folder, 'wireframe.json', {
-    container: 'plain',
-    arrangement: [{ region: 'main', needs: needs.map(({ id }) => id) }],
-    needs,
+test('the rows that the probe gave to the model come out of the real job as they were', async () => {
+  const needs = await rowsOf();
+  assert.equal(needs.jobId, 'try-apply-chat-6');
+  assert.equal(needs.platform, 'mobile');
+  assert.deepEqual(rowOf(needs, 'overlays.shared.Popover'), {
+    id: 'overlays.shared.Popover', tier: 3, platform: 'mobile', status: 'no-card', needs: ['usage-panel'],
+    inside: [
+      { need: 'context-heading', id: 'none' },
+      { need: 'context-usage-summary', id: 'controls.shared.badge' },
+      { need: 'usage-tabs', id: 'patterns.shared.Tabs' },
+    ],
   });
-  writeJson(folder, 'match.json', { matches: [] });
-  return folder;
-}
+  assert.deepEqual(rowOf(needs, 'controls.shared.tabTrigger'), {
+    id: 'controls.shared.tabTrigger', tier: 2, platform: 'mobile', status: 'no-card',
+    needs: ['openrouter-tab', 'chatgpt-tab', 'caelos-provider-tab', 'qwen-provider-tab'], inside: [],
+  });
+});
 
-function need(id, role, states, parts) {
-  return {
-    id,
-    what: `${id} control`,
-    purpose: `Exercise the ${id} kind match`,
-    role,
-    states,
-    parts,
-    triggers: [],
+test('each row says which of the four it is', async () => {
+  const mobile = await rowsOf();
+  assert.equal(rowOf(mobile, 'controls.shared.button').status, 'has-card');
+  assert.deepEqual(mobile.rows.filter(({ status }) => status === 'new').map(({ name, needs }) => [name, needs]), [
+    ['meter', ['context-meter-indicator']], ['heading', ['context-heading']],
+    ['audio-player', ['docked-voice-player']], ['slider', ['reasoning-effort-slider']],
+  ]);
+  assert.equal(mobile.rows.filter(({ status }) => status === 'no-card').length, mobile.rows.length - 5);
+  // A card of the other platform: phone and desktop are two interfaces, and one id has one card.
+  const permission = ({ matches }) => {
+    Object.assign(matches.find(({ need }) => need === 'composer-notice'), { match: 'overlays.shared.alert-permission' });
   };
-}
+  const row = rowOf(await rowsOf({ change: permission }), 'overlays.shared.alert-permission');
+  assert.deepEqual([row.status, row.platform, row.tier], ['other-platform', 'mobile', 3]);
+  assert.equal(rowOf(await rowsOf({ platform: 'desktop', change: permission }), 'overlays.shared.alert-permission').status, 'has-card');
+});
 
-function candidate(match, kind) {
-  return match.candidates.find((row) => row.kind === kind);
-}
+test('a piece belongs to the component that it is a piece of', async () => {
+  const needs = await rowsOf();
+  // Fields and buttons that Match placed in a slot of the composer.
+  const composer = rowOf(needs, 'units.chat.composer-root');
+  assert.deepEqual(composer.needs, ['composer']);
+  assert.ok(composer.inside.some(({ need }) => need === 'composer-notice'));
+  assert.ok(!composer.inside.some(({ need }) => ['send-message-control', 'composer-toolbar', 'message-input'].includes(need)));
+  // The author, the words and the time of a message.
+  const message = rowOf(needs, 'units.chat.conversationMessage');
+  assert.deepEqual(message.needs, ['message-bubble', 'reader-message-body']);
+  assert.deepEqual(message.inside, [{ need: 'delivery-receipt', id: 'units.chat.chatStatus' }]);
+  // Every place is on one row, or is a piece of a place that is.
+  const all = needs.rows.flatMap((row) => row.needs);
+  assert.equal(new Set(all).size, all.length);
+});
 
-test('diagnose writes reuse, extend, new, and refused kind matches from fixture contracts', async (t) => {
-  const folder = jobWith([
-    need('button-need', 'button', ['active'], []),
-    need('disclosure-need', 'button', ['aria-expanded'], ['trigger', 'panel']),
-    need('switch-need', 'switch', ['aria-checked'], []),
-    need('graphics-need', 'graphics-document', [], []),
-    need('pressed-button-need', 'button', ['aria-pressed'], []),
-  ]);
-  t.after(() => rmSync(folder, { recursive: true, force: true }));
+test('a component does not hold itself', async () => {
+  for (const row of (await rowsOf()).rows) assert.ok(!row.inside.some(({ id }) => id === row.id && id !== 'none'), row.id);
+});
 
-  await diagnose({ jobFolder: folder, catalog: { entries: [] }, templates: matchingTemplates });
-  const result = JSON.parse(readFileSync(path.join(folder, 'kind-matches.json'), 'utf8'));
-  const matches = Object.fromEntries(result.needs.map((match) => [match.need, match]));
-
-  assert.equal(matches['button-need'].outcome, 'reuse');
-  assert.equal(matches['button-need'].kind, 'button');
-
-  assert.equal(matches['disclosure-need'].outcome, 'reuse');
-  assert.equal(matches['disclosure-need'].kind, 'disclosure');
-  assert.equal(candidate(matches['disclosure-need'], 'button').failedGate, 'states');
-  assert.deepEqual(candidate(matches['disclosure-need'], 'button').missingStates, ['aria-expanded']);
-
-  assert.equal(matches['switch-need'].outcome, 'new');
-  assert.equal(matches['switch-need'].roleStatus, 'open');
-  assert.ok(matches['switch-need'].candidates.every((row) => row.failedGate === 'role'));
-
-  assert.equal(matches['graphics-need'].outcome, 'refused');
-  assert.equal(matches['graphics-need'].roleStatus, 'deferred');
-
-  assert.equal(matches['pressed-button-need'].outcome, 'extend');
-  assert.equal(Object.hasOwn(matches['pressed-button-need'], 'kind'), false);
-  assert.equal(candidate(matches['pressed-button-need'], 'button').failedGate, 'states');
-  assert.deepEqual(candidate(matches['pressed-button-need'], 'button').missingStates, ['aria-pressed']);
-  assert.deepEqual(candidate(matches['pressed-button-need'], 'button').missingParts, []);
-
-  assert.deepEqual(result.counts, {
-    reuse: 2,
-    extend: 1,
-    new: 1,
-    partOf: 0,
-    partOfNeed: 0,
-    markup: 0,
-    tie: 0,
-    refused: 1,
+test('one new component in five places is one row', async () => {
+  const places = ['one', 'two', 'three', 'four', 'five'];
+  const { rows } = await rowsOf({ change: ({ needs, matches }) => {
+    needs.push(...places.map((id) => NEW(id)));
+    matches.push(...places.map((need) => ({ need, match: 'none, new kind', kind: 'dial', parent: 'usage-panel' })));
+  } });
+  const row = rows.filter(({ name }) => name === 'dial');
+  assert.equal(row.length, 1);
+  assert.deepEqual(row[0], {
+    id: 'none', name: 'dial', what: 'A dial. Turns.', tier: null, platform: 'mobile', status: 'new', needs: places, inside: [],
   });
 });
 
-test('diagnose reports a confirm-tie when two fixture contracts pass every gate', async (t) => {
-  const folder = jobWith([
-    need('tied-button-need', 'button', ['active'], []),
-  ]);
-  t.after(() => rmSync(folder, { recursive: true, force: true }));
-  const contract = {
-    role: 'button',
-    roleAt: 'root',
-    layers: 'record',
-    states: ['active'],
-    parts: [],
-  };
-  const templates = new Map([
-    ['fixture-one', { contract: structuredClone(contract), file: 'fixture-one.mjs', requiredFields: [] }],
-    ['fixture-two', { contract: structuredClone(contract), file: 'fixture-two.mjs', requiredFields: [] }],
-  ]);
-
-  await diagnose({ jobFolder: folder, catalog: { entries: [] }, templates });
-  const result = JSON.parse(readFileSync(path.join(folder, 'kind-matches.json'), 'utf8'));
-  const [match] = result.needs;
-
-  assert.equal(match.outcome, 'confirm-tie');
-  assert.equal(Object.hasOwn(match, 'kind'), false);
-  assert.deepEqual(
-    match.candidates.filter((row) => row.failedGate === undefined).map(({ kind }) => kind),
-    ['fixture-one', 'fixture-two'],
-  );
-  assert.deepEqual(result.counts, {
-    reuse: 0,
-    extend: 0,
-    new: 0,
-    partOf: 0,
-    partOfNeed: 0,
-    markup: 0,
-    tie: 1,
-    refused: 0,
-  });
+test('what Match found nothing for and is no component of its own is no new component', async () => {
+  const { rows } = await rowsOf({ change: ({ needs, matches }) => {
+    needs.push({ ...NEW('layout'), role: 'visual', markup: true }, { ...NEW('dot'), role: 'visual', partOf: 'usage-panel' });
+    matches.push({ need: 'layout', match: 'none' }, { need: 'dot', match: 'none' });
+  } });
+  assert.ok(!rows.some(({ needs }) => needs.includes('layout') || needs.includes('dot')));
 });
 
-test('partOf and markup skip matching while child and new parts fold into the parent', async (t) => {
-  const parent = need('message', 'visual', [], ['content']);
-  parent.newParts = ['bubble'];
-  const child = need('message-author', 'visual', [], []);
-  child.partOf = 'message';
-  child.newParts = ['author'];
-  const layout = need('message-layout', 'visual', [], []);
-  layout.markup = true;
-  const folder = jobWith([parent, child, layout]);
-  t.after(() => rmSync(folder, { recursive: true, force: true }));
-
-  await diagnose({ jobFolder: folder, catalog: { entries: [] }, templates: matchingTemplates });
-  const result = JSON.parse(readFileSync(path.join(folder, 'kind-matches.json'), 'utf8'));
-  const matches = Object.fromEntries(result.needs.map((row) => [row.need, row]));
-
-  assert.equal(matches.message.outcome, 'new');
-  assert.deepEqual(matches.message.parts, ['author', 'bubble', 'content']);
-  assert.equal(matches['message-author'].outcome, 'part-of-need');
-  assert.equal(matches['message-author'].partOf, 'message');
-  assert.deepEqual(matches['message-author'].candidates, []);
-  assert.equal(matches['message-layout'].outcome, 'markup');
-  assert.deepEqual(matches['message-layout'].candidates, []);
-  assert.equal(result.counts.partOfNeed, 1);
-  assert.equal(result.counts.markup, 1);
+test('a match that is in no catalog file and has no card stops the run, as before', async () => {
+  const wrong = ({ matches }) => { matches.find(({ need }) => need === 'composer-notice').match = 'overlays.shared.nothing'; };
+  await assert.rejects(rowsOf({ change: wrong }), /overlays\.shared\.nothing matched 0 catalog entries/u);
 });
 
-test('widget partOf is recorded but matching still reuses widgets and owned composite roles', async (t) => {
-  const parent = need('dialog-shell', 'dialog', [], ['dialog', 'title', 'close', 'content']);
-  const button = need('nested-button', 'button', ['active'], []);
-  button.partOf = 'dialog-shell';
-  const menu = need('actions-menu', 'menu', [], ['trigger', 'content', 'item']);
-  menu.partOf = 'dialog-shell';
-  const menuitem = need('nested-menuitem', 'menuitem', [], []);
-  menuitem.partOf = 'actions-menu';
-  const visual = need('nested-visual', 'visual', [], []);
-  visual.partOf = 'dialog-shell';
-  const folder = jobWith([parent, button, menu, menuitem, visual]);
-  t.after(() => rmSync(folder, { recursive: true, force: true }));
-
-  await diagnose({ jobFolder: folder, catalog: { entries: [] } });
-  const result = JSON.parse(readFileSync(path.join(folder, 'kind-matches.json'), 'utf8'));
-  const matches = Object.fromEntries(result.needs.map((row) => [row.need, row]));
-
-  assert.deepEqual(
-    [matches['nested-button'].outcome, matches['nested-button'].kind],
-    ['reuse', 'button'],
-  );
-  assert.equal(matches['nested-button'].partOfIgnored, 'dialog-shell');
-  assert.equal(
-    matches['nested-button'].partOfIgnoredReason,
-    'widget roles are components even when nested',
-  );
-  assert.deepEqual(
-    [matches['nested-menuitem'].outcome, matches['nested-menuitem'].kind],
-    ['part-of', 'menu'],
-  );
-  assert.equal(matches['nested-menuitem'].partOfIgnored, 'actions-menu');
-  assert.equal(matches['nested-visual'].outcome, 'part-of-need');
-  assert.equal(matches['nested-visual'].partOf, 'dialog-shell');
-});
-
-test('open content slots accept extra parts and record them as content', async (t) => {
-  const dialog = need('file-sheet', 'dialog', [], ['dialog', 'title', 'close', 'content']);
-  dialog.newParts = ['editor', 'filename'];
-  const folder = jobWith([dialog]);
-  t.after(() => rmSync(folder, { recursive: true, force: true }));
-
-  await diagnose({ jobFolder: folder, catalog: { entries: [] } });
-  const result = JSON.parse(readFileSync(path.join(folder, 'kind-matches.json'), 'utf8'));
-  const [match] = result.needs;
-
-  assert.deepEqual([match.outcome, match.kind], ['reuse', 'sheet']);
-  assert.deepEqual(match.asContent, ['editor', 'filename']);
-});
-
-test('newParts participate in matching and make an otherwise reusable need extend', async (t) => {
-  const visual = need('status-card', 'visual', [], ['content']);
-  visual.newParts = ['icon'];
-  const folder = jobWith([visual]);
-  t.after(() => rmSync(folder, { recursive: true, force: true }));
-  const templates = new Map([['card', {
-    contract: { role: 'visual', roleAt: 'root', layers: 'fixed', states: [], parts: ['content'], innerRoles: [] },
-    file: 'card.mjs', requiredFields: [],
-  }]]);
-
-  await diagnose({ jobFolder: folder, catalog: { entries: [] }, templates });
-  const result = JSON.parse(readFileSync(path.join(folder, 'kind-matches.json'), 'utf8'));
-  assert.equal(result.needs[0].outcome, 'extend');
-  assert.deepEqual(candidate(result.needs[0], 'card').missingParts, ['icon']);
-});
-
-test('composite inner-role needs are part of their unique owning template', async (t) => {
-  const folder = jobWith([
-    need('menu-item', 'menuitem', [], []),
-    need('tab-item', 'tab', ['aria-selected'], []),
-    need('multiline-editor', 'textbox', ['aria-multiline'], []),
-  ]);
-  t.after(() => rmSync(folder, { recursive: true, force: true }));
-
-  await diagnose({ jobFolder: folder, catalog: { entries: [] } });
-  const result = JSON.parse(readFileSync(path.join(folder, 'kind-matches.json'), 'utf8'));
-  const matches = Object.fromEntries(result.needs.map((match) => [match.need, match]));
-
-  assert.deepEqual(
-    [matches['menu-item'].outcome, matches['menu-item'].kind],
-    ['part-of', 'menu'],
-  );
-  assert.deepEqual([matches['tab-item'].outcome, matches['tab-item'].kind], ['part-of', 'tabs']);
-  assert.deepEqual(
-    [matches['multiline-editor'].outcome, matches['multiline-editor'].kind],
-    ['reuse', 'input'],
-  );
-  assert.equal(result.counts.partOf, 2);
-});
-
-test('diagnose reports behaviour pairs no need claims', async (t) => {
-  const claimed = need('claimed', 'button', [], []);
-  claimed.observedAs = { role: 'button', name: 'Save' };
-  const folder = jobWith([claimed]);
-  t.after(() => rmSync(folder, { recursive: true, force: true }));
-  writeJson(folder, 'behaviours.json', {
-    lines: [{ steps: [
-      { role: 'button', name: 'Save' },
-      { role: 'button', name: 'Cancel' },
-    ] }],
-  });
-
-  await diagnose({ jobFolder: folder, catalog: { entries: [] } });
-  const result = JSON.parse(readFileSync(path.join(folder, 'kind-matches.json'), 'utf8'));
-  assert.deepEqual(result.unclaimedBehaviour, [{ role: 'button', name: 'Cancel' }]);
+test('a job that states no platform is refused: a card is for one platform', async () => {
+  await assert.rejects(rowsOf({ platform: null }), /platform null is not mobile, desktop or shared/u);
+  await assert.rejects(rowsOf({ platform: 'shared' }), /platform is "shared", and a screen is built from the components of one platform; set mobile or desktop/u);
 });

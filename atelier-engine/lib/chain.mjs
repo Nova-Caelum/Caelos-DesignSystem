@@ -70,10 +70,12 @@ export function validateChain(chain, label = 'chain') {
     if (!['script', 'model'].includes(row.kind)) {
       throw new Error(`${rowLabel} kind must be script or model; fix the chain`);
     }
-    if (row.kind === 'script') {
+    // A model step can name a script too: the script then makes the calls.
+    if (row.script !== undefined || row.kind === 'script') {
       safeRelative(row.script, `${rowLabel} script`);
       if (!row.script.endsWith('.mjs')) throw new Error(`${rowLabel} script must name an .mjs file; fix the chain`);
-    } else {
+    }
+    if (row.kind === 'model') {
       safeRelative(row.instructions, `${rowLabel} instructions`);
       safeRelative(row.schema, `${rowLabel} schema`);
       if (!row.instructions.endsWith('.md')) throw new Error(`${rowLabel} instructions must name a .md file; fix the chain`);
@@ -91,38 +93,9 @@ export function validateChain(chain, label = 'chain') {
     if (row.check !== 'npm run check:catalog') {
       throw new Error(`${rowLabel} check must be npm run check:catalog; restore the repository check`);
     }
-    if (row.generator !== undefined && row.generator !== 'openeasel') {
-      throw new Error(`${rowLabel} generator must be openeasel; remove it for a row that always runs`);
-    }
   }
-  for (const [index, row] of chain.steps.entries()) {
-    if (row.openeasel !== undefined) validateOpenEaselRow(row, `${label} step ${index + 1}`, names);
-  }
-  validateOrder(chainSteps(chain, 'templates'), label);
-  if (switchable(chain)) validateChain({ chain: chain.chain, steps: chainSteps(chain, 'openeasel') }, `${label} with the switch on`);
+  validateOrder(chain.steps, label);
   return chain;
-}
-
-// How a row runs when job.json selects OpenEasel generation. `openeasel` replaces the
-// fields it names (a new kind drops the old kind's fields) and `after` moves the row
-// behind another step. A row that sets "generator": "openeasel" runs only then.
-const rowFields = ['kind', 'script', 'instructions', 'schema', 'inputs', 'outputs'];
-const switchable = (chain) => chain.steps.some((row) => row.openeasel !== undefined || row.generator !== undefined);
-const kindFields = { script: ['script'], model: ['instructions', 'schema'] };
-
-function validateOpenEaselRow(row, rowLabel, names) {
-  const label = `${rowLabel} openeasel row`;
-  const { openeasel } = row;
-  if (!object(openeasel)) throw new Error(`${label} must be an object; fix the chain`);
-  const unknown = Object.keys(openeasel).find((key) => ![...rowFields, 'after'].includes(key));
-  if (unknown) throw new Error(`${label} has unknown field ${unknown}; keep ${rowFields.join(', ')} and after`);
-  if (row.generator !== undefined) throw new Error(`${label} is on a row that runs only with the switch on; write that row whole`);
-  if (openeasel.after !== undefined && (openeasel.after === row.step || !names.has(openeasel.after))) {
-    throw new Error(`${label} after must name another step of the chain; fix the chain`);
-  }
-  if (openeasel.outputs !== undefined && openeasel.outputs.join('\n') !== row.outputs.join('\n')) {
-    throw new Error(`${label} must write the step's outputs (${row.outputs.join(', ')}) so later steps read the same files`);
-  }
 }
 
 // A row reads only job inputs and files an earlier row wrote.
@@ -145,6 +118,9 @@ export function readJob(folder) {
   if (!object(job) || typeof job.chain !== 'string' || !chainNamePattern.test(job.chain)) {
     throw new Error('job.json must name a chain; add a valid "chain" and try again');
   }
+  if (job.generator !== undefined) {
+    throw new Error(`job.json names the generator ${JSON.stringify(job.generator)}, and the engine has one way to make a component now: a recipe card. Remove "generator" from job.json and start a new job`);
+  }
   return job;
 }
 
@@ -160,46 +136,6 @@ export function jobPlatform(job) {
     throw new Error(`job.json platform ${JSON.stringify(platform)} is not mobile, desktop or shared; set one of those and run again`);
   }
   return platform;
-}
-
-// The one switch: "openeasel" runs each step's OpenEasel row; absent or "templates"
-// keeps today's template path.
-export function jobGenerator(job) {
-  const generator = job.generator ?? 'templates';
-  if (!['templates', 'openeasel'].includes(generator)) {
-    throw new Error(`job.json generator ${JSON.stringify(job.generator)} is not "templates" or "openeasel"; fix it, or remove it for the template path`);
-  }
-  return generator;
-}
-
-// The rows a job runs with the switch resolved: plain rows, so a switch-off job
-// records exactly today's rows.
-export function chainSteps(source, generator) {
-  const on = generator === 'openeasel';
-  if (on && !switchable(source)) {
-    throw new Error(`chain ${source.chain} has no OpenEasel generation; remove "generator" from job.json or use a chain that has it`);
-  }
-  const rows = [];
-  const moved = [];
-  for (const { openeasel, generator: only, ...row } of source.steps) {
-    if (only && !on) continue;
-    if (!on || !openeasel) {
-      rows.push(row);
-      continue;
-    }
-    const { after, ...fields } = openeasel;
-    const kept = fields.kind && fields.kind !== row.kind
-      ? Object.fromEntries(Object.entries(row).filter(([key]) => !kindFields[row.kind].includes(key))) : row;
-    const resolved = { ...kept, ...fields, check: row.check };
-    if (after) moved.push({ after, row: resolved });
-    else rows.push(resolved);
-  }
-  for (const { after, row } of moved) {
-    const at = rows.findIndex(({ step }) => step === after);
-    if (at < 0) throw new Error(`chain ${source.chain}: step ${row.step} runs after ${after}, which is not placed before it; list ${after} first`);
-    rows.splice(at + 1, 0, row);
-  }
-  return rows;
 }
 
 function sourceChainPath(name) {
@@ -218,11 +154,8 @@ function currentCommit() {
   }
 }
 
-// The snapshot holds plain rows: the switch is resolved once, here, so chain.json
-// records which path the job runs and a switch-off snapshot equals today's.
 export function materializeChain(folder, job) {
   const chainName = job.chain;
-  const generator = jobGenerator(job);
   const snapshotFile = path.join(folder, 'chain.json');
   if (existsSync(snapshotFile)) {
     const snapshot = validateChain(readJson(snapshotFile, 'chain.json'), 'chain.json');
@@ -230,9 +163,6 @@ export function materializeChain(folder, job) {
       throw new Error(`chain.json records ${snapshot.chain}, but job.json names ${chainName}; restore the original job`);
     }
     if (!snapshot.commit) throw new Error('chain.json has no commit; restore the recorded chain snapshot');
-    if ((snapshot.generator ?? 'templates') !== generator) {
-      throw new Error(`chain.json was recorded for generator ${snapshot.generator ?? 'templates'}, but job.json selects ${generator}; restore job.json or start a new job`);
-    }
     return snapshot;
   }
 
@@ -244,8 +174,7 @@ export function materializeChain(folder, job) {
   if (source.chain !== chainName) {
     throw new Error(`chain ${chainName} declares itself as ${source.chain}; make the names match`);
   }
-  const steps = chainSteps(source, generator);
-  const snapshot = { chain: source.chain, commit: currentCommit(), ...(generator === 'openeasel' && { generator }), steps };
+  const snapshot = { chain: source.chain, commit: currentCommit(), steps: source.steps };
   const temporary = `${snapshotFile}.tmp`;
   writeFileSync(temporary, `${JSON.stringify(snapshot, null, 2)}\n`);
   renameSync(temporary, snapshotFile);

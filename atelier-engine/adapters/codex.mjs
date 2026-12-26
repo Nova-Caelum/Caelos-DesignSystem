@@ -50,19 +50,22 @@ export function assertCodexAvailable(options = {}) {
   return String(result.stdout || result.stderr || '').trim();
 }
 
-function promptFor(step, instructions, checkout, jobFolder) {
+function promptFor(step, instructions, jobFolder, notes) {
   const inputs = step.inputs.map((file) => path.join(jobFolder, file));
   return [
     'Follow these instructions exactly:',
     instructions,
     `Read these inputs: ${inputs.join(', ')}.`,
     `Write only these outputs in the checkout: ${step.outputs.join(', ')}.`,
+    ...notes,
   ].join('\n');
 }
 
+// `notes` are lines at the end of the prompt. An error with `wrongAnswer` says what is wrong with what the model wrote. Any
+// other error means that there is no answer.
 export function runCodexStep(options) {
   const {
-    gitRoot, baseCommit, jobFolder, step, model, command = 'codex',
+    gitRoot, baseCommit, jobFolder, step, model, command = 'codex', notes = [],
   } = options;
   if (typeof model !== 'string' || !model.trim()) throw new Error(`model step ${step.step} requires a run model setting`);
   const env = spawnEnvironment(options);
@@ -92,7 +95,7 @@ export function runCodexStep(options) {
       checkout,
       lastMessageFile: path.join(container, 'last-message.txt'),
       model,
-      prompt: promptFor(step, instructions, checkout, jobFolder),
+      prompt: promptFor(step, instructions, jobFolder, notes),
     });
     const result = spawnSync(built.command, built.args, {
       cwd: checkout,
@@ -108,16 +111,21 @@ export function runCodexStep(options) {
       after: snapshotFileList(jobFolder),
       outputs: step.outputs,
     });
-    const outputFiles = step.outputs.map((output) => requireRegularOutput(checkout, output));
-    for (const outputFile of outputFiles) validateJsonOutput(outputFile, schema, path.basename(step.schema));
-    assertOnlyDeclaredChanges({
-      checkout,
-      gitDir,
-      checkoutGitDir,
-      baseCommit: resolvedBase,
-      outputs: step.outputs,
-      guardIndex: path.join(container, 'guard-index'),
-    });
+    let outputFiles;
+    try {
+      outputFiles = step.outputs.map((output) => requireRegularOutput(checkout, output));
+      for (const outputFile of outputFiles) validateJsonOutput(outputFile, schema, path.basename(step.schema));
+      assertOnlyDeclaredChanges({
+        checkout,
+        gitDir,
+        checkoutGitDir,
+        baseCommit: resolvedBase,
+        outputs: step.outputs,
+        guardIndex: path.join(container, 'guard-index'),
+      });
+    } catch (error) {
+      throw Object.assign(error, { wrongAnswer: true });
+    }
     for (let index = 0; index < outputFiles.length; index += 1) {
       const destination = outputDestination(jobFolder, step.outputs[index]);
       copyFileSync(outputFiles[index], destination);

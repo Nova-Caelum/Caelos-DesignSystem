@@ -6,8 +6,6 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 
-import { chainSteps } from '../atelier-engine/lib/chain.mjs';
-
 // Match the kit loader: the index snapshot resolves packages through NODE_PATH.
 const require = createRequire(import.meta.url);
 const { build } = require('esbuild');
@@ -61,7 +59,7 @@ test('fixture graph has one frame per first-entered step and consecutive canvas 
   const events = await fixture();
   const steps = enteredSteps(events);
   const chain = JSON.parse(await readFile(join(root, 'atelier-engine/chains/apply.chain.json'), 'utf8'));
-  assert.deepEqual(steps, chainSteps(chain, 'templates').map(row => row.step));
+  assert.deepEqual(steps, chain.steps.map(({ step }) => step));
   const { nodes, edges } = view.runGraph(events);
   assert.equal(nodes.length, steps.length);
   assert.deepEqual(nodes.map(node => node.id), steps);

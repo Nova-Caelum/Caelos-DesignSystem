@@ -5,9 +5,12 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 
 import { classOf } from '../../atelier-engine/lib/card-parts.mjs';
+import { droppedValues } from '../../atelier-engine/lib/css-kept.mjs';
 import { chrome, computed, draw as drawFiles, safari } from '../helpers/drawn-cards.mjs';
 import { PANEL, withCards } from '../helpers/new-card.mjs';
-import { bundle, exampleJsx, folder, permissionWithDeny, root, tokens, writeAll } from '../helpers/written-cards.mjs';
+import {
+  accepting, bundle, exampleJsx, folder, NOTICE_LINE, permissionWithDeny, root, tokens, write, writeAll,
+} from '../helpers/written-cards.mjs';
 
 const fixture = (name) => readFileSync(path.join(root, 'tests/fixtures/recipes', `${name}.fixture`), 'utf8');
 const publishedCss = fixture('published-button.css');
@@ -126,6 +129,47 @@ async function ownLook(browser) {
   for (const name of names.slice(0, -1)) assert.equal(own[name], plain[name], name);
   await page.close();
 }
+
+// ---------------------------------------------------------------- values that CSS does not have
+
+const dropped = (browser, card, result) => droppedValues(browser, [{ card, css: result.files[`${result.name}.css`] }], tokens);
+
+for (const [engine, open] of [['Chromium', chrome], ['WebKit', safari]]) {
+  test(`${engine} keeps every declaration of every written style sheet`, async () => {
+    const browser = await open();
+    try {
+      const sheets = PLATFORMS.flatMap((platform) => written[platform].results
+        .map(({ card, name, files }) => ({ card, css: files[`${name}.css`] })));
+      assert.deepEqual(await droppedValues(browser, sheets, tokens), []);
+    } finally { await browser.close(); }
+  });
+}
+
+test('a value that CSS does not have is refused, with the card, the part, the property and the value', async () => {
+  const from = withCards([NOTICE_LINE.text.replace('text-align: center', 'text-align: middle')]);
+  assert.deepEqual(from.problems, [], 'the reader knows the names of properties, not their values');
+  const card = from.cards.get(NOTICE_LINE.id);
+  assert.deepEqual(await dropped(blink, card, write('notice-line', { from, by: accepting() })),
+    [{ card: NOTICE_LINE.id, part: 'title', property: 'text-align', value: 'middle' }]);
+});
+
+test('a catalog value of the wrong sort is refused too: a colour is not a gap', async () => {
+  const from = withCards([NOTICE_LINE.text.replace('gap: "{base.space.px-8}"', 'gap: "{sys.color.danger}"')]);
+  const card = from.cards.get(NOTICE_LINE.id);
+  assert.deepEqual(await dropped(blink, card, write('notice-line', { from, by: accepting() })),
+    [{ card: NOTICE_LINE.id, part: 'root', property: 'gap', value: '{sys.color.danger}' }]);
+});
+
+test('a wrong value in a state, in a rule and in a layer names the part', async () => {
+  const text = NOTICE_LINE.text
+    .replace('props: none', 'props:\n  disabled: { type: boolean, default: false }')
+    .replace('  accessibility:', '  rules:\n    - { id: off, when: { disabled: true }, title: { white-space: never } }\n  accessibility:')
+    .replace('display: grid,', 'display: grid, "::before": { content: "\'\'", position: middle },');
+  const from = withCards([text]);
+  const card = from.cards.get(NOTICE_LINE.id);
+  assert.deepEqual((await dropped(blink, card, write('notice-line', { from, by: accepting() })))
+    .map(({ part, property, value }) => [part, property, value]), [['root ::before', 'position', 'middle'], ['title', 'white-space', 'never']]);
+});
 
 // ---------------------------------------------------------------- sizes
 

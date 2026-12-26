@@ -11,9 +11,11 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { parseJsonSchema, validateJsonOutput } from '../../atelier-engine/lib/clean-run.mjs';
+import { confirmAnswers } from '../../atelier-engine/lib/confirm.mjs';
 import { classify } from '../../atelier-engine/steps/classify.mjs';
 import { countHandlers } from '../../atelier-engine/steps/count-handlers.mjs';
 import { diagnose } from '../../atelier-engine/steps/diagnose.mjs';
+import { generate } from '../../atelier-engine/steps/generate.mjs';
 import { kindGate } from '../../atelier-engine/steps/kind-gate.mjs';
 import { land } from '../../atelier-engine/steps/land.mjs';
 import { templateLand } from '../../atelier-engine/steps/template-land.mjs';
@@ -29,10 +31,13 @@ const contractFiles = {
   craft: ['craft.schema.json', 'wireframe.json'],
   match: ['match.schema.json', 'match.json'],
   template: ['template.schema.json', 'template-drafts.json'],
-  integrate: ['integrate.schema.json', 'integrate.json'],
+  integrate: ['integrate.schema.json', 'popover.integrate.json'],
   assemble: ['assemble.schema.json', 'assemble.json'],
 };
 const guardedJsonFixtures = ['dispositions', 'observed-rebuilt', 'observed', 'recipe-requirements'];
+
+// The recorded job has Integrate's older output. What the model answers now is in the probe of 2026-12-25, on the same job.
+const recorded = (name) => path.join(name === 'popover.integrate.json' ? path.join(repositoryRoot, 'tests/fixtures/engine-cards') : run6, name);
 
 function json(file) {
   return JSON.parse(readFileSync(file, 'utf8'));
@@ -75,7 +80,7 @@ function mutateVariant(id) {
   const variant = variantManifest.find((item) => item.id === id);
   assert.ok(variant, `unknown fixture variant ${id}`);
   const [, sourceName] = contractFiles[variant.contract];
-  const value = structuredClone(json(path.join(run6, sourceName)));
+  const value = structuredClone(json(recorded(sourceName)));
 
   switch (id) {
     case 'craft-duplicate-need':
@@ -100,19 +105,13 @@ function mutateVariant(id) {
     case 'template-empty-drafts':
       value.drafts = [];
       break;
-    case 'integrate-empty-results':
-      value.drafts = [];
-      value.gaps = [];
+    case 'integrate-other-component':
+      value.cards[0].id = 'controls.shared.badge';
       break;
-    case 'integrate-optional-fields-absent': {
-      const recipe = value.drafts[0].recipe;
-      value.drafts[0].recipe = {
-        lifecycle: recipe.lifecycle,
-        draftedBy: recipe.draftedBy,
-        gapFill: recipe.gapFill,
-      };
+    case 'integrate-optional-fields-absent':
+      value.cards = value.cards.map(({ id, card }) => ({ id, card }));
+      value.gaps = value.gaps.map(({ id, line, detail }) => ({ id, line, detail }));
       break;
-    }
     case 'assemble-empty-handlers':
       value.handlers = [];
       break;
@@ -217,57 +216,48 @@ function runClonedStep(clone, env, step, job) {
 
 test('schema gate: Run 6 model outputs and all twelve variants are legal', () => {
   for (const [contract, [schema, output]] of Object.entries(contractFiles)) {
-    const value = validateJsonOutput(path.join(run6, output), validator(contract));
+    const value = validateJsonOutput(recorded(output), validator(contract));
     assert.ok(value, `${output} did not pass ${schema}`);
   }
   for (const { id } of variantManifest) assert.ok(validatedVariant(id), id);
 });
 
+// Diagnose, Classify and the pause on the recorded job. The four components that the design system does not have are
+// answered with not-now, so the job goes on without them.
+async function toDecisions(job, templates) {
+  await diagnose({ jobFolder: job, templates });
+  const dispositions = classify({ jobFolder: job });
+  assert.ok(dispositions.rows.length > 0);
+  assert.match(kindGate(job).message ?? '', /RUN PAUSED — CONFIRM NEW TEMPLATE ADDITION/u);
+  await confirmAnswers(job, [1, 2, 3, 4].map((number) => `${number}=not-now`));
+  assert.equal(kindGate(job).message, undefined);
+  return json(path.join(job, 'card-decisions.json'));
+}
+
 test('baseline: real Run 6 drives diagnose, classify, kind-gate, and count-handlers', async (t) => {
   const job = copyRun6();
   t.after(() => rmSync(job, { recursive: true, force: true }));
-  await diagnose({ jobFolder: job, templates: await run6Templates() });
-  const dispositions = classify({ jobFolder: job });
-  assert.ok(dispositions.rows.length > 0);
-  assert.equal(kindGate(job).paused, false);
+  const { rows } = await toDecisions(job, await run6Templates());
+  assert.deepEqual(rows.filter(({ status }) => status === 'new').map(({ name }) => name).sort(), ['audio-player', 'heading', 'meter', 'slider']);
   const coverage = await countHandlers({ jobFolder: job });
   assert.equal(coverage.missing.length, 0);
   assert.equal(coverage.problems.length, 0);
 });
 
-test('a branch that adds a template kind', async (t) => {
+test('a branch that adds a template changes no question and no row', async (t) => {
   const templatesDirectory = mkdtempSync(path.join(tmpdir(), 'caelos-u25-templates-'));
   cpSync(path.join(repositoryRoot, 'templates'), templatesDirectory, { recursive: true });
   cpSync(path.join(templatesDirectory, 'button.mjs'), path.join(templatesDirectory, 'status.mjs'));
   t.after(() => rmSync(templatesDirectory, { recursive: true, force: true }));
-
-  const unpinnedJob = copyRun6();
-  t.after(() => rmSync(unpinnedJob, { recursive: true, force: true }));
-  await diagnose({ jobFolder: unpinnedJob, templates: await loadTemplates(templatesDirectory) });
-  classify({ jobFolder: unpinnedJob });
-  let unpinnedGate;
-  let unpinnedError;
-  try {
-    unpinnedGate = kindGate(unpinnedJob);
-  } catch (error) {
-    unpinnedError = error;
-  }
-  assert.ok(unpinnedError || unpinnedGate.paused, 'an unpinned replay unexpectedly passed the kind gate');
-
-  const templates = await run6Templates(templatesDirectory);
-  assert.deepEqual([...templates.keys()], ['button', 'disclosure', 'input', 'menu', 'sheet', 'tabs']);
-  const pinnedJob = copyRun6();
-  t.after(() => rmSync(pinnedJob, { recursive: true, force: true }));
-  await diagnose({ jobFolder: pinnedJob, templates });
-  const dispositions = classify({ jobFolder: pinnedJob });
-  assert.ok(dispositions.rows.length > 0);
-  assert.equal(kindGate(pinnedJob).paused, false);
-  const coverage = await countHandlers({ jobFolder: pinnedJob });
-  assert.equal(coverage.missing.length, 0);
-  assert.equal(coverage.problems.length, 0);
+  const [recorded, extended] = [copyRun6(), copyRun6()];
+  for (const job of [recorded, extended]) t.after(() => rmSync(job, { recursive: true, force: true }));
+  assert.deepEqual(
+    await toDecisions(extended, await loadTemplates(templatesDirectory)),
+    await toDecisions(recorded, await run6Templates()),
+  );
 });
 
-test('baseline: real Run 6 drives template-land then generate in an isolated repository', { timeout: 180_000 }, (t) => {
+test('baseline: real Run 6 drives template-land in an isolated repository', { timeout: 180_000 }, (t) => {
   const disposable = initialiseDisposableRepository();
   const job = path.join(disposable.root, 'job');
   copyRun6To(job);
@@ -275,35 +265,6 @@ test('baseline: real Run 6 drives template-land then generate in an isolated rep
 
   const template = runClonedStep(disposable.clone, disposable.env, 'template-land', job);
   assert.equal(template.status, 0, `template-land failed: ${resultText(template)}`);
-  const generate = runClonedStep(disposable.clone, disposable.env, 'generate', job);
-  assert.notEqual(generate.status, 0, 'generate accepted new kinds with no catalog entries');
-  const output = resultText(generate);
-  for (const kind of ['toolbar', 'heading', 'bubble', 'slider', 'region', 'searchbox']) {
-    assert.match(output, new RegExp(`approved new kind "${kind}" has no catalog entry`, 'u'));
-  }
-  for (const kind of ['status']) {
-    assert.doesNotMatch(output, new RegExp(`approved new kind "${kind}" has no catalog entry`, 'u'));
-  }
-});
-
-test('baseline: real Run 6 generate passes when the undrafted new kinds are answered not-now', { timeout: 180_000 }, (t) => {
-  const disposable = initialiseDisposableRepository();
-  const job = path.join(disposable.root, 'job');
-  copyRun6To(job);
-  t.after(() => rmSync(disposable.root, { recursive: true, force: true }));
-
-  const template = runClonedStep(disposable.clone, disposable.env, 'template-land', job);
-  assert.equal(template.status, 0, `template-land failed: ${resultText(template)}`);
-  const decisionsFile = path.join(job, 'kind-decisions.json');
-  const decisions = json(decisionsFile);
-  const deferred = new Set(['new toolbar', 'new heading', 'new bubble', 'new slider', 'new region', 'new searchbox']);
-  for (const item of decisions.needs) {
-    if (deferred.has(item.decision)) item.decision = 'not-now';
-  }
-  writeJson(decisionsFile, decisions);
-
-  const generate = runClonedStep(disposable.clone, disposable.env, 'generate', job);
-  assert.equal(generate.status, 0, `generate failed: ${resultText(generate)}`);
 });
 
 test('diagnose — duplicate legal Craft need is refused at diagnose [silent drop]', async (t) => {
@@ -353,21 +314,20 @@ test('template-land — empty legal drafts are refused when decisions require te
   assert.throws(() => templateLand(job), /missing.+(?:new|extend).+decision|drafts.+required/iu);
 });
 
-test('generate — empty legal Integrate result is refused before build [silent drop]', { timeout: 180_000 }, (t) => {
-  const disposable = initialiseDisposableRepository();
-  const job = path.join(disposable.root, 'job');
-  copyRun6To(job);
-  putVariant(job, 'integrate-empty-results');
-  t.after(() => rmSync(disposable.root, { recursive: true, force: true }));
-
-  const result = runClonedStep(disposable.clone, disposable.env, 'generate', job);
-  assert.notEqual(result.status, 0, 'generate accepted empty drafts and gaps for nonempty fill dispositions');
-  assert.match(resultText(result), /empty.+(?:drafts|gaps)|missing.+(?:fill|disposition)/iu);
+test('generate — a component that needs a card and has no answer is refused before build [silent drop]', async (t) => {
+  const job = copyRun6();
+  t.after(() => rmSync(job, { recursive: true, force: true }));
+  const { jobId, platform, rows } = await toDecisions(job);
+  const open = rows.filter(({ status }) => status === 'no-card').map(({ id }) => id);
+  const answered = open.slice(2).map((id) => ({ id, card: null, gaps: [], confidence: null, problem: 'No card was drafted.' }));
+  writeJson(path.join(job, 'integrate.json'), { jobId, platform, rows: answered });
+  await assert.rejects(generate(job), new RegExp(`integrate\\.json has no answer for ${open[0]}, ${open[1]}; run Integrate again`, 'u'));
 });
 
-test('generate — optional Integrate recipe fields may be absent', () => {
+test('integrate — the optional fields of an answer may be absent', () => {
   const value = validatedVariant('integrate-optional-fields-absent');
-  assert.deepEqual(Object.keys(value.drafts[0].recipe).sort(), ['draftedBy', 'gapFill', 'lifecycle']);
+  assert.deepEqual(Object.keys(value.cards[0]), ['id', 'card']);
+  assert.ok(value.gaps.every((gap) => Object.keys(gap).join() === 'id,line,detail'));
 });
 
 test('count-handlers — empty legal handler manifest is refused [silent drop]', async (t) => {

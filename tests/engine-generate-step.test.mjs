@@ -1,485 +1,224 @@
+// Generate: a card that builds lands with its files, in one commit. A card that does not build changes no byte.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import {
-  copyFileSync, cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync,
-  rmSync, symlinkSync, writeFileSync,
-} from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
 
-import { buildOlderButton } from './helpers/older-button.mjs';
+import { innerFirst } from '../atelier-engine/steps/generate.mjs';
+import { bytesOf, cleanEnv, cloneRepository, run } from './helpers/clone.mjs';
+import { probe, sure } from './helpers/fake-model.mjs';
+import { read, write } from './helpers/real-job.mjs';
+import { NOTICE_LINE } from './helpers/written-cards.mjs';
 
-const repository = fileURLToPath(new URL('..', import.meta.url));
-const fixtures = path.join(repository, 'tests', 'fixtures', 'generate-step');
+const BUTTON = 'controls.shared.button';
+const OUTPUT = ['recipes', 'token_catalog', 'generated'];
+const NOTICE = { id: NOTICE_LINE.id, card: NOTICE_LINE.text };
+// A card that holds another one, for the same screen.
+const NOTE = { id: 'patterns.shared.note-box', card: `id: patterns.shared.note-box
+isVariantOf: none
+description: A box around one line of words.
+tier: 4
+platform: desktop
+lifecycle: draft
+slots:
+  body: { part: body, accepts: ["component:${NOTICE.id}"], min: 1, max: 1 }
+props: none
+examples:
+  default: { body: { title: Saved } }
+fixed:
+  anatomy:
+    root: { contains: [body], display: grid, padding: "{base.space.px-8}" }
+    body: {}
+  accessibility: { role: group }
+` };
 
-function run(command, args, cwd, env = process.env) {
-  return spawnSync(command, args, {
-    cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
-  });
+// The bytes of everything that a landed card can change, and what git says of the checkout.
+const state = (clone) => ({
+  files: bytesOf(clone, OUTPUT),
+  head: run('git', ['rev-parse', 'HEAD'], clone), status: run('git', ['status', '--porcelain', '--untracked-files=all'], clone),
+});
+const row = (id, more = {}) => ({ id, tier: 4, platform: 'desktop', status: 'no-card', needs: [`${id.split('.').at(-1)}-place`], inside: [], ...more });
+
+function job(t, answers, { platform = 'desktop', rows = answers.map(({ id }) => row(id, { platform })) } = {}) {
+  const folder = realpathSync(mkdtempSync(path.join(tmpdir(), 'generate-job-')));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  write(folder, 'job.json', { id: 'generate-fixture', platform });
+  write(folder, 'card-decisions.json', { jobId: 'generate-fixture', platform, rows });
+  write(folder, 'integrate.json', { jobId: 'generate-fixture', platform, rows: answers.map((answer) => ({ gaps: [], confidence: sure(), ...answer })) });
+  return folder;
 }
-
-function requireSuccess(result, label) {
-  assert.equal(result.status, 0, `${label} failed:\n${result.stdout}${result.stderr}`);
+const generate = (clone, folder) => spawnSync(process.execPath, [path.join(clone, 'atelier-engine/steps/generate.mjs'), 'generate', '--job', folder], {
+  cwd: clone, env: cleanEnv, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
+});
+function made(clone, folder) {
+  const { status, stdout, stderr } = generate(clone, folder);
+  assert.equal(status, 0, stdout + stderr);
+  return read(folder, 'generated-components.json');
 }
+// The tests that change nothing share one clone.
+let shared;
+const still = () => (shared ??= cloneRepository({ after: (done) => process.on('exit', done) }).clone);
 
-function catalogSnapshot(repo) {
-  const directory = path.join(repo, 'token_catalog');
-  return Object.fromEntries(
-    readdirSync(directory)
-      .filter((name) => /^0[0-5]-.*\.tokens\.json$/u.test(name))
-      .sort()
-      .map((name) => [name, readFileSync(path.join(directory, name), 'utf8')]),
-  );
-}
-
-function exportedComponents(repo) {
-  const directory = path.join(repo, 'generated', 'components');
-  const index = readFileSync(path.join(directory, 'index.ts'), 'utf8');
-  const exportPattern = /^export \{ ([A-Za-z_$][\w$]*) \} from ['"]\.\/([^'"]+)['"];$/gmu;
-  return [...index.matchAll(exportPattern)].map(([, component, moduleName]) => {
-    const source = readFileSync(path.join(directory, `${moduleName}.tsx`), 'utf8');
-    const entries = [...source.matchAll(/data-entry=["']([^"']+)["']/gu)]
-      .map((match) => match[1]);
-    assert.equal(new Set(entries).size, 1, `${component} must identify one catalog entry`);
-    return { entry: entries[0], component };
-  });
-}
-
-function createWork(t, integrateFixture, prepare) {
-  const temporary = mkdtempSync(path.join(tmpdir(), 'engine-generate-step-'));
-  t.after(() => rmSync(temporary, { recursive: true, force: true }));
-  const clone = path.join(temporary, 'repo');
-  const job = path.join(temporary, 'job');
-  cpSync(repository, clone, {
-    recursive: true,
-    filter: (source) => !['node_modules', '.git'].includes(path.basename(source)),
-  });
-  const gitEnv = { ...process.env, GIT_AUTHOR_NAME: 'generate-step-test', GIT_AUTHOR_EMAIL: 'generate-step-test@example.invalid', GIT_COMMITTER_NAME: 'generate-step-test', GIT_COMMITTER_EMAIL: 'generate-step-test@example.invalid' };
-  for (const key of Object.keys(gitEnv)) {
-    if (key.startsWith('GIT_') && !key.startsWith('GIT_AUTHOR_') && !key.startsWith('GIT_COMMITTER_')) delete gitEnv[key];
+test('a card that builds lands with its files in one commit, and the full catalog check accepts the tree', (t) => {
+  const { clone } = cloneRepository(t);
+  const base = run('git', ['rev-parse', 'HEAD'], clone);
+  const folder = job(t, [NOTICE]);
+  const result = made(clone, folder);
+  assert.deepEqual(result.landed, [{ id: NOTICE.id, needs: ['notice-line-place'], gaps: [], component: 'NoticeLine',
+    files: [`recipes/${NOTICE.id}.yaml`, 'generated/components/desktop/NoticeLine.css', 'generated/components/desktop/NoticeLine.tsx'] }]);
+  assert.deepEqual([result.drafts, result.gaps], [[], []]);
+  assert.deepEqual(result.needComponents, [{ need: 'notice-line-place', id: NOTICE.id, component: 'NoticeLine' }]);
+  assert.deepEqual(result.components.find(({ id }) => id === BUTTON), { id: BUTTON, component: 'Button', role: 'button', nameFrom: 'label' }, 'and the components that were there');
+  assert.equal(run('git', ['status', '--porcelain'], clone), '');
+  assert.equal(run('git', ['rev-parse', 'HEAD~1'], clone), base);
+  assert.match(run('git', ['log', '-1', '--format=%s'], clone), /engine: generate-fixture lands patterns\.shared\.notice-line/u);
+  const changed = run('git', ['show', '--format=', '--name-only', 'HEAD'], clone).split('\n');
+  for (const file of [...result.landed[0].files, 'generated/components/desktop/index.ts']) {
+    assert.ok(changed.includes(file), `${file} is not in ${changed}`);
   }
-  requireSuccess(run('git', ['init', '--quiet'], clone, gitEnv), 'git init');
-  // No detached auto-gc writing into .git while the test deletes the folder.
-  requireSuccess(run('git', ['config', 'gc.auto', '0'], clone, gitEnv), 'git gc.auto');
-  requireSuccess(run('git', ['config', 'maintenance.auto', 'false'], clone, gitEnv), 'git maintenance.auto');
-  requireSuccess(run('git', ['config', 'user.name', 'generate-step-test'], clone, gitEnv), 'git config user.name');
-  requireSuccess(run('git', ['config', 'user.email', 'generate-step-test@example.invalid'], clone, gitEnv), 'git config user.email');
-  requireSuccess(run('git', ['add', '--all'], clone, gitEnv), 'git add');
-  requireSuccess(run('git', ['commit', '--quiet', '--no-verify', '-m', 'generate-step fixture'], clone, gitEnv), 'git commit');
-  const modules = [path.join(repository, 'node_modules'), process.env.NODE_PATH]
-    .find((folder) => folder && existsSync(folder));
-  assert.ok(modules, 'no node_modules found next to the repository or in NODE_PATH');
-  symlinkSync(modules, path.join(clone, 'node_modules'), 'dir');
-  mkdirSync(job);
-  copyFileSync(path.join(fixtures, 'job.json'), path.join(job, 'job.json'));
-  copyFileSync(path.join(fixtures, integrateFixture), path.join(job, 'integrate.json'));
-  copyFileSync(path.join(fixtures, 'match.json'), path.join(job, 'match.json'));
-  copyFileSync(path.join(fixtures, 'kind-decisions.json'), path.join(job, 'kind-decisions.json'));
-  prepare?.({ clone, job });
-  return { clone, job };
-}
-
-function runGenerate({ clone, job }) {
-  return run(process.execPath, [path.join(clone, 'atelier-engine', 'steps', 'generate.mjs'), 'generate', '--job', job], clone);
-}
-
-function writeJobJson(job, name, value) {
-  writeFileSync(path.join(job, name), `${JSON.stringify(value, null, 2)}\n`);
-}
-
-function withOlderButton({ clone }) {
-  buildOlderButton(clone);
-  requireSuccess(run('git', ['add', '--all'], clone), 'stage the older Button');
-  requireSuccess(run('git', ['commit', '--quiet', '-m', 'older Button'], clone), 'commit the older Button');
-}
-
-function installEmptyComponentFixture({ clone }) {
-  copyFileSync(
-    path.join(fixtures, 'empty-component-template.mjs'),
-    path.join(clone, 'templates', 'button.mjs'),
-  );
-  requireSuccess(run('git', ['add', '--all'], clone), 'stage empty-component fixture');
-  requireSuccess(
-    run('git', ['commit', '--quiet', '-m', 'empty component fixture'], clone),
-    'commit empty-component fixture',
-  );
-}
-
-function removeButtonKind(clone) {
-  const catalogFile = path.join(clone, 'token_catalog', '02-controls.tokens.json');
-  const catalog = JSON.parse(readFileSync(catalogFile, 'utf8'));
-  delete catalog.controls.shared.button.$extensions['app.caelos'].kind;
-  writeFileSync(catalogFile, `${JSON.stringify(catalog, null, 2)}\n`);
-}
-
-function baselineButtonWithoutKind(clone) {
-  const baselineFile = path.join(clone, 'token_catalog', 'kind-baseline.json');
-  const baseline = JSON.parse(readFileSync(baselineFile, 'utf8'));
-  baseline.push('no-kind controls.shared.button');
-  writeFileSync(baselineFile, `${JSON.stringify(baseline, null, 2)}\n`);
-}
-
-const menuRefusalReasons = [
-  'tier 3 entry overlays.shared.menu: template requires contents; supply the structured recipe field',
-  'tier 3 entry overlays.shared.menu: template requires layerOrder; supply the structured recipe field',
-  'tier 3 entry overlays.shared.menu: template requires variants.variant; supply the structured recipe field',
-  'tier 3 entry overlays.shared.menu: template requires defaultVariants.variant; supply the structured recipe field',
-];
-
-const contextMenuRefusalReasons = [
-  'tier 3 entry overlays.shared.contextMenu: template requires contents; supply the structured recipe field',
-  'tier 3 entry overlays.shared.contextMenu: template requires layerOrder; supply the structured recipe field',
-  'tier 3 entry overlays.shared.contextMenu: template requires variants.variant; supply the structured recipe field',
-  'tier 3 entry overlays.shared.contextMenu: template requires defaultVariants.variant; supply the structured recipe field',
-  'tier 3 entry overlays.shared.contextMenu: template requires states; supply the structured recipe field',
-];
-
-test('generate step lands Integrate drafts, builds, and records generated components', (t) => {
-  const work = createWork(t, 'complete-existing.json', ({ clone }) => {
-    removeButtonKind(clone);
-    baselineButtonWithoutKind(clone);
-  });
-
-  const beforeHead = run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim();
-  const result = runGenerate(work);
-  requireSuccess(result, 'generate step');
-
-  assert.equal(run('git', ['status', '--porcelain'], work.clone).stdout, '');
-  assert.equal(
-    Number(run('git', ['rev-list', '--count', `${beforeHead}..HEAD`], work.clone).stdout.trim()),
-    1,
-  );
-  assert.match(
-    run('git', ['log', '-1', '--format=%s'], work.clone).stdout.trim(),
-    /^engine: try-gen drafts and generated components/u,
-  );
-
-  const catalog = JSON.parse(readFileSync(path.join(work.clone, 'token_catalog', '02-controls.tokens.json'), 'utf8'));
-  const button = catalog.controls.shared.button;
-  assert.equal(
-    button.$description,
-    'Express shared action emphasis, size and button states.',
-    'the entry outside app.caelos changed',
-  );
-  assert.deepEqual(
-    {
-      kind: button.$extensions['app.caelos'].kind,
-      lifecycle: button.$extensions['app.caelos'].lifecycle,
-      draftedBy: button.$extensions['app.caelos'].draftedBy,
-      gapFill: button.$extensions['app.caelos'].gapFill,
-    },
-    { kind: 'button', lifecycle: 'draft', draftedBy: 'try-gen', gapFill: 'reference' },
-  );
-  assert.equal(existsSync(path.join(work.clone, 'generated', 'components', 'Button.tsx')), true);
-  const record = JSON.parse(readFileSync(path.join(work.job, 'generated-components.json'), 'utf8'));
-  assert.equal(record.jobId, 'try-gen');
-  assert.ok(record.generated.includes('generated/components/Button.tsx'));
-  assert.ok(Array.isArray(record.gaps));
-  assert.deepEqual(record.kindBaselineRemoved, ['no-kind controls.shared.button']);
-  requireSuccess(
-    run(process.execPath, ['scripts/check-kinds.mjs', '--candidate', work.clone], work.clone),
-    'kind baseline check after generate',
-  );
+  assert.equal(readFileSync(path.join(clone, `recipes/${NOTICE.id}.yaml`), 'utf8'), NOTICE.card);
+  // The engine tests are left out, because this is one of them.
+  run('npm', ['run', 'check:catalog', '--', '--base', base], clone, { ...cleanEnv, CAELOS_CHECK_ENGINE_SKIP: 'this check runs inside the engine tests' });
 });
 
-test('generate step with no drafts preserves the catalog and still records gaps', (t) => {
-  const work = createWork(t, 'empty.json');
-  const before = catalogSnapshot(work.clone);
-  const beforeHead = run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim();
-  const result = runGenerate(work);
-  requireSuccess(result, 'empty generate step');
-  assert.deepEqual(catalogSnapshot(work.clone), before);
-  assert.equal(run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim(), beforeHead);
-  assert.equal(run('git', ['status', '--porcelain'], work.clone).stdout, '');
-  const record = JSON.parse(readFileSync(path.join(work.job, 'generated-components.json'), 'utf8'));
-  assert.equal(record.jobId, 'try-gen');
-  assert.deepEqual(record.generated, []);
-  // Any entry still without a kind is a gap; do not name one, since a run may give it a kind.
-  assert.ok(record.gaps.some((gap) => gap.reason === 'missing required field "kind"'), JSON.stringify(record.gaps.slice(0, 3)));
+test('a card with an open line never lands: each reason has what the screen shows and a next step, and no byte changes', (t) => {
+  const before = state(still());
+  const folder = job(t, [{ ...NOTICE, card: NOTICE.card.replace('"{base.space.px-8}"', 'undecided'),
+    gaps: [{ id: NOTICE.id, line: 'fixed.anatomy.root.gap', shown: 'nine pixels', source: 'app/page.css:4', detail: 'No value matches.' }] }]);
+  const { landed, drafts, needComponents } = made(still(), folder);
+  assert.deepEqual(landed, []);
+  assert.deepEqual(drafts.map(({ id, file, reasons }) => ({ id, file, reasons })), [{ id: NOTICE.id, file: `drafts/${NOTICE.id}.yaml`, reasons: [
+    { message: 'root: gap is undecided', next: 'Decide this value', waitsFor: 'decision', shown: 'nine pixels', source: 'app/page.css:4' }] }]);
+  const draft = readFileSync(path.join(folder, 'drafts', `${NOTICE.id}.yaml`), 'utf8');
+  assert.match(draft, /^# A draft of patterns\.shared\.notice-line for desktop\. It does not land, because:\n# - root: gap is undecided\. The screen shows nine pixels \(app\/page\.css:4\)\. Next: Decide this value\.\n\nid: /u);
+  assert.deepEqual(needComponents, [{ need: 'notice-line-place', id: NOTICE.id }]);
+  assert.deepEqual(state(still()), before);
 });
 
-test('generate step never downgrades a matched entry to its need kind', (t) => {
-  const work = createWork(t, 'empty.json', withOlderButton);
-  const expectedComponents = exportedComponents(work.clone);
-  requireSuccess(runGenerate(work), 'component-map generate step');
+test('a card with a sentence that no test proves never lands', (t) => {
+  const before = state(still());
+  const { landed, drafts } = made(still(), job(t, [{ ...NOTICE, card: NOTICE.card.replace('  accessibility:', '  behavior: { close: A press outside closes it. }\n  accessibility:') }]));
+  assert.deepEqual(landed, []);
+  assert.deepEqual(drafts[0].reasons.map(({ waitsFor }) => waitsFor), ['code']);
+  assert.match(drafts[0].reasons[0].next, /^Write the behavior "close" and its test: src\/behavior\//u);
+  assert.deepEqual(state(still()), before);
+});
 
-  const record = JSON.parse(readFileSync(path.join(work.job, 'generated-components.json'), 'utf8'));
-  assert.deepEqual(record.components, expectedComponents);
-  assert.deepEqual(record.needComponents, [
-    {
-      need: 'direct-button', component: 'Button', entry: 'controls.shared.button', via: 'entry',
-    },
-    {
-      need: 'composer-root', entry: 'units.chat.composer-root', via: 'kept',
-    },
-    {
-      need: 'unmapped-input', entry: 'controls.shared.input', via: 'kept',
-    },
+test('what Codex wrote in the probe stays a draft, with each value and each behavior that it waits for', (t) => {
+  const before = state(still());
+  const answers = [probe('popover'), probe('tab')];
+  const { landed, drafts } = made(still(), job(t, answers, { platform: 'mobile', rows: answers.map(({ id }) => row(id, { platform: 'mobile', tier: id.startsWith('overlays') ? 3 : 2 })) }));
+  assert.deepEqual(landed, []);
+  const [popover, tab] = drafts;
+  assert.deepEqual(popover.reasons.map(({ message, waitsFor, shown }) => [message, waitsFor, shown]).slice(0, 2), [
+    ['root: z-index is undecided', 'decision', '40'], ['root: width is undecided', 'decision', 'min(280px, calc(100vw - 24px))']]);
+  assert.ok(tab.reasons.some(({ message, shown }) => message === 'rule selected: root: box-shadow is undecided' && shown.startsWith('inset 0 0 0')));
+  assert.ok([...popover.reasons, ...tab.reasons].every(({ next }) => next));
+  assert.deepEqual(state(still()), before);
+});
+
+test('an inner card lands before the card that holds it', (t) => {
+  assert.deepEqual(innerFirst([NOTE, NOTICE]), [NOTICE, NOTE]);
+  const { clone } = cloneRepository(t);
+  const { landed, drafts } = made(clone, job(t, [NOTE, NOTICE]));
+  assert.deepEqual(landed.map(({ id }) => id), [NOTICE.id, NOTE.id], JSON.stringify(drafts));
+});
+
+test('when the inner card does not land, the outer card says so', (t) => {
+  const before = state(still());
+  const { landed, drafts } = made(still(), job(t, [NOTE, { ...NOTICE, card: NOTICE.card.replace('"{base.space.px-8}"', 'undecided') }]));
+  assert.deepEqual(landed, []);
+  assert.deepEqual(drafts.find(({ id }) => id === NOTE.id).reasons, [
+    { message: `it holds ${NOTICE.id}, which has no card yet`, next: `Land the card of ${NOTICE.id} first`, waitsFor: 'card' }]);
+  assert.deepEqual(state(still()), before);
+});
+
+test('one good card lands beside one that does not build', (t) => {
+  const { clone } = cloneRepository(t);
+  const { landed, drafts } = made(clone, job(t, [NOTICE, probe('popover')].map((answer) => ({ ...answer })), {
+    rows: [row(NOTICE.id), row('overlays.shared.Popover', { tier: 3 })] }));
+  assert.deepEqual([landed.map(({ id }) => id), drafts.map(({ id }) => id)], [[NOTICE.id], ['overlays.shared.Popover']]);
+  assert.equal(existsSync(path.join(clone, 'recipes/overlays.shared.Popover.yaml')), false);
+  assert.equal(run('git', ['status', '--porcelain'], clone), '');
+});
+
+test('when the commit is refused, every byte is put back, and the index too', (t) => {
+  const { clone } = cloneRepository(t);
+  const hook = path.join(clone, '.git/hooks/pre-commit');
+  mkdirSync(path.dirname(hook), { recursive: true });
+  writeFileSync(hook, '#!/bin/sh\necho the hook says no >&2\nexit 1\n');
+  chmodSync(hook, 0o755);
+  const before = state(clone);
+  const folder = job(t, [NOTICE]);
+  const { status, stderr } = generate(clone, folder);
+  assert.equal(status, 1);
+  assert.match(stderr, /the hook says no/u);
+  assert.deepEqual(state(clone), before);
+  assert.equal(existsSync(path.join(folder, 'generated-components.json')), false);
+});
+
+test('a card that a person keeps as a draft stays one, also when it builds', (t) => {
+  const before = state(still());
+  const { landed, drafts } = made(still(), job(t, [{ ...NOTICE, confidence: sure(4), answer: 'draft' }]));
+  assert.deepEqual(landed, []);
+  assert.deepEqual(drafts[0].reasons.map(({ message }) => message), ['You asked to keep it as a draft']);
+  assert.deepEqual(state(still()), before);
+});
+
+test('each component without a card is a gap that says why, and has no component', (t) => {
+  const before = state(still());
+  const waits = read(path.join(still(), 'token_catalog'), 'cards-not-built.json')
+    .find(({ card, platform }) => card === 'overlays.shared.flow-item-menu' && platform === 'mobile');
+  const { gaps, needComponents, drafts, landed, components } = made(still(), job(t, [
+    { id: 'controls.shared.Link', card: null, confidence: null, problem: "The model's card was wrong twice. FORMAT …" }], {
+    platform: 'mobile',
+    rows: [row('controls.shared.Link'), row(BUTTON, { status: 'other-platform' }), row('none', { name: 'meter', status: 'new' }), row('primitives.shared.icon', { status: 'has-card' }),
+      row('overlays.shared.flow-item-menu', { status: 'has-card' })],
+  }));
+  assert.deepEqual([landed, drafts], [[], []]);
+  assert.deepEqual(gaps.map(({ id, name, reason }) => [id, name, reason]), [
+    ['controls.shared.Link', undefined, "controls.shared.Link has no card. The model's card was wrong twice. FORMAT …"],
+    [BUTTON, undefined, `${BUTTON} has a card for the other platform only`],
+    ['none', 'meter', 'meter is not in the design system, and the answer was not now'],
+    // A card on main that is not built yet: its own line on the not-built list says what it waits for.
+    ['overlays.shared.flow-item-menu', undefined, `overlays.shared.flow-item-menu has a card that is not built for mobile yet: ${waits.reason}`],
   ]);
+  assert.ok(gaps.every(({ next }) => next));
+  // The phone has no Button, and a screen of the phone gets none.
+  assert.deepEqual(components, [{ id: 'primitives.shared.icon', component: 'Icon' }]);
+  assert.deepEqual(needComponents.filter(({ component }) => component), [{ need: 'icon-place', id: 'primitives.shared.icon', component: 'Icon' }]);
+  assert.deepEqual(state(still()), before);
 });
 
-test('generate step records and never assigns a component with no content or paint', (t) => {
-  const work = createWork(t, 'empty.json', withOlderButton);
-  installEmptyComponentFixture(work);
-
-  requireSuccess(runGenerate(work), 'empty-component generate step');
-
-  const record = JSON.parse(readFileSync(path.join(work.job, 'generated-components.json'), 'utf8'));
-  assert.deepEqual(record.emptyComponents, [{
-    entry: 'controls.shared.button', component: 'Button',
-  }]);
-  assert.deepEqual(
-    record.needComponents.find(({ need }) => need === 'direct-button'),
-    { need: 'direct-button', entry: 'controls.shared.button', via: 'kept' },
-  );
-  assert.equal(record.needComponents.some(({ component }) => component === 'Button'), false);
+test('an answer of another job is refused', (t) => {
+  const folder = job(t, [NOTICE]);
+  write(folder, 'integrate.json', { ...read(folder, 'integrate.json'), jobId: 'another' });
+  assert.match(generate(still(), folder).stderr, /integrate\.json is of job "another", not generate-fixture/u);
 });
 
-test('generate step commit passes the real generated-output catalog check', (t) => {
-  const work = createWork(t, 'complete-existing.json', ({ clone }) => removeButtonKind(clone));
-
-  requireSuccess(runGenerate(work), 'generate step');
-  const checkEnvironment = { ...process.env };
-  delete checkEnvironment.CAELOS_CATALOG_GIT_ROOT;
-  const check = run(
-    process.execPath,
-    ['scripts/check-generated.mjs', '--base', 'HEAD'],
-    work.clone,
-    checkEnvironment,
-  );
-  requireSuccess(check, 'real generated-output catalog check');
-});
-
-test('generate step refuses a missing complete-existing target with an Integrate fix', (t) => {
-  const work = createWork(t, 'missing-existing.json');
-  const result = runGenerate(work);
-  assert.notEqual(result.status, 0);
-  assert.match(`${result.stdout}${result.stderr}`, /controls\.shared\.notInTheCatalog/iu);
-  assert.match(`${result.stdout}${result.stderr}`, /fix Integrate(?:'s)? output/iu);
-});
-
-test('generate step records a recipe-valid new entry refused as empty by the catalog', (t) => {
-  const work = createWork(t, 'new-entry.json');
-  const before = catalogSnapshot(work.clone);
-  const beforeHead = run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim();
-  const result = runGenerate(work);
-  requireSuccess(result, 'catalog-refused new-entry generate step');
-  const controls = JSON.parse(readFileSync(path.join(work.clone, 'token_catalog', '02-controls.tokens.json'), 'utf8'));
-  assert.equal(controls.controls.shared.tryGenControl, undefined);
-  assert.deepEqual(catalogSnapshot(work.clone), before);
-  assert.equal(run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim(), beforeHead);
-  const record = JSON.parse(readFileSync(path.join(work.job, 'generated-components.json'), 'utf8'));
-  assert.deepEqual(record.refusedDrafts, [{
-    entry: 'controls.shared.tryGenControl',
-    tier: 2,
-    case: 'new-entry',
-    reasons: ['Added empty entry: controls.shared.tryGenControl'],
-  }]);
-});
-
-test('generate step lands accepted drafts and records catalog-refused drafts as gaps', (t) => {
-  let menuBefore;
-  const work = createWork(t, 'mixed-refused.json', ({ clone }) => {
-    removeButtonKind(clone);
-    const overlays = JSON.parse(readFileSync(path.join(clone, 'token_catalog', '03-overlays.tokens.json'), 'utf8'));
-    menuBefore = overlays.overlays.shared.menu.$extensions['app.caelos'];
+test('a card takes the place of an older recipe that still builds the component, in the same commit', (t) => {
+  // No entry on main has a kind any more, so this copy gives one to an entry that has no card yet.
+  const id = 'controls.shared.chip';
+  const list = (folder) => path.join(folder, 'token_catalog/older-recipes.json');
+  const line = (text) => text.split('\n').find((item) => item.includes(`"${id}"`));
+  let listed;
+  const { clone } = cloneRepository(t, (copy) => {
+    const controls = read(path.join(copy, 'token_catalog'), '02-controls.tokens.json');
+    controls.controls.shared.chip.$extensions['app.caelos'].kind = 'button';
+    write(path.join(copy, 'token_catalog'), '02-controls.tokens.json', controls);
+    listed = readFileSync(list(copy), 'utf8');
+    writeFileSync(list(copy), listed.replace(line(listed), line(listed).replace('"historicalInventory",', '"historicalInventory","kind",').replace(/\}(,?)$/u, ',"card":"It moves to its card later"}$1')));
   });
-
-  const beforeHead = run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim();
-  const result = runGenerate(work);
-  requireSuccess(result, 'mixed accepted/refused generate step');
-
-  assert.equal(Number(run('git', ['rev-list', '--count', `${beforeHead}..HEAD`], work.clone).stdout.trim()), 1);
-  const controls = JSON.parse(readFileSync(path.join(work.clone, 'token_catalog', '02-controls.tokens.json'), 'utf8'));
-  assert.equal(controls.controls.shared.button.$extensions['app.caelos'].kind, 'button');
-  assert.equal(existsSync(path.join(work.clone, 'generated', 'components', 'Button.tsx')), true);
-  const overlays = JSON.parse(readFileSync(path.join(work.clone, 'token_catalog', '03-overlays.tokens.json'), 'utf8'));
-  assert.deepEqual(overlays.overlays.shared.menu.$extensions['app.caelos'], menuBefore);
-  const record = JSON.parse(readFileSync(path.join(work.job, 'generated-components.json'), 'utf8'));
-  assert.deepEqual(record.refusedDrafts, [{
-    entry: 'overlays.shared.menu',
-    tier: 3,
-    case: 'complete-existing',
-    reasons: menuRefusalReasons,
-  }]);
-  assert.ok(record.generated.includes('generated/components/Button.tsx'));
-  assert.equal(record.generated.some((file) => file.endsWith('/Menu.tsx')), false);
-});
-
-test('generate step records every refused draft without changing the catalog or committing', (t) => {
-  const work = createWork(t, 'all-refused.json');
-  const before = catalogSnapshot(work.clone);
-  const beforeHead = run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim();
-  const result = runGenerate(work);
-  requireSuccess(result, 'all-refused generate step');
-
-  assert.deepEqual(catalogSnapshot(work.clone), before);
-  assert.equal(run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim(), beforeHead);
-  assert.equal(run('git', ['status', '--porcelain'], work.clone).stdout, '');
-  const record = JSON.parse(readFileSync(path.join(work.job, 'generated-components.json'), 'utf8'));
-  assert.deepEqual(record.generated, []);
-  assert.deepEqual(record.refusedDrafts, [
-    {
-      entry: 'overlays.shared.menu', tier: 3, case: 'complete-existing', reasons: menuRefusalReasons,
-    },
-    {
-      entry: 'overlays.shared.contextMenu', tier: 3, case: 'complete-existing', reasons: contextMenuRefusalReasons,
-    },
-  ]);
-});
-
-test('generate step refuses an unknown draft token reference and lands valid drafts', (t) => {
-  let badgeBefore;
-  const work = createWork(t, 'unknown-reference.json', ({ clone }) => {
-    removeButtonKind(clone);
-    const controls = JSON.parse(readFileSync(path.join(clone, 'token_catalog', '02-controls.tokens.json'), 'utf8'));
-    badgeBefore = controls.controls.shared.badge;
-  });
-
-  const beforeHead = run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim();
-  const result = runGenerate(work);
-  requireSuccess(result, 'unknown-reference generate step');
-
-  assert.equal(Number(run('git', ['rev-list', '--count', `${beforeHead}..HEAD`], work.clone).stdout.trim()), 1);
-  const controls = JSON.parse(readFileSync(path.join(work.clone, 'token_catalog', '02-controls.tokens.json'), 'utf8'));
-  assert.equal(controls.controls.shared.button.$extensions['app.caelos'].kind, 'button');
-  assert.deepEqual(controls.controls.shared.badge, badgeBefore);
-  const record = JSON.parse(readFileSync(path.join(work.job, 'generated-components.json'), 'utf8'));
-  assert.deepEqual(record.refusedDrafts, [{
-    entry: 'controls.shared.badge',
-    tier: 2,
-    case: 'complete-existing',
-    reasons: ['unknown token reference {primitives.shared.typography.tone.supporting}'],
-  }]);
-});
-
-test('generate step cascades refusal from an unknown-reference draft to its dependent', (t) => {
-  const work = createWork(t, 'cascading-unknown-reference.json');
-  const before = catalogSnapshot(work.clone);
-  const beforeHead = run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim();
-  const result = runGenerate(work);
-  requireSuccess(result, 'cascading unknown-reference generate step');
-
-  assert.deepEqual(catalogSnapshot(work.clone), before);
-  assert.equal(run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim(), beforeHead);
-  const record = JSON.parse(readFileSync(path.join(work.job, 'generated-components.json'), 'utf8'));
-  assert.deepEqual(record.refusedDrafts.map(({ entry }) => entry), [
-    'controls.shared.tryGenSource',
-    'controls.shared.tryGenDependent',
-  ]);
-  assert.ok(record.refusedDrafts.every(({ reasons }) => reasons.length > 0));
-});
-
-test('generate step fails when the recipe check refusal names no drafted entry', (t) => {
-  const work = createWork(t, 'complete-existing.json', ({ clone }) => {
-    removeButtonKind(clone);
-    const catalogFile = path.join(clone, 'token_catalog', '03-overlays.tokens.json');
-    const catalog = JSON.parse(readFileSync(catalogFile, 'utf8'));
-    catalog.overlays.shared.contextMenu.$extensions['app.caelos'].kind = 'menu';
-    writeFileSync(catalogFile, `${JSON.stringify(catalog, null, 2)}\n`);
-  });
-
-  const before = catalogSnapshot(work.clone);
-  const beforeStatus = run('git', ['status', '--porcelain', '--', 'token_catalog'], work.clone).stdout;
-  const result = runGenerate(work);
-  assert.notEqual(result.status, 0);
-  const output = `${result.stdout}${result.stderr}`;
-  assert.match(output, /tier 3 entry overlays\.shared\.contextMenu: template requires layerOrder/iu);
-  assert.match(output, /recipe check/iu);
-  assert.match(output, /fix the unrelated catalog refusal/iu);
-  assert.deepEqual(catalogSnapshot(work.clone), before);
-  assert.equal(run('git', ['status', '--porcelain', '--', 'token_catalog'], work.clone).stdout, beforeStatus);
-});
-
-test('generate step fails when an approved new kind has no catalog entry or draft', (t) => {
-  const work = createWork(t, 'empty.json', ({ job }) => {
-    writeJobJson(job, 'kind-decisions.json', {
-      needs: [
-        { need: 'missing-primary', decision: 'new absent-control' },
-        { need: 'missing-secondary', decision: 'new absent-control' },
-      ],
-    });
-    writeJobJson(job, 'integrate.json', {
-      jobId: 'try-gen',
-      drafts: [],
-      gaps: [{
-        need: 'missing-secondary',
-        entry: 'none',
-        gapFill: 'reference',
-        flagged: true,
-        detail: 'Integrate could not supply the required absent-control recipe fields.',
-        neededKind: 'absent-control',
-      }],
-    });
-  });
-  const before = catalogSnapshot(work.clone);
-  const beforeHead = run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim();
-
-  const result = runGenerate(work);
-
-  assert.notEqual(result.status, 0);
-  assert.match(
-    `${result.stdout}${result.stderr}`,
-    /approved new kind "absent-control" has no catalog entry \(needs: missing-primary, missing-secondary; integrate said: Integrate could not supply the required absent-control recipe fields\.\)/u,
-  );
-  assert.deepEqual(catalogSnapshot(work.clone), before);
-  assert.equal(run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim(), beforeHead);
-});
-
-test('generate step passes when an approved new kind has a landed draft', (t) => {
-  const work = createWork(t, 'complete-existing.json', ({ clone, job }) => {
-    removeButtonKind(clone);
-    baselineButtonWithoutKind(clone);
-    writeJobJson(job, 'kind-decisions.json', {
-      needs: [{ need: 'existing-button-template', decision: 'new button' }],
-    });
-  });
-
-  requireSuccess(runGenerate(work), 'landed new-kind generate step');
-
-  const controls = JSON.parse(readFileSync(path.join(work.clone, 'token_catalog', '02-controls.tokens.json'), 'utf8'));
-  assert.equal(controls.controls.shared.button.$extensions['app.caelos'].kind, 'button');
-});
-
-test('generate step passes when an approved new kind already has a catalog entry', (t) => {
-  const work = createWork(t, 'empty.json', ({ clone, job }) => {
-    withOlderButton({ clone });
-    writeJobJson(job, 'kind-decisions.json', {
-      needs: [{ need: 'existing-button-template', decision: 'new button' }],
-    });
-  });
-
-  requireSuccess(runGenerate(work), 'existing new-kind generate step');
-});
-
-test('generate step fails when an approved new kind has only a refused draft', (t) => {
-  const work = createWork(t, 'new-entry.json', ({ job }) => {
-    writeJobJson(job, 'kind-decisions.json', {
-      needs: [{ need: 'new-control', decision: 'new try-gen-control' }],
-    });
-  });
-  const before = catalogSnapshot(work.clone);
-  const beforeHead = run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim();
-
-  const result = runGenerate(work);
-
-  assert.notEqual(result.status, 0);
-  assert.match(`${result.stdout}${result.stderr}`, /approved new kind "try-gen-control" has no catalog entry/u);
-  assert.deepEqual(catalogSnapshot(work.clone), before);
-  assert.equal(run('git', ['rev-parse', 'HEAD'], work.clone).stdout.trim(), beforeHead);
-});
-
-test('generate step with only extend and reuse decisions behaves as before', (t) => {
-  const work = createWork(t, 'empty.json', ({ job }) => {
-    writeJobJson(job, 'kind-decisions.json', {
-      needs: [
-        { need: 'extended-button', decision: 'extend button' },
-        { need: 'reused-input', decision: 'reuse input' },
-      ],
-    });
-  });
-
-  requireSuccess(runGenerate(work), 'non-new decisions generate step');
+  assert.notEqual(readFileSync(list(clone), 'utf8'), listed);
+  const entry = () => read(path.join(clone, 'token_catalog'), '02-controls.tokens.json').controls.shared.chip.$extensions['app.caelos'];
+  const { kind, ...rest } = entry();
+  assert.equal(kind, 'button');
+  const card = NOTICE.card.replace(NOTICE.id, id).replace('tier: 4', 'tier: 2');
+  const { landed, drafts } = made(clone, job(t, [{ id, card }], { rows: [row(id, { tier: 2 })] }));
+  assert.deepEqual(landed.map((item) => item.id), [id], JSON.stringify(drafts));
+  assert.deepEqual(entry(), rest, 'every other line of the entry stays');
+  assert.equal(readFileSync(list(clone), 'utf8'), listed, 'the list of older recipes loses that field and nothing else');
+  assert.equal(run('git', ['status', '--porcelain'], clone), '');
 });

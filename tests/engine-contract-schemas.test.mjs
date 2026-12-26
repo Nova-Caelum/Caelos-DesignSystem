@@ -14,7 +14,7 @@ const templateFixtures = path.join(repository, 'tests', 'fixtures', 'template-la
 const cases = [
   { name: 'craft', fixture: 'wireframe.json', field: 'arrangement.0.region', invalidate: (value) => { value.arrangement[0].region = ''; } },
   { name: 'match', fixture: 'match.json', field: 'matches.0.match', invalidate: (value) => { value.matches[0].match = 42; } },
-  { name: 'integrate', fixture: 'integrate.json', field: 'jobId', invalidate: (value) => { value.jobId = ''; } },
+  { name: 'integrate', fixture: path.join(repository, 'tests', 'fixtures', 'engine-contracts', 'integrate', 'good.json'), field: 'jobId', invalidate: (value) => { value.jobId = ''; } },
   { name: 'assemble', fixture: 'assemble.json', field: 'source', invalidate: (value) => { value.source = ''; } },
   {
     name: 'template', fixture: path.join(templateFixtures, 'good.json'), field: 'drafts.0.source',
@@ -67,50 +67,17 @@ test('template rejects a draft without a sample', () => {
   );
 });
 
-test('integrate gaps accept a named needed kind and reject an empty one', () => {
-  const temporary = mkdtempSync(path.join(tmpdir(), 'integrate-needed-kind-'));
-  const outputFile = path.join(temporary, 'integrate-needed-kind.json');
-  const value = JSON.parse(readFileSync(path.join(fixtures, 'integrate.json'), 'utf8'));
-  value.gaps = [{
-    need: 'identity-mark',
-    entry: 'components.shared.avatar',
-    gapFill: 'placeholder',
-    flagged: true,
-    detail: 'No avatar template exists.',
-    neededKind: 'avatar',
-  }];
-
+test('an Integrate gap names a line of the card and says why it is open', () => {
+  const temporary = mkdtempSync(path.join(tmpdir(), 'integrate-gap-'));
+  const outputFile = path.join(temporary, 'integrate-gap.json');
+  const value = JSON.parse(readFileSync(path.join(repository, 'tests', 'fixtures', 'engine-contracts', 'integrate', 'good.json'), 'utf8'));
   try {
-    writeFileSync(outputFile, `${JSON.stringify(value, null, 2)}\n`);
-    assert.doesNotThrow(() => validateJsonOutput(outputFile, loadValidator('integrate')));
-
-    value.gaps[0].neededKind = '';
-    writeFileSync(outputFile, `${JSON.stringify(value, null, 2)}\n`);
-    assert.throws(
-      () => validateJsonOutput(outputFile, loadValidator('integrate')),
-      (error) => error.message.includes('gaps.0.neededKind'),
-    );
-  } finally {
-    rmSync(temporary, { recursive: true, force: true });
-  }
-});
-
-test('integrate draft records accept mobile, desktop or shared as platform and reject any other', () => {
-  const temporary = mkdtempSync(path.join(tmpdir(), 'integrate-platform-'));
-  const outputFile = path.join(temporary, 'integrate-platform.json');
-  const value = JSON.parse(readFileSync(path.join(fixtures, 'integrate.json'), 'utf8'));
-  try {
-    for (const platform of ['mobile', 'desktop', 'shared']) {
-      value.drafts[0].recipe.platform = platform;
-      writeFileSync(outputFile, `${JSON.stringify(value, null, 2)}\n`);
-      assert.doesNotThrow(() => validateJsonOutput(outputFile, loadValidator('integrate')), platform);
+    for (const field of ['line', 'detail']) {
+      const broken = structuredClone(value);
+      delete broken.gaps[0][field];
+      writeFileSync(outputFile, JSON.stringify(broken));
+      assert.throws(() => validateJsonOutput(outputFile, loadValidator('integrate')), (error) => error.message.includes(field), field);
     }
-    value.drafts[0].recipe.platform = 'tablet';
-    writeFileSync(outputFile, `${JSON.stringify(value, null, 2)}\n`);
-    assert.throws(
-      () => validateJsonOutput(outputFile, loadValidator('integrate')),
-      (error) => error.message.includes('drafts.0.recipe.platform'),
-    );
   } finally {
     rmSync(temporary, { recursive: true, force: true });
   }

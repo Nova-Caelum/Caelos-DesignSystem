@@ -57,6 +57,30 @@ test('(a) writes the passing handler result from Assemble source', (t) => {
   assertNoTemporaryScreen(job, ['assemble.json', 'behaviours.json', 'handler-count.json']);
 });
 
+test('(a2) a component of the design system says its own role, and the prop that its name comes from', (t) => {
+  const job = makeJob(t);
+  const source = (props) => `import { Button } from 'caelos-design-system-catalog/components/desktop';
+export default function Page() {
+  function handleSave() {}
+  return <Button ${props} onClick={handleSave} />;
+}
+`;
+  const write = (name, value) => writeFileSync(path.join(job, name), JSON.stringify(value));
+  const assemble = (props) => write('assemble.json', { path: 'app/page.tsx', source: source(props), handlers: ['handleSave'], slotStylesheets: [] });
+  write('behaviours.json', { screen: 'source-screen', lines: [{ id: 'save', kind: 'action', handler: 'handleSave',
+    steps: [{ do: 'click', role: 'button', name: 'Save' }, { do: 'expect', role: 'status', name: 'Saved', expect: 'visible' }] }] });
+  assemble('label="Save"');
+  assert.match(runAdapter(job).stderr, /on Button \(role unknown/u, 'nothing says what a Button is');
+  write('generated-components.json', { components: [{ id: 'controls.shared.button', component: 'Button', role: 'button', nameFrom: 'label' }] });
+  assert.equal(runAdapter(job).status, 0, runAdapter(job).stderr);
+  assert.deepEqual(readResult(job).covered.map(({ element: { role, name } }) => [role, name]), [['button', 'Save']]);
+  // Words that the page puts together are no name that a check can know. An aria-label on the page wins.
+  assemble('label={title}');
+  assert.match(runAdapter(job).stderr, /name unknown/u);
+  assemble('label="Go" aria-label="Save"');
+  assert.equal(runAdapter(job).status, 0);
+});
+
 test('(b) writes the refusal result and lets the runner report the missing handler', (t) => {
   const job = makeJob(t, { behaviours: 'behaviours-missing.json' });
   const result = runAdapter(job);

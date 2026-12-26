@@ -132,40 +132,47 @@ test('replay refuses a missing source output with the step, source folder, and o
   assert.equal(existsSync(context.codexMarker), false, 'Codex command must never run during replay');
 });
 
+const KEY = JSON.stringify(['new', 'mobile', 'notice']);
+
 function kindGateSteps() {
   return [
     {
-      step: 'match-kinds',
+      step: 'match-components',
       kind: 'model',
       instructions: 'atelier-engine/contracts/craft.instructions.md',
       schema: 'atelier-engine/contracts/craft.schema.json',
       inputs: ['job.json'],
-      outputs: ['kind-matches.json'],
+      outputs: ['card-needs.json'],
       check: 'npm run check:catalog',
     },
     {
       step: 'kind-gate',
       kind: 'script',
       script: 'atelier-engine/steps/kind-gate.mjs',
-      inputs: ['kind-matches.json'],
-      outputs: ['kind-decisions.json', 'kind-confirm.md', 'kind-confirm.json'],
+      inputs: ['job.json', 'card-needs.json'],
+      outputs: ['card-decisions.json', 'kind-confirm.md', 'kind-confirm.json'],
       check: 'npm run check:catalog',
     },
   ];
 }
 
+const answers = (answer) => `${JSON.stringify({ step: 'kind-gate', answers: { [KEY]: { answer, at: new Date(0).toISOString() } } }, null, 2)}\n`;
+
 function writeKindSource(context) {
-  writeFileSync(path.join(context.source, 'kind-matches.json'), `${JSON.stringify({
-    needs: [{
-      need: 'notice', role: 'status', outcome: 'new', candidates: [],
-    }],
+  const { job, source } = context;
+  writeFileSync(path.join(job, 'job.json'), '{"id":"replay-job","chain":"replay-fixture","platform":"mobile"}\n');
+  writeFileSync(path.join(source, 'job.json'), '{"id":"source-job","chain":"replay-fixture","platform":"mobile"}\n');
+  writeFileSync(path.join(source, 'card-needs.json'), `${JSON.stringify({
+    jobId: 'source-job', platform: 'mobile',
+    rows: [{ id: 'none', name: 'notice', platform: 'mobile', status: 'new', needs: ['notice'], inside: [], near: [] }],
   }, null, 2)}\n`);
-  const confirmation = '{\n  "answers": {\n    "1": "new:source-notice"\n  }\n}\n';
-  writeFileSync(path.join(context.source, 'kind-confirm.json'), confirmation);
+  const confirmation = answers('new:patterns.shared.source-notice');
+  writeFileSync(path.join(source, 'kind-confirm.json'), confirmation);
   return confirmation;
 }
+const decided = (context) => JSON.parse(readFileSync(path.join(context.job, 'card-decisions.json'), 'utf8'));
 
-test('replay carries source kind answers byte-for-byte and the kind gate does not pause', (t) => {
+test('replay carries the answers of the source job byte for byte, and the pause does not come', (t) => {
   const context = setup(t, kindGateSteps());
   const sourceConfirmation = writeKindSource(context);
 
@@ -173,26 +180,24 @@ test('replay carries source kind answers byte-for-byte and the kind gate does no
 
   assert.equal(result.status, 0, result.stderr);
   assert.equal(readFileSync(path.join(context.job, 'kind-confirm.json'), 'utf8'), sourceConfirmation);
-  assert.deepEqual(JSON.parse(readFileSync(path.join(context.job, 'kind-decisions.json'), 'utf8')), {
-    needs: [{ need: 'notice', decision: 'new source-notice' }],
-  });
+  assert.equal(decided(context).jobId, 'replay-job');
+  assert.deepEqual(decided(context).rows.map(({ id, needs, status }) => ({ id, needs, status })),
+    [{ id: 'patterns.shared.source-notice', needs: ['notice'], status: 'no-card' }]);
   assert.equal(
     readFileSync(path.join(context.job, 'events.jsonl'), 'utf8').includes('"kind":"run.pause"'),
     false,
   );
 });
 
-test('replay keeps the job\'s existing kind answers instead of replacing them', (t) => {
+test('replay keeps the job\'s own answers instead of replacing them', (t) => {
   const context = setup(t, kindGateSteps());
   writeKindSource(context);
-  const ownConfirmation = '{\n  "answers": {\n    "1": "new:local-notice"\n  }\n}\n';
+  const ownConfirmation = answers('new:patterns.shared.local-notice');
   writeFileSync(path.join(context.job, 'kind-confirm.json'), ownConfirmation);
 
   const result = invoke(context);
 
   assert.equal(result.status, 0, result.stderr);
   assert.equal(readFileSync(path.join(context.job, 'kind-confirm.json'), 'utf8'), ownConfirmation);
-  assert.deepEqual(JSON.parse(readFileSync(path.join(context.job, 'kind-decisions.json'), 'utf8')), {
-    needs: [{ need: 'notice', decision: 'new local-notice' }],
-  });
+  assert.deepEqual(decided(context).rows.map(({ id }) => id), ['patterns.shared.local-notice']);
 });

@@ -1,13 +1,25 @@
 {
   "jobId": "apply-hard-fixture",
-  "drafts": [],
+  "cards": [
+    {
+      "id": "units.chat.composer-root",
+      "card": "id: units.chat.composer-root\nisVariantOf: none\ndescription: The box where a person writes a message.\ntier: 5\nplatform: desktop\nlifecycle: draft\nslots:\n  body: { part: body, accepts: [any], min: 1 }\nprops: none\nexamples:\n  default: { body: Run }\nfixed:\n  anatomy:\n    root: { contains: [body], display: grid, gap: undecided }\n    body: {}\n  accessibility: { role: group }\n",
+      "confidence": {
+        "score": 8,
+        "reason": "The catalog has every value but the gap.",
+        "unsure": [
+          "fixed.anatomy.root.gap"
+        ]
+      }
+    }
+  ],
   "gaps": [
     {
-      "need": "message-editor",
-      "entry": "units.chat.composer-root",
-      "gapFill": "reference",
-      "flagged": true,
-      "detail": "The composer root's recipe is incomplete, so its fill rows are recorded as a gap rather than drafted, as real Integrate output does (run 6: 5 drafts, 62 gaps)."
+      "id": "units.chat.composer-root",
+      "line": "fixed.anatomy.root.gap",
+      "shown": "nine pixels",
+      "source": "source-screen:7",
+      "detail": "No catalog value says the same."
     }
   ]
 }

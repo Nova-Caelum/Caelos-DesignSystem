@@ -272,7 +272,7 @@ export async function verifyDiff({ jobFolder }) {
 
   updateSendEvidence(identity, rebuilt, dispositions.rows);
   await writeJson(files.identity, identity);
-  const counts = {
+  const result = {
     explained: explained.length,
     unexplained: unexplained.length,
     vanished: vanished.length,
@@ -281,12 +281,15 @@ export async function verifyDiff({ jobFolder }) {
     neverMeasured: wireframeNeeds.filter((need) => !measured(original.needs?.[need])).length,
     neverMeasuredRebuilt: wireframeNeeds.filter((need) => !measured(rebuilt.needs?.[need])).length,
     needs: wireframeNeeds.length,
+    differences: unexplained,
   };
-  await writeJson(path.join(jobFolder, 'verify-diff.json'), counts);
-  if (unexplained.length || vanished.length || unrealised.length || changedUnmeasured.length) {
+  await writeJson(path.join(jobFolder, 'verify-diff.json'), result);
+  // An unexplained difference alone is a question for a person: the step faithful-copy asks it, and Finish refuses it
+  // without an answer.
+  if (vanished.length || unrealised.length || changedUnmeasured.length) {
     throw new Error(failureMessage(unexplained, vanished, unrealised, changedUnmeasured));
   }
-  return counts;
+  return result;
 }
 
 function jobArgument(argv) {

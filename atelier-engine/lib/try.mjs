@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { checkSourceCoverage, formatCoverageRefusal } from '../../scripts/behaviour-check/count-handlers.mjs';
+import { writeCardsReport } from './cards-report.mjs';
 import { PLATFORMS } from './catalog-platform.mjs';
 import { readEvents } from './events.mjs';
 import { prepareFinishInputs } from './try-finish.mjs';
@@ -614,11 +615,13 @@ export function tryJob(options) {
   const packageFilesSync = syncPackageFiles(worktrees.app, worktrees.designSystem);
   packageFilesSync.finish({ keep: true });
   copyMethods.packageFiles = packageFilesSync.entries;
+  const cardsReport = writeCardsReport(prepared.jobFolder);
   const finish = prepared.chain === 'apply-try' && readJobRecord(prepared.jobFolder).tryBase
     ? prepareFinishInputs(prepared.jobFolder, worktrees)
     : null;
   return {
     ...baseSummary(prepared, worktrees, copyMethods, behaviourVerified, designSystemPush),
+    ...(cardsReport ? { cardsReport } : {}),
     ...(finish ? { finish } : {}),
     status: 'ok',
   };

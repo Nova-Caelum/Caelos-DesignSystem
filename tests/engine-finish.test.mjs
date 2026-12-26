@@ -170,7 +170,6 @@ function makeWork(t, {
       },
       behaviourResults: 'behaviour-results.json', gateResults: 'gate-results.json',
       tierZeroReport: 'tier-zero-report.json',
-      integrateResults: 'integrate.json',
     },
   };
   writeFileSync(path.join(jobFolder, 'job.json'), `${JSON.stringify(job, null, 2)}\n`);
@@ -598,6 +597,24 @@ test('E4: an edit made after the run snapshot but before finish is detected', as
   });
   assert.equal(report.engine_output_edited_after_run, true);
   assert.equal(report.job_passed, false);
+});
+
+test('E4: a card that the run landed, and the files of its component, are engine output too', async (t) => {
+  const work = makeWork(t);
+  const card = 'recipes/controls.shared.landed.yaml';
+  mkdirSync(path.join(work.designSystem, 'recipes'), { recursive: true });
+  writeFileSync(path.join(work.designSystem, card), 'id: controls.shared.landed\n');
+  commit(work.designSystem, 'the run lands a card');
+  writeFileSync(path.join(work.jobFolder, 'generated-components.json'), JSON.stringify({ landed: [{ id: 'controls.shared.landed', files: [card] }] }));
+  const snapshot = captureEngineOutputHashes(work.job.finish, work.jobFolder);
+  assert.ok(snapshot.designSystem[card].hash);
+  writeFileSync(path.join(work.designSystem, card), 'id: controls.shared.edited\n');
+  const designCommit = promoteFixture(work, 'edit the card after the run and merge');
+  const report = await writeJobEvidence({
+    jobFolder: work.jobFolder, evidenceFolder: work.evidenceFolder, snapshot, state: passingState(work, designCommit),
+    git: makeInterfaces(work).git, gateRunner: work.gate.run, deployRecord: deployRecord(work),
+  });
+  assert.equal(report.engine_output_edited_after_run, true);
 });
 
 test('E4: finish reads the runner snapshot instead of recapturing edited outputs', async (t) => {

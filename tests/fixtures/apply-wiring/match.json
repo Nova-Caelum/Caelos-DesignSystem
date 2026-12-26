@@ -9,6 +9,10 @@
           "background-color": "toolbar.sendFill"
         }
       }
+    },
+    {
+      "need": "stop-action",
+      "match": "controls.shared.button"
     }
   ]
 }

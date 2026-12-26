@@ -9,10 +9,8 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { chainSteps } from '../atelier-engine/lib/chain.mjs';
 import { parseJsonSchema, validateJsonOutput } from '../atelier-engine/lib/clean-run.mjs';
 import { declareShared } from './fixtures/declared-catalog.mjs';
-import { giveOlderButton } from './helpers/older-button.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const fixtures = path.join(repository, 'tests', 'fixtures', 'apply-wiring');
@@ -67,7 +65,6 @@ test('apply-try runs the real Apply script steps end to end', async (t) => {
   });
   // The fixture tests Apply's wiring, not the platform rule: its catalog copy declares every group.
   declareShared(path.join(clone, 'token_catalog'));
-  giveOlderButton(clone);
   const gitEnv = { ...process.env, GIT_AUTHOR_NAME: 'wiring-test', GIT_AUTHOR_EMAIL: 'wiring-test@example.invalid', GIT_COMMITTER_NAME: 'wiring-test', GIT_COMMITTER_EMAIL: 'wiring-test@example.invalid' };
   for (const key of Object.keys(gitEnv)) if (key.startsWith('GIT_') && !key.startsWith('GIT_AUTHOR_') && !key.startsWith('GIT_COMMITTER_')) delete gitEnv[key];
   requireSuccess(run('git', ['init', '--quiet'], clone, gitEnv), 'git init');
@@ -95,7 +92,7 @@ test('apply-try runs the real Apply script steps end to end', async (t) => {
   requireSuccess(run('git', ['commit', '--quiet', '-m', 'app fixture'], app, gitEnv), 'app git commit');
   const appBase = run('git', ['rev-parse', 'HEAD'], app, gitEnv).stdout.trim();
 
-  const page = (background) => `<!doctype html><html><body><button aria-label="Run" style="background-color:${background};width:32px;height:32px">Run</button></body></html>`;
+  const page = (background) => `<!doctype html><html><body><button aria-label="Run" style="background-color:${background};width:32px;height:32px">Run</button><button>Stop</button></body></html>`;
   const originalServer = await fixtureServer(page('rgb(70, 86, 130)'));
   const rebuiltServer = await fixtureServer(page('rgb(103, 139, 236)'));
   t.after(() => {
@@ -122,7 +119,7 @@ test('apply-try runs the real Apply script steps end to end', async (t) => {
   const previousExpectedComponent = process.env.CAELOS_EXPECTED_GENERATED_COMPONENT;
   let result;
   process.env.CAELOS_CODEX_COMMAND = path.join(fixtures, 'fake-codex.mjs');
-  process.env.CAELOS_EXPECTED_GENERATED_COMPONENT = 'generated/components/Button.tsx';
+  process.env.CAELOS_EXPECTED_GENERATED_COMPONENT = 'generated/components/desktop/Button.tsx';
   try {
     result = runJob(job, { model: 'gpt-5.6-sol', catalogCheck: () => {} });
   } finally {
@@ -147,7 +144,8 @@ test('apply-try runs the real Apply script steps end to end', async (t) => {
     changedUnmeasured: 0,
     neverMeasured: 0,
     neverMeasuredRebuilt: 0,
-    needs: 1,
+    needs: 2,
+    differences: [],
   });
   assert.equal(JSON.parse(readFileSync(path.join(job, 'identity-match.json'), 'utf8')).send_button_corrected, true);
 
@@ -168,25 +166,16 @@ test('apply-try runs the real Apply script steps end to end', async (t) => {
   );
   assert.equal(run('git', ['status', '--porcelain'], app, gitEnv).stdout.trim(), '');
   const chain = JSON.parse(readFileSync(path.join(clone, 'atelier-engine', 'chains', 'apply-try.chain.json'), 'utf8'));
-  const diagnose = chain.steps.find((step) => step.step === 'diagnose');
-  const kindGate = chain.steps.find((step) => step.step === 'kind-gate');
-  const template = chain.steps.find((step) => step.step === 'template');
-  const templateLand = chain.steps.find((step) => step.step === 'template-land');
-  const integrate = chain.steps.find((step) => step.step === 'integrate');
-  assert.deepEqual(diagnose.inputs, ['wireframe.json', 'match.json', 'behaviours.json']);
-  assert.deepEqual(diagnose.outputs, ['recipe-requirements.json', 'kind-matches.json']);
-  assert.deepEqual(kindGate.inputs, ['kind-matches.json']);
-  assert.deepEqual(kindGate.outputs, ['kind-decisions.json', 'kind-confirm.md', 'kind-confirm.json']);
-  assert.deepEqual(template.inputs, ['kind-decisions.json', 'kind-matches.json', 'wireframe.json', 'reference']);
-  assert.deepEqual(template.outputs, ['template-drafts.json']);
-  assert.deepEqual(templateLand.inputs, ['template-drafts.json']);
-  assert.deepEqual(templateLand.outputs, ['template-land.json']);
-  assert.ok(integrate.inputs.includes('recipe-requirements.json'));
-  assert.ok(integrate.inputs.includes('kind-matches.json'));
-  assert.ok(integrate.inputs.includes('kind-decisions.json'));
-  assert.ok(integrate.inputs.includes('template-land.json'));
-  assert.ok(integrate.inputs.includes('dispositions.json'));
-  for (const step of chainSteps(chain, 'templates')) {
+  // The Button that this screen uses is the one that the engine writes from its card.
+  const generated = JSON.parse(readFileSync(path.join(job, 'generated-components.json'), 'utf8'));
+  const componentOf = Object.fromEntries(generated.needComponents.map(({ need, component }) => [need, component]));
+  assert.deepEqual(componentOf, { 'stop-action': 'Button', 'primary-action': undefined });
+  // Integrate asked the model for the one component without a card. That card has an open value, so it stays a draft.
+  assert.deepEqual(generated.landed, []);
+  assert.deepEqual(generated.drafts.map(({ id, reasons }) => ({ id, reasons })), [{ id: 'units.chat.composer-root', reasons: [
+    { message: 'root: gap is undecided', next: 'Decide this value', waitsFor: 'decision', shown: 'nine pixels', source: 'source-screen:3' }] }]);
+  assert.equal(events.some(({ kind }) => kind === 'run.pause'), false, 'a sure answer about a known component asks no person');
+  for (const step of chain.steps) {
     for (const output of step.outputs) {
       assert.equal(existsSync(path.join(job, output)), true, `${step.step} did not write ${output}`);
     }

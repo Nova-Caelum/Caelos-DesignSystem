@@ -4,9 +4,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { jobFoldersUnder, recomputeCrossJobEvidence } from './lib/evidence.mjs';
+import { MESSAGE, asks, confirmAnswers } from './lib/confirm.mjs';
 import { readEvents } from './lib/events.mjs';
 import { executeStep, rewindJob, runJob } from './lib/run.mjs';
-import { confirmKindAnswers } from './steps/kind-gate.mjs';
 
 function usage() {
   return 'usage: ae run --job <folder> [--model <id> | --model replay:<job folder>] | ae rewind --job <folder> --to <step> | ae confirm --job <folder> <n>=<answer> ... | ae try (--screen <app-relative path> --observe <file> [--target <app-relative path>]... | --brief <file>) --platform <mobile|desktop|shared> --id <job id> --jobs-root <folder> --app-repo <folder> --app-commit <sha> [--behaviours <file>] [--reference <folder>] [--model <id>] [--runs-root <folder>] | ae try --resume --id <job id> --jobs-root <folder> [--runs-root <folder>] [--model <id>] | ae step <name> --job <folder> [--model <id> | --model replay:<job folder>] | ae evidence (--job <folder> ... | --jobs-root <folder>) --evidence <folder>';
@@ -171,9 +171,9 @@ try {
   } else if (command === 'run') {
     const { folder, model } = runSettings(args);
     const result = runJob(folder, { model });
-    const confirmation = path.join(path.resolve(folder), 'kind-confirm.md');
+    const confirmation = path.join(path.resolve(folder), MESSAGE);
     const pause = readEvents(path.resolve(folder)).filter(({ kind }) => kind === 'run.pause').at(-1);
-    if (!result.complete && pause?.step === 'kind-gate' && existsSync(confirmation)) {
+    if (!result.complete && asks(pause?.step) && existsSync(confirmation)) {
       process.stdout.write(readFileSync(confirmation, 'utf8'));
     } else console.log(JSON.stringify(result));
   } else if (command === 'rewind') {
@@ -181,7 +181,7 @@ try {
     console.log(JSON.stringify(rewindJob(folder, step)));
   } else if (command === 'confirm') {
     const { folder, assignments } = confirmSettings(args);
-    process.stdout.write(confirmKindAnswers(folder, assignments));
+    process.stdout.write(await confirmAnswers(folder, assignments));
   } else if (command === 'try') {
     const { tryJob } = await import('./lib/try.mjs');
     console.log(JSON.stringify(tryJob(trySettings(args))));

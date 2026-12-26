@@ -369,7 +369,7 @@ const STEPS = [
   [/the line ".*" is gone$/, () => '. Put it back, or take its line out of recipes/pieces.csv'],
   [/: the catalog value .* is not used$/, () => `. Use it on a card, or name it in ${allowedFile} with the reason`],
 ];
-const nextStep = (message, read) => {
+export const nextStep = (message, read) => {
   for (const [pattern, step] of STEPS) {
     const match = pattern.exec(message);
     if (match) return step(match, read);

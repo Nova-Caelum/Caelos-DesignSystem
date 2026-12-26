@@ -1,5 +1,5 @@
 import {
-  mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync,
+  existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -65,6 +65,14 @@ function validateHandlerManifest(assemble, behavioursFile) {
   }
 }
 
+// The role of each component of the design system, and the prop that its name comes from. Generate takes them from the cards.
+function designSystemComponents(jobFolder) {
+  const file = path.join(jobFolder, 'generated-components.json');
+  const { components } = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { components: [] };
+  const pick = (field) => Object.fromEntries(components.filter((row) => row[field]).map((row) => [row.component, row[field]]));
+  return { roles: pick('role'), names: pick('nameFrom') };
+}
+
 function writeResult(jobFolder, result, passed) {
   writeFileSync(
     path.join(jobFolder, 'handler-count.json'),
@@ -82,7 +90,7 @@ export async function countHandlers({ jobFolder }) {
 
   try {
     writeFileSync(temporaryScreen, assemble.source);
-    const result = await checkHandlers({ screen: temporaryScreen, list: behavioursFile });
+    const result = await checkHandlers({ screen: temporaryScreen, list: behavioursFile, components: designSystemComponents(jobFolder) });
     const passed = result.missing.length === 0 && result.problems.length === 0;
     writeResult(jobFolder, result, passed);
     if (!passed) {

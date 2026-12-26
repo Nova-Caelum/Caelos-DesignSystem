@@ -3,8 +3,8 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import { chainSteps, validateChain } from "../atelier-engine/lib/chain.mjs";
+import { fileURLToPath } from "node:url";
+import { validateChain } from "../atelier-engine/lib/chain.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const fixtures = path.join(root, "tests/fixtures/engine-contracts");
@@ -118,7 +118,7 @@ function validate(schema, value, location = "$", rootSchema = schema) {
 const contractCases = [
   ["craft", "triggers"],
   ["match", "confidence"],
-  ["integrate", "rawColor"],
+  ["integrate", "card"],
   ["assemble", "source"],
 ];
 
@@ -136,63 +136,24 @@ test("each contract accepts its good fixture and refuses its bad fixture by fiel
   }
 });
 
-test("integrate accepts complete-existing and empty results", async (t) => {
+test("integrate accepts an answer whose confidence is missing or out of range: the engine counts it as low", () => {
   const schema = readJson("atelier-engine/contracts/integrate.schema.json");
-  for (const name of ["good-complete-existing", "good-empty"]) {
-    await t.test(name, () => {
-      const fixture = readJson(`tests/fixtures/engine-contracts/integrate/${name}.json`);
-      assert.deepEqual(validate(schema, fixture), []);
-    });
+  const good = readJson("tests/fixtures/engine-contracts/integrate/good.json");
+  for (const confidence of [undefined, null, "high", { score: 11, reason: "Sure.", unsure: [] }]) {
+    const answer = structuredClone(good);
+    if (confidence === undefined) delete answer.cards[0].confidence;
+    else answer.cards[0].confidence = confidence;
+    assert.deepEqual(validate(schema, answer), [], JSON.stringify(confidence));
   }
 });
 
-test("integrate refuses incomplete or invalid draft metadata", async (t) => {
+test("integrate refuses an answer without a card, and the older records", () => {
   const schema = readJson("atelier-engine/contracts/integrate.schema.json");
-  const cases = [
-    ["bad-gap-fill-missing", "gapFill"],
-    ["bad-drafted-by-missing", "draftedBy"],
-    ["bad-lifecycle-promoted", "lifecycle"],
-    ["bad-gap-fill-value", "gapFill"],
-  ];
-  for (const [name, field] of cases) {
-    await t.test(name, () => {
-      const fixture = readJson(`tests/fixtures/engine-contracts/integrate/${name}.json`);
-      const errors = validate(schema, fixture);
-      assert.ok(errors.length > 0, `${name} unexpectedly passed`);
-      assert.match(errors.join("\n"), new RegExp(field, "u"));
-    });
-  }
-  assert.ok(schema.$defs.recipe.properties.gapFill.enum.includes("placeholder"));
-});
-
-test("integrate refuses nearest fill in gaps and recipes", () => {
-  const schema = readJson("atelier-engine/contracts/integrate.schema.json");
-  const fixture = readJson("tests/fixtures/engine-contracts/integrate/good.json");
-  const nearestGap = structuredClone(fixture);
-  nearestGap.gaps[0].gapFill = "nearest";
-  const nearestRecipe = structuredClone(fixture);
-  nearestRecipe.drafts[0].recipe.gapFill = "nearest";
-
-  assert.match(validate(schema, nearestGap).join("\n"), /gaps\[0\]\.gapFill/u);
-  assert.match(validate(schema, nearestRecipe).join("\n"), /recipe\.gapFill/u);
-});
-
-test("integrate requires identifier layer and content names", () => {
-  const schema = readJson("atelier-engine/contracts/integrate.schema.json");
-  const fixture = readJson("tests/fixtures/engine-contracts/integrate/good.json");
-  const proseLayer = structuredClone(fixture);
-  proseLayer.drafts[0].recipe.layerOrder = ["status icon"];
-  const identifierLayer = structuredClone(fixture);
-  identifierLayer.drafts[0].recipe.layerOrder = ["status-icon"];
-  const proseContent = structuredClone(fixture);
-  proseContent.drafts[0].recipe.contents = { "status icon": ["status icon"] };
-  const identifierContent = structuredClone(fixture);
-  identifierContent.drafts[0].recipe.contents = { "status-icon": ["status-icon"] };
-
-  assert.match(validate(schema, proseLayer).join("\n"), /layerOrder\[0\]/u);
-  assert.deepEqual(validate(schema, identifierLayer), []);
-  assert.match(validate(schema, proseContent).join("\n"), /contents\.status icon/u);
-  assert.deepEqual(validate(schema, identifierContent), []);
+  const good = readJson("tests/fixtures/engine-contracts/integrate/good.json");
+  assert.match(validate(schema, { ...good, cards: [] }).join("\n"), /\$\.cards/u);
+  assert.match(validate(schema, { ...good, drafts: [] }).join("\n"), /\$\.drafts is not allowed/u);
+  const { gaps, ...withoutGaps } = good;
+  assert.match(validate(schema, withoutGaps).join("\n"), /\$\.gaps is required/u);
 });
 
 test("craft permits a plain wireframe container", () => {
@@ -200,97 +161,33 @@ test("craft permits a plain wireframe container", () => {
   assert.ok(schema.properties.container.enum.includes("plain"));
 });
 
-function withoutCaelosMarkers(value) {
-  if (Array.isArray(value)) return value.map(withoutCaelosMarkers);
-  if (value === null || typeof value !== "object") return value;
-  return Object.fromEntries(
-    Object.entries(value)
-      .filter(([key]) => !key.startsWith("x-caelos-"))
-      .map(([key, item]) => [key, withoutCaelosMarkers(item)]),
-  );
-}
-
-function namedConstraints(schema) {
-  const clean = withoutCaelosMarkers(schema);
-  return Object.fromEntries(
-    ["type", "enum", "items", "required"]
-      .filter((keyword) => Object.hasOwn(clean, keyword))
-      .map((keyword) => [keyword, clean[keyword]]),
-  );
-}
-
-test("integrate recipe fields and named constraints match the recipe schema", () => {
-  const integrate = readJson("atelier-engine/contracts/integrate.schema.json");
-  const recipe = readJson("token_catalog/recipe.schema.json");
-  const integrateProperties = integrate.$defs.recipe.properties;
-  assert.deepEqual(
-    Object.keys(recipe.properties).filter((name) => !Object.hasOwn(integrateProperties, name)),
-    [],
-  );
-  for (const [name, propertySchema] of Object.entries(recipe.properties)) {
-    if (name === "lifecycle") continue;
-    const expected = namedConstraints(propertySchema);
-    if (name === "gapFill") expected.enum = ["reference", "placeholder"];
-    if (name === "layerOrder") expected.items = { "$ref": "#/$defs/identifier" };
-    assert.deepEqual(
-      namedConstraints(integrateProperties[name]),
-      expected,
-      `integrate recipe constraints drifted for ${name}`,
-    );
-  }
-  assert.deepEqual(integrateProperties.lifecycle, { const: "draft" });
-});
-
-test("integrate recipe schema accepts every template required field", async () => {
-  const integrate = readJson("atelier-engine/contracts/integrate.schema.json");
-  const recipeFields = new Set(Object.keys(integrate.$defs.recipe.properties));
-  const templateFiles = readdirSync(path.join(root, "templates"))
-    .filter((name) => name.endsWith(".mjs"))
-    .sort();
-  for (const file of templateFiles) {
-    const template = await import(pathToFileURL(path.join(root, "templates", file)).href);
-    for (const requiredField of template.requiredFields) {
-      assert.ok(
-        recipeFields.has(requiredField.split(".")[0]),
-        `${file} requires ${requiredField}, but Integrate's recipe schema cannot supply it`,
-      );
-    }
-  }
-});
-
-test("integrate instructions preserve gap and draft rules", () => {
+test("integrate instructions ask for one card, no invented value and an honest number", () => {
   const instructions = readFileSync(path.join(root, "atelier-engine/contracts/integrate.instructions.md"), "utf8");
-  assert.match(instructions, /reference value[^\n]*draft/iu);
-  assert.doesNotMatch(instructions, /nearest/iu);
-  assert.match(instructions, /marked placeholder/iu);
-  assert.match(instructions, /never stop/iu);
-  assert.match(instructions, /two drafts/iu);
-  assert.match(instructions, /existing entry/iu);
-  assert.match(instructions, /lifecycle[^\n]*draft/iu);
-  assert.match(instructions, /draftedBy[^\n]*job id/iu);
-  assert.match(instructions, /gapFill/iu);
-  assert.match(instructions, /do not (?:write|create)[^\n]*template/iu);
-  assert.match(instructions, /empty Match result[^\n]*no entries[^\n]*stops/iu);
-  assert.match(instructions, /recipe-requirements\.json/iu);
-  assert.match(instructions, /every missing required field/iu);
-  assert.match(instructions, /Set `kind` only when every required field/iu);
-  assert.match(instructions, /leave `kind` out[^\n]*record the gap/iu);
-  assert.ok(instructions.includes('Take every `kind` from `kind-decisions.json`: a need decided `reuse <kind>` takes that kind; a need decided `new <kind>` or `extend <template>` takes it only if `template-land.json` lists it under `landed`. Any other need gets no `kind` and a gap with `neededKind`. Never choose a kind yourself.'));
+  for (const rule of [
+    "Write one card that serves every place in `needs`.",
+    "in the format of `recipes/README.md`",
+    "Never invent a value and never take a near one.",
+    "Never borrow a word.",
+    "`lifecycle` is always `draft`.",
+    "`score` is a whole number from 0 to 10",
+    "A person reads every card with 6 or lower before it lands",
+  ]) assert.ok(instructions.includes(rule), rule);
+  assert.doesNotMatch(instructions, /template|recipe-requirements|kind-|placeholder/iu);
+  // The limit that the instructions name is the limit of the engine.
+  const step = readFileSync(path.join(root, "atelier-engine/steps/integrate.mjs"), "utf8");
+  assert.match(step, /export const LIMIT = 6;/u);
 });
 
 const chainOrders = {
-  apply: ["craft", "match", "diagnose", "observe", "classify", "kind-gate", "template", "template-land", "integrate", "generate", "assemble", "count-handlers", "land", "verify-diff", "finish"],
-  "apply-try": ["craft", "match", "diagnose", "observe", "classify", "kind-gate", "template", "template-land", "integrate", "generate", "assemble", "count-handlers", "land", "verify-diff"],
-  expand: ["craft", "match", "diagnose", "kind-gate", "template", "template-land", "integrate", "generate", "finish"],
-  assemble: ["match", "diagnose", "kind-gate", "template", "template-land", "integrate", "generate", "copy-contract-kit", "assemble", "count-handlers", "finish"],
-  creative: ["craft", "match", "diagnose", "kind-gate", "template", "template-land", "integrate", "generate", "assemble", "count-handlers", "finish"],
-  "creative-try": ["craft", "match", "diagnose", "kind-gate", "template", "template-land", "integrate", "generate", "assemble", "count-handlers", "land"],
+  apply: ["craft", "match", "diagnose", "observe", "classify", "kind-gate", "integrate", "generate", "assemble", "count-handlers", "land", "verify-diff", "faithful-copy", "finish"],
+  "apply-try": ["craft", "match", "diagnose", "observe", "classify", "kind-gate", "integrate", "generate", "assemble", "count-handlers", "land", "verify-diff", "faithful-copy"],
+  expand: ["craft", "match", "diagnose", "kind-gate", "integrate", "generate", "finish"],
+  assemble: ["match", "diagnose", "kind-gate", "integrate", "generate", "copy-contract-kit", "assemble", "count-handlers", "finish"],
+  creative: ["craft", "match", "diagnose", "kind-gate", "integrate", "generate", "assemble", "count-handlers", "finish"],
+  "creative-try": ["craft", "match", "diagnose", "kind-gate", "integrate", "generate", "assemble", "count-handlers", "land"],
 };
-// With job.json "generator": "openeasel", Integrate runs before generation.
-const openeaselOrders = {
-  apply: ["craft", "match", "diagnose", "observe", "classify", "kind-gate", "integrate", "openeasel-request", "template", "template-land", "generate", "assemble", "count-handlers", "land", "verify-diff", "finish"],
-  "apply-try": ["craft", "match", "diagnose", "observe", "classify", "kind-gate", "integrate", "openeasel-request", "template", "template-land", "generate", "assemble", "count-handlers", "land", "verify-diff"],
-};
+// The chains that rebuild a screen that exists: Integrate can read the source of each component there.
+const withSourceScreen = ["apply", "apply-try"];
 
 test("every chain validates and each job chain has its required order", async (t) => {
   const names = readdirSync(path.join(root, "atelier-engine/chains"), { withFileTypes: true })
@@ -303,10 +200,7 @@ test("every chain validates and each job chain has its required order", async (t
       assert.doesNotThrow(() => validateChain(chain, `chain ${name}`));
       assert.deepEqual(validate(readJson("atelier-engine/chain.schema.json"), chain), [], `chain ${name} must satisfy atelier-engine/chain.schema.json`);
       if (chainOrders[name]) {
-        assert.deepEqual(chainSteps(chain, "templates").map((step) => step.step), chainOrders[name]);
-      }
-      if (openeaselOrders[name]) {
-        assert.deepEqual(chainSteps(chain, "openeasel").map((step) => step.step), openeaselOrders[name]);
+        assert.deepEqual(chain.steps.map((step) => step.step), chainOrders[name]);
       }
     });
   }
@@ -318,56 +212,50 @@ test("every chain validates and each job chain has its required order", async (t
 });
 
 test("every model step is bound to its contract", () => {
-  const modelSteps = new Set(["craft", "match", "template", "integrate", "assemble"]);
+  const modelSteps = new Set(["craft", "match", "integrate", "assemble"]);
   let count = 0;
   for (const name of Object.keys(chainOrders)) {
     const chain = readJson(`atelier-engine/chains/${name}.chain.json`);
     for (const step of chain.steps.filter((row) => modelSteps.has(row.step))) {
+      // Without a source screen, Integrate makes no call: each component without a card is a gap.
+      if (step.step === "integrate" && !withSourceScreen.includes(name)) {
+        assert.equal(step.kind, "script", name);
+        continue;
+      }
       count += 1;
       assert.deepEqual(
-        {
-          kind: step.kind,
-          instructions: step.instructions,
-          schema: step.schema,
-          script: step.script,
-        },
+        { kind: step.kind, instructions: step.instructions, schema: step.schema, script: step.script },
         {
           kind: "model",
           instructions: `atelier-engine/contracts/${step.step}.instructions.md`,
           schema: `atelier-engine/contracts/${step.step}.schema.json`,
-          script: undefined,
+          // Integrate's script makes one call for each card.
+          script: step.step === "integrate" ? "atelier-engine/steps/integrate.mjs" : undefined,
         },
         `${name}:${step.step} is not bound to its contract`,
       );
     }
   }
-  assert.equal(count, 28);
+  assert.equal(count, 18);
 });
 
-test("every kind gate feeds template landing and Integrate", () => {
+test("one path makes a component: no chain has an older step, input or generator", () => {
+  const gone = /template|openeasel|generator|kind-matches|kind-decisions|recipe-requirements|reference/u;
   for (const name of Object.keys(chainOrders)) {
-    const chain = readJson(`atelier-engine/chains/${name}.chain.json`);
-    const gateIndex = chain.steps.findIndex((step) => step.step === "kind-gate");
-    const template = chain.steps[gateIndex + 1];
-    const templateLand = chain.steps[gateIndex + 2];
-    const integrate = chain.steps[gateIndex + 3];
-    assert.deepEqual(template.inputs, ["kind-decisions.json", "kind-matches.json", "wireframe.json", "reference"]);
-    assert.deepEqual(template.outputs, ["template-drafts.json"]);
-    assert.equal(templateLand.kind, "script");
-    assert.deepEqual(templateLand.inputs, ["template-drafts.json"]);
-    assert.deepEqual(templateLand.outputs, ["template-land.json"]);
-    assert.ok(integrate.inputs.includes("kind-decisions.json"));
-    assert.ok(integrate.inputs.includes("template-land.json"));
+    assert.doesNotMatch(readFileSync(path.join(root, `atelier-engine/chains/${name}.chain.json`), "utf8"), gone, name);
   }
 });
 
-test("every chain with Generate and Assemble gives Generate both mapping inputs", () => {
+test("the pause for a new component comes before Integrate, and Generate and Finish read what the cards need", () => {
   for (const name of Object.keys(chainOrders)) {
-    const chain = readJson(`atelier-engine/chains/${name}.chain.json`);
-    if (!chain.steps.some((step) => step.step === "assemble")) continue;
-    const generate = chain.steps.find((step) => step.step === "generate");
-    assert.ok(generate.inputs.includes("match.json"), `${name}:generate is missing match.json`);
-    assert.ok(generate.inputs.includes("kind-decisions.json"), `${name}:generate is missing kind-decisions.json`);
+    const { steps } = readJson(`atelier-engine/chains/${name}.chain.json`);
+    const at = steps.findIndex((step) => step.step === "kind-gate");
+    const [gate, integrate, generate] = steps.slice(at, at + 3);
+    assert.deepEqual(gate.inputs, ["job.json", "card-needs.json"], name);
+    assert.ok(integrate.inputs.includes("card-decisions.json"), name);
+    assert.deepEqual(generate.inputs, ["job.json", "card-decisions.json", "integrate.json"], name);
+    const last = steps.at(-1);
+    if (last.step === "finish") assert.ok(last.inputs.includes("generated-components.json"), name);
   }
 });
 
@@ -375,7 +263,9 @@ test("assemble instructions preserve mapped components and original app-kit mark
   const instructions = readFileSync(path.join(root, "atelier-engine/contracts/assemble.instructions.md"), "utf8");
   assert.match(instructions, /needComponents/iu);
   assert.match(instructions, /variant and props/iu);
-  assert.match(instructions, /contentSlot[^\n]*visible content[^\n]*children/iu);
+  assert.match(instructions, /slot that takes any content gets the original content/iu);
+  assert.ok(instructions.includes("caelos-design-system-catalog/components/<platform>"));
+  assert.doesNotMatch(instructions, /template|contentSlot|emptyComponents|`via`/iu);
   assert.match(instructions, /never replace visible content with nothing/iu);
   assert.match(instructions, /native props/iu);
   assert.match(instructions, /kit-button[^\n]*variant/iu);
@@ -426,7 +316,7 @@ test("every diagnose step receives the need signatures and behaviour observation
     const diagnose = chain.steps.find((step) => step.step === "diagnose");
     assert.deepEqual(
       diagnose.inputs,
-      ["wireframe.json", "match.json", "behaviours.json"],
+      ["job.json", "wireframe.json", "match.json", "behaviours.json"],
       `${name}:diagnose must receive its signature inputs`,
     );
   }

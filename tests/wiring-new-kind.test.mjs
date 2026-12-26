@@ -8,6 +8,8 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { NOTICE_LINE } from './helpers/written-cards.mjs';
+
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const fixture = path.join(repository, 'tests', 'fixtures', 'new-kind-wiring');
 const appFixture = path.join(repository, 'tests', 'fixtures', 'engine-finish', 'app');
@@ -34,23 +36,6 @@ async function prepare(t, id) {
     GIT_AUTHOR_NAME: 'new-kind-test', GIT_AUTHOR_EMAIL: 'new-kind@example.invalid',
     GIT_COMMITTER_NAME: 'new-kind-test', GIT_COMMITTER_EMAIL: 'new-kind@example.invalid',
   };
-  const controlsFile = path.join(clone, 'token_catalog', '02-controls.tokens.json');
-  const controls = JSON.parse(readFileSync(controlsFile, 'utf8'));
-  controls.controls.shared.switch = {
-    $description: 'Fixture switch control awaiting its kind contract.',
-    $extensions: { 'app.caelos': { lifecycle: 'placeholder' } },
-    track: {
-      $type: 'color',
-      $value: '{primitives.shared.surface.button.bed}',
-      $extensions: { 'app.caelos': { lifecycle: 'placeholder' } },
-    },
-    thumb: {
-      $type: 'color',
-      $value: '{primitives.shared.typography.tone.default}',
-      $extensions: { 'app.caelos': { lifecycle: 'placeholder' } },
-    },
-  };
-  writeFileSync(controlsFile, `${JSON.stringify(controls, null, 2)}\n`);
   for (const key of Object.keys(gitEnv)) if (key.startsWith('GIT_') && !key.startsWith('GIT_AUTHOR_') && !key.startsWith('GIT_COMMITTER_')) delete gitEnv[key];
   requireSuccess(run('git', ['init', '--quiet'], clone, gitEnv), 'git init');
   requireSuccess(run('git', ['config', 'gc.auto', '0'], clone, gitEnv), 'git config gc.auto');
@@ -75,20 +60,23 @@ async function prepare(t, id) {
   requireSuccess(run('git', ['commit', '--quiet', '-m', 'app fixture'], app, gitEnv), 'app git commit');
 
   mkdirSync(job);
-  writeFileSync(path.join(job, 'job.json'), `${JSON.stringify({ id, chain: 'apply-try', platform: 'mobile', app: { folder: app } }, null, 2)}\n`);
-  writeFileSync(path.join(job, 'source-screen'), '<button id="switch-control" role="switch" aria-label="Enable" onClick={handleToggle}>Enable</button>\n');
+  writeFileSync(path.join(job, 'job.json'), `${JSON.stringify({ id, chain: 'apply-try', platform: 'desktop', app: { folder: app } }, null, 2)}\n`);
+  writeFileSync(path.join(job, 'source-screen'), `export default function Screen() {
+  function handleSave() {}
+  return <main><p id="saved-notice" role="status" aria-label="Saved">Saved</p><button id="save-action" onClick={handleSave}>Save</button></main>;
+}
+`);
   writeFileSync(path.join(job, 'behaviours.json'), `${JSON.stringify({
     screen: 'source-screen',
     lines: [{
-      id: 'toggle-setting', kind: 'action', handler: 'handleToggle',
-      steps: [{ do: 'click', role: 'switch', name: 'Enable' }, { do: 'expect', role: 'switch', name: 'Enable', expect: 'visible' }],
+      id: 'save-note', kind: 'action', handler: 'handleSave',
+      steps: [{ do: 'click', role: 'button', name: 'Save' }, { do: 'expect', role: 'status', name: 'Saved', expect: 'visible' }],
     }],
   }, null, 2)}\n`);
-  writeFileSync(path.join(job, 'reference'), 'switch reference\n');
   const server = fork(path.join(repository, 'tests', 'fixtures', 'engine-try', 'http-server.mjs'), [], {
     env: {
       ...process.env,
-      CAELOS_FIXTURE_PAGE: '<!doctype html><button role="switch" aria-label="Enable">Enable</button>',
+      CAELOS_FIXTURE_PAGE: '<!doctype html><p role="status" aria-label="Saved">Saved</p><button>Save</button>',
     },
     stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
   });
@@ -102,18 +90,20 @@ async function prepare(t, id) {
     originalUrl: serverUrl,
     rebuiltUrl: serverUrl,
     commit: '0123456789abcdef0123456789abcdef01234567',
-    pageStates: [{ name: 'focus-visible', before: [] }],
+    pageStates: [{ name: 'rest', before: [] }],
   }, null, 2)}\n`);
 
   const { runJob } = await import(pathToFileURL(path.join(clone, 'atelier-engine', 'lib', 'run.mjs')).href);
   const runWithFake = () => {
-    const previous = process.env.CAELOS_CODEX_COMMAND;
-    process.env.CAELOS_CODEX_COMMAND = path.join(fixture, 'fake-codex.mjs');
+    const before = { ...process.env };
+    Object.assign(process.env, { CAELOS_CODEX_COMMAND: path.join(fixture, 'fake-codex.mjs'), CAELOS_FAKE_CARD: NOTICE_LINE.text });
     try {
       return runJob(job, { model: 'gpt-5.6-sol', catalogCheck: () => {} });
     } finally {
-      if (previous === undefined) delete process.env.CAELOS_CODEX_COMMAND;
-      else process.env.CAELOS_CODEX_COMMAND = previous;
+      for (const name of ['CAELOS_CODEX_COMMAND', 'CAELOS_FAKE_CARD']) {
+        if (before[name] === undefined) delete process.env[name];
+        else process.env[name] = before[name];
+      }
     }
   };
   return { clone, job, app, gitEnv, runWithFake };
@@ -123,45 +113,41 @@ function events(job) {
   return readFileSync(path.join(job, 'events.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
 }
 
+const read = (job, name) => JSON.parse(readFileSync(path.join(job, name), 'utf8'));
+
 async function pauseAndConfirm(t, answer) {
-  const work = await prepare(t, `new-kind-${answer.replace(':', '-')}`);
+  const work = await prepare(t, `new-kind-${answer.replace(/[:.]/gu, '-')}`);
   const paused = work.runWithFake();
   assert.equal(paused.complete, false);
   assert.ok(readFileSync(path.join(work.job, 'kind-confirm.md'), 'utf8').startsWith(pinnedHeader));
-  assert.equal(existsSync(path.join(work.clone, 'templates', 'switch.mjs')), false);
+  assert.equal(existsSync(path.join(work.job, 'integrate.json')), false, 'no card is drafted before the answer');
   requireSuccess(run(process.execPath, [path.join(work.clone, 'atelier-engine', 'cli.mjs'), 'confirm', '--job', work.job, `1=${answer}`], work.clone, work.gitEnv), 'ae confirm');
   return work;
 }
 
-test('a confirmed switch kind is templated, generated, assembled, and landed', async (t) => {
-  const work = await pauseAndConfirm(t, 'new:switch');
-  const result = work.runWithFake();
-  assert.equal(result.complete, true);
+test('a confirmed new component is drafted, landed, built, assembled and put in the app', async (t) => {
+  const work = await pauseAndConfirm(t, `new:${NOTICE_LINE.id}`);
+  assert.equal(work.runWithFake().complete, true);
   assert.ok(events(work.job).some((event) => event.kind === 'run.end' && event.status === 'ok'));
-  assert.deepEqual(JSON.parse(readFileSync(path.join(work.job, 'template-land.json'), 'utf8')).landed, [
-    { kind: 'switch', action: 'new', file: 'templates/switch.mjs' },
-  ]);
-  assert.equal(existsSync(path.join(work.clone, 'templates', 'switch.mjs')), true);
-  const templateCommit = run('git', ['log', '-1', '--format=%H', '--', 'templates/switch.mjs'], work.clone, work.gitEnv).stdout.trim();
-  assert.ok(templateCommit);
-  assert.equal(events(work.job).find((event) => event.kind === 'node.enter' && event.node === 'integrate').base, templateCommit);
-  assert.equal(JSON.parse(readFileSync(path.join(work.job, 'integrate.json'), 'utf8')).drafts[0].recipe.kind, 'switch');
-  const generated = JSON.parse(readFileSync(path.join(work.job, 'generated-components.json'), 'utf8'));
-  assert.ok(generated.generated.includes('generated/components/Switch.tsx'), JSON.stringify(generated));
-  assert.equal(existsSync(path.join(work.clone, 'generated', 'components', 'Switch.tsx')), true);
-  assert.match(JSON.parse(readFileSync(path.join(work.job, 'assemble.json'), 'utf8')).source, /import \{ Switch \}/u);
-  assert.equal(existsSync(path.join(work.app, 'app', 'new-kind', 'page.tsx')), true);
-  requireSuccess(run('npm', ['run', 'check:kinds'], work.clone, work.gitEnv), 'check:kinds');
+  const { landed, drafts, gaps } = read(work.job, 'generated-components.json');
+  assert.deepEqual([landed.map(({ id, component, needs }) => ({ id, component, needs })), drafts, gaps],
+    [[{ id: NOTICE_LINE.id, component: 'NoticeLine', needs: ['saved-notice'] }], [], []]);
+  const card = `recipes/${NOTICE_LINE.id}.yaml`;
+  assert.equal(readFileSync(path.join(work.clone, card), 'utf8'), NOTICE_LINE.text);
+  // Assemble works on the commit that has the card and its component.
+  const cardCommit = run('git', ['log', '-1', '--format=%H', '--', card], work.clone, work.gitEnv).stdout.trim();
+  assert.equal(events(work.job).find((event) => event.kind === 'node.enter' && event.node === 'assemble').base, cardCommit);
+  assert.match(readFileSync(path.join(work.app, 'app', 'new-kind', 'page.tsx'), 'utf8'), /import \{ Button, NoticeLine \} from 'caelos-design-system-catalog\/components\/desktop'/u);
 });
 
-test('not-now skips the template and records a neededKind gap', async (t) => {
+test('not-now drafts nothing: the page keeps its own markup, and the gap says why', async (t) => {
   const work = await pauseAndConfirm(t, 'not-now');
-  const result = work.runWithFake();
-  assert.equal(result.complete, true);
-  assert.ok(events(work.job).some((event) => event.kind === 'run.end' && event.status === 'ok'));
-  assert.equal(existsSync(path.join(work.clone, 'templates', 'switch.mjs')), false);
-  assert.deepEqual(JSON.parse(readFileSync(path.join(work.job, 'template-land.json'), 'utf8')).landed, []);
-  const integrate = JSON.parse(readFileSync(path.join(work.job, 'integrate.json'), 'utf8'));
-  assert.deepEqual(integrate.drafts, []);
-  assert.equal(integrate.gaps[0].neededKind, 'switch');
+  assert.equal(work.runWithFake().complete, true);
+  assert.deepEqual(read(work.job, 'integrate.json').rows, []);
+  const { landed, drafts, gaps } = read(work.job, 'generated-components.json');
+  assert.deepEqual([landed, drafts], [[], []]);
+  assert.deepEqual(gaps.map(({ name, needs, reason }) => ({ name, needs, reason })), [{
+    name: 'notice-line', needs: ['saved-notice'], reason: 'notice-line is not in the design system, and the answer was not now' }]);
+  assert.match(readFileSync(path.join(work.app, 'app', 'new-kind', 'page.tsx'), 'utf8'), /<p role="status"/u);
+  assert.equal(existsSync(path.join(work.clone, `recipes/${NOTICE_LINE.id}.yaml`)), false);
 });

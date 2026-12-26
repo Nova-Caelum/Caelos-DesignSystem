@@ -10,7 +10,6 @@ import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { parseJsonSchema, validateJsonOutput } from '../atelier-engine/lib/clean-run.mjs';
-import { giveOlderButton } from './helpers/older-button.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const fixtures = path.join(repository, 'tests', 'fixtures', 'apply-wiring');
@@ -47,7 +46,6 @@ test('creative-try runs a brief-built job through land end to end', async (t) =>
     recursive: true,
     filter: (source) => !['node_modules', '.git'].includes(path.basename(source)),
   });
-  giveOlderButton(clone);
   const gitEnv = { ...process.env, GIT_AUTHOR_NAME: 'wiring-test', GIT_AUTHOR_EMAIL: 'wiring-test@example.invalid', GIT_COMMITTER_NAME: 'wiring-test', GIT_COMMITTER_EMAIL: 'wiring-test@example.invalid' };
   for (const key of Object.keys(gitEnv)) if (key.startsWith('GIT_') && !key.startsWith('GIT_AUTHOR_') && !key.startsWith('GIT_COMMITTER_')) delete gitEnv[key];
   runSuccessfully('git', ['init', '--quiet'], clone, gitEnv, 'git init');
@@ -92,7 +90,7 @@ test('creative-try runs a brief-built job through land end to end', async (t) =>
   const previousExpectedComponent = process.env.CAELOS_EXPECTED_GENERATED_COMPONENT;
   let result;
   process.env.CAELOS_CODEX_COMMAND = path.join(fixtures, 'fake-codex.mjs');
-  process.env.CAELOS_EXPECTED_GENERATED_COMPONENT = 'generated/components/Button.tsx';
+  process.env.CAELOS_EXPECTED_GENERATED_COMPONENT = 'generated/components/desktop/Button.tsx';
   try {
     result = runJob(job, { model: 'gpt-5.6-sol', catalogCheck: () => {} });
   } finally {
@@ -119,20 +117,14 @@ test('creative-try runs a brief-built job through land end to end', async (t) =>
   assert.equal(runSuccessfully('git', ['status', '--porcelain'], app, gitEnv).stdout.trim(), '');
 
   const chain = JSON.parse(readFileSync(path.join(clone, 'atelier-engine', 'chains', 'creative-try.chain.json'), 'utf8'));
-  const diagnose = chain.steps.find((step) => step.step === 'diagnose');
-  const kindGate = chain.steps.find((step) => step.step === 'kind-gate');
-  const template = chain.steps.find((step) => step.step === 'template');
-  const templateLand = chain.steps.find((step) => step.step === 'template-land');
-  const integrate = chain.steps.find((step) => step.step === 'integrate');
-  assert.deepEqual(diagnose.outputs, ['recipe-requirements.json', 'kind-matches.json']);
-  assert.deepEqual(kindGate.inputs, ['kind-matches.json']);
-  assert.deepEqual(kindGate.outputs, ['kind-decisions.json', 'kind-confirm.md', 'kind-confirm.json']);
-  assert.deepEqual(template.inputs, ['kind-decisions.json', 'kind-matches.json', 'wireframe.json', 'reference']);
-  assert.deepEqual(template.outputs, ['template-drafts.json']);
-  assert.deepEqual(templateLand.inputs, ['template-drafts.json']);
-  assert.deepEqual(templateLand.outputs, ['template-land.json']);
-  assert.ok(integrate.inputs.includes('kind-decisions.json'));
-  assert.ok(integrate.inputs.includes('template-land.json'));
+  // There is no screen to draft a card from. The component without a card is a gap that says why, and no model is asked.
+  assert.equal(events.some(({ node, model }) => node === 'integrate' && model), false);
+  assert.equal(existsSync(path.join(job, 'integrate')), false);
+  const { landed: cards, drafts, gaps, needComponents } = JSON.parse(readFileSync(path.join(job, 'generated-components.json'), 'utf8'));
+  assert.deepEqual([cards, drafts], [[], []]);
+  assert.deepEqual(gaps.map(({ id, needs }) => ({ id, needs })), [{ id: 'units.chat.composer-root', needs: ['primary-action'] }]);
+  assert.match(gaps[0].reason, /no source screen/u);
+  assert.equal(needComponents.find(({ need }) => need === 'stop-action').component, 'Button');
   for (const step of chain.steps) {
     for (const output of step.outputs) {
       assert.equal(existsSync(path.join(job, output)), true, `${step.step} did not write ${output}`);

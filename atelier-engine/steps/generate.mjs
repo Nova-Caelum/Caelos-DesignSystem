@@ -1,18 +1,24 @@
+// Generate: tries each drafted card with the reader, the writer and the strict audit. A card that builds lands in recipes/,
+// and is committed with its files. A card that does not build changes nothing in the checkout: it stays in the job's
+// drafts/ folder, with every reason and the next step for each.
 import { spawnSync } from 'node:child_process';
 import {
-  existsSync, readFileSync, readdirSync, realpathSync, writeFileSync,
+  existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync,
 } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildLockContext } from '../../scripts/build-lock.mjs';
 import { shrinkKindBaseline } from '../../scripts/check-kinds.mjs';
-import { loadTemplates } from '../../scripts/generate-components.mjs';
+import { camel } from '../lib/card-parts.mjs';
+import { checkDrafts, openBrowser } from '../lib/draft-check.mjs';
+import { loadRecipes } from '../lib/recipe.mjs';
 
 const appExtension = 'app.caelos';
 const repositoryRoot = realpathSync(fileURLToPath(new URL('../..', import.meta.url)));
 const catalogDirectory = path.join(repositoryRoot, 'token_catalog');
-const catalogSchema = path.join(catalogDirectory, 'recipe.schema.json');
 const tierFilePattern = /^0[0-5]-.*\.tokens\.json$/u;
+// What a landed card changes, and what its commit holds.
+const OUTPUT = ['recipes', 'token_catalog', 'generated'];
 
 function fail(message) {
   throw new Error(message);
@@ -54,29 +60,6 @@ export function entryMatches(catalog, segments) {
     .filter(({ entry }) => entry !== undefined);
 }
 
-function validateDraft(draft, jobId) {
-  if (!object(draft) || typeof draft.entry !== 'string' || !draft.entry.trim()) {
-    fail('a draft has no entry name; fix Integrate output and run generate again');
-  }
-  const segments = draft.entry.split('.');
-  if (segments.length !== 3 || segments.some((segment) => !segment)) {
-    fail(`draft ${draft.entry} is not a three-segment catalog entry; fix Integrate output and run generate again`);
-  }
-  if (!Number.isInteger(draft.tier) || draft.tier < 0 || draft.tier > 5) {
-    fail(`draft ${draft.entry} has invalid tier ${JSON.stringify(draft.tier)}; fix Integrate output and run generate again`);
-  }
-  if (!object(draft.recipe)) {
-    fail(`draft ${draft.entry} has no recipe object; fix Integrate output and run generate again`);
-  }
-  if (draft.recipe.lifecycle !== 'draft') {
-    fail(`draft ${draft.entry} must have lifecycle "draft"; fix Integrate output and run generate again`);
-  }
-  if (draft.recipe.draftedBy !== jobId) {
-    fail(`draft ${draft.entry} has draftedBy ${JSON.stringify(draft.recipe.draftedBy)}, not job ${jobId}; fix Integrate output and run generate again`);
-  }
-  return segments;
-}
-
 function matchingNewEntryFile(catalog, draft, segments) {
   const candidates = catalog.filter((input) => input.tier === draft.tier && Object.hasOwn(input.value, segments[0]));
   if (candidates.length !== 1) {
@@ -98,70 +81,6 @@ function installRecipe(entry, recipe) {
 
 function copyJson(value) {
   return JSON.parse(JSON.stringify(value));
-}
-
-function rememberLanding(landings, input, segments, entry) {
-  const name = segments.join('.');
-  if (!landings.has(name)) {
-    landings.set(name, {
-      input,
-      segments,
-      existed: entry !== undefined,
-      original: entry === undefined ? undefined : copyJson(entry),
-    });
-  }
-}
-
-function applyDrafts(catalog, drafts, jobId) {
-  const landings = new Map();
-  for (const draft of drafts) {
-    const segments = validateDraft(draft, jobId);
-    const matches = entryMatches(catalog, segments);
-    if (matches.length > 1) {
-      fail(`draft ${draft.entry} exists in more than one catalog file; fix the catalog duplication before running generate again`);
-    }
-
-    if (draft.case === 'complete-existing') {
-      if (matches.length === 0) {
-        fail(`complete-existing draft ${draft.entry} does not exist in the catalog; fix Integrate's output to name an existing entry or use new-entry`);
-      }
-      if (matches[0].input.tier !== draft.tier) {
-        fail(`complete-existing draft ${draft.entry} says tier ${draft.tier}, but the entry is in tier ${matches[0].input.tier}; fix Integrate's output`);
-      }
-      rememberLanding(landings, matches[0].input, segments, matches[0].entry);
-      installRecipe(matches[0].entry, draft.recipe);
-      matches[0].input.dirty = true;
-      continue;
-    }
-
-    if (draft.case === 'new-entry' && matches.length) {
-      fail(`new-entry draft ${draft.entry} already exists in the catalog; fix Integrate's output to use complete-existing`);
-    }
-    if (draft.case !== 'new-entry' && draft.case !== 'paint-support') {
-      fail(`draft ${draft.entry} has unknown case ${JSON.stringify(draft.case)}; fix Integrate output and run generate again`);
-    }
-    if (matches.length) {
-      if (matches[0].input.tier !== draft.tier) {
-        fail(`paint-support draft ${draft.entry} says tier ${draft.tier}, but the entry is in tier ${matches[0].input.tier}; fix Integrate's output`);
-      }
-      rememberLanding(landings, matches[0].input, segments, matches[0].entry);
-      installRecipe(matches[0].entry, draft.recipe);
-      matches[0].input.dirty = true;
-      continue;
-    }
-
-    const input = matchingNewEntryFile(catalog, draft, segments);
-    const parent = entryAt(input.value, segments.slice(0, -1));
-    if (!object(parent)) {
-      fail(`new draft ${draft.entry} has no existing parent ${segments.slice(0, -1).join('.')} in ${input.name}; fix Integrate output and run generate again`);
-    }
-    rememberLanding(landings, input, segments, undefined);
-    const entry = {};
-    installRecipe(entry, draft.recipe);
-    parent[segments.at(-1)] = entry;
-    input.dirty = true;
-  }
-  return landings;
 }
 
 // Typed token proposals have a variable path depth, unlike component recipes.
@@ -219,165 +138,6 @@ function run(command, args, label, fix) {
   return result;
 }
 
-function restoreLanding(landing) {
-  const parent = entryAt(landing.input.value, landing.segments.slice(0, -1));
-  if (!object(parent)) {
-    fail(`cannot restore refused draft ${landing.segments.join('.')} because its catalog parent changed; restore the catalog entry and run generate again`);
-  }
-  const leaf = landing.segments.at(-1);
-  if (landing.existed) parent[leaf] = copyJson(landing.original);
-  else delete parent[leaf];
-  landing.input.dirty = true;
-}
-
-async function checkAndRestoreDrafts(catalog, drafts, landings) {
-  const refusedEntries = new Set();
-  const reasonsByEntry = new Map();
-  const refusalLine = /^tier ([0-5]) entry (.+?): .+$/u;
-  const unknownReference = /^Unknown token reference: (.+)$/u;
-
-  while (true) {
-    const { changeResolver } = await buildLockContext(catalogDirectory, catalogSchema);
-    const refusedThisPass = new Map();
-    for (const draft of drafts.filter(({ entry }) => !refusedEntries.has(entry))) {
-      try {
-        changeResolver.resolveEntry(draft.entry);
-      } catch (error) {
-        const match = unknownReference.exec(error.message);
-        if (!match) throw error;
-        refusedThisPass.set(draft.entry, `unknown token reference {${match[1]}}`);
-      }
-    }
-    if (!refusedThisPass.size) break;
-    for (const [entry, reason] of refusedThisPass) {
-      refusedEntries.add(entry);
-      reasonsByEntry.set(entry, [reason]);
-      restoreLanding(landings.get(entry));
-    }
-    writeCatalog(catalog);
-  }
-
-  function runRefusalCheck({ args, label, causes }) {
-    for (let pass = 1; pass <= 3; pass += 1) {
-      const result = spawnSync(process.execPath, args, {
-        cwd: repositoryRoot,
-        encoding: 'utf8',
-        env: process.env,
-        stdio: ['ignore', 'pipe', 'pipe'],
-      });
-      if (result.status === 0) return;
-      if (result.error || result.signal) {
-        fail(processFailure(result, label, 'fix the checker execution failure, then run generate again'));
-      }
-
-      const output = String(result.stderr || result.stdout || '').trim();
-      const found = causes(output);
-      const unrelated = found.filter(({ entries }) => !entries.some((entry) => landings.has(entry)));
-      const drafted = new Map();
-      for (const cause of found) {
-        for (const entry of cause.entries.filter((name) => landings.has(name) && !refusedEntries.has(name))) {
-          drafted.set(entry, [...(drafted.get(entry) ?? []), cause.line]);
-        }
-      }
-      if (result.status !== 1 || unrelated.length || !drafted.size) {
-        fail(processFailure(result, label, `fix the unrelated catalog refusal, then run generate again`));
-      }
-      if (pass === 3) {
-        fail(processFailure(result, `${label} after 3 passes`, 'fix the repeated catalog refusal, then run generate again'));
-      }
-      for (const [entry, reasons] of drafted) {
-        refusedEntries.add(entry);
-        reasonsByEntry.set(entry, reasons);
-        restoreLanding(landings.get(entry));
-      }
-      writeCatalog(catalog);
-    }
-    fail(`${label} did not complete within 3 passes; fix the catalog refusal and run generate again`);
-  }
-
-  runRefusalCheck({
-    args: [
-      path.join(repositoryRoot, 'scripts', 'check-recipes.mjs'),
-      '--base', 'HEAD',
-      '--candidate', repositoryRoot,
-      '--git-root', repositoryRoot,
-    ],
-    label: 'recipe check',
-    causes(output) {
-      return output.split(/\r?\n/u).filter(Boolean).map((line) => {
-        const match = refusalLine.exec(line);
-        return { line, entries: match ? [match[2]] : [] };
-      });
-    },
-  });
-
-  runRefusalCheck({
-    args: [
-      path.join(repositoryRoot, 'scripts', 'check-duplicates.mjs'),
-      '--base', 'HEAD',
-      '--candidate', repositoryRoot,
-      '--git-root', repositoryRoot,
-    ],
-    label: 'duplicate check',
-    causes(output) {
-      const causesFound = [];
-      for (const line of output.split(/\r?\n/u).filter(Boolean)) {
-        const empty = /^(?:Added empty|Newly emptied) (?:entry|variant): (.+)$/u.exec(line);
-        const duplicate = /^Duplicate (?:entries|variants): (.+)$/u.exec(line);
-        const names = empty ? [empty[1]] : duplicate ? duplicate[1].split(' and ') : [];
-        if (names.length) {
-          causesFound.push({
-            line,
-            entries: names.map((name) => name.split('#')[0]),
-          });
-        }
-      }
-      return causesFound;
-    },
-  });
-
-  return {
-    landedDrafts: drafts.filter(({ entry }) => !refusedEntries.has(entry)),
-    refusedDrafts: drafts
-      .filter(({ entry }) => refusedEntries.has(entry))
-      .map((draft) => ({
-        entry: draft.entry,
-        tier: draft.tier,
-        case: draft.case,
-        reasons: reasonsByEntry.get(draft.entry),
-      })),
-  };
-}
-
-function assertApprovedNewKindsHaveEntries(catalog, kindDecisions, gaps) {
-  if (!Array.isArray(kindDecisions.needs)) return;
-  const needsByKind = new Map();
-  for (const { need, decision } of kindDecisions.needs) {
-    const kind = typeof decision === 'string' ? /^new (.+)$/u.exec(decision)?.[1] : undefined;
-    if (!kind) continue;
-    needsByKind.set(kind, [...(needsByKind.get(kind) ?? []), need]);
-  }
-  if (!needsByKind.size) return;
-
-  const counts = new Map();
-  function countKinds(value) {
-    if (!object(value)) return;
-    const kind = value.$extensions?.[appExtension]?.kind;
-    if (typeof kind === 'string') counts.set(kind, (counts.get(kind) ?? 0) + 1);
-    for (const child of Object.values(value)) countKinds(child);
-  }
-  for (const { value } of catalog) countKinds(value);
-
-  const recordedGaps = Array.isArray(gaps) ? gaps : [];
-  const missing = [...needsByKind].filter(([kind]) => !counts.has(kind));
-  if (!missing.length) return;
-  fail(missing.map(([kind, needs]) => {
-    const gap = recordedGaps.find((item) => needs.includes(item?.need) && typeof item.detail === 'string');
-    const detail = gap ? gap.detail.slice(0, 200) : 'no gap recorded';
-    return `generate step: approved new kind "${kind}" has no catalog entry (needs: ${needs.join(', ')}; integrate said: ${detail}). Next: give the kind a catalog entry (supply the missing values), or answer the kind gate differently.`;
-  }).join('\n'));
-}
-
 function configuredIdentity() {
   for (const field of ['user.name', 'user.email']) {
     const result = spawnSync('git', ['config', '--get', field], {
@@ -392,209 +152,192 @@ function configuredIdentity() {
   }
 }
 
-function commitGeneratedOutput(jobId) {
-  const paths = ['token_catalog', 'generated'];
-  run('git', ['add', '--', ...paths], 'git add generated output', 'fix the repository index, then run generate again');
-  const staged = spawnSync('git', ['diff', '--cached', '--quiet', '--', ...paths], {
-    cwd: repositoryRoot,
-    encoding: 'utf8',
-    env: process.env,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
+function commitOutput(jobId, ids) {
+  run('git', ['add', '--all', '--', ...OUTPUT], 'git add of the landed cards', 'fix the repository index, then run generate again');
+  const staged = spawnSync('git', ['diff', '--cached', '--quiet', '--', ...OUTPUT], { cwd: repositoryRoot, encoding: 'utf8' });
   if (staged.status === 0) return;
-  if (staged.status !== 1) {
-    fail(processFailure(staged, 'git staged output check', 'fix the repository index, then run generate again'));
-  }
+  if (staged.status !== 1) fail(processFailure(staged, 'git staged output check', 'fix the repository index, then run generate again'));
   configuredIdentity();
   run(
-    'git', ['commit', '--only', '-m', `engine: ${jobId} drafts and generated components`, '--', ...paths],
-    'git commit generated output',
+    'git', ['commit', '--only', '-m', `engine: ${jobId} lands ${ids.join(', ')}`, '--', ...OUTPUT],
+    'git commit of the landed cards',
     'fix the hook failure or configure user.name and user.email, then run generate again',
   );
 }
 
-function identifier(value) {
-  const words = value
-    .replace(/([a-z0-9])([A-Z])/gu, '$1 $2')
-    .split(/[^A-Za-z0-9]+/u)
-    .filter(Boolean);
-  const name = words.map((word) => word[0].toUpperCase() + word.slice(1)).join('');
-  return /^\d/u.test(name) ? `Component${name}` : name;
-}
-
-function generatedFiles(drafts) {
-  const drafted = new Set(drafts.map(({ entry }) => entry));
-  return [...drafted].flatMap((entry) => {
-    const base = identifier(entry.split('.').at(-1));
-    return ['tsx', 'css']
-      .map((extension) => path.join('generated', 'components', `${base}.${extension}`))
-      .filter((file) => existsSync(path.join(repositoryRoot, file)))
-      .map((file) => file.split(path.sep).join('/'));
-  }).sort();
-}
-
-function cssHasOnlyComments(source) {
-  return source.replace(/\/\*[\s\S]*?\*\//gu, '').trim() === '';
-}
-
-function exportedComponents(catalog, templates) {
-  const directory = path.join(repositoryRoot, 'generated', 'components');
-  const index = readFileSync(path.join(directory, 'index.ts'), 'utf8');
-  const exportPattern = /^export \{ ([A-Za-z_$][\w$]*) \} from ['"]\.\/([^'"]+)['"];$/gmu;
-  const components = [];
-  const usableComponents = [];
-  const emptyComponents = [];
-  for (const [, component, moduleName] of index.matchAll(exportPattern)) {
-    const source = readFileSync(path.join(directory, `${moduleName}.tsx`), 'utf8');
-    const entries = [...source.matchAll(/data-entry=["']([^"']+)["']/gu)].map((match) => match[1]);
-    const uniqueEntries = [...new Set(entries)];
-    if (uniqueEntries.length !== 1) {
-      fail(`generated component ${component} must contain exactly one data-entry value; fix the component generator and run generate again`);
+// The checkout as it is now. The function puts back every byte of the output folders, and the index.
+function remember() {
+  const read = () => new Map(OUTPUT.flatMap((folder) => readdirSync(path.join(repositoryRoot, folder), { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile()).map((entry) => path.join(entry.parentPath, entry.name))).map((file) => [file, readFileSync(file)]));
+  const files = read();
+  const index = path.resolve(repositoryRoot, run('git', ['rev-parse', '--git-path', 'index'], 'git index path', 'run generate in a Git checkout').stdout.trim());
+  const staged = readFileSync(index);
+  return () => {
+    for (const [file, bytes] of read()) {
+      if (!files.has(file)) rmSync(file);
+      else if (!bytes.equals(files.get(file))) writeFileSync(file, files.get(file));
     }
-    const record = { entry: uniqueEntries[0], component };
-    const kind = componentKind(catalog, record);
-    const template = templates.get(kind);
-    const css = readFileSync(path.join(directory, `${moduleName}.css`), 'utf8');
-    const empty = template?.contract?.contentSlot !== true
-      && !/<svg(?:\s|>)/iu.test(source)
-      && cssHasOnlyComments(css);
-    components.push(record);
-    if (empty) emptyComponents.push(record);
-    else usableComponents.push(record);
-  }
-  return { components, usableComponents, emptyComponents };
+    for (const [file, bytes] of files) if (!existsSync(file)) writeFileSync(file, bytes);
+    writeFileSync(index, staged);
+  };
 }
 
-function componentKind(catalog, component) {
-  const matches = entryMatches(catalog, component.entry.split('.'));
-  if (matches.length !== 1) return undefined;
-  return matches[0].entry?.$extensions?.[appExtension]?.kind;
+// An entry that still builds a component from an older recipe (`kind`): its card takes that place. The rest of the entry
+// stays, because it can hold a decision.
+function giveWayToCard(root, id) {
+  const holder = readdirSync(path.join(root, 'token_catalog')).filter((name) => tierFilePattern.test(name)).map((name) => path.join(root, 'token_catalog', name))
+    .map((file) => ({ file, value: JSON.parse(readFileSync(file, 'utf8')) }))
+    .find(({ value }) => entryAt(value, id.split('.'))?.$extensions?.[appExtension]?.kind !== undefined);
+  if (!holder) return false;
+  delete entryAt(holder.value, id.split('.')).$extensions[appExtension].kind;
+  writeFileSync(holder.file, `${JSON.stringify(holder.value, null, 2)}\n`);
+  // The list of older recipes has one line for each entry.
+  const listFile = path.join(root, 'token_catalog/older-recipes.json');
+  const lines = readFileSync(listFile, 'utf8').split('\n');
+  const at = lines.findIndex((line) => line.trimStart().startsWith(`${JSON.stringify(id)}: `));
+  if (at >= 0) {
+    const [, start, listed, comma] = /^(\s*"[^"]+": )(\{.*\})(,?)$/u.exec(lines[at]);
+    const { card, fields, ...rest } = JSON.parse(listed);
+    lines[at] = `${start}${JSON.stringify({ fields: fields.filter((field) => field !== 'kind'), ...rest })}${comma}`;
+    writeFileSync(listFile, lines.join('\n'));
+  }
+  return true;
 }
 
-function mapNeeds(catalog, components, matchOutput, kindDecisions) {
-  if (!Array.isArray(matchOutput.matches)) {
-    fail('match.json matches is not an array; fix Match output and run generate again');
-  }
-  if (!Array.isArray(kindDecisions.needs)) {
-    fail('kind-decisions.json needs is not an array; rerun the kind gate and generate again');
-  }
-  const byEntry = new Map(components.map((component) => [component.entry, component]));
-  const byKind = new Map();
-  for (const component of components) {
-    const kind = componentKind(catalog, component);
-    if (typeof kind === 'string' && !byKind.has(kind)) byKind.set(kind, component);
-  }
-  const decisions = new Map(kindDecisions.needs.map(({ need, decision }) => [need, decision]));
-
-  return matchOutput.matches.flatMap(({ need, match }) => {
-    const entryComponent = byEntry.get(match);
-    if (entryComponent) {
-      return [{ need, component: entryComponent.component, entry: entryComponent.entry, via: 'entry' }];
-    }
-    const kind = /^(?:reuse|extend|new) (.+)$/u.exec(decisions.get(need) ?? '')?.[1];
-    const kindComponent = byKind.get(kind);
-    if (kindComponent && kindComponent.entry === match) {
-      return [{ need, component: kindComponent.component, entry: kindComponent.entry, via: 'kind' }];
-    }
-    return [{ need, entry: match, via: 'kept' }];
-  });
+// A card after the cards that it holds.
+export function innerFirst(cards) {
+  const holds = (text, id) => new RegExp(`\\b(?:component|isVariantOf):\\s*["']?${id.replaceAll('.', '\\.')}(?![\\w.-])`, 'u').test(text);
+  const placed = new Set();
+  const place = (card) => (placed.has(card) ? [] : [
+    ...(placed.add(card), cards.filter((other) => holds(card.card, other.id)).flatMap(place)), card]);
+  return cards.flatMap(place);
 }
 
-async function runAsStep(args) {
-  const flag = args.indexOf('--job');
-  const jobFolder = flag < 0 ? null : args[flag + 1];
-  if (args[0] !== 'generate' || !jobFolder) {
-    fail('usage: generate.mjs generate --job <folder>; pass the generate step and its job folder');
-  }
-  const job = readJson(path.join(jobFolder, 'job.json'), 'job.json');
-  const integrate = readJson(path.join(jobFolder, 'integrate.json'), 'integrate.json');
-  const matchOutput = readJson(path.join(jobFolder, 'match.json'), 'match.json');
-  const kindDecisions = readJson(path.join(jobFolder, 'kind-decisions.json'), 'kind-decisions.json');
-  if (typeof job.id !== 'string' || !job.id) fail('job.json has no id; add the job id and run generate again');
-  if (integrate.jobId !== job.id) {
-    fail(`integrate.json names job ${JSON.stringify(integrate.jobId)}, not ${job.id}; fix Integrate output and run generate again`);
-  }
-  if (!Array.isArray(integrate.drafts)) fail('integrate.json drafts is not an array; fix Integrate output and run generate again');
-  const dispositionsFile = path.join(jobFolder, 'dispositions.json');
-  const requirementsFile = path.join(jobFolder, 'recipe-requirements.json');
-  if (integrate.drafts.length === 0 && Array.isArray(integrate.gaps)
-    && integrate.gaps.length === 0 && existsSync(dispositionsFile)
-    && existsSync(requirementsFile)) {
-    const dispositions = readJson(dispositionsFile, 'dispositions.json');
-    const requirements = readJson(requirementsFile, 'recipe-requirements.json');
-    const entryByNeed = new Map(matchOutput.matches?.map(({ need, match }) => [need, match]));
-    const incompleteEntries = new Set((requirements.entries ?? [])
-      .filter(({ needsKind, missingFields, unknownKind }) => (
-        needsKind === true || unknownKind === true || missingFields?.length > 0
-      ))
-      .map(({ entry }) => entry));
-    const fill = Array.isArray(dispositions?.rows)
-      ? dispositions.rows.find(({ need, outcome }) => (
-        outcome === 'fill' && incompleteEntries.has(entryByNeed.get(need))
-      ))
-      : undefined;
-    if (fill) {
-      const field = fill.field ?? fill.property ?? '(unnamed field)';
-      fail(
-        `generate step: integrate.json has empty drafts and gaps, dropping dispositions.json fill item for need ${JSON.stringify(fill.need)} field ${JSON.stringify(field)}. Next: re-run Integrate.`,
-      );
-    }
-  }
+// What the screen shows on a line of the card that is still open. The model wrote it down as a gap.
+function shownAt(message, gaps) {
+  const found = gaps.find(({ line, shown }) => shown && message.startsWith(`${line.replace(/^fixed\.anatomy\./u, '')
+    .replace(/^fixed\.rules\.([^.]+)\./u, 'rule $1: ').replace(/\.([^.]+)$/u, ': $1')} `));
+  return found && { shown: found.shown, ...(found.source && { source: found.source }) };
+}
 
-  const catalog = catalogFiles();
-  const catalogBeforeLanding = new Map(catalog.map(({ file }) => [file, readFileSync(file, 'utf8')]));
-  let landed = false;
+const sentence = (text) => `${text.replace(/\.$/u, '')}.`;
+export const reasonLine = ({ message, shown, source, next }) => [
+  sentence(message), ...(shown ? [`The screen shows ${shown}${source ? ` (${source})` : ''}.`] : []), `Next: ${sentence(next)}`,
+].join(' ');
+
+function keepDraft(jobFolder, platform, { id, card, gaps }, reasons) {
+  const file = path.join('drafts', `${id}.yaml`);
+  mkdirSync(path.join(jobFolder, 'drafts'), { recursive: true });
+  writeFileSync(path.join(jobFolder, file), [
+    `# A draft of ${id} for ${platform}. It does not land, because:`, ...reasons.map((reason) => `# - ${reasonLine(reason).replace(/\s+/gu, ' ')}`), '', card,
+  ].join('\n'));
+  return { id, file, reasons, gaps };
+}
+
+// The rows without a component of a card on this platform. Each says why, and what a person can do.
+function gapOf({ id, name, needs, status, platform }, problem, waits) {
+  const [reason, next] = {
+    'other-platform': [`${id} has a card for the other platform only`, 'Decide if that card serves both platforms, or if this platform gets a component with its own id'],
+    new: [`${name} is not in the design system, and the answer was not now`, 'Answer new:<id> or reuse:<id> when you want a component for it'],
+    'no-card': [`${id} has no card. ${problem}`, 'Read the reason, then run Integrate again or write the card'],
+    'has-card': [`${id} has a card that is not built for ${platform} yet: ${waits}`, 'Decide or write what that card waits for'],
+  }[status];
+  return { id, ...(name && { name }), needs, reason, next };
+}
+
+// What the card says to a reader that sees only the page: its role, and the prop that its name comes from.
+function spoken({ slots, fixed: { accessibility: { role, ...names } = {} } }) {
+  const nameFrom = [names['aria-label'], names['aria-labelledby']].find((word) => typeof word === 'string' && Object.hasOwn(slots, word));
+  return { ...(role && { role }), ...(nameFrom && { nameFrom: camel(nameFrom) }) };
+}
+
+// From the build itself, the cards of this platform: `components` { id, component, role, nameFrom }, and why a card waits.
+function builtCards(jobId, platform) {
+  const out = mkdtempSync(path.join(tmpdir(), 'caelos-generate-'));
   try {
-    const landings = applyDrafts(catalog, integrate.drafts, job.id);
-    landed = true;
-    writeCatalog(catalog);
-    const { landedDrafts, refusedDrafts } = await checkAndRestoreDrafts(catalog, integrate.drafts, landings);
-    assertApprovedNewKindsHaveEntries(catalog, kindDecisions, integrate.gaps);
-
-    run('npm', ['run', 'build:all'], 'npm run build:all', 'fix the catalog draft or the unrelated build failure, then run generate again');
-    const generated = run(
-      process.execPath,
-      [path.join(repositoryRoot, 'scripts', 'generate-components.mjs'), '--job', job.id],
-      'component generator job mode',
-      'fix the generator diagnostic in Integrate output, then run generate again',
+    const { stdout } = run(
+      process.execPath, [path.join(repositoryRoot, 'scripts/generate-components.mjs'), '--job', jobId, '--out', out],
+      'component build', 'fix the component build, then run generate again',
     );
-    let generatorResult;
-    try {
-      generatorResult = JSON.parse(generated.stdout.trim());
-    } catch {
-      fail('component generator job mode did not return one JSON object; fix the generator output and run generate again');
-    }
-    if (!Array.isArray(generatorResult.gaps) || !Array.isArray(generatorResult.generated)) {
-      fail('component generator job mode returned JSON without generated and gaps arrays; fix the generator output and run generate again');
-    }
-    const templates = await loadTemplates(path.join(repositoryRoot, 'templates'));
-    const { components, usableComponents, emptyComponents } = exportedComponents(catalog, templates);
-    const result = {
-      jobId: job.id,
-      generated: generatedFiles(landedDrafts),
-      components,
-      emptyComponents,
-      needComponents: mapNeeds(catalog, usableComponents, matchOutput, kindDecisions),
-      gaps: generatorResult.gaps,
-      refusedDrafts,
-      kindBaselineRemoved: [],
+    const { written, notBuilt } = JSON.parse(stdout).cards;
+    const { cards } = loadRecipes(path.join(repositoryRoot, 'recipes'));
+    const here = (card) => card.platform === platform;
+    return {
+      components: written.filter(here).map(({ card, name }) => ({ id: card, component: name, ...spoken(cards.get(card)) })),
+      waits: new Map(notBuilt.filter(here).map(({ card, reason }) => [card, reason])),
     };
-    if (landedDrafts.length) {
-      result.kindBaselineRemoved = shrinkKindBaseline(repositoryRoot);
-      commitGeneratedOutput(job.id);
+  } finally { rmSync(out, { recursive: true, force: true }); }
+}
+
+// The files of one landed card, for a reader that must know what this job wrote.
+const filesOf = (platform, id, component) => [`recipes/${id}.yaml`, ...['css', 'tsx']
+  .map((extension) => `generated/components/${platform}/${component}.${extension}`).filter((file) => existsSync(path.join(repositoryRoot, file)))];
+
+export async function generate(jobFolder) {
+  const [job, decisions, integrate] = ['job.json', 'card-decisions.json', 'integrate.json']
+    .map((name) => readJson(path.join(jobFolder, name), name));
+  const { platform, rows } = decisions;
+  for (const [name, { jobId }] of Object.entries({ 'integrate.json': integrate, 'card-decisions.json': decisions })) {
+    if (jobId !== job.id) fail(`${name} is of job ${JSON.stringify(jobId)}, not ${job.id}; run that step again`);
+  }
+  const answers = new Map(integrate.rows.map((row) => [row.id, row]));
+  const unanswered = rows.filter(({ id, status }) => status === 'no-card' && !answers.has(id)).map(({ id }) => id);
+  if (unanswered.length) fail(`integrate.json has no answer for ${unanswered.join(', ')}; run Integrate again`);
+  const needsOf = new Map(rows.map(({ id, needs }) => [id, needs]));
+  const cards = innerFirst(integrate.rows.filter(({ card }) => card));
+  const landed = [];
+  const drafts = [];
+  const restore = cards.length ? remember() : undefined;
+  let built;
+  try {
+    const browser = cards.length ? await openBrowser() : undefined;
+    try {
+      for (const answer of cards) {
+        const { id, card, gaps } = answer;
+        const beside = integrate.rows.map((row) => row.id).filter((other) => other !== id && !landed.some((done) => done.id === other));
+        const tier = rows.find((row) => row.id === id)?.tier;
+        const { lines, builds } = await checkDrafts({ root: repositoryRoot, platform, drafts: [{ id, card, tier }], browser, beside });
+        const reasons = lines.map(({ message, next, waitsFor }) => ({ message, next, waitsFor, ...shownAt(message, gaps) }));
+        if (answer.answer === 'draft') reasons.push({ message: 'You asked to keep it as a draft', next: 'Rewind to Integrate and answer land, or change the card', waitsFor: 'decision' });
+        if (reasons.length || !builds.includes(id)) {
+          drafts.push(keepDraft(jobFolder, platform, answer, reasons));
+          continue;
+        }
+        writeFileSync(path.join(repositoryRoot, 'recipes', `${id}.yaml`), card);
+        giveWayToCard(repositoryRoot, id);
+        landed.push({ id, needs: needsOf.get(id) ?? [], gaps });
+      }
+    } finally { await browser?.close(); }
+    if (landed.length) {
+      shrinkKindBaseline(repositoryRoot);
+      run('npm', ['run', 'build:all'], 'npm run build:all', 'fix the build failure, then run generate again');
+      commitOutput(job.id, landed.map(({ id }) => id));
     }
-    writeFileSync(path.join(jobFolder, 'generated-components.json'), `${JSON.stringify(result, null, 2)}\n`);
+    built = builtCards(job.id, platform);
   } catch (error) {
-    if (landed) {
-      for (const [file, content] of catalogBeforeLanding) writeFileSync(file, content);
-    }
+    restore?.();
     throw error;
   }
+  const { components, waits } = built;
+  const componentOf = new Map(components.map(({ id, component }) => [id, component]));
+  const result = {
+    jobId: job.id,
+    platform,
+    landed: landed.map((row) => ({ ...row, component: componentOf.get(row.id), files: filesOf(platform, row.id, componentOf.get(row.id)) })),
+    drafts: drafts.map((draft) => ({ ...draft, needs: needsOf.get(draft.id) ?? [] })),
+    gaps: rows.filter(({ id }) => !componentOf.has(id) && !answers.get(id)?.card).map((row) => gapOf({ ...row, platform }, answers.get(row.id)?.problem, waits.get(row.id))),
+    components,
+    needComponents: rows.flatMap(({ id, needs }) => needs.map((need) => ({ need, id, ...(componentOf.has(id) && { component: componentOf.get(id) }) }))),
+  };
+  writeFileSync(path.join(jobFolder, 'generated-components.json'), `${JSON.stringify(result, null, 2)}\n`);
+  return result;
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   try {
-    await runAsStep(process.argv.slice(2));
+    const flag = process.argv.indexOf('--job');
+    if (process.argv[2] !== 'generate' || flag < 0 || !process.argv[flag + 1]) fail('usage: generate.mjs generate --job <folder>; pass the generate step and its job folder');
+    await generate(path.resolve(process.argv[flag + 1]));
   } catch (error) {
     console.error(`generate: ${error.message}`);
     console.error('Fix the named cause, then run generate again.');

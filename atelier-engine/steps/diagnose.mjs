@@ -5,9 +5,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { loadTemplates } from '../../scripts/generate-components.mjs';
-import {
-  isWidget, partsVocabulary, roleCoverage, roles, statesFor,
-} from '../lib/kind-vocabulary.mjs';
+import { cardNeeds, knownComponents } from '../lib/card-needs.mjs';
+import { jobPlatform } from '../lib/chain.mjs';
+import { partsVocabulary, roleCoverage, roles, statesFor } from '../lib/kind-vocabulary.mjs';
 import { catalogFiles, entryMatches } from './generate.mjs';
 
 const appExtension = 'app.caelos';
@@ -147,13 +147,10 @@ function validateNeedSignatures(jobFolder, templates) {
       }
     }
   }
-  return { needs: wireframe.needs, behaviourPairs: pairs ?? new Set() };
+  return wireframe.needs;
 }
 
 function validateMatchCoverage(needs, matches) {
-  // Empty matches are used while diagnose is producing kind matches before Match runs.
-  // Once Match has emitted any row, it must account for every Craft need exactly once.
-  if (matches.length === 0) return;
   const rowsByNeed = new Map();
   for (const [index, row] of matches.entries()) {
     if (typeof row?.need !== 'string') continue;
@@ -176,176 +173,6 @@ function validateMatchCoverage(needs, matches) {
   }
 }
 
-function effectiveNeeds(needs) {
-  const partsByNeed = new Map(needs.map((need) => [
-    need.id,
-    new Set([...(need.parts ?? []), ...(need.newParts ?? [])]),
-  ]));
-  let changed;
-  do {
-    changed = false;
-    for (const need of needs) {
-      if (typeof need.partOf !== 'string') continue;
-      const ownerParts = partsByNeed.get(need.partOf);
-      for (const part of partsByNeed.get(need.id)) {
-        if (!ownerParts.has(part)) {
-          ownerParts.add(part);
-          changed = true;
-        }
-      }
-    }
-  } while (changed);
-  return needs.map((need) => ({
-    ...need,
-    parts: [...partsByNeed.get(need.id)].sort(compareCodeUnits),
-  }));
-}
-
-function missingValues(requested, available) {
-  const allowed = new Set(available);
-  return requested.filter((value) => !allowed.has(value));
-}
-
-function compareCodeUnits(left, right) {
-  return left < right ? -1 : left > right ? 1 : 0;
-}
-
-function kindMatch(need, templates, roleStatus) {
-  const partOfIgnored = typeof need.partOf === 'string' && isWidget(need.role);
-  if (typeof need.partOf === 'string' && !partOfIgnored) {
-    return {
-      need: need.id,
-      role: need.role,
-      parts: need.parts,
-      outcome: 'part-of-need',
-      partOf: need.partOf,
-      candidates: [],
-      roleStatus,
-    };
-  }
-  if (need.markup === true) {
-    return {
-      need: need.id,
-      role: need.role,
-      parts: need.parts,
-      outcome: 'markup',
-      candidates: [],
-      roleStatus,
-    };
-  }
-  let candidates = [...templates]
-    .sort(([left], [right]) => compareCodeUnits(left, right))
-    .map(([kind, template]) => {
-      const { contract } = template;
-      if (need.role !== contract.role) return { kind, failedGate: 'role' };
-
-      const missingStates = missingValues(need.states, contract.states);
-      const unsupportedParts = contract.layers === 'record'
-        ? []
-        : missingValues(need.parts, contract.parts);
-      const missingParts = contract.contentSlot ? [] : unsupportedParts;
-      if (missingStates.length > 0) {
-        return {
-          kind, failedGate: 'states', missingStates, missingParts,
-        };
-      }
-      if (missingParts.length > 0) {
-        return {
-          kind, failedGate: 'parts', missingStates, missingParts,
-        };
-      }
-      return { kind };
-    });
-  const passing = candidates.filter(({ failedGate }) => failedGate === undefined);
-  let outcome;
-  let kind;
-  if (passing.length === 1) {
-    outcome = 'reuse';
-    kind = passing[0].kind;
-  } else if (passing.length > 1) {
-    outcome = 'confirm-tie';
-  } else if (candidates.every(({ failedGate }) => failedGate === 'role')) {
-    const owners = [...templates]
-      .filter(([, template]) => template.contract.innerRoles?.includes(need.role))
-      .map(([owner]) => owner)
-      .sort(compareCodeUnits);
-    if (owners.length > 0) {
-      const ownerSet = new Set(owners);
-      candidates = candidates.map((candidate) => ownerSet.has(candidate.kind)
-        ? { kind: candidate.kind, partOf: true }
-        : candidate);
-      if (owners.length === 1) {
-        outcome = 'part-of';
-        [kind] = owners;
-      } else {
-        outcome = 'confirm-tie';
-      }
-    } else {
-      outcome = roleStatus === 'abstract' || roleStatus === 'deferred' ? 'refused' : 'new';
-    }
-  } else if (candidates.some(({ failedGate }) => failedGate !== 'role')) {
-    outcome = 'extend';
-  } else {
-    outcome = roleStatus === 'abstract' || roleStatus === 'deferred' ? 'refused' : 'new';
-  }
-  const selectedContract = kind === undefined ? undefined : templates.get(kind)?.contract;
-  const asContent = outcome === 'reuse' && selectedContract?.contentSlot
-    ? missingValues(need.parts, selectedContract.parts)
-    : [];
-  return {
-    need: need.id,
-    role: need.role,
-    parts: need.parts,
-    outcome,
-    ...(kind === undefined ? {} : { kind }),
-    ...(asContent.length === 0 ? {} : { asContent }),
-    ...(partOfIgnored ? {
-      partOfIgnored: need.partOf,
-      partOfIgnoredReason: 'widget roles are components even when nested',
-    } : {}),
-    candidates,
-    roleStatus,
-  };
-}
-
-function kindMatches(rawNeeds, templates, catalog, behaviourPairs) {
-  const needs = effectiveNeeds(rawNeeds);
-  const coverageCatalog = Array.isArray(catalog?.entries) ? catalog : { entries: [] };
-  const statuses = new Map(
-    roleCoverage({ templates, catalog: coverageCatalog }).map(({ role, status }) => [role, status]),
-  );
-  const matchedNeeds = needs.map((need) => kindMatch(need, templates, statuses.get(need.role)));
-  const counts = {
-    reuse: 0,
-    extend: 0,
-    new: 0,
-    partOf: 0,
-    partOfNeed: 0,
-    markup: 0,
-    tie: 0,
-    refused: 0,
-  };
-  for (const match of matchedNeeds) {
-    const count = match.outcome === 'confirm-tie' ? 'tie'
-      : match.outcome === 'part-of' ? 'partOf'
-        : match.outcome === 'part-of-need' ? 'partOfNeed'
-        : match.outcome;
-    counts[count] += 1;
-  }
-  const claimed = new Set(needs
-    .filter((need) => object(need.observedAs)
-      && typeof need.observedAs.role === 'string'
-      && typeof need.observedAs.name === 'string')
-    .map((need) => JSON.stringify([need.observedAs.role, need.observedAs.name])));
-  const unclaimedBehaviour = [...behaviourPairs]
-    .filter((pair) => !claimed.has(pair))
-    .map((pair) => {
-      const [role, name] = JSON.parse(pair);
-      return { role, name };
-    });
-  return { needs: matchedNeeds, counts, unclaimedBehaviour };
-}
-
 function fieldValue(recipe, field) {
   let value = recipe;
   for (const segment of field.split('.')) {
@@ -353,13 +180,6 @@ function fieldValue(recipe, field) {
     value = value[segment];
   }
   return value;
-}
-
-function empty(value) {
-  if (typeof value === 'string') return value.trim() === '';
-  if (Array.isArray(value)) return value.length === 0;
-  if (object(value)) return Object.keys(value).length === 0;
-  return value === undefined || value === null;
 }
 
 function rolePaths(rolesByState) {
@@ -370,7 +190,6 @@ function rolePaths(rolesByState) {
 }
 
 function verifyRegionIdentity(matches, recipesByEntry) {
-  const unverified = new Set();
   const partsByRegion = new Map();
   for (const row of matches) {
     if (typeof row?.parent !== 'string') continue;
@@ -381,11 +200,7 @@ function verifyRegionIdentity(matches, recipesByEntry) {
 
   for (const region of matches.filter((row) => row?.region === true)) {
     const currentRecipe = recipesByEntry.get(region.match);
-    if (currentRecipe === undefined) continue;
-    if (!object(currentRecipe.slotRoles)) {
-      unverified.add(region.match);
-      continue;
-    }
+    if (!object(currentRecipe?.slotRoles)) continue;
     for (const part of partsByRegion.get(region.need) ?? []) {
       if (typeof part.slot === 'string') {
         const [slot] = part.slot.split('.');
@@ -404,71 +219,35 @@ function verifyRegionIdentity(matches, recipesByEntry) {
       }
     }
   }
-  return unverified;
 }
 
-export async function diagnose({ jobFolder, catalog = catalogFiles(), templates: suppliedTemplates }) {
+export async function diagnose({ jobFolder, catalog = catalogFiles(), templates: suppliedTemplates, design = knownComponents() }) {
   const templates = suppliedTemplates ?? await loadTemplates(path.join(repositoryRoot, 'templates'));
-  const { needs, behaviourPairs } = validateNeedSignatures(jobFolder, templates);
+  const job = readJson(jobFolder, 'job.json');
+  const platform = jobPlatform(job);
+  // A component is built for the phone or for the desktop, so a screen is of one of them.
+  if (platform === 'shared') throw new DiagnoseInputError('job.json platform is "shared", and a screen is built from the components of one platform; set mobile or desktop and run again');
+  const needs = validateNeedSignatures(jobFolder, templates);
   const matches = readMatch(jobFolder);
   validateMatchCoverage(needs, matches);
-  const entries = [];
-  const seen = new Set();
   const recipesByEntry = new Map();
 
   for (const row of matches) {
     if (!object(row) || typeof row.match !== 'string') {
       throw new DiagnoseInputError('each match.json row must name a match');
     }
-    if (row.match === 'none' || row.match === 'none, new kind') continue;
-    if (seen.has(row.match)) continue;
-    seen.add(row.match);
-    const segments = row.match.split('.');
-    const found = entryMatches(catalog, segments);
-    if (found.length !== 1) {
+    // A component that a person named can have a card and no catalog entry.
+    if (row.match === 'none' || row.match === 'none, new kind' || recipesByEntry.has(row.match)) continue;
+    const found = entryMatches(catalog, row.match.split('.'));
+    if (found.length !== 1 && !(found.length === 0 && design.cards.has(row.match))) {
       throw new DiagnoseInputError(`${row.match} matched ${found.length} catalog entries; fix match.json or the catalog`);
     }
-    const { input, entry } = found[0];
-    const currentRecipe = object(entry?.$extensions?.[appExtension])
-      ? structuredClone(entry.$extensions[appExtension])
-      : {};
-    recipesByEntry.set(row.match, currentRecipe);
-    const kind = typeof currentRecipe.kind === 'string' ? currentRecipe.kind : null;
-    const template = kind === null ? null : templates.get(kind);
-    const requiredFields = template ? [...template.requiredFields] : null;
-    const needsKind = kind === null;
-    const unknownKind = kind !== null && !template;
-    entries.push({
-      entry: row.match,
-      tier: input.tier,
-      kind,
-      requiredFields,
-      missingFields: requiredFields?.filter((field) => empty(fieldValue(currentRecipe, field))) ?? null,
-      needsKind,
-      ...(unknownKind ? { unknownKind: true } : {}),
-      currentRecipe,
-    });
+    recipesByEntry.set(row.match, found[0]?.entry?.$extensions?.[appExtension]);
   }
+  verifyRegionIdentity(matches, recipesByEntry);
 
-  const unverifiedIdentity = verifyRegionIdentity(matches, recipesByEntry);
-  for (const entry of entries) {
-    if (unverifiedIdentity.has(entry.entry)) entry.identity = 'unverified';
-  }
-
-  const result = {
-    entries,
-    templates: Object.fromEntries(
-      [...templates].map(([kind, template]) => [kind, [...template.requiredFields]]),
-    ),
-  };
-  writeFileSync(
-    path.join(jobFolder, 'kind-matches.json'),
-    `${JSON.stringify(kindMatches(needs, templates, catalog, behaviourPairs), null, 2)}\n`,
-  );
-  writeFileSync(
-    path.join(jobFolder, 'recipe-requirements.json'),
-    `${JSON.stringify(result, null, 2)}\n`,
-  );
+  const result = { jobId: job.id, platform, rows: cardNeeds({ needs, matches, platform, design }) };
+  writeFileSync(path.join(jobFolder, 'card-needs.json'), `${JSON.stringify(result, null, 2)}\n`);
   return result;
 }
 

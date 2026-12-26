@@ -27,14 +27,11 @@ const toleranceFile = 'gate-baseline.json';
 const jobOutputs = ['wireframe.json'];
 
 // Engine-written files in the design-system package that the snapshot also covers:
-// with the switch on, the land step installs each openeasel/<Name>.json source and
-// its build output, and lists them in template-land.json.
-function installedOutputs(jobFolder) {
-  const file = jobFolder && path.join(jobFolder, 'template-land.json');
+// each card that Generate landed, and the files of its component.
+function landedOutputs(jobFolder) {
+  const file = jobFolder && path.join(jobFolder, 'generated-components.json');
   if (!file || !existsSync(file)) return [];
-  const land = readJson(file, 'template-land.json');
-  if (land?.generator !== 'openeasel') return [];
-  return land.components.flatMap(({ source, installed }) => [source, ...installed]);
+  return readJson(file, 'generated-components.json').landed.flatMap(({ files }) => files);
 }
 
 function readJson(file, label = file) {
@@ -89,8 +86,8 @@ export function captureEngineOutputHashes(finish, jobFolder = null) {
       throw new Error(`finish.${repository} must name a folder and declared outputs`);
     }
     snapshot[repository] = {};
-    const installed = repository === 'designSystem' ? installedOutputs(jobFolder).map((file) => ({ path: file })) : [];
-    for (const output of [...config.outputs.filter((entry) => includedOutput(repository, entry)), ...installed]) {
+    const landed = repository === 'designSystem' ? landedOutputs(jobFolder).map((file) => ({ path: file })) : [];
+    for (const output of [...config.outputs.filter((entry) => includedOutput(repository, entry)), ...landed]) {
       const file = path.join(config.folder, output.path);
       snapshot[repository][output.path] = { hash: hashBytes(readFileSync(file), output), tierFile: tierFile(output) };
     }
