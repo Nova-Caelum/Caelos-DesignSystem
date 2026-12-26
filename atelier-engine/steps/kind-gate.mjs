@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { decided, exists, knownComponents, wrongNewId } from '../lib/card-needs.mjs';
-import { NEW_COMPONENT, answerTo, askPerson, keptAnswers, readJson, runAskingStep } from '../lib/confirm.mjs';
+import { NEW_COMPONENT, answerTo, askPerson, keptAnswers, keptDays, readJson, runAskingStep } from '../lib/confirm.mjs';
 
 const ANSWER = /^(new|reuse):(\S+)$/u;
 
@@ -41,8 +41,13 @@ export function kindGate(jobFolder) {
   const message = askPerson(jobFolder, 'kind-gate', NEW_COMPONENT, asked);
   if (message) return { paused: true, message };
   const kept = keptAnswers(jobFolder);
-  const ids = new Map(asked.map((question) => [question.keys[0], ANSWER.exec(answerTo(question, kept))?.[2]]));
-  const rows = decided(needs.rows, needs.platform, design, ({ name }) => ids.get(keyOf(needs.platform, name)));
+  const days = keptDays(jobFolder);
+  const answers = new Map(asked.map((question) => {
+    const [key] = question.keys;
+    const [words, word, id] = ANSWER.exec(answerTo(question, kept)) ?? [];
+    return [key, { id, ...(word === 'new' && { yes: { words, date: days.get(key) } }) }];
+  }));
+  const rows = decided(needs.rows, needs.platform, design, ({ name }) => answers.get(keyOf(needs.platform, name)));
   writeFileSync(path.join(jobFolder, 'card-decisions.json'), `${JSON.stringify({ ...needs, rows }, null, 2)}\n`);
   return { paused: false };
 }

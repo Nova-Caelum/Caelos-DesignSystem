@@ -8,6 +8,7 @@
 //   other-platform  the card is for the other platform. One id has one card, so a person decides
 //   no-card         known, or named by a person, and it has no card yet: Integrate drafts one
 //   new             Match found nothing: a person says if it becomes a component
+// A row that a person made with the answer new:<id> has `yes`: { words, date }, the answer and its day.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -31,6 +32,8 @@ export function knownComponents(root = repositoryRoot) {
 const TIERS = ['base', 'primitives', 'controls', 'overlays', 'patterns', 'units', 'regions'];
 export const tierOf = (id) => TIERS.indexOf(id.split('.')[0]);
 export const exists = (id, { cards, entries }) => cards.has(id) || entries.has(id);
+// Only Daniel adds a component to the design system. His yes is { component, words, date } in card-rules.exceptions.json.
+export const lacksYes = (id, design, entries) => !exists(id, design) && !entries.some(({ component }) => component === id);
 // What is wrong with the id of a component that does not exist yet. Undefined when it is a good one.
 export function wrongNewId(id, known) {
   if (!FULL_ID.test(id)) return 'it needs a full id, with three parts';
@@ -94,16 +97,16 @@ export function cardNeeds({ needs, matches, platform, design }) {
   return [...rows.values()];
 }
 
-// The rows with a person's answers in them. `idFor(row)` is the id for a new row, or undefined for one that is not made
-// now. Two rows that end with one id are one component.
-export function decided(rows, platform, design, idFor) {
+// The rows with a person's answers in them. `answerFor(row)` is { id, yes } for a new row, without an id for one that is
+// not made now. Two rows that end with one id are one component.
+export function decided(rows, platform, design, answerFor) {
   const ids = new Map();
   const out = new Map();
   for (const row of rows) {
-    const id = row.status === 'new' ? idFor(row) : row.id;
+    const { id, yes } = row.status === 'new' ? answerFor(row) : row;
     if (id) row.needs.forEach((need) => ids.set(need, id));
     const key = id ?? `new ${row.name}`;
-    const own = id && row.status === 'new' ? known(id, platform, design) : { ...row };
+    const own = id && row.status === 'new' ? { ...known(id, platform, design), ...(yes && { yes }) } : { ...row };
     const before = out.get(key);
     out.set(key, {
       ...(before ?? own), needs: [...(before?.needs ?? []), ...row.needs], inside: [...(before?.inside ?? []), ...row.inside],

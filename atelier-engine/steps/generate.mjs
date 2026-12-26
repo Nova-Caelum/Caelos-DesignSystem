@@ -8,7 +8,9 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { allowancesFile } from '../../scripts/check-cards.mjs';
 import { shrinkKindBaseline } from '../../scripts/check-kinds.mjs';
+import { knownComponents, lacksYes } from '../lib/card-needs.mjs';
 import { camel } from '../lib/card-parts.mjs';
 import { inWords, isLow } from '../lib/confirm.mjs';
 import { checkDrafts, openBrowser } from '../lib/draft-check.mjs';
@@ -226,11 +228,12 @@ const sentence = (text) => `${text.replace(/\.$/u, '')}.`;
 export const onScreen = ({ shown, source }) => (shown ? ` On the screen: ${shown.replace(/\.$/u, '')}${source ? ` (${source})` : ''}.` : '');
 export const reasonLine = ({ message, shown, source, next }) => `${sentence(message)}${onScreen({ shown, source })} Next: ${sentence(next)}`;
 
-function keepDraft(jobFolder, platform, { id, card, gaps, confidence }, reasons) {
+function keepDraft(jobFolder, platform, { id, card, gaps, confidence }, reasons, yes) {
   const file = path.join('drafts', `${id}.yaml`);
   mkdirSync(path.join(jobFolder, 'drafts'), { recursive: true });
   writeFileSync(path.join(jobFolder, file), [
-    `# A draft of ${id} for ${platform}. It does not land, because:`, ...reasons.map((reason) => `# - ${reasonLine(reason).replace(/\s+/gu, ' ')}`), '', card,
+    `# A draft of ${id} for ${platform}. It does not land, because:`, ...reasons.map((reason) => `# - ${reasonLine(reason).replace(/\s+/gu, ' ')}`),
+    ...(yes ? [`# When you add this card by hand, add its yes to ${allowancesFile} too: ${JSON.stringify(yes)}`] : []), '', card,
   ].join('\n'));
   return { id, file, reasons, gaps, confidence };
 }
@@ -293,6 +296,8 @@ export async function generate(jobFolder) {
   if (unanswered.length) fail(`integrate.json has no answer for ${unanswered.join(', ')}; run Integrate again`);
   const needsOf = new Map(rows.map(({ id, needs }) => [id, needs]));
   const cards = innerFirst(integrate.rows.filter(({ card }) => card));
+  const design = knownComponents(repositoryRoot);
+  const allowances = readJson(path.join(repositoryRoot, allowancesFile), allowancesFile);
   const landed = [];
   const drafts = [];
   const restore = cards.length ? remember() : undefined;
@@ -303,20 +308,27 @@ export async function generate(jobFolder) {
       for (const answer of cards) {
         const { id, card, gaps } = answer;
         const beside = integrate.rows.map((row) => row.id).filter((other) => other !== id && !landed.some((done) => done.id === other));
-        const tier = rows.find((row) => row.id === id)?.tier;
+        const { tier, yes } = rows.find((row) => row.id === id) ?? {};
+        const isNew = lacksYes(id, design, allowances);
+        const entry = isNew && yes && { component: id, ...yes };
         const { lines, builds } = await checkDrafts({ root: repositoryRoot, platform, drafts: [{ id, card, tier }], browser, beside });
         const reasons = lines.map(({ message, next, waitsFor }) => ({ message, next, waitsFor, ...shownAt(message, gaps) }));
+        if (isNew && !yes) reasons.push({ message: `${id} is new to the design system, and no person said yes to it`, next: `Rewind to kind-gate, and answer new:${id}`, waitsFor: 'decision' });
         // Integrate asks nothing about a card that waits, so a low card can come here without an answer.
         if (answer.answer === 'draft') reasons.push({ message: 'You asked to keep it as a draft', next: 'Rewind to Integrate and answer land, or change the card', waitsFor: 'decision' });
         else if (answer.answer !== 'land' && isLow(answer.confidence)) {
           reasons.push({ message: `No person has read this card. ${inWords(answer.confidence).sentence}`, next: `Read the card, correct it, and add it as recipes/${id}.yaml`, waitsFor: 'reading' });
         }
         if (reasons.length || !builds.includes(id)) {
-          drafts.push(keepDraft(jobFolder, platform, answer, reasons));
+          drafts.push(keepDraft(jobFolder, platform, answer, reasons, entry));
           continue;
         }
         writeFileSync(path.join(repositoryRoot, 'recipes', `${id}.yaml`), card);
         giveWayToCard(repositoryRoot, id);
+        if (entry) {
+          allowances.push(entry);
+          writeFileSync(path.join(repositoryRoot, allowancesFile), `${JSON.stringify(allowances, null, 2)}\n`);
+        }
         landed.push({ id, needs: needsOf.get(id) ?? [], gaps });
       }
     } finally { await browser?.close(); }

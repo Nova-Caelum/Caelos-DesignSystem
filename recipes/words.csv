@@ -47,6 +47,8 @@ aria-describedby,accessibility,W3C ARIA,standard
 needs-from-host,fixed,none,ours: Daniel said good 24 Dec
 variant,prop name,Tokens Studio; Panda CSS,standard
 size,prop name,Tokens Studio; Panda CSS,standard
+tone,prop name,Shopify Polaris,standard
+shape,prop name,Microsoft Fluent UI,standard
 danger,prop name,the approved app code,ours: already in the approved code
 root,part,Tokens Studio; the catalog (Adobe says container),standard: the standards disagree
 header,part,W3C HTML; Adobe,standard

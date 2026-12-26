@@ -28,6 +28,7 @@ Read the component's own entry in `token_catalog/` first. A `canon` entry holds 
 - Never invent a value and never take a near one. When no usable catalog value says the same, write `undecided` on that line and add a gap with the value that the screen shows and the file and line where you read it.
 - Plain layout needs no catalog value: a CSS keyword, `0`, a percent, a flex factor such as `1 1 0`, a grid track such as `1fr`, and `calc()` that joins one of these to a catalog value, such as `calc(100% + {base.space.px-6})`. Every length, colour, strength, time, curve and stacking order does.
 - A card with one `undecided` line is not built until a person decides it. So write `undecided` only when the catalog truly has no value that says the same.
+- When each place picks one value from a list that the catalog has, write a prop with that list: `undecided` is only for a value that nobody has decided.
 - When a part is a component that has a card in `recipes/`, use that card (`component:`). Do not copy its look.
 - On the phone, the person's size setting picks the size of text, icons and touch targets. A phone card with text takes them from the app: `{host.text-size}`, `{host.text-line}`, `{host.touch-target}`, with the three values under `needs-from-host`, as `overlays.shared.flow-item-menu.yaml` does.
 - Do not say what the defaults already say.

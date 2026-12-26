@@ -39,12 +39,16 @@ function linksOf(card) {
 }
 
 // `sheets` are { card, css }, and `tokens` is the text of generated/tokens.css: a variable counts with the value it has.
+// Both can come from a pull request, so the page gets them as style sheets and values, never as HTML that can run.
 export async function droppedValues(browser, sheets, tokens) {
   const page = await browser.newPage();
   try {
-    await page.setContent(`<!doctype html><style>${tokens}</style>`);
+    await page.setContent('<!doctype html>');
     const all = sheets.flatMap(({ card, css }) => [...declarations(css)].map((line) => ({ ...line, card })));
-    const kept = await page.evaluate((lines) => {
+    const kept = await page.evaluate(([values, lines]) => {
+      const catalog = new CSSStyleSheet();
+      catalog.replaceSync(values);
+      document.adoptedStyleSheets = [catalog];
       const root = getComputedStyle(document.documentElement);
       // var(--name, fallback), from the inside out. A variable that only the app gives, with no fallback, stays.
       const known = (text) => {
@@ -61,11 +65,12 @@ export async function droppedValues(browser, sheets, tokens) {
       const sheet = new CSSStyleSheet();
       return lines.map(({ selector, property, value }) => {
         try {
-          const rule = sheet.cssRules[sheet.insertRule(`${selector} { ${property}: ${known(value)}; }`)];
+          const rule = sheet.cssRules[sheet.insertRule(`${selector} {}`)];
+          rule.style.setProperty(property, known(value));
           return property.startsWith('--') || rule.style.length > 0;
         } catch { return false; }
       });
-    }, all.map(({ selector, property, value }) => ({ selector, property, value })));
+    }, [tokens, all.map(({ selector, property, value }) => ({ selector, property, value }))]);
     const found = new Map();
     for (const [index, { card, selector, property, value }] of all.entries()) {
       if (kept[index]) continue;

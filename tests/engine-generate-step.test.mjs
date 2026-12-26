@@ -39,7 +39,11 @@ const state = (clone) => ({
   files: bytesOf(clone, OUTPUT),
   head: run('git', ['rev-parse', 'HEAD'], clone), status: run('git', ['status', '--porcelain', '--untracked-files=all'], clone),
 });
-const row = (id, more = {}) => ({ id, tier: 4, platform: 'desktop', status: 'no-card', needs: [`${id.split('.').at(-1)}-place`], inside: [], ...more });
+// A person made each of these with the answer new:<id>.
+const yes = (id) => ({ words: `new:${id}`, date: '2026-12-25' });
+const row = (id, more = {}) => ({ id, tier: 4, platform: 'desktop', status: 'no-card', needs: [`${id.split('.').at(-1)}-place`], inside: [], yes: yes(id), ...more });
+const ALLOWANCES = 'card-rules.exceptions.json';
+const allowed = (clone) => read(path.join(clone, 'token_catalog'), ALLOWANCES);
 
 function job(t, answers, { platform = 'desktop', rows = answers.map(({ id }) => row(id, { platform })) } = {}) {
   const folder = realpathSync(mkdtempSync(path.join(tmpdir(), 'generate-job-')));
@@ -64,6 +68,7 @@ const still = () => (shared ??= cloneRepository({ after: (done) => process.on('e
 test('a card that builds lands with its files in one commit, and the full catalog check accepts the tree', (t) => {
   const { clone } = cloneRepository(t);
   const base = run('git', ['rev-parse', 'HEAD'], clone);
+  const before = allowed(clone);
   const folder = job(t, [NOTICE]);
   const result = made(clone, folder);
   assert.deepEqual(result.landed, [{ id: NOTICE.id, needs: ['notice-line-place'], gaps: [], component: 'NoticeLine',
@@ -78,7 +83,8 @@ test('a card that builds lands with its files in one commit, and the full catalo
   assert.equal(run('git', ['rev-parse', 'HEAD~1'], clone), base);
   assert.match(run('git', ['log', '-1', '--format=%s'], clone), /engine: generate-fixture lands patterns\.shared\.notice-line/u);
   const changed = run('git', ['show', '--format=', '--name-only', 'HEAD'], clone).split('\n');
-  for (const file of [...result.landed[0].files, 'generated/components/desktop/index.ts']) {
+  assert.deepEqual(allowed(clone), [...before, { component: NOTICE.id, words: `new:${NOTICE.id}`, date: '2026-12-25' }], 'the answer lands with the card');
+  for (const file of [...result.landed[0].files, 'generated/components/desktop/index.ts', `token_catalog/${ALLOWANCES}`]) {
     assert.ok(changed.includes(file), `${file} is not in ${changed}`);
   }
   assert.equal(readFileSync(path.join(clone, `recipes/${NOTICE.id}.yaml`), 'utf8'), NOTICE.card);
@@ -95,8 +101,17 @@ test('a card with an open line never lands: each reason has what the screen show
   assert.deepEqual(drafts.map(({ id, file, reasons }) => ({ id, file, reasons })), [{ id: NOTICE.id, file: `drafts/${NOTICE.id}.yaml`, reasons: [
     { message: 'root: gap is undecided', next: 'Decide this value', waitsFor: 'decision', shown: 'nine pixels', source: 'app/page.css:4' }] }]);
   const draft = readFileSync(path.join(folder, 'drafts', `${NOTICE.id}.yaml`), 'utf8');
-  assert.match(draft, /^# A draft of patterns\.shared\.notice-line for desktop\. It does not land, because:\n# - root: gap is undecided\. On the screen: nine pixels \(app\/page\.css:4\)\. Next: Decide this value\.\n\nid: /u);
+  assert.match(draft, /^# A draft of patterns\.shared\.notice-line for desktop\. It does not land, because:\n# - root: gap is undecided\. On the screen: nine pixels \(app\/page\.css:4\)\. Next: Decide this value\.\n# When you add this card by hand, add its yes to token_catalog\/card-rules\.exceptions\.json too: \{"component":"patterns\.shared\.notice-line","words":"new:patterns\.shared\.notice-line","date":"2026-12-25"\}\n\nid: /u);
   assert.deepEqual(needComponents, [{ need: 'notice-line-place', id: NOTICE.id }]);
+  assert.deepEqual(state(still()), before);
+});
+
+test('a component that is new, without a yes, never lands, and it says how to give one', (t) => {
+  const before = state(still());
+  const { landed, drafts } = made(still(), job(t, [NOTICE], { rows: [row(NOTICE.id, { yes: undefined })] }));
+  assert.deepEqual(landed, []);
+  assert.deepEqual(drafts[0].reasons, [{ message: `${NOTICE.id} is new to the design system, and no person said yes to it`,
+    next: `Rewind to kind-gate, and answer new:${NOTICE.id}`, waitsFor: 'decision' }]);
   assert.deepEqual(state(still()), before);
 });
 
@@ -270,9 +285,11 @@ test('a card takes the place of an older recipe that still builds the component,
   const { kind, ...rest } = entry();
   assert.equal(kind, 'button');
   const card = NOTICE.card.replace(NOTICE.id, id).replace('tier: 4', 'tier: 2');
-  const { landed, drafts } = made(clone, job(t, [{ id, card }], { rows: [row(id, { tier: 2 })] }));
+  const before = allowed(clone);
+  const { landed, drafts } = made(clone, job(t, [{ id, card }], { rows: [row(id, { tier: 2, yes: undefined })] }));
   assert.deepEqual(landed.map((item) => item.id), [id], JSON.stringify(drafts));
   assert.deepEqual(entry(), rest, 'every other line of the entry stays');
   assert.equal(readFileSync(list(clone), 'utf8'), listed, 'the list of older recipes loses that field and nothing else');
+  assert.deepEqual(allowed(clone), before, 'the catalog has the component, so it needs no yes');
   assert.equal(run('git', ['status', '--porcelain'], clone), '');
 });

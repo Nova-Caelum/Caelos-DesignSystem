@@ -57,6 +57,7 @@ test('new:<id> goes on into Integrate as a component without a card', async (t) 
   assert.deepEqual(kindGate(folder), { paused: false });
   assert.deepEqual(rowOf(folder, 'controls.shared.slider'), {
     id: 'controls.shared.slider', tier: 2, platform: 'mobile', status: 'no-card', needs: ['reasoning-effort-slider'], inside: [],
+    yes: { words: 'new:controls.shared.slider', date: new Date().toISOString().slice(0, 10) },
   });
   // What holds it says its id now.
   assert.deepEqual(rowOf(folder, 'patterns.shared.controlLayout').inside, [{ need: 'reasoning-effort-slider', id: 'controls.shared.slider' }]);
@@ -71,6 +72,7 @@ test('reuse:<id> joins the place to that component', async (t) => {
   kindGate(folder);
   assert.deepEqual(rowOf(folder, 'controls.shared.badge').needs.slice(-1), ['composer-path-chip']);
   assert.ok(rowOf(folder, 'controls.shared.badge').needs.includes('context-meter-indicator'));
+  assert.ok(!Object.hasOwn(rowOf(folder, 'controls.shared.badge'), 'yes'), 'nothing new, so there is no yes');
   const button = rowOf(folder, 'controls.shared.button');
   assert.equal(button.status, 'has-card');
   assert.ok(button.needs.includes('docked-voice-player'));

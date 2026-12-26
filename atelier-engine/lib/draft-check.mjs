@@ -39,11 +39,11 @@ function refusal(id, reason) {
   return { kind: 'BUILD', id, message: reason, next: 'Correct the card', waitsFor: 'correction', wrong: true };
 }
 
-// A person decides the design values. So a drafted card links each one, and writes only plain layout by hand.
+// A person decides the design values. So a new card links each one, and writes only plain layout by hand.
 const RAW = /(?<![\w.{-])(?!0(?:px|ms|s|em|rem|deg)?\b)-?\d*\.?\d+(?:px|r?em|ms|s|deg|lh|ch)\b|#[0-9a-f]{3,8}\b|\b(?:rgb|hsl|oklch|cubic-bezier)a?\(/i;
 const BARE = new Set(['z-index', 'opacity', 'font-weight', 'line-height']);
 const WORDS = ['examples', 'description', 'behavior', 'textContent', 'place', 'when'];
-function* writtenByHand(node, where = []) {
+export function* writtenByHand(node, where = []) {
   if (Array.isArray(node)) for (const item of node) yield* writtenByHand(item, where);
   else if (isMap(node)) {
     for (const [key, item] of Object.entries(node)) if (!WORDS.includes(key)) yield* writtenByHand(item, [...where, key]);
@@ -60,6 +60,17 @@ const settled = (node) => {
   return Object.fromEntries(Object.entries(node).filter(([, value]) => !(typeof value === 'string' && /\bundecided\b/.test(value)))
     .map(([key, value]) => [key, settled(value)]));
 };
+// The style sheet of a card for the browser, or the `reasons` why there is none. A value that waits for approval is CSS too.
+export function sheetOf(card, { recipes, platform, audit }) {
+  const accepting = { ...audit, value: () => [], sentence: () => [] };
+  const { name, files, reasons } = writeCard(settled(card), { recipes, platform, audit: accepting });
+  return files ? { card, css: files[`${name}.css`] } : { reasons };
+}
+// Each value on those sheets that CSS does not have. `tokens` is the text of tokens.css.
+export const wrongValues = async (browser, sheets, tokens) => (await droppedValues(browser, sheets, tokens))
+  .map(({ card: id, part, property, value }) => ({
+    id, message: `${part}: ${property}: ${value} is not a value that CSS has`, next: 'Write a value that CSS has for this property',
+  }));
 
 // The cards of `root` with `drafts` beside them. The reader sees a copy, so the checkout stays as it is.
 function readWithDrafts(root, drafts) {
@@ -96,7 +107,6 @@ export async function checkDrafts({ root, platform, drafts, browser, beside = []
   }
   const catalog = readCatalog(root);
   const audit = cardAudit({ root, catalog });
-  const accepting = { ...audit, value: () => [], sentence: () => [] };
   const sheets = [];
   const builds = [];
   for (const { id, tier } of drafts) {
@@ -119,15 +129,13 @@ export async function checkDrafts({ root, platform, drafts, browser, beside = []
     lines.push(...reasons.map((reason) => refusal(id, reason)));
     if (status === 'clean') builds.push(id);
     try {
-      const { name, files } = writeCard(settled(card), { recipes, platform, audit: accepting });
-      if (files) sheets.push({ card, css: files[`${name}.css`] });
+      const sheet = sheetOf(card, { recipes, platform, audit });
+      if (!sheet.reasons) sheets.push(sheet);
     } catch { /* An open line that the writer cannot do without. The card is refused, and it is checked again when that is decided. */ }
   }
   if (browser && sheets.length) {
     const tokens = readFileSync(path.join(root, 'generated/tokens.css'), 'utf8');
-    for (const { card: id, part, property, value } of await droppedValues(browser, sheets, tokens)) {
-      wrong('FORMAT', id, `${part}: ${property}: ${value} is not a value that CSS has`, 'Write a value that CSS has for this property');
-    }
+    for (const { id, message, next } of await wrongValues(browser, sheets, tokens)) wrong('FORMAT', id, message, next);
   }
   const failed = new Set(lines.map(({ id }) => id));
   return { lines, builds: builds.filter((id) => !failed.has(id)), tested: Boolean(browser) };

@@ -70,11 +70,14 @@ function stores(jobFolder) {
 }
 
 // The kept answer of each key: what this job was told, or else what an earlier job was told.
-export function keptAnswers(jobFolder) {
+function eachKept(jobFolder, take) {
   const { own, shared } = stores(jobFolder);
   return new Map([...Object.entries(shared?.store.answers ?? {}), ...Object.entries(own.store.answers)]
-    .map(([key, { answer }]) => [key, answer]));
+    .map(([key, entry]) => [key, take(entry)]));
 }
+export const keptAnswers = (jobFolder) => eachKept(jobFolder, ({ answer }) => answer);
+// The day of each kept answer, as YYYY-MM-DD.
+export const keptDays = (jobFolder) => eachKept(jobFolder, ({ at }) => new Date(at).toISOString().slice(0, 10));
 
 // The answer of a question, or undefined when a person still has to give it, for one of its keys or for all.
 export function answerTo(question, kept) {

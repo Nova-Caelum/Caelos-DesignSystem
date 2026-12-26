@@ -97,7 +97,7 @@ async function draftRow(jobFolder, id, model) {
   const redone = change === undefined ? [] : [...before.redone, change];
   const folder = rowFolder(jobFolder, row);
   mkdirSync(folder, { recursive: true });
-  const { status, ...given } = row;
+  const { status, yes, ...given } = row;
   const file = (name) => path.join(folder, name);
   writeFileSync(file('card-needs.json'), `${JSON.stringify(given, null, 2)}\n`);
   const { instructions, schema, inputs } = readChainSnapshot(jobFolder).steps.find(({ step }) => step === 'integrate');
