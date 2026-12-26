@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
-  copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
+  chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -161,13 +161,47 @@ test('CAELOS_CHECK_ENGINE_SKIP skips out loud with its reason and runs no test',
   assert.equal(result.stdout, 'check:engine: skipped (covered next)\n');
 });
 
-test('the hook skips check:engine only on its catalog line, and runs node --test right after it', () => {
-  const lines = readFileSync(path.join(repository, '.husky/pre-commit'), 'utf8').split('\n').map((line) => line.trim());
-  const skipping = lines.filter((line) => line.includes('CAELOS_CHECK_ENGINE_SKIP'));
-  assert.equal(skipping.length, 1, 'exactly one hook line skips check:engine');
-  assert.match(skipping[0], /npm run check:catalog\b/u);
-  const next = lines.slice(lines.indexOf(skipping[0]) + 1).find((line) => line && !line.startsWith('#'));
-  assert.equal(next, 'node --test', 'the line after the skipping catalog check runs every test, engine tests included');
+test('a commit runs the catalog checks and only the test files that it changes', (t) => {
+  const folder = mkdtempSync(path.join(tmpdir(), 'light-commit-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const ran = path.join(folder, 'ran.txt');
+  const mark = (name) => `require('node:fs').appendFileSync(${JSON.stringify(ran)}, '${name}\\n')`;
+  const save = (file, body) => {
+    mkdirSync(path.dirname(path.join(folder, file)), { recursive: true });
+    writeFileSync(path.join(folder, file), body);
+  };
+  const git = (...args) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], { cwd: folder, encoding: 'utf8', env: environment });
+  const commit = () => {
+    rmSync(ran, { force: true });
+    git('add', 'tests', 'source.txt');
+    const result = git('-c', 'core.hooksPath=.husky', 'commit', '-m', 'probe');
+    return { status: result.status, ran: existsSync(ran) ? readFileSync(ran, 'utf8').trim().split('\n') : [] };
+  };
+  save('.husky/pre-commit', `#!/bin/sh\n${readFileSync(path.join(repository, '.husky/pre-commit'), 'utf8')}`);
+  chmodSync(path.join(folder, '.husky/pre-commit'), 0o755);
+  save('catalog.cjs', mark('catalog'));
+  save('package.json', JSON.stringify({ scripts: { 'check:catalog': 'node catalog.cjs' } }));
+  for (const name of ['one', 'two']) save(`tests/${name}.test.mjs`, `import { createRequire } from 'node:module';\nconst require = createRequire(import.meta.url);\n${mark(name)};\n`);
+  save('source.txt', '1');
+  git('init', '-q');
+  git('add', '.');
+  assert.equal(git('-c', 'core.hooksPath=/dev/null', 'commit', '-q', '-m', 'base').status, 0);
+
+  save('source.txt', '2');
+  assert.deepEqual(commit(), { status: 0, ran: ['catalog'] });
+  const two = path.join(folder, 'tests/two.test.mjs');
+  writeFileSync(two, `${readFileSync(two, 'utf8')}// changed\n`);
+  assert.deepEqual(commit(), { status: 0, ran: ['catalog', 'two'] });
+  rmSync(path.join(folder, 'tests/one.test.mjs'));
+  assert.deepEqual(commit(), { status: 0, ran: ['catalog'] });
+  writeFileSync(two, `${readFileSync(two, 'utf8')}throw new Error('red');\n`);
+  assert.deepEqual(commit(), { status: 1, ran: ['catalog', 'two'] });
+});
+
+test('the check unit runs every test on each pull request', () => {
+  const workflow = readFileSync(path.join(repository, '.github/workflows/unit.yml'), 'utf8');
+  assert.match(workflow, /^ {2}pull_request:$/mu);
+  assert.match(workflow, /^ {6}- run: node --test$/mu);
 });
 
 test('the run chain skips the engine suite only in its after-step catalog check', () => {
