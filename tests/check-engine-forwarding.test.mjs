@@ -161,7 +161,7 @@ test('CAELOS_CHECK_ENGINE_SKIP skips out loud with its reason and runs no test',
   assert.equal(result.stdout, 'check:engine: skipped (covered next)\n');
 });
 
-test('a commit runs the catalog checks and only the test files that it changes', (t) => {
+test('a commit runs only the checks that .commit-checks lists for its files', (t) => {
   const folder = mkdtempSync(path.join(tmpdir(), 'light-commit-'));
   t.after(() => rmSync(folder, { recursive: true, force: true }));
   const ran = path.join(folder, 'ran.txt');
@@ -173,12 +173,15 @@ test('a commit runs the catalog checks and only the test files that it changes',
   const git = (...args) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], { cwd: folder, encoding: 'utf8', env: environment });
   const commit = () => {
     rmSync(ran, { force: true });
-    git('add', 'tests', 'source.txt');
+    git('add', 'README.md', 'recipes', 'tests', 'source.txt');
     const result = git('-c', 'core.hooksPath=.husky', 'commit', '-m', 'probe');
     return { status: result.status, ran: existsSync(ran) ? readFileSync(ran, 'utf8').trim().split('\n') : [] };
   };
   save('.husky/pre-commit', `#!/bin/sh\n${readFileSync(path.join(repository, '.husky/pre-commit'), 'utf8')}`);
   chmodSync(path.join(folder, '.husky/pre-commit'), 0o755);
+  for (const file of ['.commit-checks', 'scripts/staged-snapshot.sh']) save(file, readFileSync(path.join(repository, file), 'utf8'));
+  save('README.md', '1');
+  save('recipes/README.md', '1');
   save('catalog.cjs', mark('catalog'));
   save('package.json', JSON.stringify({ scripts: { 'check:catalog': 'node catalog.cjs' } }));
   for (const name of ['one', 'two']) save(`tests/${name}.test.mjs`, `import { createRequire } from 'node:module';\nconst require = createRequire(import.meta.url);\n${mark(name)};\n`);
@@ -187,15 +190,19 @@ test('a commit runs the catalog checks and only the test files that it changes',
   git('add', '.');
   assert.equal(git('-c', 'core.hooksPath=/dev/null', 'commit', '-q', '-m', 'base').status, 0);
 
+  save('README.md', '2');
+  assert.deepEqual(commit(), { status: 0, ran: [] });
+  save('recipes/README.md', '2');
+  assert.deepEqual(commit(), { status: 0, ran: ['catalog'] });
   save('source.txt', '2');
   assert.deepEqual(commit(), { status: 0, ran: ['catalog'] });
   const two = path.join(folder, 'tests/two.test.mjs');
   writeFileSync(two, `${readFileSync(two, 'utf8')}// changed\n`);
-  assert.deepEqual(commit(), { status: 0, ran: ['catalog', 'two'] });
+  assert.deepEqual(commit(), { status: 0, ran: ['two'] });
   rmSync(path.join(folder, 'tests/one.test.mjs'));
-  assert.deepEqual(commit(), { status: 0, ran: ['catalog'] });
+  assert.deepEqual(commit(), { status: 0, ran: [] });
   writeFileSync(two, `${readFileSync(two, 'utf8')}throw new Error('red');\n`);
-  assert.deepEqual(commit(), { status: 1, ran: ['catalog', 'two'] });
+  assert.deepEqual(commit(), { status: 1, ran: ['two'] });
 });
 
 test('the check unit runs every test on each pull request', () => {
