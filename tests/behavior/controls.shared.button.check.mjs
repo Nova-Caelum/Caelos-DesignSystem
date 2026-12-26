@@ -1,19 +1,17 @@
 // The sentences in the `behavior` of the Button card, one test for each, named after its key.
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { test } from 'node:test';
 
-import { chrome, draw, safari } from '../helpers/drawn-cards.mjs';
+import { bothBrowsers, draw } from '../helpers/drawn-cards.mjs';
 import { writeAll } from '../helpers/written-cards.mjs';
 
-const browsers = [];
-before(async () => { browsers.push(await chrome(), await safari()); });
-after(() => Promise.all(browsers.map((browser) => browser.close())));
+const browsers = bothBrowsers();
 
 // "The app shows the words in a tooltip, and a screen reader still says them."
 // The tooltip belongs to the app: the Button draws none, so nothing here looks for one.
 test('isLabelHidden', async () => {
-  const [chromium] = browsers;
-  for (const browser of browsers) {
+  const [chromium, webkit] = await browsers();
+  for (const browser of [chromium, webkit]) {
     for (const platform of ['desktop', 'mobile']) {
       const page = await draw(browser, writeAll(platform).files, platform,
         '<C.Button id="shown" label="Rename" icon="Pencil" /><C.Button id="hidden" label="Rename" icon="Pencil" isLabelHidden />');
