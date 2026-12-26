@@ -111,7 +111,6 @@ async function draftRow(jobFolder, id, model) {
   else correct([change], { cards: [{ id, card: before.card, confidence: before.confidence }], gaps: before.gaps });
 
   const browser = await openBrowser();
-  let failed;
   try {
     for (const last of [false, true]) {
       const more = ['correct.md', 'previous.json'].filter((name) => existsSync(file(name)));
@@ -133,11 +132,10 @@ async function draftRow(jobFolder, id, model) {
         answer = readJson(file('integrate.json'));
         messages = await wrongIn(answer, row, platform, browser, jobFolder);
       } catch (error) {
-        // A call that gave no answer at all is not a wrong answer.
-        if (!error.wrongAnswer) { failed = error; continue; }
+        // A call that gave no answer at all is not a wrong answer. The next run makes it.
+        if (!error.wrongAnswer) throw error;
         messages = [error.message];
       }
-      failed = undefined;
       if (!messages.length) {
         const { card, confidence = null } = answer.cards[0];
         writeRecord(jobFolder, row, { request, card, gaps: answer.gaps, confidence, redone });
@@ -152,7 +150,6 @@ async function draftRow(jobFolder, id, model) {
       correct(messages, answer);
     }
   } finally { await browser.close(); }
-  throw failed;
 }
 
 // What the model has to put right. A card that another row is still drafting is not its mistake.

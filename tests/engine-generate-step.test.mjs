@@ -95,7 +95,7 @@ test('a card with an open line never lands: each reason has what the screen show
   assert.deepEqual(drafts.map(({ id, file, reasons }) => ({ id, file, reasons })), [{ id: NOTICE.id, file: `drafts/${NOTICE.id}.yaml`, reasons: [
     { message: 'root: gap is undecided', next: 'Decide this value', waitsFor: 'decision', shown: 'nine pixels', source: 'app/page.css:4' }] }]);
   const draft = readFileSync(path.join(folder, 'drafts', `${NOTICE.id}.yaml`), 'utf8');
-  assert.match(draft, /^# A draft of patterns\.shared\.notice-line for desktop\. It does not land, because:\n# - root: gap is undecided\. The screen shows nine pixels \(app\/page\.css:4\)\. Next: Decide this value\.\n\nid: /u);
+  assert.match(draft, /^# A draft of patterns\.shared\.notice-line for desktop\. It does not land, because:\n# - root: gap is undecided\. On the screen: nine pixels \(app\/page\.css:4\)\. Next: Decide this value\.\n\nid: /u);
   assert.deepEqual(needComponents, [{ need: 'notice-line-place', id: NOTICE.id }]);
   assert.deepEqual(state(still()), before);
 });

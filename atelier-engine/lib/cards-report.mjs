@@ -2,7 +2,7 @@
 import { existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { reasonLine } from '../steps/generate.mjs';
+import { onScreen, reasonLine } from '../steps/generate.mjs';
 import { acceptedDifferences } from '../steps/faithful-copy.mjs';
 import { readJson } from './confirm.mjs';
 
@@ -31,7 +31,7 @@ export function cardsReport(jobFolder) {
   // A line that waits for a value already has what the screen shows.
   const told = new Set(drafts.flatMap(({ id, reasons }) => reasons.flatMap(({ shown }) => (shown ? [`${id} ${shown}`] : []))));
   const notes = [...landed, ...drafts].flatMap(({ id, gaps: noted }) => noted.filter(({ shown }) => !told.has(`${id} ${shown}`)).map(({ line, detail, shown, source }) => (
-    `- ${id}, ${line}: ${sentence(detail)}${shown ? ` The screen shows ${shown.replace(/\.$/u, '')}${source ? ` (${source})` : ''}.` : ''}`)));
+    `- ${id}, ${line}: ${sentence(detail)}${onScreen({ shown, source })}`)));
   return [
     `The platform is ${platform}.`,
     ...section('Cards that landed', landed.map(({ id, component, needs }) => `- ${id}, as the component ${component}. ${places(needs)}`)),

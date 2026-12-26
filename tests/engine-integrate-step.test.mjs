@@ -118,6 +118,14 @@ test('a resume makes only the calls that are still missing', async (t) => {
   assert.equal(model.calls().length, length);
 });
 
+test('a call that gave no answer is no wrong answer: the row still gets its two', async (t) => {
+  const { model, integrate, rows } = await job(t, [POPOVER], { [POPOVER]: [{ crash: 'the network is down' }, broken, popover] });
+  assert.match(integrate().stderr, /the network is down/u);
+  assert.equal(model.calls().length, 1);
+  ok(integrate());
+  assert.equal(rows().get(POPOVER).card, popover.card);
+});
+
 test('a row that changed is called again, and so is every row after a rewind to Integrate itself', async (t) => {
   const { model, integrate, folder } = await job(t, [POPOVER], { [POPOVER]: [popover] });
   ok(integrate());

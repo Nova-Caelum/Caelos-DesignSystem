@@ -221,9 +221,9 @@ function shownAt(message, gaps) {
 }
 
 const sentence = (text) => `${text.replace(/\.$/u, '')}.`;
-export const reasonLine = ({ message, shown, source, next }) => [
-  sentence(message), ...(shown ? [`The screen shows ${shown}${source ? ` (${source})` : ''}.`] : []), `Next: ${sentence(next)}`,
-].join(' ');
+// The model says it in one or more sentences of its own.
+export const onScreen = ({ shown, source }) => (shown ? ` On the screen: ${shown.replace(/\.$/u, '')}${source ? ` (${source})` : ''}.` : '');
+export const reasonLine = ({ message, shown, source, next }) => `${sentence(message)}${onScreen({ shown, source })} Next: ${sentence(next)}`;
 
 function keepDraft(jobFolder, platform, { id, card, gaps }, reasons) {
   const file = path.join('drafts', `${id}.yaml`);

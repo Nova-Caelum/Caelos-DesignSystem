@@ -8,7 +8,7 @@ import test from 'node:test';
 import { cardsReport, writeCardsReport } from '../atelier-engine/lib/cards-report.mjs';
 import { write } from './helpers/real-job.mjs';
 
-const NOTE = { id: 'patterns.shared.note', line: 'props.variant', shown: 'All of them are filled', source: 'app/note.css:4', detail: 'The underline variant is not on this screen.' };
+const NOTE = { id: 'patterns.shared.note', line: 'props.variant', shown: 'All of them are filled.', source: 'app/note.css:4', detail: 'The underline variant is not on this screen.' };
 const generated = {
   jobId: 'report', platform: 'mobile',
   landed: [{ id: 'patterns.shared.note', needs: ['one', 'two'], gaps: [NOTE], component: 'Note' }],
@@ -37,11 +37,11 @@ test('it says what landed, what is a draft, which values wait and which behavior
   assert.match(draft, /controls\.shared\.tab.*waits for 2 values, 1 behavior and 1 other thing/u);
   assert.match(draft, /root holds \{x\}, which has no card yet\. Next: Land the card of x first\./u);
   const values = section(text, 'Values that wait for a decision (2)');
-  assert.match(values, /controls\.shared\.tab, root: width is undecided\. The screen shows nine pixels \(app\/tab\.css:9\)\. Next: Decide this value\./u);
+  assert.match(values, /controls\.shared\.tab, root: width is undecided\. On the screen: nine pixels \(app\/tab\.css:9\)\. Next: Decide this value\./u);
   assert.match(values, /Next: Approve a\.b for mobile\./u);
   assert.match(section(text, 'Behavior that waits for code (1)'), /controls\.shared\.tab, .*"close"/u);
   assert.match(section(text, 'Components that are not there yet (1)'), /meter is not in the design system.*Next: Answer new:<id>\. In: usage-meter/u);
-  assert.match(section(text, 'What the cards do not say (1)'), /patterns\.shared\.note, props\.variant: The underline variant is not on this screen\. The screen shows All of them are filled \(app\/note\.css:4\)\./u);
+  assert.match(section(text, 'What the cards do not say (1)'), /patterns\.shared\.note, props\.variant: The underline variant is not on this screen\. On the screen: All of them are filled \(app\/note\.css:4\)\./u);
   // Each reason is said once.
   assert.equal(text.split('width is undecided').length, 2);
 });
