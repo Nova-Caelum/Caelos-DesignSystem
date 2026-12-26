@@ -943,6 +943,14 @@ test('an exemption is for its own element, not for the elements in its props', (
   assert.deepEqual([found(button), button.report.exempt.map(({ rule }) => rule)], [[], ['button']]);
 });
 
+test('a component whose name is an HTML word is not that HTML element', () => {
+  const kit = { kit: { requireClass: [...CONFIG.kit.requireClass, { id: 'input', tag: 'input', types: ['text'], anyOf: 'kit-input' }] } };
+  for (const own of ['<Button label="Go" />', '<Input type="text" />', '<Tab body={[<Button label="Go" />]} />']) {
+    assert.deepEqual(found(run(page(own), kit)), [], own);
+  }
+  assert.deepEqual(found(run(page(`<Tab body={[${BAD_BUTTON}, <input type="text" />]} />`), { ...NO_MISSING, ...kit })), ['button 3', 'input 3']);
+});
+
 // ---------------------------------------------------------------- a component of the other platform
 
 const component = (platform) => `caelos-design-system-catalog/components/${platform}`;

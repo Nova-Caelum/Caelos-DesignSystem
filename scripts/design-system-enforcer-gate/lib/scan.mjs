@@ -421,11 +421,11 @@ export function createEngine({ root, cfg, index, classGlobal, moduleIdx, defined
           `${ex.name} on <${el.tag}> is listed for review`, "info");
       }
     }
-    const lc = (el) => el.tag.toLowerCase();
 
     for (const el of els) {
       if (el.fragment) continue;
-      const tag = lc(el), res = resolve(el);
+      // A name with a capital letter is a component: <Button> is not <button>.
+      const tag = /^[A-Z]/.test(el.tag) ? el.tag : el.tag.toLowerCase(), res = resolve(el);
 
       // icons
       if (icons.enabled) {
