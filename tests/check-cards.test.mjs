@@ -75,6 +75,39 @@ test('a wrong card is refused', (t) => {
   refused(fixture, /recipes\/controls\.shared\.button-answer\.yaml: .*colour: not a word in our list/);
 });
 
+// Each refusal says where, what is wrong, and what to do next.
+const button = 'recipes/controls.shared.button.yaml';
+for (const [name, from, to, ...expected] of [
+  ['an empty value on a part', 'display: inline-flex', 'width:\n      display: inline-flex', /root\.width: empty\. Write a value, none or undecided/],
+  ['a property that CSS does not have', 'gap: ', 'gapp: ', /root: gapp is not a CSS name\. Did you mean gap\? Use a property from recipes\/css-properties\.txt/],
+  ['a misspelled part', 'contains: [icon, label,', 'contains: [icon, lable,', /root: contains lable, which is not a part\. Each name under contains needs its own part/],
+  ['a misspelled section', 'behavior:', 'behaviour:', /behaviour: not a word in our list\. Did you mean behavior\? .*A new word needs Daniel's yes/],
+  ['a look that does not exist', 'layerStyles.cloud-rest ', 'layerStyles.cloud-rust ', /no recipe named primitives\.shared\.layerStyles\.cloud-rust\. Did you mean primitives\.shared\.layerStyles\.cloud-rest/],
+  ['a platform that does not exist', 'platform: shared', 'platform: tablet', /platform: tablet is not one of mobile, desktop, shared, undecided/],
+  ['a lifecycle that does not exist', 'lifecycle: draft', 'lifecycle: banana', /lifecycle: banana is not one of draft, promoted/],
+  ['no platform', 'platform: shared\n', '', /platform: missing\. Every card has this line/],
+]) {
+  test(`${name} is refused with the next step`, (t) => {
+    const fixture = candidate(t);
+    rewrite(fixture, button, from, to);
+    refused(fixture, ...expected);
+    // The list of cards that are not built is not the mistake here.
+    assert.doesNotMatch(fixture.run().text, /cards-not-built/);
+  });
+}
+
+test('a value that the catalog does not have is refused, with the nearest one', (t) => {
+  const fixture = candidate(t);
+  rewrite(fixture, button, 'gap: "{base.space.px-8}"', 'gap: "{base.space.px-88}"');
+  refused(fixture, /no value named base\.space\.px-88\. Did you mean base\.space\.px-\d+.*\? Link a value .*do not make one up/);
+});
+
+test('YAML that cannot be read is refused with its line', (t) => {
+  const fixture = candidate(t);
+  fixture.write('recipes/controls.shared.thing.yaml', 'id: controls.shared.thing\ntier: 2\nprops: [\n');
+  refused(fixture, /controls\.shared\.thing\.yaml: not readable YAML at line \d+: /);
+});
+
 test('a card in JSON is refused', (t) => {
   const fixture = candidate(t);
   fixture.write('recipes/controls.shared.thing.json', '{"id":"controls.shared.thing"}\n');
