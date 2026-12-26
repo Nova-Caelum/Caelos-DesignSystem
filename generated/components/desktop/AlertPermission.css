@@ -58,7 +58,7 @@
   font-weight: var(--overlays-shared-alert-title-weight);
   line-height: var(--overlays-shared-alert-title-line);
   flex: 1 1 12rem;
-  min-width: 0;
+  min-width: 4px;
 }
 .caelos-desktop-alert-permission__tag {
   white-space: nowrap;
