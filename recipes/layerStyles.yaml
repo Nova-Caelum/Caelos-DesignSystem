@@ -9,7 +9,7 @@ cloud-engaged:
   box-shadow: '{primitives.shared.surface.button.glow-offset} {primitives.shared.surface.button.glow-offset} {primitives.shared.recipes-focus.glow-blur} color-mix(in srgb, {primitives.shared.recipes-focus.glow-ink} {primitives.shared.recipes-focus.glow-opacity}, transparent)'
 glass-pressed:
   layerStyle: primitives.shared.glass
-  color: '{sys.color.ready}'
+  color: 'rgb(255, 0, 0)'
 cloud-success:
   color: '{sys.color.success}'
   background-color: color-mix(in srgb, {primitives.shared.cloud.body} {primitives.shared.cloud.body-alpha}, transparent)

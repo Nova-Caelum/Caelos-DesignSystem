@@ -80,7 +80,7 @@
   background-color: color-mix(in srgb, var(--primitives-shared-glass-body) calc(var(--primitives-shared-glass-base-alpha) * 100%), transparent);
   background-image: linear-gradient(to right, color-mix(in srgb, var(--primitives-shared-glass-tint-ink) calc(var(--primitives-shared-glass-tint) * 100%), transparent), color-mix(in srgb, var(--primitives-shared-glass-tint-ink) calc(var(--primitives-shared-glass-tint) * var(--primitives-shared-glass-falloff-strength) * 100%), transparent) calc(var(--primitives-shared-glass-falloff-at) * 100%));
   backdrop-filter: blur(calc(var(--primitives-shared-glass-blur) * var(--host-overlap, var(--primitives-shared-glass-overlap-covered)))) saturate(calc(var(--primitives-shared-glass-saturation-neutral) + (var(--primitives-shared-glass-saturation) - var(--primitives-shared-glass-saturation-neutral)) * var(--host-overlap, var(--primitives-shared-glass-overlap-covered))));
-  color: var(--sys-color-ready);
+  color: rgb(255, 0, 0);
 }
 @media (prefers-reduced-transparency: reduce) {
   .caelos-desktop-button-answer:where(:is(:active, [data-state="pressed"]):not(:disabled)) {
