@@ -974,7 +974,7 @@
     },
     "base.stack.below": {
       "contentFingerprint": "0b5fbfe0cd62e511f9bc7be32b185b59cb5e83386d5168433b24e074e41592bb",
-      "fingerprint": "eec1d0d0d92725e42796a3c9c4927186d01f9ed7e1625e80b3ffa4a1cf1edf32",
+      "fingerprint": "8f269f1f91e0a475981db9a1734b0ad0a4f01c55ea89bdc913363a301b87cd1f",
       "variantContentFingerprints": {},
       "variants": {}
     },
@@ -1721,16 +1721,16 @@
     },
     "controls.shared.input": {
       "contentFingerprint": "7cce30f392245d0a85a710a133f4bca0d097d00d3a9ba30ba19d374efe9c51c4",
-      "fingerprint": "79ec4cac597c25afa7fc4f901292df68dcd213f2aeec21a5839b1ee125dbdfb1",
+      "fingerprint": "1b3e0511eec8a3b744d912879f4dee0e351711c02ca87bcade736757b53b8890",
       "variantContentFingerprints": {
         "variant=large": "b061087474c506e66cefa36b1d802acd04a43ba0f7b27e230f3d61e564d4c9c0",
         "variant=search": "09500141f1b55faa995b46f2f655f725864cb7d4abb36ffcf9e3abe53df32713",
         "variant=text": "85655ad4b62258c61a85dabac771bc71b4e9d063101b6ae2002cbedf612f5c43"
       },
       "variants": {
-        "variant=large": "f5f7045e09ce595a13b7fe39ac4809acf1febf2a56f6f9b49fdb1929e01e6a39",
-        "variant=search": "c9e3b15527f6ff28b57289d74836923b787f55d42ff3c69d3be830709fe41ec8",
-        "variant=text": "c2dbcf1e0d8f12e8626d624ed4342661629bbc342eddcaf020a096beb37f08ee"
+        "variant=large": "e87dcd924b497544a83480ee19f10736670ac6faf96bef67fca4eea43bd7810e",
+        "variant=search": "c64e36b17232ad90ec513925276867b8cb95aaadb54a61b8ce2d62865dbdfbaf",
+        "variant=text": "aac941320387ea68b0af38b355c3f75fadbd91a9a53479b4311d5e76b2b95656"
       }
     },
     "controls.shared.input.block-inset": {
@@ -1813,7 +1813,7 @@
     },
     "controls.shared.input.cloud.underlay": {
       "contentFingerprint": "0b5fbfe0cd62e511f9bc7be32b185b59cb5e83386d5168433b24e074e41592bb",
-      "fingerprint": "4851a5e49caea18c55fd7fb688023b7b97311f321f2072f0f7dee16f6480c41e",
+      "fingerprint": "bb0cf11d52b80f636a68631dede241483c0cacdb0e27458c30716589017b3a2c",
       "variantContentFingerprints": {},
       "variants": {}
     },
@@ -4033,7 +4033,7 @@
     },
     "primitives.shared.cloud": {
       "contentFingerprint": "ecca6956995e0e749ed356c940884b233bb03a1f21e6f970ba4712c07e50cad2",
-      "fingerprint": "3bcecefb262732b46ff180958954ed49a8f74d61280dd22393b3920f87fb3b26",
+      "fingerprint": "f4ab85507277a4ba9112c2630e33bb816677c9b2ff50e597c57b15bf21cc006f",
       "variantContentFingerprints": {},
       "variants": {}
     },
@@ -4111,7 +4111,7 @@
     },
     "primitives.shared.cloud.underlay": {
       "contentFingerprint": "0b5fbfe0cd62e511f9bc7be32b185b59cb5e83386d5168433b24e074e41592bb",
-      "fingerprint": "d6bc2b63d8b4d270d8195a2c2f5a02f425d076689f83f3c84c0f169c9c7b1910",
+      "fingerprint": "f8ae323ee815f9fc90f275c489ef72d639a6146d48f6a08c506278f884e8b436",
       "variantContentFingerprints": {},
       "variants": {}
     },
