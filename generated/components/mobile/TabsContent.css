@@ -1,0 +1,26 @@
+/* Written by the engine from recipes/patterns.shared.TabsContent.yaml. Do not edit it: change the card. */
+.caelos-mobile-tabs-content {
+  background-color: transparent;
+  background-image: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  border: none;
+  outline: none;
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
+  font-family: var(--primitives-shared-typography-family-ui);
+  font-size: var(--primitives-shared-typography-size-mobile-label);
+  line-height: var(--primitives-shared-typography-line-mobile-label);
+  font-weight: var(--base-type-weight-medium);
+  letter-spacing: calc(var(--base-type-tracking-ui) * 1em);
+  word-spacing: calc(var(--base-type-word-spacing-ui) * 1em);
+  color: var(--primitives-shared-typography-tone-default);
+  text-shadow: none;
+  text-decoration-line: none;
+  display: grid;
+  gap: var(--base-space-px-2);
+}
+.caelos-mobile-tabs-content:where([hidden]) {
+  display: none;
+}
