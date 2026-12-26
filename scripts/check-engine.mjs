@@ -10,9 +10,8 @@ const allEngineTests = readdirSync(tests, { withFileTypes: true })
   .map((entry) => entry.name)
   .sort();
 
-// CAELOS_CHECK_ENGINE_SKIP=<reason>: a caller that runs every engine test itself right after
-// (the pre-commit hook's `node --test`), or a run whose engine code cannot change, skips this
-// out loud instead of running the same tests twice.
+// CAELOS_CHECK_ENGINE_SKIP=<reason>: the pre-commit hook (the required check `unit` runs every engine test on the
+// pull request), or a run whose engine code cannot change, skips this out loud.
 // CAELOS_CHECK_ENGINE_ONLY=<file,...>: tests of this launcher's wiring run one small engine
 // file instead of the whole engine suite.
 const skip = process.env.CAELOS_CHECK_ENGINE_SKIP?.trim();
