@@ -96,7 +96,7 @@ fixed:                      # the same on every Permission Alert
   behavior:
     open:    The keyboard stays where it was.
     deny:    The request is refused, the card closes and the keyboard goes to the message box. If your draft was put away, it comes back.
-    clarify: Your draft is put away, "clarifying question:" starts the message box, and the keyboard goes there. The request stays open. While you write, its look does not change, and a second press does nothing new. When you send, only the words after "clarifying question:" go, and your draft comes back. An empty one is not sent.
+    clarify: Your draft is put away, "clarifying question:" starts the message box, and the keyboard goes there. The request stays open. While you write, its look does not change, and a second press does nothing new. When you send, only the words after "clarifying question:" go, and your draft comes back. An empty one is not sent. If the app takes the card away, the draft comes back to the message box.
     allow:   The request goes ahead, the card closes and the keyboard goes to the message box. If your draft was put away, it comes back. Enter alone never allows, even when the keyboard is on Allow.
     keyboard: { Meta+Enter: allow, Control+Enter: allow }   # works everywhere while the card is up, but not while Clarify is on
 
