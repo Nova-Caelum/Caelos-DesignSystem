@@ -233,7 +233,9 @@ export function checkCard(card, context) {
         for (const glyph of list(value)) if (!glyphs.has(glyph)) say(`${where}: glyph ${show(glyph)} is not in the catalog`);
       }
     }
-    if (object.props?.isLabelHidden === true && !truthy(object.slots?.icon)) say(`${where}: the words are hidden and there is no icon`);
+    // A Button shows its icon then, and a text field its placeholder.
+    const instead = has(target.slots, 'placeholder') ? 'placeholder' : 'icon';
+    if (object.props?.isLabelHidden === true && !truthy(object.slots?.[instead])) say(`${where}: the words are hidden and there is no ${instead}`);
     if (part(where) && !filled.has(where)) {
       for (const [name, slot] of Object.entries(isObject(target.slots) ? target.slots : {})) {
         if (truthy(slot.min) && !has(or(object.slots, {}), name)) say(`${where}: slot ${name} needs content`);

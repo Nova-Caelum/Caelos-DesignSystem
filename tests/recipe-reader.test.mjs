@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import {
   checkCard, cssValue, followLinks, loadCatalog, loadRecipes, parseYaml, unusedValues,
 } from '../atelier-engine/lib/recipe.mjs';
+import { FIELD, withCards } from './helpers/new-card.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const fixtures = path.join(root, 'tests/fixtures/recipes');
@@ -108,6 +109,27 @@ for (const [name, file, text, expected] of wrongFiles) {
     assert.ok(found.some((line) => line.startsWith(`${file}: `) && expected.test(line)), found.join('\n'));
   });
 }
+
+test('a field with hidden words shows its placeholder, and with none it is refused as a Button with no icon is', () => {
+  const holder = (slots) => `id: patterns.shared.ask
+isVariantOf: none
+description: One field.
+tier: 4
+platform: desktop
+lifecycle: draft
+slots: none
+props: none
+examples:
+  default: {}
+fixed:
+  anatomy:
+    root: { contains: [input] }
+    input: { component: controls.shared.one-line, slots: ${slots}, props: { isLabelHidden: true } }
+`;
+  const said = (slots) => withCards([FIELD, holder(slots)]).problems.map(({ file, message }) => `${file}: ${message}`);
+  assert.deepEqual(said('{ label: Name, placeholder: Your name }'), []);
+  assert.deepEqual(said('{ label: Name }'), ['patterns.shared.ask.yaml: patterns.shared.ask: input: the words are hidden and there is no placeholder']);
+});
 
 test('the reader refuses a link from a card to a card of a higher tier', (t) => {
   const directory = folder(t);

@@ -39,6 +39,38 @@ fixed:
   accessibility: { role: region, aria-labelledby: title }
 `;
 
+// A text field with its label, its placeholder and a description. Each state paints it another colour.
+export const FIELD = `id: controls.shared.one-line
+isVariantOf: none
+description: One line that a person types in.
+tier: 2
+platform: desktop
+lifecycle: draft
+slots:
+  label: { part: label, accepts: [text], min: 1, max: 1 }
+  placeholder: { part: placeholder, accepts: [text], max: 1 }
+  description: { part: description, accepts: [text], max: 1 }
+props:
+  disabled: { type: boolean, default: false }
+  isLabelHidden: { type: boolean, default: false }
+examples:
+  default: { label: Name, placeholder: Your name, description: As on your passport }
+fixed:
+  anatomy:
+    root: { contains: [label, body, description] }
+    label: {}
+    body: { contains: [input], color: "{primitives.shared.typography.tone.muted}" }
+    input: { contains: [placeholder], width: 100%, min-height: "{base.size.px-44}" }
+    placeholder: { color: "{primitives.shared.typography.tone.dim}" }
+    description: {}
+  rules:
+    - { id: hover, when: { state: hover }, body: { color: "{primitives.shared.recipes-focus.foreground}" } }
+    - { id: focus, when: { state: focus }, body: { color: "{primitives.shared.typography.tone.default}" } }
+    - { id: off, when: { disabled: true }, body: { opacity: "{base.opacity.fraction-0-5}" } }
+    - { id: only-field, when: { isLabelHidden: true }, label: { display: none } }
+  accessibility: { input: { role: textbox, aria-labelledby: label, aria-describedby: description } }
+`;
+
 // The popover that an agent drafted from the phone's chat screen (2026-12-25). Four lines are open.
 export const POPOVER = `id: overlays.shared.Popover
 isVariantOf: none

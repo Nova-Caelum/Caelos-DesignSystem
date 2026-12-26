@@ -13,7 +13,7 @@ export const classOf = (card, platform) => `caelos-${platform}-${kebab(card.id.s
 
 // The states that a mouse, a finger or a keyboard makes. Only CSS knows them.
 export const POINTED = { hover: ':hover', focus: ':focus-visible', pressed: ':active' };
-const ELEMENTS = { button: 'button', menuitem: 'button', switch: 'button' };
+const ELEMENTS = { button: 'button', menuitem: 'button', switch: 'button', textbox: 'input' };
 export const elementOf = (role) => ELEMENTS[role];
 
 // What a card cannot do without. One plain word fills it when there is only one (README, "Parts and slots").
@@ -87,6 +87,16 @@ export function readCard(card, { recipes, platform, audit, say, holders = [] }) 
   const drawn = Object.keys(props).find((name) => listOf(props[name]));
   const element = drawn ? 'svg' : elementOf(roleOf('root')) ?? 'div';
 
+  // The part that a person types in. The app's own attributes go there, and the states of the card are its states. The one
+  // part inside it is its placeholder: words that the browser draws, so it has no element.
+  const fields = [...parts.keys()].filter((name) => elementOf(roleOf(name)) === 'input');
+  if (fields.includes('root')) say('root: a text field is a part inside the card, next to its label');
+  if (fields.length > 1) say(`${fields.join(' and ')}: a card has one text field`);
+  const field = parts.get(fields[0]);
+  const [placeholder, ...others] = field?.children.map((name) => parts.get(name)) ?? [];
+  if (others.length || placeholder?.target || placeholder?.children.length) say(`${field.name}: a text field holds only its placeholder`);
+  if (placeholder) Object.assign(placeholder, { layer: '::placeholder', className: field.className });
+
   // One `when`, as a list. CSS can answer all of them. React cannot answer the space, the mouse or the keyboard.
   const conditions = (when) => entries(when).map(([key, value]) => {
     if (key === 'container') return { kind: 'container', name: 'the container', space: value };
@@ -138,8 +148,8 @@ export function readCard(card, { recipes, platform, audit, say, holders = [] }) 
   if (parts.get('root').target) say('root: it is another card, so there is no element to write');
 
   return {
-    card, recipes, defaults, platform, audit, say, place, sayOpen, findOpen, slots, props, parts, className, element, holder, accessOf, roleOf,
-    conditions, rules, states, codeStates, leftOut, settings, name: nameOf(card),
+    card, recipes, defaults, platform, audit, say, place, sayOpen, findOpen, slots, props, parts, className, element, field, placeholder,
+    holder, accessOf, roleOf, conditions, rules, states, codeStates, leftOut, settings, name: nameOf(card),
     // A rule on the space needs an element around the card: `container` is the space that the app gives.
     space: rules.some(({ when }) => when.some(({ kind }) => kind === 'container')),
     behaves: audit.behavior(card.id),

@@ -7,7 +7,7 @@ import { after, before, test } from 'node:test';
 import { classOf } from '../../atelier-engine/lib/card-parts.mjs';
 import { droppedValues } from '../../atelier-engine/lib/css-kept.mjs';
 import { chrome, computed, draw as drawFiles, safari } from '../helpers/drawn-cards.mjs';
-import { PANEL, withCards } from '../helpers/new-card.mjs';
+import { FIELD, PANEL, withCards } from '../helpers/new-card.mjs';
 import {
   accepting, bundle, exampleJsx, folder, NOTICE_LINE, permissionWithDeny, root, tokens, write, writeAll,
 } from '../helpers/written-cards.mjs';
@@ -235,6 +235,88 @@ test('a slot that takes free content draws what the screen puts in it, and the t
     await page.close();
   }
 });
+
+// ---------------------------------------------------------------- a text field
+
+// The colour of the words as a browser paints it. A field has a layer inside that a script cannot ask.
+const inkOf = async (page, selector) => {
+  const data = await page.evaluate(async (source) => {
+    const image = Object.assign(new Image(), { src: source });
+    await image.decode();
+    const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    return [...context.getImageData(0, 0, image.width, image.height).data];
+  }, `data:image/png;base64,${(await page.locator(selector).screenshot()).toString('base64')}`);
+  // The page is black, so the brightest pixel is inside a letter.
+  let best = [0, 0, 0];
+  for (let at = 0; at < data.length; at += 4) if (data[at] + data[at + 1] + data[at + 2] > best[0] + best[1] + best[2]) best = data.slice(at, at + 3);
+  return best;
+};
+const near = (actual, expected, said) => assert.ok(actual.every((channel, at) => Math.abs(channel - expected[at]) <= 6), `${said}: ${actual} is not ${expected}`);
+
+for (const [engine, open] of [['Chromium', chrome], ['WebKit', safari]]) {
+  test(`${engine}: a text field shows only what the card says, in each state, with a real mouse and keyboard`, async () => {
+    const browser = await open();
+    try {
+      const { files } = writeAll('desktop', { from: withCards([FIELD]) });
+      const page = await draw(browser, 'desktop', `
+        <C.OneLine id="own" label="Name" placeholder="████" description="As on your passport" />
+        <C.OneLine id="off" label="Off" defaultValue="████" disabled />
+        <C.OneLine id="only" label="Only a reader hears it" placeholder="Search" isLabelHidden />
+        <C.OneLine id="gone" label="Gone" hidden />`, { files, css: 'body { background: #000; color: #fff; }' });
+      assert.deepEqual(page.messages, []);
+      const [muted, dim, cream, blue] = await page.evaluate((names) => names.map((name) => {
+        const probe = document.body.appendChild(document.createElement('i'));
+        probe.style.color = `var(${name})`;
+        const { color } = getComputedStyle(probe);
+        probe.remove();
+        return color;
+      }), ['--primitives-shared-typography-tone-muted', '--primitives-shared-typography-tone-dim', '--primitives-shared-typography-tone-default',
+        '--primitives-shared-recipes-focus-foreground']);
+      const channels = (color) => color.match(/[\d.]+/g).slice(0, 3).map(Number);
+      const ink = async () => (await computed(page, '#own', ['color'])).color;
+
+      // Nothing of the browser's own field is left: it has the look of the plain element around it.
+      const look = ['appearance', 'backgroundColor', 'borderTopWidth', 'outlineStyle', 'paddingLeft', 'display', 'cursor', 'fontFamily', 'fontSize', 'letterSpacing'];
+      assert.deepEqual(await computed(page, '#own', look), await computed(page, '.caelos-desktop-one-line', look));
+      const box = await page.locator('#own').boundingBox();
+      assert.deepEqual([box.width, box.height], [await page.evaluate(() => document.querySelector('.caelos-desktop-one-line').clientWidth), 44]);
+
+      // The placeholder keeps its colour in each state, and the typed words have the colour of the state.
+      assert.equal(await ink(), muted);
+      near(await inkOf(page, '#own'), channels(dim), 'the placeholder at rest');
+      await page.hover('#own');
+      assert.equal(await ink(), blue);
+      if (engine === 'Chromium') assert.equal((await computed(page, '#own', ['color'], '::placeholder')).color, dim);
+      near(await inkOf(page, '#own'), channels(dim), 'the placeholder under the mouse');
+      await page.click('#own');
+      assert.equal(await ink(), cream, 'the keyboard beats the mouse');
+      assert.equal((await computed(page, '#own', ['outlineStyle'])).outlineStyle, 'none');
+      await page.keyboard.type('████');
+      await page.mouse.move(990, 790);
+      near(await inkOf(page, '#own'), channels(cream), 'the typed words');
+
+      // Off: half of the colour of the card, and not a grey of the browser.
+      assert.ok(await page.locator('#off').isDisabled());
+      const half = channels(muted).map((channel) => channel / 2);
+      near(await inkOf(page, '#off'), half, 'a field that is off');
+      await page.locator('#off').hover({ force: true });
+      near(await inkOf(page, '#off'), half, 'a field that is off, under the mouse');
+      assert.equal((await computed(page, '#off', ['cursor'])).cursor, 'not-allowed');
+
+      // The words around it.
+      for (const name of ['Name', 'Only a reader hears it']) assert.equal(await page.getByRole('textbox', { name, exact: true }).count(), 1, name);
+      assert.equal(await page.getByText('Only a reader hears it').isVisible(), false);
+      await page.mouse.click(990, 790);
+      assert.notEqual(await page.evaluate(() => document.activeElement.id), 'own');
+      await page.getByText('Name', { exact: true }).click();
+      assert.equal(await page.evaluate(() => document.activeElement.id), 'own', 'a press on the label goes to the field');
+      assert.equal(await page.locator('.caelos-desktop-one-line:has(#gone)').boundingBox(), null, 'all of a hidden field is gone');
+      await page.close();
+    } finally { await browser.close(); }
+  });
+}
 
 // ---------------------------------------------------------------- the other cards
 

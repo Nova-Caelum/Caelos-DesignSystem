@@ -29,6 +29,9 @@ function tag(name, attributes, children = []) {
 }
 const when = (condition, lines) => (condition ? [`{${condition} ? (`, ...indent(lines), ') : null}'] : lines);
 
+// The role that an element has by itself.
+const OWN_ROLE = { button: 'button', input: 'textbox' };
+
 // Names that a prop or a slot cannot have: JavaScript keeps them, React keeps them, or the component uses them.
 const TAKEN = new Set(`arguments await break case catch class const continue debugger default delete do else enum eval export
   extends false finally for function if implements import in instanceof interface let new null package private protected public
@@ -38,7 +41,7 @@ const TAKEN = new Set(`arguments await break case catch class const continue deb
 
 export function writeReact(model) {
   const {
-    card, recipes, platform, audit, say, slots, props, parts, className, element, holder, accessOf, roleOf, rules,
+    card, recipes, platform, audit, say, slots, props, parts, className, element, field, placeholder, holder, accessOf, roleOf, rules,
     codeStates, settings, behaves, name,
   } = model;
   const local = (key) => camel(key);
@@ -144,6 +147,8 @@ export function writeReact(model) {
   // Null when the part is always there.
   function presence(part, scope) {
     if (isMap(part.object.when)) return answers(model.conditions(part.object.when), scope);
+    // A text field with no placeholder is still a text field.
+    if (part === field) return null;
     if (part.slot) {
       if (part.slot.min) return null;
       if (part.many) return `${slotValue(part.slotName, scope)}?.length`;
@@ -160,12 +165,15 @@ export function writeReact(model) {
   // ---- what a screen reader hears
   const isId = (key) => ['id', 'idlist'].includes(aria.get(key)?.type);
   const identified = new Set([...parts.keys()].flatMap(accessOf).filter(([key, value]) => isId(key) && parts.has(value)).map(([, value]) => value));
+  // A press on the words that name a text field goes to the field, as HTML does it.
+  const label = field && accessOf(field.name).find(([key]) => key === 'aria-labelledby')?.[1];
+  if (label) identified.add(field.name);
   const idOf = (part, scope) => `\`\${id}-${kebab(part.name)}${part.copies.map((copied) => at(parts.get(copied), scope)).map((place) => (/^\d+$/.test(place) ? `-${place}` : `-\${${place}}`)).join('')}\``;
   const identity = (part, scope) => (identified.has(part.name) ? [attribute('id', idOf(part, scope))] : []);
   const sentences = [];
   function heard(part, scope) {
     return accessOf(part.name).filter(([, value]) => !isMap(value)).map(([key, value]) => {
-      if (key === 'role') return elementOf(value) === value ? null : ['role', quote(value)];
+      if (key === 'role') return OWN_ROLE[elementOf(value)] === value ? null : ['role', quote(value)];
       const { type, values = [] } = aria.get(key) ?? {};
       if (typeof value !== 'string') return [key, String(value)];
       const named = parts.get(value);
@@ -232,7 +240,7 @@ export function writeReact(model) {
   const marked = (part) => ['first', 'last'].filter((edge) => rules.some(({ when: conditions, lines }) => (
     conditions.some((one) => one.kind === 'copy' && one.name === edge && one.part === part.name)
       && lines.some(([, object]) => Object.keys(object).some((key) => !['props', 'slots', 'textContent'].includes(key))))));
-  const tagOf = (part) => (part.name === 'root' ? element
+  const tagOf = (part) => (part.name === 'root' ? element : part.name === label ? 'label'
     : elementOf(roleOf(part.name)) ?? (['button', 'span'].includes(tagOf(parts.get(part.parent))) ? 'span' : 'div'));
 
   function draw(part, outer) {
@@ -251,12 +259,16 @@ export function writeReact(model) {
   const inside = (part, scope) => {
     const words = wordsOf(part, scope);
     const said = /^'([\w][\w ,.]*[\w.])'$/.exec(words ?? '')?.[1] ?? (words && `{${words}}`);
-    return [...(said ? [said] : []), ...part.children.flatMap((child) => draw(parts.get(child), scope))];
+    return [...(said ? [said] : []), ...part.children.filter((child) => !parts.get(child).layer).flatMap((child) => draw(parts.get(child), scope))];
   };
+  const switched = props.disabled ? ['disabled={disabled}'] : [];
   function plainPart(part, scope, first) {
     const kind = tagOf(part);
     return tag(kind, [
-      ...first, ...identity(part, scope), ...heard(part, scope), ...fromCode(part, scope), ...(kind === 'button' ? ['type="button"'] : []),
+      ...first, ...identity(part, scope), ...heard(part, scope),
+      ...(part.name === label ? [`htmlFor={rest.id ?? ${idOf(field, scope)}}`] : []),
+      ...(part === field ? ['{...rest}'] : []), ...fromCode(part, scope), ...(kind === 'button' ? ['type="button"'] : []),
+      ...(part === field ? ['type="text"', ...switched, ...(placeholder ? [attribute('placeholder', wordsOf(placeholder, scope))] : [])] : []),
       attribute('className', quote(part.className)),
     ], inside(part, scope));
   }
@@ -279,11 +291,12 @@ export function writeReact(model) {
   };
   const body = tag(element, [
     ...Object.keys(props).filter((key) => key.startsWith('aria-')).map((key) => attribute(key, local(key))),
-    ...identity(root, []), ...heard(root, []), '{...rest}', ...fromCode(root, []),
-    ...(element === 'button' ? ['type="button"', ...(props.disabled ? ['disabled={disabled}'] : [])] : []),
+    // A text field gets the attributes of the app. When the app hides it, its label and its box go too.
+    ...identity(root, []), ...heard(root, []), field ? 'hidden={rest.hidden}' : '{...rest}', ...fromCode(root, []),
+    ...(element === 'button' ? ['type="button"', ...switched] : []),
     ...(listed ? ['viewBox={box}', 'dangerouslySetInnerHTML={{ __html: lines }}'] : []),
     attribute('className', model.space ? quote(className) : classes),
-    ...choice.filter(([key]) => !(key === 'disabled' && element === 'button')).map(([key, prop]) => (
+    ...choice.filter(([key]) => !(key === 'disabled' && (field || element === 'button'))).map(([key, prop]) => (
       attribute(`data-${kebab(key)}`, prop.type === 'boolean' ? `${local(key)} || undefined` : local(key)))),
     ...(behaves ? codeStates.map((state) => attribute(`data-${kebab(state)}`, `state.${camel(state)} || undefined`)) : []),
     ...(settings ? ['data-host={host}'] : []),
@@ -315,7 +328,8 @@ export function writeReact(model) {
     ...(settings ? [['host', true, settings.names.map(quote).join(' | ')]] : []),
     ...(behaves ? [['behavior', true, 'BehaviorProps']] : []),
   ];
-  const refused = ['className', 'style', 'children', 'dangerouslySetInnerHTML', ...(element === 'button' ? ['type'] : [])];
+  const attributesOf = field ? tagOf(field) : element;
+  const refused = ['className', 'style', 'children', 'dangerouslySetInnerHTML', ...(OWN_ROLE[attributesOf] ? ['type'] : [])];
   const taken = [
     ...ownSlots.map(([key]) => [keyOf(key), local(key)]),
     ...Object.entries(props).map(([key, prop]) => [keyOf(key), local(key), prop.default]),
@@ -330,7 +344,7 @@ export function writeReact(model) {
   const behaviorType = !behaves ? [] : [
     `/** What src/behavior/${card.id}.ts gives back: attributes and handlers for each part${codeStates.length ? ', and the states that only code knows' : ''}. */`,
     `export type ${name}Behavior = {`, '  parts: {',
-    ...[...parts.values()].map((part) => {
+    ...[...parts.values()].filter(({ layer }) => !layer).map((part) => {
       const type = partType(part);
       return `    ${plainKey(camel(part.name))}${optional(needsBehavior(part))}: ${part.copies.length ? `(${part.copies.map((copied) => `${index(copied)}: number`).join(', ')}) => ${type}` : type};`;
     }), '  };', ...(codeStates.length ? [`  state: { ${codeStates.map((state) => `${camel(state)}?: boolean`).join('; ')} };`] : []), '};', '',
@@ -362,7 +376,7 @@ export function writeReact(model) {
     'type Own = {', ...ownTypes.map(([key, needed, type]) => `  ${plainKey(key)}${optional(needed)}: ${type};`), '};',
     '/** A different look is a rule on the card, so these are refused. */',
     `type Refused = ${refused.map(quote).join(' | ')};`,
-    `export type ${name}Props = Own & Omit<${elementType(element)}, keyof Own | Refused> & Partial<Record<Refused, never>>;`, '',
+    `export type ${name}Props = Own & Omit<${elementType(attributesOf)}, keyof Own | Refused> & Partial<Record<Refused, never>>;`, '',
     ...behaviorType,
     `/** ${String(card.description).replaceAll('*/', '* /')} */`,
     `export function ${name}(props: ${name}Props) {`, `  return <${name}Part {...props} />;`, '}', '',

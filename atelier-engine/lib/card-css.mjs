@@ -17,7 +17,7 @@ const SHORT = Object.entries({
 const sets = (short, name) => SHORT.some(([own, lines]) => own === short && lines.includes(name));
 
 export function writeCss(model) {
-  const { card, recipes, defaults, platform, parts, className, element, settings, place } = model;
+  const { card, recipes, defaults, platform, parts, className, element, field, settings, place } = model;
   const used = new Set();
   const usedSettings = new Set();
 
@@ -78,9 +78,15 @@ export function writeCss(model) {
   const written = (name, value) => ({ from: 'defaults', name, value, given: givenHere });
 
   // ---- selectors
-  const off = element === 'button' ? ':disabled' : '[data-disabled]';
+  // The mouse, the keyboard and the switch of a card with a text field are the ones of that field. WebKit does not paint
+  // again for an :is() inside :has(), so there the states are a list.
+  const here = (...states) => {
+    if (field) return `:has(${states.map((state) => `.${field.className}${state}`).join(', ')})`;
+    return states.length > 1 ? `:is(${states.join(', ')})` : states[0];
+  };
+  const off = here(field || element === 'button' ? ':disabled' : '[data-disabled]');
   const test = ({ kind, name, value }) => {
-    if (kind === 'pointed') return `:is(${POINTED[name]}, [data-state="${name}"])${name === 'focus' ? '' : `:not(${off})`}`;
+    if (kind === 'pointed') return `${here(POINTED[name], `[data-state="${name}"]`)}${name === 'focus' ? '' : `:not(${off})`}`;
     if (kind === 'code') return `[data-${kebab(name)}]`;
     if (typeof value !== 'boolean') return `[data-${kebab(name)}=${JSON.stringify(String(value))}]`;
     const own = name === 'disabled' ? off : `[data-${kebab(name)}]`;
@@ -94,11 +100,11 @@ export function writeCss(model) {
       ...(groups.some(Boolean) ? [`.${className}${groups.join('')}`] : []),
       ...copy.filter(({ part: name }) => name !== part.name).map(({ part: name, name: at }) => `.${parts.get(name).className}[data-${at}]`),
     ];
-    return `${outer.length ? `:where(${outer.join(' ')}) ` : ''}${own}${self.map((one) => `:where(${one})`).join('')}`;
+    return `${outer.length ? `:where(${outer.join(' ')}) ` : ''}${own}${self.map((one) => `:where(${one})`).join('')}${part.layer ?? ''}`;
   };
 
   // ---- 1. the defaults, 2. the part
-  const own = [...parts.values()].filter(({ target }) => !target);
+  const own = [...parts.values()].filter(({ target, layer }) => !target && !layer);
   const root = parts.get('root');
   if (model.space) {
     put(`.${className}--space`, written('container-type', 'inline-size'));
@@ -106,12 +112,14 @@ export function writeCss(model) {
     // The space is what the app gives, not what the card needs: in a row, this element would be 0 wide.
     put(`.${className}--space`, written('width', '100%'));
   }
-  // Nothing of the browser's own button is left (README, "What the values mean"). Its cursor is the one in defaults.yaml.
+  // Nothing of the browser's own button or text field is left (README, "What the values mean"). The cursor is the one in
+  // defaults.yaml.
   const cursor = (state) => written('cursor', state === 'disabled' ? 'not-allowed' : 'pointer');
   for (const part of own) {
-    if ((part === root ? element : elementOf(model.roleOf(part.name))) !== 'button') continue;
+    const kind = part === root ? element : elementOf(model.roleOf(part.name));
+    if (!['button', 'input'].includes(kind)) continue;
     put(select(part), written('all', 'unset'));
-    put(select(part), cursor());
+    put(select(part), kind === 'input' ? written('cursor', 'auto') : cursor());
     put(`${select(part)}:where(:disabled)`, cursor('disabled'));
   }
   const everyPart = own.map((part) => select(part)).join(',\n');

@@ -14,6 +14,7 @@ import {
   accepting, audit, cardNamed, catalog, cssOf, diagnostics, exampleJsx, folder, html, NOTICE_LINE, permissionWithDeny, recipes, root,
   tokens, write, writeAll,
 } from './helpers/written-cards.mjs';
+import { FIELD, withCards } from './helpers/new-card.mjs';
 
 const PLATFORMS = ['desktop', 'mobile'];
 const every = Object.fromEntries(PLATFORMS.map((platform) => [platform, writeAll(platform)]));
@@ -299,6 +300,86 @@ test('a Button: the element, its words, its keys, and only what is there', async
   assert.match(more, /title="Now"/);
   assert.match(more, /data-state="hover"/);
   assert.match(more, /data-is-label-hidden/);
+});
+
+// ---------------------------------------------------------------- a text field
+
+const withField = withCards([FIELD]);
+const fields = writeAll('desktop', { from: withField });
+const fieldWith = (change) => {
+  const card = structuredClone(withField.cards.get('controls.shared.one-line'));
+  change(card);
+  return writeCard(card, { recipes: withField, platform: 'desktop', audit: accepting() });
+};
+
+test('a text field: the element that people type in, and the words around it', async () => {
+  const draw = (jsx) => html(fields.files, 'desktop', jsx);
+  const whole = await draw('<C.OneLine label="Name" placeholder="Your name" description="As on your passport" />');
+  assert.equal(whole.match(/<input/g)?.length, 1);
+  const input = /<input [^>]*>/.exec(whole)[0];
+  assert.match(input, /type="text"/);
+  assert.match(input, /placeholder="Your name"/);
+  assert.doesNotMatch(input, /role=|disabled/, 'the element says by itself that it is a text field');
+  assert.doesNotMatch(whole, />Your name</, 'the placeholder is not a part of its own');
+  const id = / id="([^"]+)"/.exec(input)[1];
+  const label = new RegExp(`<label id="([^"]+)" for="${id}"[^>]*>Name</label>`).exec(whole);
+  assert.ok(label, whole);
+  assert.match(input, new RegExp(`aria-labelledby="${label[1]}"`));
+  const description = / aria-describedby="([^"]+)"/.exec(input)[1];
+  assert.match(whole, new RegExp(`<div id="${description}"[^>]*>As on your passport<`));
+  const bare = await draw('<C.OneLine label="Name" />');
+  assert.doesNotMatch(bare, /placeholder=|aria-describedby|passport/, 'an empty slot is not there');
+});
+
+test('a text field: the attributes of the app go to the field, and `hidden` hides all of it', async () => {
+  const drawn = await html(fields.files, 'desktop', '<C.OneLine label="Name" id="mine" name="who" maxLength={9} defaultValue="Ada" data-state="hover" hidden disabled />');
+  const [outer, input] = [/^<div [^>]*>/.exec(drawn)[0], /<input [^>]*>/.exec(drawn)[0]];
+  for (const own of ['id="mine"', 'name="who"', 'maxLength="9"', 'value="Ada"', 'data-state="hover"', 'disabled=""']) {
+    assert.ok(input.includes(own), `${own} in ${input}`);
+    assert.ok(!outer.includes(own), `${own} in ${outer}`);
+  }
+  assert.match(outer, / hidden=""/);
+  assert.match(drawn, /<label [^>]*for="mine"/, 'the label follows an id of the app');
+});
+
+test('a text field: right use compiles, wrong use does not', () => {
+  const uses = {
+    '<OneLine label="Name" placeholder="Yours" value="Ada" onChange={(event) => event.target.value} ref={(node: HTMLInputElement | null) => {}} />': true,
+    '<OneLine />': /label/,
+    '<OneLine label="Name" type="password" />': /type|undefined/,
+    '<OneLine label="Name" className="mine" />': /className|undefined/,
+    '<OneLine label="Name">Ada</OneLine>': /children|undefined/,
+  };
+  const files = { ...fields.files };
+  Object.keys(uses).forEach((use, index) => { files[`/use/${index}.tsx`] = `import { OneLine } from '../generated/components/desktop';\nexport const use = ${use};\n`; });
+  const found = diagnostics(files);
+  Object.entries(uses).forEach(([use, expected], index) => {
+    const own = found.filter((message) => message.startsWith(`/use/${index}.tsx:`));
+    if (expected === true) assert.deepEqual(own, [], use);
+    else assert.match(own.join('\n'), expected, use);
+  });
+  assert.deepEqual(found.filter((message) => !message.startsWith('/use/')), []);
+});
+
+test('a text field: its states are the states of the field, and every line still weighs one class', () => {
+  const css = fields.files[`${folder('desktop')}OneLine.css`];
+  const [name, field] = ['.caelos-desktop-one-line', '.caelos-desktop-one-line__input'];
+  const body = blocks(css).filter(({ selector }) => selector.endsWith(' .caelos-desktop-one-line__body')).map(({ selector }) => selector);
+  assert.deepEqual(body, [
+    `:where(${name}:has(${field}:hover, ${field}[data-state="hover"]):not(:has(${field}:disabled))) ${name}__body`,
+    `:where(${name}:has(${field}:focus-visible, ${field}[data-state="focus"])) ${name}__body`,
+    `:where(${name}:has(${field}:disabled)) ${name}__body`,
+  ]);
+  assert.ok(blocks(css).some(({ selector, lines }) => selector === `${field}::placeholder` && lines.color));
+  assert.doesNotMatch(css, /__placeholder/);
+  assert.deepEqual(cursors(css), [[field, 'auto'], [`${field}:where(:disabled)`, 'not-allowed']]);
+});
+
+test('refused: a text field that is the whole card, that holds more than its placeholder, or that is there twice', () => {
+  const only = (change) => { const { status, reasons } = fieldWith(change); assert.equal(status, 'refused'); return reasons.join('\n'); };
+  assert.match(only(({ fixed }) => { fixed.accessibility = { role: 'textbox' }; }), /root: a text field is a part inside the card/);
+  assert.match(only(({ fixed }) => { fixed.anatomy.input.contains.push('icon'); fixed.anatomy.icon = {}; }), /input: a text field holds only its placeholder/);
+  assert.match(only(({ fixed }) => { fixed.accessibility.description = { role: 'textbox' }; }), /input and description: a card has one text field/);
 });
 
 test('an icon uses the 24px drawing when it is comfortable, and the 20px drawing in every other size', async () => {
