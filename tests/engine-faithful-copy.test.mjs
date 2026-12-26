@@ -34,10 +34,10 @@ const counts = (differences, more = {}) => ({
 function job(t, differences, { store = false, more } = {}) {
   const parent = mkdtempSync(path.join(tmpdir(), 'faithful-copy-'));
   t.after(() => rmSync(parent, { recursive: true, force: true }));
-  const make = (id, rows = differences) => {
+  const make = (id, rows = differences, platform = 'mobile') => {
     const folder = path.join(parent, id);
     mkdirSync(folder);
-    write(folder, 'job.json', { id, chain: 'apply', platform: 'mobile', ...(store && { kindAnswers: path.join(parent, 'kind-answers.json') }) });
+    write(folder, 'job.json', { id, chain: 'apply', platform, ...(store && { kindAnswers: path.join(parent, 'kind-answers.json') }) });
     write(folder, 'match.json', { matches: [...PLACES.map((need) => ({ need, match: COMPOSER })), { need: 'stray', match: 'none' }] });
     write(folder, 'verify-diff.json', counts(rows, more));
     return folder;
@@ -115,6 +115,27 @@ test('the same set in one more place needs no new answer, in this job or in the 
   write(folder, 'verify-diff.json', counts(measured()));
   assert.equal((await faithfulCopy(folder)).paused, false);
   assert.equal((await faithfulCopy(make('next', measured()))).paused, false);
+});
+
+test('an accepted difference holds for one platform: the phone does not answer for the desktop', async (t) => {
+  const { folder, make } = job(t, measured(), { store: true });
+  await faithfulCopy(folder);
+  await confirmAnswers(folder, ['1=accept:the phone has its own corner']);
+  assert.equal((await faithfulCopy(make('phone', measured()))).paused, false);
+  const desktop = make('desktop', measured(), 'desktop');
+  assert.equal((await faithfulCopy(desktop)).paused, true);
+  assert.deepEqual(acceptedDifferences(desktop), []);
+});
+
+test('an answer for a place without a component stays in its own job: another screen can use the same id', async (t) => {
+  const both = [...measured(), ...measured(['stray'])];
+  const { folder, make } = job(t, both, { store: true });
+  await faithfulCopy(folder);
+  await confirmAnswers(folder, ['1=accept:the ruling is newer', '2=accept:this place is right']);
+  assert.equal((await faithfulCopy(folder)).paused, false);
+  const { message } = await faithfulCopy(make('next', both));
+  assert.match(message, /^2\. stray\b/mu);
+  assert.doesNotMatch(message, /^1\. /mu);
 });
 
 test('stop ends the run as failed, and a later answer can still accept', async (t) => {

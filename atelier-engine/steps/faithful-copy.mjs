@@ -1,5 +1,6 @@
 // After Verify-diff: a component whose measured style differs from the source screen, with no written reason, stops the
-// run for a person. The answer belongs to one component, property, source value and built value, in every place that has them.
+// run for a person. The answer belongs to one platform, component, property, source value and built value, in every place
+// that has them.
 import { existsSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,16 +14,17 @@ const ACCEPT = /^accept:\s*(\S[\s\S]*)$/u;
 const COUNTS = ['unexplained', 'vanished', 'unrealised', 'changedUnmeasured'];
 const read = (jobFolder, name) => readJson(path.join(jobFolder, name));
 
-// The component of each place, or the place itself where Match found none and no answer gave it a name.
+// The component of each place. A place has none where Match found none and no answer gave it a name.
 function componentOf(jobFolder) {
   const named = new Map();
   const rows = (name, field) => (existsSync(path.join(jobFolder, name)) ? read(jobFolder, name)[field] : []);
   for (const { need, match } of rows('match.json', 'matches')) if (!match.startsWith('none')) named.set(need, match);
   for (const { id, needs } of rows('card-decisions.json', 'rows')) if (id !== NONE) needs.forEach((need) => named.set(need, id));
-  return (need) => named.get(need) ?? need;
+  return (need) => named.get(need);
 }
 
 // Every difference that Verify-diff could not explain, once for each component, property, source value and built value.
+// Where a place has no component, the place stands for it, and `place` is true.
 function differences(jobFolder) {
   const result = read(jobFolder, 'verify-diff.json');
   if (!COUNTS.every((name) => Number.isInteger(result[name])) || result.differences?.length !== result.unexplained) {
@@ -30,12 +32,15 @@ function differences(jobFolder) {
   }
   const failed = COUNTS.slice(1).filter((name) => result[name]);
   if (failed.length) throw new Error(`verify-diff.json counts ${failed.map((name) => `${result[name]} ${name}`).join(', ')}; no answer allows that`);
+  const { platform } = read(jobFolder, 'job.json');
   const component = componentOf(jobFolder);
   const sets = new Map();
   for (const { need, property, original, rebuilt } of result.differences) {
-    const id = component(need);
-    const key = JSON.stringify(['difference', id, property, original, rebuilt]);
-    if (!sets.has(key)) sets.set(key, { key, component: id, property, original, rebuilt, needs: [] });
+    const found = component(need);
+    const id = found ?? need;
+    // The phone and the desktop are two interfaces: an answer for one never holds for the other.
+    const key = JSON.stringify(['difference', platform, id, property, original, rebuilt]);
+    if (!sets.has(key)) sets.set(key, { key, place: !found, component: id, property, original, rebuilt, needs: [] });
     const { needs } = sets.get(key);
     if (!needs.includes(need)) needs.push(need);
   }
@@ -62,7 +67,8 @@ export function questions(jobFolder) {
       ],
       choices: 'accept:<reason> | stop',
       check: (answer) => (answer === 'stop' || ACCEPT.test(answer) ? undefined : 'accept needs a reason in words, and there is no other answer than these two'),
-      shared: (answer) => answer !== 'stop',
+      // Another screen can use the same id for another place, so an answer about a place stays in its own job.
+      shared: (answer) => answer !== 'stop' && !about.some(({ place }) => place),
     };
   });
 }
@@ -71,7 +77,7 @@ export function questions(jobFolder) {
 export function acceptedDifferences(jobFolder) {
   if (!existsSync(path.join(jobFolder, 'verify-diff.json'))) return [];
   const kept = keptAnswers(jobFolder);
-  return differences(jobFolder).flatMap(({ key, ...set }) => {
+  return differences(jobFolder).flatMap(({ key, place, ...set }) => {
     const [, reason] = ACCEPT.exec(kept.get(key) ?? '') ?? [];
     return reason ? [{ ...set, reason: reason.trim() }] : [];
   });

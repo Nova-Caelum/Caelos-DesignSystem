@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { onScreen, reasonLine } from '../steps/generate.mjs';
 import { acceptedDifferences } from '../steps/faithful-copy.mjs';
-import { readJson } from './confirm.mjs';
+import { inWords, isLow, readJson } from './confirm.mjs';
 
 const VALUES = ['decision', 'approval', 'catalog'];
 const sentence = (text) => `${text.replace(/\.$/u, '')}.`;
@@ -22,11 +22,13 @@ export function cardsReport(jobFolder) {
   const componentFor = new Map(needComponents.filter(({ component }) => component).map(({ need, id }) => [need, id]));
   const unused = existsSync(page) ? readJson(page).keptMarkup.filter(({ need }) => componentFor.has(need)) : [];
   const waiting = (kinds) => drafts.flatMap(({ id, reasons }) => reasons.filter(({ waitsFor }) => kinds.includes(waitsFor)).map((reason) => `- ${id}, ${reasonLine(reason)}`));
-  const draftLines = drafts.flatMap(({ id, file: draft, needs, reasons }) => {
+  const draftLines = drafts.flatMap(({ id, file: draft, needs, reasons, confidence }) => {
     const [values, code] = [VALUES, ['code']].map((kinds) => reasons.filter(({ waitsFor }) => kinds.includes(waitsFor)).length);
     const others = reasons.filter(({ waitsFor }) => ![...VALUES, 'code'].includes(waitsFor));
     const what = and([...count(values, 'value', 'values'), ...count(code, 'behavior', 'behaviors'), ...count(others.length, 'other thing', 'other things')]);
-    return [`- ${id} waits for ${what}. The card: ${draft}. ${places(needs)}`, ...others.map((reason) => `  - ${reasonLine(reason)}`)];
+    // The reason of a card that no person has read says its score already.
+    const score = isLow(confidence) && !reasons.some(({ waitsFor }) => waitsFor === 'reading') ? [`  - ${sentence(inWords(confidence).sentence)}`] : [];
+    return [`- ${id} waits for ${what}. The card: ${draft}. ${places(needs)}`, ...others.map((reason) => `  - ${reasonLine(reason)}`), ...score];
   });
   // A line that waits for a value already has what the screen shows.
   const told = new Set(drafts.flatMap(({ id, reasons }) => reasons.flatMap(({ shown }) => (shown ? [`${id} ${shown}`] : []))));

@@ -19,6 +19,18 @@ const ASKS = {
 };
 
 export const asks = (step) => Object.hasOwn(ASKS, step ?? '');
+
+// Daniel, 2026-12-25: at 6 out of 10 or lower, or without a number, a person reads the card before it lands.
+export const LIMIT = 6;
+const scored = (score) => Number.isInteger(score) && score >= 0 && score <= 10;
+export const isLow = (confidence) => !(scored(confidence?.score) && confidence.score > LIMIT);
+// The model's score and its own reason, in words.
+export function inWords(confidence) {
+  const score = scored(confidence?.score) ? `${confidence.score} of 10` : 'no whole number from 0 to 10';
+  const reason = confidence?.reason ? String(confidence.reason).replace(/\s+/gu, ' ') : 'The model gave no reason.';
+  return { score, reason, sentence: `The model's confidence is ${score}: ${reason}` };
+}
+
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 export function readJson(file, label = path.basename(file)) {

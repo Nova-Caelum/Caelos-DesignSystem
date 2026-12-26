@@ -162,6 +162,57 @@ test('when the commit is refused, every byte is put back, and the index too', (t
   assert.equal(existsSync(path.join(folder, 'generated-components.json')), false);
 });
 
+// What a low card says when no person read it. `reason` is the model's own.
+const unread = (score) => ({
+  message: `No person has read this card. The model's confidence is ${score}`, next: `Read the card, correct it, and add it as recipes/${NOTICE.id}.yaml`, waitsFor: 'reading',
+});
+const LOWS = [[{ score: 4, reason: 'The gap is a guess.', unsure: [] }, '4 of 10: The gap is a guess.'], [null, 'no whole number from 0 to 10: The model gave no reason.']];
+
+test('a low card without the answer land never lands, and it says so beside what it waits for', (t) => {
+  const before = state(still());
+  for (const [confidence, said] of LOWS) {
+    const open = NOTICE.card.replace('"{base.space.px-8}"', 'undecided');
+    const folder = job(t, [{ ...NOTICE, card: open, confidence }]);
+    const { landed, drafts } = made(still(), folder);
+    assert.deepEqual(landed, []);
+    assert.deepEqual(drafts[0].reasons, [{ message: 'root: gap is undecided', next: 'Decide this value', waitsFor: 'decision' }, unread(said)]);
+    assert.match(readFileSync(path.join(folder, 'drafts', `${NOTICE.id}.yaml`), 'utf8'), /^# - No person has read this card\. The model's confidence is .+ Next: Read the card, correct it, and add it as recipes\//mu);
+    const builds = made(still(), job(t, [{ ...NOTICE, confidence }]));
+    assert.deepEqual([builds.landed, builds.drafts[0].reasons], [[], [unread(said)]]);
+  }
+  assert.deepEqual(state(still()), before);
+});
+
+test('a low card that waited for a behavior does not land when the behavior is there, and land lands it', (t) => {
+  const { clone } = cloneRepository(t);
+  const card = NOTICE.card.replace('  accessibility:', '  behavior: { close: A press outside closes it. }\n  accessibility:');
+  const answer = { ...NOTICE, card, confidence: LOWS[0][0] };
+  const folder = job(t, [answer]);
+  const waits = () => made(clone, folder).drafts.flatMap(({ reasons }) => reasons.map(({ waitsFor }) => waitsFor));
+  assert.deepEqual(waits(), ['code', 'reading']);
+  writeFileSync(path.join(clone, `tests/behavior/${NOTICE.id}.check.mjs`), "test('close', () => {});\n");
+  assert.deepEqual(waits(), ['reading']);
+  write(folder, 'integrate.json', { ...read(folder, 'integrate.json'), rows: [{ ...answer, confidence: null, gaps: [] }] });
+  assert.deepEqual(waits(), ['reading'], 'a missing score is low too');
+  assert.equal(existsSync(path.join(clone, `recipes/${NOTICE.id}.yaml`)), false);
+  write(folder, 'integrate.json', { ...read(folder, 'integrate.json'), rows: [{ ...answer, answer: 'land', gaps: [] }] });
+  assert.deepEqual(made(clone, folder).landed.map(({ id }) => id), [NOTICE.id]);
+});
+
+test('the next step of a low card works: a person adds the corrected card, and Generate gives the component', (t) => {
+  const { clone } = cloneRepository(t);
+  const folder = job(t, [{ ...NOTICE, confidence: LOWS[0][0] }]);
+  made(clone, folder);
+  const file = path.join(clone, 'recipes', `${NOTICE.id}.yaml`);
+  const corrected = readFileSync(path.join(folder, 'drafts', `${NOTICE.id}.yaml`), 'utf8').replace('One line of words.', 'One line of words that a person read.');
+  writeFileSync(file, corrected);
+  run('npm', ['run', 'build:all'], clone);
+  const { landed, drafts, gaps, needComponents } = made(clone, folder);
+  assert.deepEqual([landed, drafts, gaps], [[], [], []]);
+  assert.deepEqual(needComponents, [{ need: 'notice-line-place', id: NOTICE.id, component: 'NoticeLine' }]);
+  assert.equal(readFileSync(file, 'utf8'), corrected);
+});
+
 test('a card that a person keeps as a draft stays one, also when it builds', (t) => {
   const before = state(still());
   const { landed, drafts } = made(still(), job(t, [{ ...NOTICE, confidence: sure(4), answer: 'draft' }]));

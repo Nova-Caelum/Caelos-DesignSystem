@@ -1,6 +1,6 @@
 // Generate: tries each drafted card with the reader, the writer and the strict audit. A card that builds lands in recipes/,
 // and is committed with its files. A card that does not build changes nothing in the checkout: it stays in the job's
-// drafts/ folder, with every reason and the next step for each.
+// drafts/ folder, with every reason and the next step for each. So does a card with a low confidence that no person read.
 import { spawnSync } from 'node:child_process';
 import {
   existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync,
@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { shrinkKindBaseline } from '../../scripts/check-kinds.mjs';
 import { camel } from '../lib/card-parts.mjs';
+import { inWords, isLow } from '../lib/confirm.mjs';
 import { checkDrafts, openBrowser } from '../lib/draft-check.mjs';
 import { loadRecipes } from '../lib/recipe.mjs';
 
@@ -225,13 +226,13 @@ const sentence = (text) => `${text.replace(/\.$/u, '')}.`;
 export const onScreen = ({ shown, source }) => (shown ? ` On the screen: ${shown.replace(/\.$/u, '')}${source ? ` (${source})` : ''}.` : '');
 export const reasonLine = ({ message, shown, source, next }) => `${sentence(message)}${onScreen({ shown, source })} Next: ${sentence(next)}`;
 
-function keepDraft(jobFolder, platform, { id, card, gaps }, reasons) {
+function keepDraft(jobFolder, platform, { id, card, gaps, confidence }, reasons) {
   const file = path.join('drafts', `${id}.yaml`);
   mkdirSync(path.join(jobFolder, 'drafts'), { recursive: true });
   writeFileSync(path.join(jobFolder, file), [
     `# A draft of ${id} for ${platform}. It does not land, because:`, ...reasons.map((reason) => `# - ${reasonLine(reason).replace(/\s+/gu, ' ')}`), '', card,
   ].join('\n'));
-  return { id, file, reasons, gaps };
+  return { id, file, reasons, gaps, confidence };
 }
 
 // The rows without a component of a card on this platform. Each says why, and what a person can do.
@@ -305,7 +306,11 @@ export async function generate(jobFolder) {
         const tier = rows.find((row) => row.id === id)?.tier;
         const { lines, builds } = await checkDrafts({ root: repositoryRoot, platform, drafts: [{ id, card, tier }], browser, beside });
         const reasons = lines.map(({ message, next, waitsFor }) => ({ message, next, waitsFor, ...shownAt(message, gaps) }));
+        // Integrate asks nothing about a card that waits, so a low card can come here without an answer.
         if (answer.answer === 'draft') reasons.push({ message: 'You asked to keep it as a draft', next: 'Rewind to Integrate and answer land, or change the card', waitsFor: 'decision' });
+        else if (answer.answer !== 'land' && isLow(answer.confidence)) {
+          reasons.push({ message: `No person has read this card. ${inWords(answer.confidence).sentence}`, next: `Read the card, correct it, and add it as recipes/${id}.yaml`, waitsFor: 'reading' });
+        }
         if (reasons.length || !builds.includes(id)) {
           drafts.push(keepDraft(jobFolder, platform, answer, reasons));
           continue;
@@ -331,7 +336,8 @@ export async function generate(jobFolder) {
     jobId: job.id,
     platform,
     landed: landed.map((row) => ({ ...row, component: componentOf.get(row.id), files: filesOf(platform, row.id, componentOf.get(row.id)) })),
-    drafts: drafts.map((draft) => ({ ...draft, needs: needsOf.get(draft.id) ?? [] })),
+    // A card that a person added to recipes/ since is no draft any more.
+    drafts: drafts.filter(({ id }) => !componentOf.has(id)).map((draft) => ({ ...draft, needs: needsOf.get(draft.id) ?? [] })),
     gaps: rows.filter(({ id }) => !componentOf.has(id) && !answers.get(id)?.card).map((row) => gapOf({ ...row, platform }, answers.get(row.id)?.problem, waits.get(row.id))),
     components,
     needComponents: rows.flatMap(({ id, needs }) => needs.map((need) => ({ need, id, ...(componentOf.has(id) && { component: componentOf.get(id) }) }))),

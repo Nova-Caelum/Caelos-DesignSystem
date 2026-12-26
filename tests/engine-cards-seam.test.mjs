@@ -43,15 +43,10 @@ test('the real screen goes from Match to the report, and no card with an open li
   assert.notEqual(broken.card, tab.card);
   model.answer({ [POPOVER]: [{ ...probe('popover'), confidence: sure(7) }], [TAB]: [tab], [LINK]: [broken] });
 
-  // The low score stops the run, for that one card. The broken card had its second call, and does not stop anything.
-  const low = step('integrate', 75, { model: 'fake-model' });
-  assert.match(low, /^INTEGRATE STEP: RUN PAUSED — LOW CONFIDENCE$/mu);
-  assert.match(low, new RegExp(`${TAB}: 5 of 10`, 'u'));
-  assert.doesNotMatch(low, /Popover/u);
-  assert.deepEqual(model.calls().map(({ id }) => id).sort(), [LINK, LINK, POPOVER, TAB].sort());
-  confirm('1=land');
+  // The low card waits for values and for code, so no answer could land it, and the run goes on. The broken card had its
+  // second call, and does not stop anything.
   step('integrate', 0, { model: 'fake-model' });
-  assert.equal(model.calls().length, 4, 'the answer needs no new call');
+  assert.deepEqual(model.calls().map(({ id }) => id).sort(), [LINK, LINK, POPOVER, TAB].sort());
 
   // Neither card of the probe lands: both have values to decide and behavior that no test proves.
   step('generate', 0, { model: null });
@@ -71,6 +66,8 @@ test('the real screen goes from Match to the report, and no card with an open li
   assert.doesNotMatch(report, /Cards that landed/u);
   assert.match(report, new RegExp(`^- ${POPOVER} waits for \\d+ values and \\d+ behaviors\\. The card: drafts/${POPOVER}\\.yaml\\. In: usage-panel$`, 'mu'));
   assert.match(report, new RegExp(`^- ${TAB} waits for .+ In: .+, .+, .+, `, 'mu'));
+  // The score of the low card is there once, and the card above the limit has none.
+  assert.deepEqual(report.match(/The model's confidence is \d+ of 10/gu), ["The model's confidence is 5 of 10"]);
   assert.match(report, /^- controls\.shared\.Link has no card\. The model's card was wrong twice\. FORMAT .*level: not a word in our list/mu);
   // The Button has a card, and the build leaves it out on the phone. The list of the build says what it waits for.
   assert.match(report, /^- controls\.shared\.button has a card that is not built for mobile yet: The keyboard shortcut .* In: chats-control, /mu);

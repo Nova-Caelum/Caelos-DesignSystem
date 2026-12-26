@@ -174,7 +174,7 @@ test("integrate instructions ask for one card, no invented value and an honest n
   ]) assert.ok(instructions.includes(rule), rule);
   assert.doesNotMatch(instructions, /template|recipe-requirements|kind-|placeholder/iu);
   // The limit that the instructions name is the limit of the engine.
-  const step = readFileSync(path.join(root, "atelier-engine/steps/integrate.mjs"), "utf8");
+  const step = readFileSync(path.join(root, "atelier-engine/lib/confirm.mjs"), "utf8");
   assert.match(step, /export const LIMIT = 6;/u);
 });
 

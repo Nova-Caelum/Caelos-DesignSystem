@@ -1,15 +1,14 @@
 // Integrate: one model call for each component that needs a card, the engine's own check, and the pause at low confidence.
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 
-import { confirmAnswers } from '../atelier-engine/lib/confirm.mjs';
+import { LIMIT, confirmAnswers } from '../atelier-engine/lib/confirm.mjs';
 import { createEventWriter, readEvents } from '../atelier-engine/lib/events.mjs';
-import { LIMIT } from '../atelier-engine/steps/integrate.mjs';
 import { kindGate } from '../atelier-engine/steps/kind-gate.mjs';
 import { cloneRepository, run } from './helpers/clone.mjs';
-import { fakeModel, probe, sure } from './helpers/fake-model.mjs';
+import { fakeModel, probe, small, sure } from './helpers/fake-model.mjs';
 import { read, realJob, root, write } from './helpers/real-job.mjs';
 
 const POPOVER = 'overlays.shared.Popover';
@@ -17,6 +16,10 @@ const TAB = 'controls.shared.tabTrigger';
 const LINK = 'controls.shared.Link';
 const popover = { ...probe('popover'), confidence: sure() };
 const tab = { ...probe('tab'), confidence: sure() };
+// Both cards of the probe wait for values and for behavior. These two have nothing that waits, so they could land.
+const [box, line] = [small(POPOVER, 3), small(TAB, 2)];
+// This one waits for code, until its behavior has a test.
+const closes = small(POPOVER, 3, { more: '  behavior: { close: A press outside closes it. }\n' });
 // What a person has to put right, and the model could: a word that is not in our list.
 const broken = { ...popover, card: popover.card.replace('  body: { part: body', '  bodies: { part: body') };
 const row = JSON.parse(readFileSync(path.join(root, 'atelier-engine/chains/apply.chain.json'), 'utf8')).steps.find(({ step }) => step === 'integrate');
@@ -145,8 +148,8 @@ test('a row that changed is called again, and so is every row after a rewind to 
 
 test('it stops at a score of 6 and goes on at 7', async (t) => {
   assert.equal(LIMIT, 6);
-  const low = { ...popover, confidence: { score: 6, reason: 'The width is a guess.', unsure: ['fixed.anatomy.root.width'] } };
-  const at6 = await job(t, [POPOVER, TAB], { [POPOVER]: [low], [TAB]: [{ ...tab, confidence: sure(7) }] });
+  const low = { ...box, confidence: { score: 6, reason: 'The width is a guess.', unsure: ['fixed.anatomy.root.width'] } };
+  const at6 = await job(t, [POPOVER, TAB], { [POPOVER]: [low], [TAB]: [{ ...line, confidence: sure(7) }] });
   const message = paused(at6.integrate());
   assert.equal(message.split('\n')[0], 'INTEGRATE STEP: RUN PAUSED — LOW CONFIDENCE');
   assert.match(message, /1\. overlays\.shared\.Popover[^\n]*6 of 10/u);
@@ -155,21 +158,110 @@ test('it stops at a score of 6 and goes on at 7', async (t) => {
   assert.match(message, /Answer: land \| draft[^\n]*\| redo:<what to change>/u);
   assert.doesNotMatch(message, /tabTrigger/u);
   assert.equal(existsSync(path.join(at6.folder, 'integrate.json')), false, 'nothing goes on before the answer');
-  const at7 = await job(t, [POPOVER], { [POPOVER]: [{ ...popover, confidence: sure(7) }] });
+  const at7 = await job(t, [POPOVER], { [POPOVER]: [{ ...box, confidence: sure(7) }] });
   ok(at7.integrate());
 });
 
 test('it stops when the number is missing, is no whole number or is outside 0 to 10', async (t) => {
   const scores = [undefined, { reason: 'I am sure.', unsure: [] }, sure(11), sure(-1), sure(7.5), sure('9')];
   for (const confidence of scores) {
-    const { integrate } = await job(t, [POPOVER], { [POPOVER]: [{ ...popover, confidence }] });
+    const { integrate } = await job(t, [POPOVER], { [POPOVER]: [{ ...box, confidence }] });
     assert.match(paused(integrate()), /overlays\.shared\.Popover/u, JSON.stringify(confidence));
   }
 });
 
+// The question of a low score: is it there for a card that still waits?
+const LOWS = [sure(4), undefined];
+
+test('a low card that waits for a value or for a behavior is no question: no answer could land it', async (t) => {
+  const waits = { value: small(POPOVER, 3, { line: 'undecided' }), behavior: closes, both: popover };
+  for (const confidence of LOWS) {
+    for (const [name, card] of Object.entries(waits)) {
+      const { folder, integrate, rows, model } = await job(t, [POPOVER], { [POPOVER]: [{ ...card, confidence }] });
+      ok(integrate());
+      assert.equal(readFileSync(path.join(folder, 'kind-confirm.md'), 'utf8'), '', name);
+      assert.deepEqual(rows().get(POPOVER), { id: POPOVER, card: card.card, gaps: card.gaps, confidence: confidence ?? null }, name);
+      assert.equal(model.calls().length, 1);
+    }
+  }
+});
+
+test('a low card that waits only for a card of the same run is a question, and with an open value it is none', async (t) => {
+  const inner = { ...line, confidence: sure() };
+  const holds = (more) => small(POPOVER, 3, { accepts: `component:${TAB}`, ...more });
+  for (const confidence of LOWS) {
+    const asked = await job(t, [POPOVER, TAB], { [POPOVER]: [{ ...holds(), confidence }], [TAB]: [inner] });
+    assert.match(paused(asked.integrate()), /^1\. overlays\.shared\.Popover: /mu);
+    const waits = await job(t, [POPOVER, TAB], { [POPOVER]: [{ ...holds({ line: 'undecided' }), confidence }], [TAB]: [inner] });
+    ok(waits.integrate());
+  }
+});
+
+// The behavior of `closes` gets its test in the checkout, and loses it again.
+function proof(t) {
+  const file = path.join(clone, `tests/behavior/${POPOVER}.check.mjs`);
+  const remove = () => rmSync(file, { force: true });
+  t.after(remove);
+  return { write: () => writeFileSync(file, "test('close', () => {});\n"), remove };
+}
+const waited = { [POPOVER]: [{ ...closes, confidence: sure(3) }], [TAB]: [{ ...line, confidence: sure(5) }] };
+
+test('the number in the message is the number that confirm answers, also when the checkout changed since', async (t) => {
+  const { folder, integrate, rows } = await job(t, [POPOVER, TAB], waited);
+  assert.match(paused(integrate()), /^1\. controls\.shared\.tabTrigger: 5 of 10$/mu);
+  const { write: prove, remove } = proof(t);
+  prove();
+  assert.equal(await confirmAnswers(folder, ['1=land']), 'All questions answered.\n');
+  remove();
+  ok(integrate());
+  assert.deepEqual([...rows().values()].map(({ id, answer }) => [id, answer]), [[POPOVER, undefined], [TAB, 'land']]);
+});
+
+test('a card that was no question is one when its behavior is there, without a new call', async (t) => {
+  const { folder, model, integrate, rows } = await job(t, [POPOVER], waited);
+  ok(integrate());
+  const { status, stderr } = model.step(clone, 'generate', folder, { model: null });
+  assert.equal(status, 0, stderr);
+  assert.ok(existsSync(path.join(folder, 'drafts', `${POPOVER}.yaml`)));
+  proof(t).write();
+  const rewind = (step) => createEventWriter(folder, readEvents(folder)).emit('run.rewind', null, { step, steps: [step] });
+  rewind('kind-gate');
+  assert.match(paused(integrate()), /^1\. overlays\.shared\.Popover: 3 of 10$/mu);
+  assert.equal(model.calls().length, 1);
+  // A rewind to Integrate itself makes a new card, and asks about that one.
+  rewind('integrate');
+  assert.match(paused(integrate()), /^1\. overlays\.shared\.Popover: 3 of 10$/mu);
+  assert.equal(model.calls().length, 2);
+  await confirmAnswers(folder, ['1=land']);
+  ok(integrate());
+  assert.equal(rows().get(POPOVER).answer, 'land');
+});
+
+test('a question goes away when the card waits again', async (t) => {
+  const { integrate, model } = await job(t, [POPOVER], waited);
+  const { write: prove, remove } = proof(t);
+  prove();
+  paused(integrate());
+  remove();
+  ok(integrate());
+  assert.equal(model.calls().length, 1);
+});
+
+test('land of an earlier job stays with the card, also when the card waits for code now', async (t) => {
+  const first = await job(t, [POPOVER], waited, { store: true });
+  const { write: prove, remove } = proof(t);
+  prove();
+  paused(first.integrate());
+  await confirmAnswers(first.folder, ['1=land']);
+  remove();
+  const second = await job(t, [POPOVER], waited, { id: 'second', store: true, parent: first.parent });
+  ok(second.integrate());
+  assert.equal(second.rows().get(POPOVER).answer, 'land');
+});
+
 test('land and draft are kept with the card, and are not asked twice', async (t) => {
   const low = (answer) => ({ ...answer, confidence: sure(3) });
-  const { folder, integrate, rows, model } = await job(t, [POPOVER, TAB], { [POPOVER]: [low(popover)], [TAB]: [low(tab)] });
+  const { folder, integrate, rows, model } = await job(t, [POPOVER, TAB], { [POPOVER]: [low(box)], [TAB]: [low(line)] });
   paused(integrate());
   assert.equal(await confirmAnswers(folder, ['1=land']), 'Questions without an answer: 2.\n');
   assert.doesNotMatch(paused(integrate()), /^1\. /mu);
@@ -182,8 +274,8 @@ test('land and draft are kept with the card, and are not asked twice', async (t)
 });
 
 test('redo:<what to change> makes one new call with that sentence, and the new card is asked about again when it is low', async (t) => {
-  const low = { ...popover, confidence: sure(2) };
-  const { folder, integrate, model, rows } = await job(t, [POPOVER], { [POPOVER]: [low, low, { ...popover, confidence: sure(8) }] });
+  const low = { ...box, confidence: sure(2) };
+  const { folder, integrate, model, rows } = await job(t, [POPOVER], { [POPOVER]: [low, low, { ...box, confidence: sure(8) }] });
   paused(integrate());
   await confirmAnswers(folder, ['1=redo:Take the width from the sheet.']);
   paused(integrate());
@@ -205,7 +297,7 @@ test('without a model there is no source screen: every row is a gap and no call 
 });
 
 test('a replay copies the answers of the source job, and calls no model', async (t) => {
-  const first = await job(t, [POPOVER, TAB], { [POPOVER]: [{ ...popover, confidence: sure(5) }], [TAB]: [broken] }, { store: true });
+  const first = await job(t, [POPOVER, TAB], { [POPOVER]: [{ ...box, confidence: sure(5) }], [TAB]: [broken] }, { store: true });
   paused(first.integrate());
   await confirmAnswers(first.folder, ['1=land']);
   ok(first.integrate());

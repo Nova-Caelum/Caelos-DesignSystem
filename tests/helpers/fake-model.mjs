@@ -11,6 +11,22 @@ export const probe = (name) => {
   const { cards: [{ id, card }], gaps } = JSON.parse(readFileSync(path.join(root, `tests/fixtures/engine-cards/${name}.integrate.json`), 'utf8'));
   return { id, card, gaps };
 };
+// A small card for the phone that builds. `line` is its gap, and `more` are lines for `fixed`.
+export const small = (id, tier, { line = '"{base.space.px-2}"', accepts = 'any', more = '' } = {}) => ({ id, gaps: [], card: `id: ${id}
+isVariantOf: none
+description: One place for what the screen puts in it.
+tier: ${tier}
+platform: mobile
+lifecycle: draft
+slots:
+  body: { part: root, accepts: ["${accepts}"], min: 1 }
+props: none
+examples:
+  default: { body: Usage }
+fixed:
+  anatomy:
+    root: { display: grid, gap: ${line} }
+${more}` });
 export const sure = (score = 9) => ({ score, reason: 'Every value has a catalog value.', unsure: [] });
 
 export function fakeModel(parent) {

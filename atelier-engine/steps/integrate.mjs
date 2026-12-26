@@ -3,7 +3,8 @@
 //   node integrate.mjs integrate --job <folder>                 no source screen, so no call: each row is a gap
 //   node integrate.mjs row --job <folder> --model <id> --id <component>   the calls for one row
 // What each call gave stays in the job, in integrate/<component>/, so a run that goes on makes only the calls that are
-// missing. The run stops for a person at a low confidence, and integrate.json is written when every answer is there.
+// missing. The run stops for a person at a low confidence when the card could land, and integrate.json is written when
+// every answer is there.
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -14,12 +15,12 @@ import { runCodexStep } from '../adapters/codex.mjs';
 import { knownComponents } from '../lib/card-needs.mjs';
 import { readChainSnapshot, repositoryRoot } from '../lib/chain.mjs';
 import { assertNoUnexpectedJobFiles, snapshotFileList } from '../lib/clean-run.mjs';
-import { LOW_CONFIDENCE, answerTo, askPerson, keptAnswers, readJson, runAskingStep } from '../lib/confirm.mjs';
+import {
+  LOW_CONFIDENCE, answerTo, askPerson, inWords, isLow, keptAnswers, readJson, runAskingStep,
+} from '../lib/confirm.mjs';
 import { checkDrafts, openBrowser, printLine } from '../lib/draft-check.mjs';
 import { readEvents } from '../lib/events.mjs';
 
-// Daniel, 2026-12-25: at 6 out of 10 or lower the run stops before the card lands.
-export const LIMIT = 6;
 const AT_ONCE = 4;
 const REDO = 'redo:';
 const FOLDER = 'integrate';
@@ -55,17 +56,17 @@ function writeRecord(jobFolder, row, record) {
   renameSync(`${file}.tmp`, file);
 }
 
-const scored = (score) => Number.isInteger(score) && score >= 0 && score <= 10;
-const low = ({ card, confidence }) => card !== null && !(scored(confidence?.score) && confidence.score > LIMIT);
+const low = ({ card, confidence }) => card !== null && isLow(confidence);
 
 function questionFor(jobFolder, row, { card, confidence, redone }) {
   const unsure = [confidence?.unsure ?? []].flat();
+  const { score, reason } = inWords(confidence);
   return {
     // The answer is about this card, after these changes. A new card is a new question.
     keys: [JSON.stringify(['confidence', row.id, hash([card, ...redone])])],
     text: [
-      `${row.id}: ${scored(confidence?.score) ? `${confidence.score} of 10` : 'no whole number from 0 to 10'}`,
-      confidence?.reason ? String(confidence.reason) : 'The model gave no reason.',
+      `${row.id}: ${score}`,
+      reason,
       `Not sure of: ${unsure.length ? unsure.join('; ') : 'it names no line'}`,
       `The card: ${path.join(rowFolder(jobFolder, row), 'card.yaml')}`,
     ],
@@ -75,13 +76,14 @@ function questionFor(jobFolder, row, { card, confidence, redone }) {
     shared: (answer) => !answer.startsWith(REDO),
   };
 }
+// A card that waits is no question, because no answer could land it.
 export function questions(jobFolder) {
   return drafted(jobFolder).flatMap((row) => {
     const record = recordOf(jobFolder, row);
-    return record && low(record) ? [questionFor(jobFolder, row, record)] : [];
+    return record && low(record) && !record.waits ? [questionFor(jobFolder, row, record)] : [];
   });
 }
-// The answer of a person about this card, or undefined.
+// The answer of a person about this card, or undefined. It stays with the card, also while the card waits.
 const answerFor = (jobFolder, row, record, kept) => (record && low(record) ? answerTo(questionFor(jobFolder, row, record), kept) : undefined);
 
 // One row: a call, the engine's own check of the answer, and one more call when the answer is wrong.
@@ -130,7 +132,7 @@ async function draftRow(jobFolder, id, model) {
           ],
         });
         answer = readJson(file('integrate.json'));
-        messages = await wrongIn(answer, row, platform, browser, jobFolder);
+        messages = await wrongIn(answer, row, browser, jobFolder);
       } catch (error) {
         // A call that gave no answer at all is not a wrong answer. The next run makes it.
         if (!error.wrongAnswer) throw error;
@@ -152,12 +154,32 @@ async function draftRow(jobFolder, id, model) {
   } finally { await browser.close(); }
 }
 
-// What the model has to put right. A card that another row is still drafting is not its mistake.
-async function wrongIn({ cards }, { id, tier }, platform, browser, jobFolder) {
-  if (cards.length !== 1 || cards[0].id !== id) return [`Your answer has ${cards.map((card) => card.id).join(', ')}, and this call is for one card, ${id}.`];
+// What the engine's own check says of the card of one row, beside the cards that the other rows draft.
+async function linesOf(jobFolder, { id, tier }, card, browser) {
   const beside = drafted(jobFolder).map((row) => row.id).filter((other) => other !== id);
-  const { lines } = await checkDrafts({ root: repositoryRoot, platform, drafts: [{ id, tier, card: cards[0].card }], browser, beside });
+  return (await checkDrafts({ root: repositoryRoot, platform: decisions(jobFolder).platform, drafts: [{ id, tier, card }], browser, beside })).lines;
+}
+
+// What the model has to put right. A card that another row is still drafting is not its mistake.
+async function wrongIn({ cards }, row, browser, jobFolder) {
+  if (cards.length !== 1 || cards[0].id !== row.id) return [`Your answer has ${cards.map((card) => card.id).join(', ')}, and this call is for one card, ${row.id}.`];
+  const lines = await linesOf(jobFolder, row, cards[0].card, browser);
   return lines.filter(({ wrong }) => wrong).map((line) => `${printLine(line)}.`.replace(/\.\.$/u, '.'));
+}
+
+// Does a low card wait for a person or for code? A card that waits only for another card can land in the same run. The
+// checkout can change after the call, so each run of the step checks again. The result stays with the card, because
+// ae confirm counts the questions without a check.
+async function checkLowCards(jobFolder, rows) {
+  const lowRows = rows.map((row) => ({ row, record: recordOf(jobFolder, row) })).filter(({ record }) => low(record));
+  if (!lowRows.length) return;
+  const browser = await openBrowser();
+  try {
+    for (const { row, record } of lowRows) {
+      const lines = await linesOf(jobFolder, row, record.card, browser);
+      writeRecord(jobFolder, row, { ...record, waits: lines.some(({ waitsFor }) => waitsFor !== 'card') });
+    }
+  } finally { await browser.close(); }
 }
 
 const runRow = (jobFolder, id, model) => new Promise((resolve) => {
@@ -212,6 +234,7 @@ export async function integrate(jobFolder, model) {
   });
   if (missing.length && model.startsWith('replay:')) copyRecords(jobFolder, missing, path.resolve(model.slice('replay:'.length)));
   else if (missing.length) await draftAll(jobFolder, missing, model);
+  await checkLowCards(jobFolder, callable);
 
   const message = askPerson(jobFolder, 'integrate', LOW_CONFIDENCE, questions(jobFolder));
   if (message) return { message };
@@ -219,7 +242,7 @@ export async function integrate(jobFolder, model) {
   const joined = all.map((row) => {
     const problem = problemOf(row);
     if (problem) return { id: row.id, card: null, gaps: [], confidence: null, problem };
-    const { request, redone, ...record } = recordOf(jobFolder, row);
+    const { request, redone, waits, ...record } = recordOf(jobFolder, row);
     const answer = answerFor(jobFolder, row, { ...record, redone }, answers);
     return { id: row.id, ...record, ...(answer && { answer }) };
   });

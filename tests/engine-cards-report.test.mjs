@@ -46,6 +46,22 @@ test('it says what landed, what is a draft, which values wait and which behavior
   assert.equal(text.split('width is undecided').length, 2);
 });
 
+test('each low draft has its score and the reason of the model, once', (t) => {
+  const [draft] = generated.drafts;
+  const low = (id, score, reasons = []) => ({ ...draft, id, confidence: { score, reason: `Reason of ${id}.`, unsure: [] }, reasons: [...draft.reasons, ...reasons] });
+  const drafts = [
+    low('a.unread', 4, [{ message: "No person has read this card. The model's confidence is 4 of 10: Reason of a.unread.", next: 'Read the card', waitsFor: 'reading' }]),
+    low('b.answered', 6), low('c.sure', 7), { ...draft, id: 'd.none', confidence: null },
+  ];
+  const text = section(cardsReport(job(t, { 'generated-components.json': { ...generated, drafts } })).join('\n'), 'Cards that are still drafts (4)');
+  const lines = text.split('\n');
+  const under = (id) => lines.slice(lines.findIndex((line) => line.startsWith(`- ${id} `)) + 1).join('\n').split('\n- ')[0];
+  assert.match(under('a.unread'), /^  - No person has read this card\. The model's confidence is 4 of 10: Reason of a\.unread\. Next: Read the card\.$/mu);
+  assert.match(under('b.answered'), /^  - The model's confidence is 6 of 10: Reason of b\.answered\.$/mu);
+  assert.match(under('d.none'), /^  - The model's confidence is no whole number from 0 to 10: The model gave no reason\.$/mu);
+  assert.equal(text.split("The model's confidence").length, 4, text);
+});
+
 test('a component that the page could not use is there with what the app has to give', (t) => {
   const id = 'overlays.shared.alert-permission';
   const folder = job(t, {
@@ -62,7 +78,7 @@ test('it lists each accepted difference with its reason', (t) => {
     'generated-components.json': { ...generated, landed: [], drafts: [], gaps: [] },
     'match.json': { matches: [{ need: 'send', match: 'controls.shared.button' }] },
     'verify-diff.json': { unexplained: 1, vanished: 0, unrealised: 0, changedUnmeasured: 0, differences: [difference] },
-    'kind-confirm.json': { step: 'faithful-copy', answers: { [JSON.stringify(['difference', 'controls.shared.button', 'color', 'old', 'new'])]: { answer: 'accept: the new blue is right', at: new Date(0).toISOString() } } },
+    'kind-confirm.json': { step: 'faithful-copy', answers: { [JSON.stringify(['difference', 'mobile', 'controls.shared.button', 'color', 'old', 'new'])]: { answer: 'accept: the new blue is right', at: new Date(0).toISOString() } } },
   });
   assert.match(section(cardsReport(folder).join('\n'), 'Differences from the source screen that a person accepted (1)'),
     /controls\.shared\.button, color: the source screen has old, the built screen has new\. Reason: the new blue is right\. In: send/u);
