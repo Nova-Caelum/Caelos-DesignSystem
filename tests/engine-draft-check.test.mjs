@@ -2,15 +2,17 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 
-import { checkDrafts, openBrowser } from '../atelier-engine/lib/draft-check.mjs';
+import { checkDrafts, openBrowser, writtenByHand } from '../atelier-engine/lib/draft-check.mjs';
 import { nextStep } from '../scripts/check-cards.mjs';
 import { bytesOf } from './helpers/clone.mjs';
 import { NOTICE_LINE, recipes, root } from './helpers/written-cards.mjs';
 
+const { parse } = createRequire(import.meta.url)('yaml');
 const codex = (name) => JSON.parse(readFileSync(path.join(root, `tests/fixtures/engine-cards/${name}.integrate.json`), 'utf8')).cards[0];
 let browser;
 before(async () => { browser = await openBrowser(); });
@@ -51,6 +53,29 @@ test('RAW: a design value written by hand', async () => {
   assert.equal((await at((text) => text.replace('color: "{sys.color.danger}"', 'color: "#ff0000"'))).length, 1);
   // Plain layout is no design value, and the words of an example are no style.
   assert.deepEqual(await at((text) => text.replace('"{base.space.px-8}"', '0').replace('title: Saved', 'title: "Saved 40px ago"')), []);
+});
+
+test('RAW: the name of a part is never one of the words that are skipped', () => {
+  const at = (card) => [...writtenByHand(parse(card))];
+  for (const name of ['description', 'examples', 'behavior', 'textContent', 'place']) {
+    assert.deepEqual(at(`fixed: { anatomy: { ${name}: { padding: 13px } } }`), [`fixed anatomy ${name} padding: 13px`]);
+    assert.deepEqual(at(`fixed: { rules: [{ id: narrow, ${name}: { padding: 13px } }] }`), [`fixed rules ${name} padding: 13px`]);
+    assert.deepEqual(at(`fixed: { states: { ${name}: { default: { padding: 13px } } } }`), [`fixed states ${name} default padding: 13px`]);
+  }
+  // `when` is a word in a rule only.
+  assert.deepEqual(at('fixed: { anatomy: { when: { padding: 13px } } }'), ['fixed anatomy when padding: 13px']);
+  assert.deepEqual(at('fixed: { states: { when: { default: { padding: 13px } } } }'), ['fixed states when default padding: 13px']);
+  // Where they are those words, they stay skipped: a sentence, an example, a condition.
+  assert.deepEqual(at(`
+description: A row 40px high.
+examples: { default: { description: Saved 40px ago } }
+states: { hover: { description: After 300ms. } }
+fixed:
+  anatomy: { tag: { textContent: 40px, when: { size: 40px } } }
+  rules: [{ id: narrow, when: { container: { max: 384px } }, tag: { textContent: 40px } }]
+  behavior: { open: After 300ms. }
+  needs-from-host: { height: { place: 40px from the top } }
+`), []);
 });
 
 test('FORMAT: the messages of the reader, with the next step from the one table', async () => {

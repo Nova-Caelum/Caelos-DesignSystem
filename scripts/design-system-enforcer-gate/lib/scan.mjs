@@ -127,12 +127,17 @@ function themeUtilityName(word) {
   return name.replace(/^!+|!+$/g, "");
 }
 
+const PACKAGE = "caelos-design-system-catalog";
+
 // The design system's authored glyphs are not hand-drawn app artwork. An import is one only when its specifier starts with
 // the package's glyph path and the rest names a file in this repository, matched exactly (no `..`, no other letter case).
-const GLYPH_PREFIX = "caelos-design-system-catalog/glyphs/";
+const GLYPH_PREFIX = `${PACKAGE}/glyphs/`;
 const glyphDir = resolvePath(dirname(fileURLToPath(import.meta.url)), "../../../assets/icons/authored");
 const glyphs = new Set(existsSync(glyphDir) ? walk(glyphDir) : []);
 const isCatalogGlyph = (spec) => spec.startsWith(GLYPH_PREFIX) && glyphs.has(spec.slice(GLYPH_PREFIX.length).split("?")[0]);
+
+// The package has the components of each platform in its own folder. An import, an export and a load name it the same way.
+const COMPONENTS = new RegExp(`["'\`]${PACKAGE}/components/([\\w-]+)`, "g");
 
 export function createEngine({ root, cfg, index, classGlobal, moduleIdx, defined }) {
   const dims = cfg.compiled;
@@ -254,6 +259,11 @@ export function createEngine({ root, cfg, index, classGlobal, moduleIdx, defined
     }
 
     if (f.type !== "css") {
+      // ---- components of the other platform ---------------------------
+      if (cfg.platform) for (const m of text.matchAll(COMPONENTS)) {
+        if (m[1] !== cfg.platform) add("platform", m.index, `${m[0].slice(1)}: this app is ${cfg.platform} — use a component of ${PACKAGE}/components/${cfg.platform}`);
+      }
+
       // ---- imports (icons, css modules) -------------------------------
       for (const m of text.matchAll(/import\s+(?:type\s+)?([^'";]*?)\s*from\s*["']([^"']+)["']|import\s*["']([^"']+)["']/g)) {
         const spec = m[2] ?? m[3], clause = m[1] ?? "";
@@ -334,7 +344,7 @@ export function createEngine({ root, cfg, index, classGlobal, moduleIdx, defined
     const rawLines = raw.split("\n");
     const exempt = [], kept = [];
     for (const fd of st.findings) {
-      const range = st.ranges.find((r) => fd.idx >= r.from && fd.idx <= r.to);
+      const range = st.ranges.find((r) => fd.idx >= r.from && fd.idx <= r.to && !r.props.some((a) => fd.idx > a.start && fd.idx < a.end));
       let reason = range?.reason;
       if (reason === undefined) {
         for (const ln of [fd.line, fd.line - 1]) {
@@ -405,16 +415,17 @@ export function createEngine({ root, cfg, index, classGlobal, moduleIdx, defined
     for (const el of els) {
       const ex = exemptAttr(el);
       if (ex) {
-        st.ranges.push({ from: el.idx, to: el.openEnd, reason: (ex.value ?? "").trim(), attribute: ex.name });
+        // An exemption is for its own element: not for its children, and not for the elements in its props.
+        st.ranges.push({ from: el.idx, to: el.openEnd, reason: (ex.value ?? "").trim(), attribute: ex.name, props: el.attrs.filter((a) => a.holdsElements) });
         if (cfg.pagePaint) add("page-paint-exemption", ex.start ?? el.idx,
           `${ex.name} on <${el.tag}> is listed for review`, "info");
       }
     }
-    const lc = (el) => el.tag.toLowerCase();
 
     for (const el of els) {
       if (el.fragment) continue;
-      const tag = lc(el), res = resolve(el);
+      // A name with a capital letter is a component: <Button> is not <button>.
+      const tag = /^[A-Z]/.test(el.tag) ? el.tag : el.tag.toLowerCase(), res = resolve(el);
 
       // icons
       if (icons.enabled) {

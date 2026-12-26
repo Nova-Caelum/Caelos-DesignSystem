@@ -320,9 +320,10 @@ export async function generate(jobFolder) {
         const reasons = lines.map((line) => ({ message: line.message, next: nextOf(line), waitsFor: line.waitsFor, ...shownAt(line.message, gaps) }));
         if (isNew && !yes) reasons.push({ message: `${id} is new to the design system, and no person said yes to it`, next: `Rewind to kind-gate, and answer new:${id}`, waitsFor: 'decision' });
         // Integrate asks nothing about a card that waits, so a low card can come here without an answer.
-        if (answer.answer === 'draft') reasons.push({ message: 'You asked to keep it as a draft', next: 'Rewind to Integrate and answer land, or change the card', waitsFor: 'decision' });
+        const byHand = `Read the card, correct it, and add it as recipes/${id}.yaml`;
+        if (answer.answer === 'draft') reasons.push({ message: 'You asked to keep it as a draft', next: byHand, waitsFor: 'decision' });
         else if (answer.answer !== 'land' && isLow(answer.confidence)) {
-          reasons.push({ message: `No person has read this card. ${inWords(answer.confidence).sentence}`, next: `Read the card, correct it, and add it as recipes/${id}.yaml`, waitsFor: 'reading' });
+          reasons.push({ message: `No person has read this card. ${inWords(answer.confidence).sentence}`, next: byHand, waitsFor: 'reading' });
         }
         if (reasons.length || !builds.includes(id)) {
           drafts.push(keepDraft(jobFolder, platform, answer, reasons, entry));

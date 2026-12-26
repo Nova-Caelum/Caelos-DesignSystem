@@ -871,3 +871,110 @@ test('catalog tokens: only the "is it defined" rule reads them', () => {
   assert.deepEqual(withImport.namesNotReachingTier0, without.namesNotReachingTier0);
   assert.deepEqual(withImport.findings, without.findings.filter((finding) => finding.rule !== 'undefined'));
 });
+
+// ---------------------------------------------------------------- an element that a page passes through a prop
+
+const NO_MISSING = { missing: MISSING_OFF };
+const BAD_BUTTON = '<button type="button">x</button>';
+const GOOD_BUTTON = '<button type="button" className="kit-button">x</button>';
+const page = (markup) => ({ 'src/a.tsx': `import s from "./a.module.css";\nexport const A = ({ on, rows }) => (\n  ${markup}\n);\n` });
+const found = ({ report }) => report.findings.map(({ rule, line }) => `${rule} ${line}`);
+
+for (const [how, body, times = 1] of [
+  ['one thing', (button) => button],
+  ['a list', (button) => `[${button}, <b key="b" />, ${button}]`, 2],
+  ['a condition', (button) => `on ? ${button} : null`],
+  ['a short condition', (button) => `on && ${button}`],
+  ['.map()', (button) => `rows.map((row) => ${button})`],
+  ['a function', (button) => `() => { return ${button}; }`],
+  ['a list of tabs', (button) => `[{ title: "One", panel: ${button} }]`],
+  ['a fragment', (button) => `<>${button}${button}</>`, 2],
+  ['a prop inside the prop', (button) => `<Row icon={${button}} />`],
+  ['a text with an apostrophe', (button) => `<p>Don't go{${button}}</p>`],
+]) {
+  test(`an element in a prop is read: ${how}`, () => {
+    for (const owner of [(slot) => `<Tab body={${slot}} />`, (slot) => `<Tab {...{ body: ${slot} }} />`]) {
+      // The button after the component is on a line of its own: the reader has to find the end of the prop.
+      const at = (button) => found(run(page(`<main>\n${owner(body(button))}\n${button}\n</main>`), NO_MISSING));
+      assert.deepEqual(at(BAD_BUTTON), [...Array(times).fill('button 4'), 'button 5']);
+      assert.deepEqual(at(GOOD_BUTTON), []);
+    }
+  });
+}
+
+test('an element with an apostrophe in a prop is still read itself', () => {
+  assert.deepEqual(found(run(page("<button title={<b>Don't</b>}>x</button>"), NO_MISSING)), ['button 3']);
+});
+
+test('an element in a prop: a raw <svg> there is refused too', () => {
+  assert.deepEqual(found(run(page('<Tab icon={<svg viewBox="0 0 1 1" />} />'), NO_MISSING)), ['icon-svg 3']);
+});
+
+test('an element in a prop is no child of the layout, and its own children are', () => {
+  const at = (markup) => found(run({ ...page(markup), 'src/a.module.css': '.row { display: flex; }\n' }, only('missing-gap')));
+  assert.deepEqual(at('<div className={s.row} title={<b />}><i /></div>'), []);
+  assert.deepEqual(at('<div className={s.row} title={<><b /><b /></>}><i /></div>'), []);
+  assert.deepEqual(at('<div className={s.row} title={<b />}><i /><i /></div>'), ['missing-gap 3']);
+  assert.deepEqual(at('<Tab body={<div className={s.row}><i /><i /></div>} />'), ['missing-gap 3']);
+  assert.deepEqual(at('<Tab body={<div className={s.row}>{rows.map((row) => <i key={row} />)}</div>} />'), ['missing-gap 3']);
+});
+
+test('the parent of an element in a prop is the component that has the prop', () => {
+  const field = { ...NO_MISSING, kit: { requireWrapper: [{ id: 'field', class: 'kit-input__control', wrapperAnyOf: '\\bkit-input(?![_-])' }] } };
+  const input = '<input className="kit-input__control" />';
+  assert.deepEqual(found(run(page(`<div className="kit-input"><Tab body={${input}} /></div>`), field)), []);
+  assert.deepEqual(found(run(page(`<Tab className="kit-input" body={<>${input}</>} />`), field)), []);
+  assert.deepEqual(found(run(page(`<main><div className="kit-input" /><Tab body={${input}} /></main>`), field)), ['field 3']);
+
+  const text = (markup) => found(run({ ...page(markup), 'src/a.module.css': '.t { font-size: var(--base-type-size-px-16); }\n' },
+    { missing: { ...MISSING_OFF, typography: { severity: 'error', inherit: 'ancestors' } } }));
+  assert.deepEqual(text('<Tab className={s.t} body={<p>text</p>} />'), []);
+  assert.deepEqual(text('<Tab body={<p>text</p>} />'), ['missing-typography 3']);
+  assert.deepEqual(text('<p title={<b className={s.t}>text</b>} />'), [], 'the words in a prop are not the words of its owner');
+});
+
+test('an exemption is for its own element, not for the elements in its props', () => {
+  const reason = 'data-ui-exempt="native picker"';
+  const own = run(page(`<Tab ${reason} style={{ padding: "13px" }} body={${BAD_BUTTON}} />`), NO_MISSING);
+  assert.deepEqual([found(own), own.report.exempt.map(({ rule }) => rule)], [['button 3'], ['spacing']]);
+  const inside = run(page(`<Tab ${reason} body={<i style={{ padding: "13px" }} />} />`), NO_MISSING);
+  assert.deepEqual([found(inside), inside.report.exempt], [['spacing 3'], []]);
+  const button = run(page(`<Tab body={${BAD_BUTTON.replace('type', `${reason} type`)}} />`), NO_MISSING);
+  assert.deepEqual([found(button), button.report.exempt.map(({ rule }) => rule)], [[], ['button']]);
+});
+
+test('a component whose name is an HTML word is not that HTML element', () => {
+  const kit = { kit: { requireClass: [...CONFIG.kit.requireClass, { id: 'input', tag: 'input', types: ['text'], anyOf: 'kit-input' }] } };
+  for (const own of ['<Button label="Go" />', '<Input type="text" />', '<Tab body={[<Button label="Go" />]} />']) {
+    assert.deepEqual(found(run(page(own), kit)), [], own);
+  }
+  assert.deepEqual(found(run(page(`<Tab body={[${BAD_BUTTON}, <input type="text" />]} />`), { ...NO_MISSING, ...kit })), ['button 3', 'input 3']);
+});
+
+// ---------------------------------------------------------------- a component of the other platform
+
+const component = (platform) => `caelos-design-system-catalog/components/${platform}`;
+
+test('a component of the other platform is refused, however the file names it', () => {
+  const phone = { ...NO_MISSING, platform: 'mobile' };
+  for (const line of [
+    (from) => `import { Button } from "${from}";`, (from) => `import type { ButtonProps } from '${from}';`, (from) => `export { Button } from "${from}";`,
+    (from) => `const load = () => import("${from}");`, (from) => `import * as all from "${from}/index";`,
+  ]) {
+    const at = (platform, config) => found(run({ 'src/a.ts': `\n${line(component(platform))}\n` }, config));
+    assert.deepEqual(at('desktop', phone), ['platform 2']);
+    assert.deepEqual(at('mobile', phone), []);
+    assert.deepEqual(at('mobile', { ...phone, platform: 'desktop' }), ['platform 2']);
+    assert.deepEqual(at('desktop', NO_MISSING), [], 'an app that does not say its platform');
+  }
+  const { report } = run({ 'src/a.ts': `import { Button } from "${component('desktop')}";\n` }, phone);
+  assert.match(report.findings[0].message, /components\/desktop: this app is mobile .*components\/mobile$/);
+});
+
+test('a platform that is not mobile or desktop is a bad config', () => {
+  const root = makeTemp();
+  writeFiles(root, { 'tokens.css': TOKENS, 'src/a.ts': 'export {};\n', 'ui.config.json': JSON.stringify({ ...CONFIG, platform: 'phone' }) });
+  const proc = invoke(root, ['--config', path.join(root, 'ui.config.json'), '--json']);
+  assert.equal(proc.status, 2);
+  assert.match(proc.stderr, /platform is "phone", and it has to be "mobile" or "desktop"/);
+});
