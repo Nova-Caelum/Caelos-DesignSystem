@@ -644,7 +644,7 @@ export function loadRecipes(folder, { catalog = loadCatalog(path.join(folder, '.
   };
   const lib = new Map([...cards, ...pieces, ...looks, ['defaults', defaults ?? {}]]);
   const source = { lib, values: catalog.values, context };
-  const result = { cards, looks, pieces, defaults, lib, context, catalog, problems };
+  const result = { cards, looks, pieces, defaults, lib, files, context, catalog, problems };
   if (!entries.length) return result;
 
   // A file that is not shaped like a card can stop a check. That is a problem with the file, not a crash.

@@ -17,12 +17,12 @@ const allowances = 'token_catalog/card-rules.exceptions.json';
 const ID = 'patterns.shared.TryPanel';
 const YES = [{ component: ID, words: 'new:patterns.shared.TryPanel', date: '2026-12-26' }];
 const GOOD = 'color: "{sys.color.danger}", padding: "{base.space.px-8}"';
-const panel = (look = GOOD, { id = ID, platform = 'shared' } = {}) => `id: ${id}
+const panel = (look = GOOD, { id = ID, platform = 'shared', tier = 4, lifecycle = 'draft' } = {}) => `id: ${id}
 isVariantOf: none
 description: A panel with a title.
-tier: 4
+tier: ${tier}
 platform: ${platform}
-lifecycle: draft
+lifecycle: ${lifecycle}
 slots:
   title: { part: title, accepts: [text], min: 1, max: 1 }
 props: none
@@ -65,9 +65,14 @@ const said = ({ status, stdout, stderr }) => ({ status, text: `${stdout}${stderr
 const check = (folder, { env = {}, from = 'HEAD' } = {}) => said(spawnSync(process.execPath, [
   checker, '--candidate', folder, '--base', from, '--git-root', base], { encoding: 'utf8', env: { ...process.env, ...env } }));
 const linesAbout = (text) => text.split('\n').filter((line) => line.startsWith('recipes/'));
+function passes(files) {
+  const { status, text } = check(candidate(files));
+  assert.equal(status, 0, text);
+}
 function refused(files, ...expected) {
   const { status, text } = check(candidate(files));
   assert.equal(status, 1, text);
+  assert.ok(linesAbout(text).length, text);
   assert.deepEqual(linesAbout(text), expected);
 }
 
@@ -97,11 +102,12 @@ for (const [name, files, ...expected] of [
 // ---------------------------------------------------------------- values that CSS does not have
 
 test('each card is tested on each platform that it serves, and a value that is wrong on both is said once', () => {
-  const [desktop, mobile] = ['patterns.desktop.TryDesk', 'patterns.mobile.TryPhone'];
-  const files = Object.fromEntries([ID, desktop, mobile].map((id) => [`recipes/${id}.yaml`, panel(`color: ${id === ID ? 'any' : 'middle'}`, { id, platform: id.split('.')[1] })]));
+  const [desktop, mobile] = ['patterns.shared.TryDesk', 'patterns.shared.TryPhone'];
+  const files = Object.fromEntries([[ID, 'shared'], [desktop, 'desktop'], [mobile, 'mobile']]
+    .map(([id, platform]) => [`recipes/${id}.yaml`, panel(`color: ${id === ID ? 'any' : 'middle'}`, { id, platform })]));
   refused({ ...files, ...yes([ID, desktop, mobile].map((component) => ({ ...YES[0], component }))) },
     `recipes/${desktop}.yaml: root: color: middle is not a value that CSS has. Write a value that CSS has for this property.`,
-    `recipes/${mobile}.yaml: root: color: middle is not a value that CSS has. Write a value that CSS has for this property.`, NOT_CSS);
+    NOT_CSS, `recipes/${mobile}.yaml: root: color: middle is not a value that CSS has. Write a value that CSS has for this property.`);
 });
 
 test('a value cannot bring a second declaration with it', () => {
@@ -173,8 +179,7 @@ test('the same line a second time is a new line', () => {
 
 test('a card for a component that the catalog has needs no yes', () => {
   const id = 'controls.shared.chip';
-  const { status, text } = check(candidate({ [`recipes/${id}.yaml`]: panel(GOOD, { id }).replace('tier: 4', 'tier: 2') }));
-  assert.equal(status, 0, text);
+  passes({ [`recipes/${id}.yaml`]: panel(GOOD, { id, tier: 2 }) });
 });
 
 test('the yes is for one component, and it says what Daniel said and when', () => {
@@ -191,6 +196,61 @@ test('a component that only the candidate puts in the catalog is still new', () 
   const catalog = JSON.parse(readFileSync(path.join(root, file), 'utf8'));
   catalog.patterns.shared.TryPanel = { $description: 'A panel.' };
   refused({ ...card(), [file]: `${JSON.stringify(catalog, null, 2)}\n` }, NEW);
+});
+
+// ---------------------------------------------------------------- the first lines of a card
+
+const UNDECIDED = (id) => `recipes/${id}.yaml: platform is undecided, so nothing of the card is tested. Write platform: desktop, mobile or shared.`;
+
+test('a new card is a draft, and a card that was there can be promoted', () => {
+  refused({ ...card(GOOD, { lifecycle: 'promoted' }), ...yes() },
+    `recipes/${ID}.yaml: lifecycle is promoted, and it has to be draft. Write lifecycle: draft.`);
+  passes({ ...card(), ...yes() });
+  passes(button((text) => text.replace('lifecycle: draft', 'lifecycle: promoted')));
+});
+
+test('the tier of a new card is the one that its id says', () => {
+  refused({ ...card(GOOD, { tier: 6 }), ...yes() }, `recipes/${ID}.yaml: tier is 6, and it has to be 4. Write tier: 4.`);
+});
+
+test('the id of a new card has three parts, and its family is in the design system', () => {
+  const said = (id, wrong) => new RegExp(`^recipes/${id}\\.yaml: ${id} is no id for a new component: ${wrong}.*\\. Give it an id with three parts`);
+  for (const [id, wrong] of [['TryPanel', 'it needs a full id, with three parts'], ['patterns.web.TryPanel', 'there is no patterns\\.web in the design system; it has ']]) {
+    const { status, text } = check(candidate({ [`recipes/${id}.yaml`]: panel(GOOD, { id }), ...yes([{ ...YES[0], component: id }]) }));
+    assert.equal(status, 1, text);
+    assert.equal(linesAbout(text).length, 1, text);
+    assert.match(linesAbout(text)[0], said(id, wrong));
+  }
+});
+
+test('each card has a platform, because a card without one is not tested', () => {
+  refused({ ...card('color: any', { platform: 'undecided' }), ...yes() }, UNDECIDED(ID));
+  // A card that the base has, and that no other card uses.
+  const menu = 'overlays.shared.flow-item-menu';
+  const text = readFileSync(path.join(root, 'recipes', `${menu}.yaml`), 'utf8');
+  refused({ [`recipes/${menu}.yaml`]: text.replace('platform: mobile', 'platform: undecided') }, UNDECIDED(menu));
+});
+
+// ---------------------------------------------------------------- the shared looks
+
+test('a shared look gains no design value that is written by hand', () => {
+  const recipe = (name) => readFileSync(path.join(root, 'recipes', name), 'utf8');
+  const look = (file, change, ...lines) => {
+    assert.notEqual(change(recipe(file)), recipe(file), file);
+    return { [`recipes/${file}`]: change(recipe(file)), 'recipes/pieces.csv': `${recipe('pieces.csv').trimEnd()}\n${lines.map((line) => `${line}\n`).join('')}` };
+  };
+  const glass = (value) => look('glass.yaml', (text) => text.replace('styles:\n', `styles:\n  padding: ${value}\n`), 'primitives.shared.glass,styles > padding');
+  const ink = (value) => look('layerStyles.yaml', (text) => text.replace('ink-rest:\n', `ink-rest:\n  padding: ${value}\n`), 'primitives.shared.layerStyles.ink-rest,look > padding');
+  const margin = (value) => look('defaults.yaml', (text) => text.replace('  margin: 0\n', `  margin: ${value}\n`));
+  const byHand = (file, line) => `recipes/${file}: ${line} is written by hand. Link the catalog value that says the same. When there is none, name the missing value to Daniel.`;
+  refused(glass('13px'), byHand('glass.yaml', 'primitives.shared.glass styles padding: 13px'));
+  refused(ink('13px'), byHand('layerStyles.yaml', 'primitives.shared.layerStyles.ink-rest look padding: 13px'));
+  refused(margin('3px'), byHand('defaults.yaml', 'defaults spacing margin: 3px'));
+  for (const change of [glass, ink, margin]) passes(change('"{base.space.px-8}"'));
+  // The feather has one from before, and it keeps it.
+  assert.match(recipe('primitives.shared.menuFeather.yaml'), /inset: 1px 0/);
+  refused(look('primitives.shared.menuFeather.yaml', (text) => text.replace('inset: 1px 0', 'inset: 2px 0')),
+    byHand('primitives.shared.menuFeather.yaml', 'primitives.shared.menuFeather styles ::before inset: 2px 0'));
 });
 
 test('a candidate from before the cards has nothing to check', () => {

@@ -39,6 +39,12 @@ function refusal(id, reason) {
   return { kind: 'BUILD', id, message: reason, next: 'Correct the card', waitsFor: 'correction', wrong: true };
 }
 
+// The lines at the top of a card that are not what they have to be: `asked` is { name: value }. The reader names a line
+// that is not there.
+export const wrongTop = (card, asked) => Object.entries(asked)
+  .filter(([name, value]) => card[name] !== undefined && card[name] !== value)
+  .map(([name, value]) => ({ message: `${name} is ${card[name]}, and it has to be ${value}`, next: `Write ${name}: ${value}` }));
+
 // A person decides the design values. So a new card links each one, and writes only plain layout by hand.
 const RAW = /(?<![\w.{-])(?!0(?:px|ms|s|em|rem|deg)?\b)-?\d*\.?\d+(?:px|r?em|ms|s|deg|lh|ch)\b|#[0-9a-f]{3,8}\b|\b(?:rgb|hsl|oklch|cubic-bezier)a?\(/i;
 const BARE = new Set(['z-index', 'opacity', 'font-weight', 'line-height']);
@@ -113,9 +119,7 @@ export async function checkDrafts({ root, platform, drafts, browser, beside = []
     const card = recipes.cards.get(id);
     if (!card) continue;
     const asked = { platform, lifecycle: 'draft', ...(tier !== undefined && { tier }) };
-    for (const [name, value] of Object.entries(asked)) {
-      if (card[name] !== undefined && card[name] !== value) wrong('FORMAT', id, `${name} is ${card[name]}, and this card is for ${name} ${value}`.replace('for platform ', 'for '), `Write ${name}: ${value}`);
-    }
+    for (const { message, next } of wrongTop(card, asked)) wrong('FORMAT', id, message, next);
     for (const line of writtenByHand(card)) {
       wrong('RAW', id, `${line} is written by hand`, 'Link the catalog value that says the same. When there is none, write undecided and add a gap');
     }

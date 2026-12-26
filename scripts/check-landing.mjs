@@ -1,9 +1,14 @@
 #!/usr/bin/env node
 // A card that a person adds lands by the rules of a card that the engine drafts. The engine's own functions decide, and
-// this check asks them about every card in recipes/:
-//   a value that CSS does not have       draft-check.mjs: wrongValues, in a real browser
-//   a design value written by hand       draft-check.mjs: writtenByHand, for the lines that the base does not have
-//   a new component without Daniel's yes card-needs.mjs: lacksYes, against what the base has
+// this check asks them about recipes/. It refuses, in each card:
+//   no platform, because then nothing of it is tested    catalog-platform.mjs: serves
+//   a value that CSS does not have                       draft-check.mjs: wrongValues, in a real browser
+// in each card and each shared look:
+//   a design value written by hand, new since the base   draft-check.mjs: writtenByHand
+// and in a card that the base does not have:
+//   an id that is not good for a new component           card-needs.mjs: wrongNewId
+//   a new component without Daniel's yes                 card-needs.mjs: lacksYes
+//   a tier that is not the one of its id, or no draft    draft-check.mjs: wrongTop, card-needs.mjs: tierOf
 // The candidate is read as data: no code of it runs.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
@@ -12,21 +17,23 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { cardAudit } from '../atelier-engine/lib/card-audit.mjs';
-import { knownComponents, lacksYes } from '../atelier-engine/lib/card-needs.mjs';
+import { knownComponents, lacksYes, tierOf, wrongNewId } from '../atelier-engine/lib/card-needs.mjs';
 import { serves } from '../atelier-engine/lib/catalog-platform.mjs';
-import { openBrowser, sheetOf, writtenByHand, wrongValues } from '../atelier-engine/lib/draft-check.mjs';
+import { openBrowser, sheetOf, writtenByHand, wrongTop, wrongValues } from '../atelier-engine/lib/draft-check.mjs';
 import { loadRecipes } from '../atelier-engine/lib/recipe.mjs';
 import { readCatalog } from '../atelier-engine/steps/openeasel-template.mjs';
 import { allowancesFile, candidateFiles, parseAllowances } from './check-cards.mjs';
 import { baseTree, createContext, guardBaseNone, options, readCandidateJson, treeFiles } from './check-recipes.mjs';
 
-// What the design system has at the base: its cards and its catalog entries.
+// What the design system has at the base: its cards, its shared looks and its catalog entries.
 function designAt(tree, context) {
   const folder = mkdtempSync(path.join(tmpdir(), 'check-landing-'));
   try {
     const there = ['recipes', 'token_catalog'].filter((name) => treeFiles(tree, name, context).size);
-    const files = execFileSync('git', ['-C', context.gitRoot, 'archive', '--format=tar', tree, '--', ...there], { maxBuffer: 64 * 1024 * 1024 });
-    execFileSync('tar', ['-x', '-C', folder], { input: files });
+    // Through a file: tar can stop before the end of a pipe, and then the write fails with EPIPE.
+    const archive = path.join(folder, 'base.tar');
+    execFileSync('git', ['-C', context.gitRoot, 'archive', '--format=tar', `--output=${archive}`, tree, '--', ...there]);
+    execFileSync('tar', ['-xf', archive, '-C', folder]);
     return knownComponents(folder);
   } finally { rmSync(folder, { recursive: true, force: true }); }
 }
@@ -48,18 +55,28 @@ export async function checkLanding(values) {
   const recipes = loadRecipes(path.join(context.candidate, 'recipes'));
   if (recipes.problems.length) throw new Error('a card or the catalog cannot be read. Run npm run check:cards, and correct what it names');
   const errors = [];
-  const say = (id, message, next) => errors.push(`recipes/${id}.yaml: ${message}. ${next}.`);
+  const say = (id, message, next) => errors.push(`recipes/${recipes.files.get(id)}: ${message}. ${next}.`);
 
   // The first commit of a repository has nothing to compare with.
   if (values.base !== 'none') {
     const design = designAt(baseTree(values.base, context), context);
     const allowances = candidateFiles(context, allowancesFile).length ? parseAllowances(readCandidateJson(allowancesFile, context), allowancesFile) : [];
     for (const [id, card] of recipes.cards) {
-      if (lacksYes(id, design, allowances)) {
+      if (design.cards.has(id)) continue;
+      const wrongId = wrongNewId(id, design);
+      if (wrongId) {
+        say(id, `${id} is no id for a new component: ${wrongId}`, 'Give it an id with three parts that starts with a family of the design system, such as patterns.shared.<name>');
+      } else if (lacksYes(id, design, allowances)) {
         say(id, `${id} is new to the design system, and it has no yes from Daniel`, `Ask him. Then add his answer to ${allowancesFile}: ` +
           `{ "component": "${id}", "words": "<what Daniel said>", "date": "YYYY-MM-DD" }`);
       }
-      for (const line of gained([...writtenByHand(card)], writtenByHand(design.cards.get(id) ?? {}))) {
+      // A wrong id says no tier.
+      for (const { message, next } of wrongTop(card, { lifecycle: 'draft', ...(!wrongId && { tier: tierOf(id) }) })) say(id, message, next);
+    }
+    for (const [id, recipe] of recipes.lib) {
+      // One file can hold many shared looks, so a line of a look starts with its name.
+      const where = recipes.cards.has(id) ? [] : [id];
+      for (const line of gained([...writtenByHand(recipe, where)], writtenByHand(design.lib.get(id) ?? {}, where))) {
         say(id, `${line} is written by hand`, 'Link the catalog value that says the same. When there is none, name the missing value to Daniel');
       }
     }
@@ -68,7 +85,9 @@ export async function checkLanding(values) {
   const audit = cardAudit({ root: context.candidate, catalog: readCatalog(context.candidate) });
   const sheets = [];
   for (const [id, card] of recipes.cards) {
-    for (const platform of ['desktop', 'mobile'].filter((name) => serves(card.platform, name))) {
+    const platforms = ['desktop', 'mobile'].filter((name) => serves(card.platform, name));
+    if (!platforms.length) say(id, `platform is ${card.platform}, so nothing of the card is tested`, 'Write platform: desktop, mobile or shared');
+    for (const platform of platforms) {
       let sheet;
       try {
         sheet = sheetOf(card, { recipes, platform, audit });

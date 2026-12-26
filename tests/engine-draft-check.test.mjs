@@ -66,12 +66,12 @@ test('FORMAT: the messages of the reader, with the next step from the one table'
 test('FORMAT: a card that is not what the row asked for', async () => {
   const say = async (change, more) => lines(await check({ ...notice(change), tier: 4 }, { ...desktop, ...more }), 'FORMAT').join('\n');
   assert.equal(await say((text) => text), '');
-  assert.match(await say((text) => text, { platform: 'mobile' }), /platform is desktop, and this card is for mobile/u);
-  assert.match(await say((text) => text.replace('platform: desktop', 'platform: shared')), /platform is shared, and this card is for desktop/u);
-  assert.match(await say((text) => text.replace('tier: 4', 'tier: 3')), /tier is 3, and this card is for tier 4/u);
+  assert.match(await say((text) => text, { platform: 'mobile' }), /platform is desktop, and it has to be mobile/u);
+  assert.match(await say((text) => text.replace('platform: desktop', 'platform: shared')), /platform is shared, and it has to be desktop/u);
+  assert.match(await say((text) => text.replace('tier: 4', 'tier: 3')), /tier is 3, and it has to be 4/u);
   // A line that is not there has the reader's own message, and only that one.
   assert.doesNotMatch(await say((text) => text.replace('tier: 4\n', '')), /undefined/u);
-  assert.match(await say((text) => text.replace('lifecycle: draft', 'lifecycle: promoted')), /lifecycle is promoted/u);
+  assert.match(await say((text) => text.replace('lifecycle: draft', 'lifecycle: promoted')), /lifecycle is promoted, and it has to be draft/u);
   assert.match(await say((text) => text.replace('id: patterns.shared.notice-line', 'id: patterns.shared.other')), /the file must be named/u);
   assert.match(await say(() => 'id: [unclosed'), /not readable YAML/u);
   assert.match(await say(() => ''), /./u);
