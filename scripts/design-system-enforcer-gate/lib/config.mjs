@@ -49,6 +49,7 @@ export const DEFAULT_DIMENSIONS = {
 };
 
 export const DEFAULTS = {
+  platform: null,
   scan: { include: ["**"], exclude: ["**/*.test.*", "**/*.spec.*", "**/*.stories.*"], types: ["tsx", "jsx", "ts", "js", "css", "vue", "svelte"] },
   tokens: { css: [], dtcg: [] },
   tierZero: null,
@@ -282,6 +283,9 @@ export function loadConfig(configPath, repoDir) {
   if (configPath) {
     if (!existsSync(configPath)) throw new Error(`config not found: ${configPath}`);
     appRaw = JSON.parse(readFileSync(configPath, "utf8"));
+  }
+  if (appRaw.platform !== undefined && !["mobile", "desktop"].includes(appRaw.platform)) {
+    throw new Error(`platform is ${JSON.stringify(appRaw.platform)}, and it has to be "mobile" or "desktop"`);
   }
   const paintPass = Boolean(process.env.CAELOS_PAGE_PAINT_CONFIG);
   const raw = paintPass ? withPagePaintConfig(appRaw, repoDir) : withoutPagePaintSettings(appRaw);

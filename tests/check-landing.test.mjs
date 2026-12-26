@@ -166,6 +166,12 @@ test('a card that was there keeps the lines that it had, and gains none', () => 
   refused(button((text) => text.replace(/^( *)border: 1px solid transparent$/m, '$&\n$1margin: 3px')), byHand('fixed anatomy root margin: 3px'));
 });
 
+test('a part called description is read like every other part', () => {
+  const id = 'overlays.shared.alert-permission';
+  const text = readFileSync(path.join(root, 'recipes', `${id}.yaml`), 'utf8').replace(/^( *)description: +# slot$/m, '$&\n$1  padding: 13px');
+  refused({ [`recipes/${id}.yaml`]: text }, BY_HAND('fixed anatomy description padding: 13px').replace(ID, id));
+});
+
 test('the same line a second time is a new line', () => {
   const again = (text) => text.replace(/^( *)(- \{ id: .*width: 15px.*\})$/m, (line, space, rule) => `${line}\n${space}${rule.replace(/id: [\w-]+/, 'id: again')}`);
   const text = button(again)[`recipes/${BUTTON}.yaml`];

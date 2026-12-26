@@ -240,7 +240,8 @@ test('a card that a person keeps as a draft stays one, also when it builds', (t)
   const before = state(still());
   const { landed, drafts } = made(still(), job(t, [{ ...NOTICE, confidence: sure(4), answer: 'draft' }]));
   assert.deepEqual(landed, []);
-  assert.deepEqual(drafts[0].reasons.map(({ message }) => message), ['You asked to keep it as a draft']);
+  // No rewind: Integrate would draft a card again that landed in this job, and Generate would write over it.
+  assert.deepEqual(drafts[0].reasons, [{ message: 'You asked to keep it as a draft', next: `Read the card, correct it, and add it as recipes/${NOTICE.id}.yaml`, waitsFor: 'decision' }]);
   assert.deepEqual(state(still()), before);
 });
 

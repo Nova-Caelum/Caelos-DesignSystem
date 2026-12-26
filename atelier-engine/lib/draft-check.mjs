@@ -51,10 +51,13 @@ export const wrongTop = (card, asked) => Object.entries(asked)
 const RAW = /(?<![\w.{-])(?!0(?:px|ms|s|em|rem|deg)?\b)-?\d*\.?\d+(?:px|r?em|ms|s|deg|lh|ch)\b|#[0-9a-f]{3,8}\b|\b(?:rgb|hsl|oklch|cubic-bezier)a?\(/i;
 const BARE = new Set(['z-index', 'opacity', 'font-weight', 'line-height']);
 const WORDS = ['examples', 'description', 'behavior', 'textContent', 'place', 'when'];
+// Here a key is the name of a part or of a state, and a part can be called description. In a rule only `when` is a word.
+const NAMES = { 'fixed anatomy': [], 'fixed states': [], 'fixed rules': ['when'] };
+const wordsAt = (where) => NAMES[where.join(' ')] ?? WORDS;
 export function* writtenByHand(node, where = []) {
   if (Array.isArray(node)) for (const item of node) yield* writtenByHand(item, where);
   else if (isMap(node)) {
-    for (const [key, item] of Object.entries(node)) if (!WORDS.includes(key)) yield* writtenByHand(item, [...where, key]);
+    for (const [key, item] of Object.entries(node)) if (!wordsAt(where).includes(key)) yield* writtenByHand(item, [...where, key]);
   } else {
     const text = String(node).replace(/\{[^}]*\}/g, '{}');
     if (RAW.test(text) || (BARE.has(where.at(-1)) && /^-?\d/.test(text) && text !== '0')) yield `${where.join(' ')}: ${node}`;

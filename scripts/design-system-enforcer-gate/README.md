@@ -4,7 +4,7 @@ A Node gate that fails UI code whose visual values are not derived from the desi
 
 ## Difference from the source
 
-The moved program and library files differ from the source in a reworded comment in `lib/values.mjs`, so the repository's palette check can read it, and in the two catalog allowances under [What the app takes from the design system](#what-the-app-takes-from-the-design-system). `npm run check:app` refuses a scan of 0 files or 0 tokens with exit 2.
+The moved program and library files differ from the source in a reworded comment in `lib/values.mjs`, so the repository's palette check can read it, in the two catalog allowances under [What the app takes from the design system](#what-the-app-takes-from-the-design-system), in the `platform` rule, and in how the markup reader reads a prop. `npm run check:app` refuses a scan of 0 files or 0 tokens with exit 2.
 
 ```bash
 node scripts/design-system-enforcer-gate/design-system-enforcer-gate.mjs [--config design-system-enforcer-gate.config.json] [--json] [--strict] [--only rule,rule] [repoDir]
@@ -26,6 +26,7 @@ Warnings print `(warn)` before the message. Exemptions are listed at the end wit
 |---|---|
 | `scan.include` / `exclude` / `types` | Globs (repo-relative) and extensions to judge. |
 | `pages` | App-only, non-empty list of non-empty page-folder globs used by `check:app` for its second, paint-only pass. Missing or invalid values exit 2. |
+| `platform` | `mobile` or `desktop`: the platform of the app. It turns on the `platform` rule. Without it the rule is off; any other value exits 2. |
 | `tokens.css` / `tokens.dtcg` | Token sources: CSS custom-property files and DTCG JSON. Paths or globs; `~/` and `../` allowed. A CSS var is `--` plus the DTCG path joined by `-` (`base.space.px-12` is `--base-space-px-12`). The normal pass does not judge token files; the paint pass still judges any matching page file. |
 | `classIndex` | Extra CSS (e.g. the kit) used to resolve class names to declarations for the missing-value rules and the page paint pass. |
 | `dimensions.<name>` | `enabled`, `kind`, `tokens` (allowed families: a `--prefix` or a `^regex`, primary family first; the first is also where "nearest token" looks), `properties` (array, or `{prop: kind}`), `allow` (extra keywords, or `/regex/`), `severity`. Built in: colour, spacing, size (off), radius, shadow, typography, motion, opacity, z-index (off). Add your own by name. |
@@ -44,7 +45,11 @@ Others: `fallback` (`var(--x, 1px)`), `undefined` (`var(--x)` nobody defines), k
 
 Missing-value rules, each with its own severity: `missing-gap` (flex/grid container with 2+ children and no gap, no `space-between` justify, no child margins), `missing-typography` (text element with no `font-size`/`font` from its own class/style, or from an ancestor in the same file when `inherit: "ancestors"`), `missing-motion` (button, `a[href]`, input, select, textarea, summary, `role=button` with no `transition`/`animation` using a motion token).
 
-Exemptions: `data-ui-exempt="<reason>"` on the element (old `data-kit-exempt` accepted), or `/* ui-exempt: <reason> */` / `// ui-exempt: <reason>` on the line or the line above. No reason, no exemption: it is reported as `exempt-reason`.
+`platform`: a file names `caelos-design-system-catalog/components/<platform>` of the other platform, in an import, an export or a load.
+
+An element that a page passes through a prop (`body={<button>}`, a list, a condition, `.map()`) is judged like every other element. Its parent is the component that has the prop, but it is not one of the children that `missing-gap` counts.
+
+Exemptions: `data-ui-exempt="<reason>"` on the element (old `data-kit-exempt` accepted), and only for that element: not for its children or for the elements in its props, or `/* ui-exempt: <reason> */` / `// ui-exempt: <reason>` on the line or the line above. No reason, no exemption: it is reported as `exempt-reason`.
 
 ## What the app takes from the design system
 
