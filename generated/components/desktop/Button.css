@@ -59,7 +59,7 @@
 }
 .caelos-desktop-button:where([data-variant="tonal"]:not([data-danger])):where(:is(:focus-visible, [data-state="focus"])) {
   backdrop-filter: none;
-  color: var(--primitives-shared-recipes-focus-foreground);
+  color: var(--primitives-shared-typography-tone-default);
   background-color: color-mix(in srgb, var(--primitives-shared-cloud-body) calc(var(--primitives-shared-cloud-body-alpha) * 100%), transparent);
   background-image: linear-gradient(calc(var(--primitives-shared-cloud-angle) * 1deg), color-mix(in srgb, var(--primitives-shared-cloud-wash-start) calc(var(--primitives-shared-cloud-wash-start-alpha) * 100%), transparent), color-mix(in srgb, var(--primitives-shared-cloud-wash-end) calc(var(--primitives-shared-cloud-wash-end-alpha) * 100%), transparent));
   box-shadow: var(--primitives-shared-surface-button-glow-offset) var(--primitives-shared-surface-button-glow-offset) var(--primitives-shared-recipes-focus-glow-blur) color-mix(in srgb, var(--primitives-shared-recipes-focus-glow-ink) calc(var(--primitives-shared-recipes-focus-glow-opacity) * 100%), transparent);
