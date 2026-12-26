@@ -4,7 +4,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 /** The app owns the message box. This is what a card may do with it. */
 export type MessageBox = {
   read: () => string;
-  /** A card also writes when the app takes it away, to bring the draft back. */
+  /**
+   * A card also writes when the app takes it away, to bring the draft back. The box can go away at the same moment,
+   * so keep the words outside of its element.
+   */
   write: (words: string) => void;
   /** The keyboard goes to the box, at the end of the words. */
   focus: () => void;

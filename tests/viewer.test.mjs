@@ -255,8 +255,6 @@ before(() => {
     javascript = readFileSync(path.join(out, 'app.js'), 'utf8');
   }
 
-  // The components import their behavior code from the package's own folder, three folders up.
-  cpSync(path.join(root, 'src/behavior'), path.join(workspace, 'src/behavior'), { recursive: true });
   const generatedLive = run(process.execPath, [
     path.join(root, 'scripts/generate-components.mjs'),
     '--catalog', path.join(root, 'token_catalog'),
