@@ -1006,6 +1006,46 @@ test('in a browser, the cards with a behavior file work on the page of built com
   } finally { await browser.close(); }
 });
 
+test('a card with its own space is laid out at 360px, and drawn as large as its place', async () => {
+  const browser = await chrome();
+  try {
+    const page = await browser.newPage();
+    await answerForGithub(page);
+    await page.goto(`${pathToFileURL(path.join(workspace, 'live-dist/index.html')).href}#tier-recipes`);
+    const measured = () => page.locator('.live-component > *').evaluateAll((cards) => cards
+      .filter((card) => getComputedStyle(card).containerType !== 'normal')
+      .map((card) => {
+        const drawn = card.getBoundingClientRect();
+        const place = card.parentElement.getBoundingClientRect();
+        const edge = parseFloat(getComputedStyle(card.parentElement).padding);
+        return {
+          name: card.className, width: card.offsetWidth, height: card.offsetHeight,
+          left: drawn.left - place.left - edge, right: place.right - edge - drawn.right,
+          top: drawn.top - place.top - edge, bottom: place.bottom - edge - drawn.bottom,
+          readout: card.closest('.state-card').querySelector('.card-heading span').textContent,
+        };
+      }));
+    const check = (cards) => {
+      for (const { name, width, height, left, right, top, bottom, readout } of cards) {
+        assert.equal(width, 360, name);
+        for (const [side, room] of Object.entries({ left, right, top, bottom })) assert.ok(Math.abs(room) < 0.1, `${name}, ${side}: ${room}px`);
+        assert.equal(readout, `360 × ${height} px`, name);
+      }
+    };
+    await page.waitForFunction(() => !document.body.innerText.includes('Measuring'));
+    const before = await measured();
+    for (const alert of ['alert-permission', 'alert-question']) assert.ok(before.some(({ name }) => name.includes(alert)), alert);
+    check(before);
+    // The next question has another height. Its place follows.
+    const [{ title }] = recipeCard('overlays.shared.alert-question').examples.default.question;
+    await page.getByRole('group', { name: title }).getByRole('button', { name: 'Next question' }).first().click();
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const after = await measured();
+    assert.notDeepEqual(after.map(({ height }) => height), before.map(({ height }) => height));
+    check(after);
+  } finally { await browser.close(); }
+});
+
 test('the page of built components gives the reason for each card and platform that is not built', () => {
   const list = JSON.parse(readFileSync(path.join(root, 'token_catalog/cards-not-built.json'), 'utf8'));
   const rows = builtRows();

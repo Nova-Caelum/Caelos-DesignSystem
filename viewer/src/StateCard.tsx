@@ -41,10 +41,25 @@ export function StateCard({ family, state, stateId, components, slot }: {
   }
 
   useEffect(() => {
-    const element = liveRef.current?.firstElementChild;
-    if (!element) return;
-    const bounds = element.getBoundingClientRect();
-    setSize(`${Math.round(bounds.width)} × ${Math.round(bounds.height)} px`);
+    const place = liveRef.current;
+    const element = place?.firstElementChild;
+    if (!place || !element) return;
+    const show = (bounds: { width: number; height: number }) => setSize(`${Math.round(bounds.width)} × ${Math.round(bounds.height)} px`);
+    if (!(element instanceof HTMLElement) || getComputedStyle(element).containerType === 'normal') return show(element.getBoundingClientRect());
+    // A card with its own space. With this mark it gets the width in viewer.css, which is wider than its place.
+    place.dataset.ownSpace = '';
+    const { paddingLeft, paddingRight } = getComputedStyle(place);
+    const room = place.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
+    const watch = new ResizeObserver(([{ borderBoxSize: [{ inlineSize: width, blockSize: height }] }]) => {
+      // A scale changes no layout, so the margins take away the space that the card leaves empty. `zoom` needs no
+      // margins, but it changes the card: in Safari the text stays larger, and the lines break in other places.
+      element.style.scale = String(room / width);
+      element.style.marginRight = `${room - width}px`;
+      element.style.marginBottom = `${height * room / width - height}px`;
+      show({ width, height });
+    });
+    watch.observe(element);
+    return () => watch.disconnect();
   }, [Component, state]);
   const specimen = (<div className="live-component" ref={liveRef} data-block={figma ? 'specimen' : undefined}>
         {card.figmaSpecimen ? <FigmaTierOneSpecimen card={card} /> : figma && ['color', 'space', 'size', 'radius', 'opacity', 'type / size', 'type / line', 'type / weight'].includes(figma.family) ? (
