@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync,
+} from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -145,4 +148,170 @@ writeFileSync('generated/components/Button.tsx', 'export const Button = "fresh";
   assert.notEqual(result.status, 0, `${result.stdout}\n${result.stderr}`);
   assert.match(result.stderr, /built output differs from staged file: generated\/components\/desktop\/Button\.css\n {2}The build writes this file, so a change by hand is lost\. Change its recipe card or token/u);
   assert.match(result.stderr, /has no build owner: generated\/components\/desktop\/Extra\.css\n {2}No build writes this file/u);
+});
+
+// The candidate comparison: main's builder makes the card components again from the candidate's cards, as data.
+const desktop = 'generated/components/desktop';
+const compared = /check:generated: \d+ component files match a build of the candidate's cards/u;
+const builderDiffers = /builder files differ from main's/u;
+const nextStep = /[Rr]ecipe card[\s\S]*npm run build:all[\s\S]*commit the result/u;
+
+function repositoryCopy(t) {
+  const cwd = realpathSync(mkdtempSync(path.join(tmpdir(), 'check-generated-cards-test-')));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  for (const entry of ['scripts', 'atelier-engine', 'src', 'token_catalog', 'recipes', 'generated', 'templates',
+    'assets', 'tests/behavior', 'style-dictionary.config.mjs', 'package.json']) {
+    cpSync(path.join(root, entry), path.join(cwd, entry), { recursive: true });
+  }
+  return cwd;
+}
+
+function checkCandidate(candidate, trusted = root) {
+  return spawnSync(process.execPath, [path.join(trusted, 'scripts/check-generated.mjs'), '--candidate', candidate],
+    { cwd: trusted, encoding: 'utf8' });
+}
+
+function edit(cwd, file, change) {
+  const full = path.join(cwd, file);
+  const text = readFileSync(full, 'utf8');
+  const changed = change(text);
+  assert.notEqual(changed, text, `the edit of ${file} changed nothing`);
+  writeFileSync(full, changed);
+}
+
+function assertRefused(result, problem, file) {
+  const output = `${result.stdout}\n${result.stderr}`;
+  assert.equal(result.status, 1, output);
+  assert.ok(result.stderr.includes(`check:generated: ${problem}: ${file}\n`), output);
+  assert.match(result.stderr, nextStep);
+  assert.doesNotMatch(output, builderDiffers);
+}
+
+function assertCompared(result) {
+  const output = `${result.stdout}\n${result.stderr}`;
+  assert.equal(result.status, 0, output);
+  assert.match(result.stdout, compared);
+  assert.doesNotMatch(output, builderDiffers);
+}
+
+test('the list of builder files is what Node loads from this repo when the builder runs', async (t) => {
+  const { builderFiles } = await import('../scripts/builder-files.mjs');
+  const folder = realpathSync(mkdtempSync(path.join(tmpdir(), 'check-generated-loads-')));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const log = path.join(folder, 'loads');
+  const hook = path.join(folder, 'hook.mjs');
+  writeFileSync(hook, `import { appendFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+registerHooks({ load(url, context, next) { appendFileSync(${JSON.stringify(log)}, url + '\\n'); return next(url, context); } });
+`);
+  const here = realpathSync(root);
+  const build = spawnSync(process.execPath, ['--import', pathToFileURL(hook).href,
+    path.join(here, 'scripts/generate-components.mjs'), '--out', path.join(folder, 'out')], { cwd: here, encoding: 'utf8' });
+  assert.equal(build.status, 0, build.stderr);
+  const loaded = new Set(readFileSync(log, 'utf8').split('\n').filter((url) => url.startsWith('file:'))
+    .map((url) => path.relative(here, fileURLToPath(url)).split(path.sep).join('/'))
+    .filter((file) => !file.startsWith('..') && !file.includes('node_modules')));
+  assert.deepEqual(builderFiles(here), [...loaded].sort());
+});
+
+test('a correct candidate is compared and passes', (t) => {
+  assertCompared(checkCandidate(repositoryCopy(t)));
+});
+
+test('on a push to main the candidate is main itself, so the comparison runs', () => {
+  assertCompared(checkCandidate(root));
+});
+
+for (const file of ['Button.tsx', 'Button.css']) {
+  test(`a ${path.extname(file)} component file that was edited by hand is refused`, (t) => {
+    const cwd = repositoryCopy(t);
+    appendFileSync(path.join(cwd, desktop, file), '/* by hand */\n');
+    assertRefused(checkCandidate(cwd), 'component file differs from what its card builds', `${desktop}/${file}`);
+  });
+}
+
+test('a deleted component file is refused', (t) => {
+  const cwd = repositoryCopy(t);
+  rmSync(path.join(cwd, desktop, 'Button.css'));
+  assertRefused(checkCandidate(cwd), 'component file is missing', `${desktop}/Button.css`);
+});
+
+test('a component file that no card makes is refused', (t) => {
+  const cwd = repositoryCopy(t);
+  writeFileSync(path.join(cwd, 'generated/components/mobile/Extra.tsx'), 'export const Extra = true;\n');
+  assertRefused(checkCandidate(cwd), 'component file has no card', 'generated/components/mobile/Extra.tsx');
+});
+
+test('component files left behind with no recipes folder are refused', (t) => {
+  const cwd = repositoryCopy(t);
+  rmSync(path.join(cwd, 'recipes'), { recursive: true });
+  const result = checkCandidate(cwd);
+  assert.equal(result.status, 1, `${result.stdout}\n${result.stderr}`);
+  assert.ok(result.stderr.includes(`${desktop}/Button.tsx`), result.stderr);
+});
+
+test('a card changed without a new build is refused', (t) => {
+  const cwd = repositoryCopy(t);
+  edit(cwd, 'recipes/controls.shared.button-answer.yaml', (text) => text.replace('{base.space.px-15}', '{base.space.px-16}'));
+  assertRefused(checkCandidate(cwd), 'component file differs from what its card builds', `${desktop}/ButtonAnswer.css`);
+});
+
+test('a candidate with a changed builder is not compared, and the line names the files', (t) => {
+  const cwd = repositoryCopy(t);
+  appendFileSync(path.join(cwd, 'atelier-engine/lib/card-css.mjs'), '// changed\n');
+  writeFileSync(path.join(cwd, 'templates/extra.mjs'), '// new\n');
+  appendFileSync(path.join(cwd, desktop, 'Button.css'), '/* by hand */\n');
+  const result = checkCandidate(cwd);
+  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+  assert.ok(result.stdout.includes("check:generated: builder files differ from main's: atelier-engine/lib/card-css.mjs, "
+    + 'templates/extra.mjs; the component files are checked on main after the merge\n'), result.stdout);
+  assert.doesNotMatch(result.stdout, compared);
+});
+
+test('after that merge, main has the changed builder and compares the files', (t) => {
+  const cwd = repositoryCopy(t);
+  appendFileSync(path.join(cwd, 'atelier-engine/lib/card-css.mjs'), '// changed\n');
+  const modules = path.dirname(path.dirname(createRequire(import.meta.url).resolve('esbuild/package.json')));
+  symlinkSync(modules, path.join(cwd, 'node_modules'));
+  assertCompared(checkCandidate(cwd, cwd));
+  appendFileSync(path.join(cwd, desktop, 'Button.css'), '/* by hand */\n');
+  assertRefused(checkCandidate(cwd, cwd), 'component file differs from what its card builds', `${desktop}/Button.css`);
+});
+
+test('a candidate with no recipes folder and no component files passes as before', (t) => {
+  const cwd = repositoryCopy(t);
+  rmSync(path.join(cwd, 'recipes'), { recursive: true });
+  rmSync(path.join(cwd, 'generated/components'), { recursive: true });
+  const result = checkCandidate(cwd);
+  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+  assert.equal(result.stdout, 'check:generated: candidate lock matches trusted rebuild; component outputs skipped\n');
+});
+
+test('no file of the candidate runs, with the builder compared or not', (t) => {
+  const cwd = repositoryCopy(t);
+  const mark = path.join(cwd, 'ran');
+  const payload = `\nimport('node:fs').then((fs) => fs.writeFileSync(${JSON.stringify(mark)}, 'ran'));\n`;
+  const plant = (file) => {
+    mkdirSync(path.dirname(path.join(cwd, file)), { recursive: true });
+    appendFileSync(path.join(cwd, file), payload);
+  };
+
+  writeFileSync(path.join(cwd, 'probe.mjs'), payload);
+  assert.equal(spawnSync(process.execPath, [path.join(cwd, 'probe.mjs')]).status, 0);
+  assert.ok(existsSync(mark), 'the payload leaves a mark when it runs');
+  rmSync(mark);
+
+  // Files that the builder reads as data, or never opens: the comparison runs.
+  for (const file of ['src/behavior/overlays.shared.alert.ts', 'tests/behavior/controls.shared.button.check.mjs',
+    'openeasel/Planted.mjs']) plant(file);
+  assertCompared(checkCandidate(cwd));
+  assert.equal(existsSync(mark), false);
+
+  // Files of the builder itself, and templates/: the comparison is left to main, and they stay data.
+  for (const file of ['scripts/generate-components.mjs', 'atelier-engine/lib/card-writer.mjs', 'templates/button.mjs',
+    'templates/planted.mjs', 'style-dictionary.config.mjs']) plant(file);
+  const result = checkCandidate(cwd);
+  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+  assert.match(result.stdout, builderDiffers);
+  assert.equal(existsSync(mark), false);
 });
