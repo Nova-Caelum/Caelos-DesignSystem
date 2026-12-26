@@ -124,7 +124,8 @@ export function checkCard(card, context) {
   const props = isObject(card.props) ? card.props : {};
   const part = (name) => has(anatomy, name);
 
-  for (const key of TOP.filter((name) => !has(card, name)).sort()) say(`${key}: missing`);
+  const missing = TOP.filter((name) => !has(card, name));
+  if (missing.length) say(`${missing.join(', ')}: missing`);
   for (const key of Object.keys(card)) if (!TOP.includes(key)) say(`${key}: not a word in our list`);
   for (const key of Object.keys(fixed)) if (!FIXED.includes(key)) say(`${key}: not a word in our list`);
   const oneOf = (key, allowed) => {
@@ -341,7 +342,8 @@ export function checkCard(card, context) {
       if (nested.length) many.forEach((item, index) => example(`${where}, ${key} ${index + 1}`, item, nested));
     }
   };
-  for (const [name, object] of Object.entries(or(card.examples, {}))) {
+  if (truthy(card.examples) && !isObject(card.examples)) say(`examples: ${show(card.examples)} is not a map. Write each example under a name, such as default: {}`);
+  for (const [name, object] of Object.entries(isObject(card.examples) ? card.examples : {})) {
     example(`example ${name}`, object, Object.keys(slots).filter((slot) => !inner.has(slot)));
     for (const [key, prop] of Object.entries(props)) {
       if (truthy(prop.required) && !has(object, key)) say(`example ${name}: ${key} must be given`);
@@ -438,7 +440,7 @@ function follow(id, source, opened, out) {
   const object = lib.get(id);
   if (object === undefined) { out.push(`no recipe named ${show(id)}`); return; }
   const say = (message) => out.push(`${id}: ${message}`);
-  if (has(object, 'fixed')) checkCard(object, context).forEach(say);
+  if (context.cards.has(id)) checkCard(object, context).forEach(say);
   else {
     const blank = (value, where) => {
       if (value === null) say(`${where} is empty`);
