@@ -220,8 +220,8 @@ test('the first list of cards that are not built is accepted, and it may only sh
 
 test('the list of cards that are not built names real cards, each with a platform and a reason', (t) => {
   const fixture = candidate(t);
-  listed(waiting('chip', 'mobile'))(fixture);
-  refused(fixture, /cards-not-built\.json: there is no card controls\.shared\.chip for mobile; remove it/);
+  listed(waiting('no-such-card', 'mobile'))(fixture);
+  refused(fixture, /cards-not-built\.json: there is no card controls\.shared\.no-such-card for mobile; remove it/);
   listed(waiting('button-answer', 'mobile'))(fixture);
   refused(fixture, /cards-not-built\.json: there is no card controls\.shared\.button-answer for mobile; remove it/);
   for (const wrong of [{}, [waiting('button', 'shared')], [waiting('button', 'mobile', ' ')], [{ card: 'controls.shared.button', platform: 'mobile' }],

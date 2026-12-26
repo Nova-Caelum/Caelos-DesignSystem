@@ -9,6 +9,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { diagnose } from '../atelier-engine/steps/diagnose.mjs';
+import { designOfThatDay } from './helpers/real-job.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const run6 = path.join(root, 'tests/fixtures/adversarial-seams/run6');
@@ -26,7 +27,7 @@ async function rowsOf({ platform = 'mobile', change = () => {} } = {}) {
     writeFileSync(path.join(jobFolder, 'wireframe.json'), JSON.stringify(wireframe));
     writeFileSync(path.join(jobFolder, 'match.json'), JSON.stringify(match));
     writeFileSync(path.join(jobFolder, 'job.json'), JSON.stringify({ ...read('job.json'), platform }));
-    await diagnose({ jobFolder });
+    await diagnose({ jobFolder, design: designOfThatDay() });
     const written = read('card-needs.json');
     for (const older of ['kind-matches.json', 'recipe-requirements.json']) assert.ok(!existsSync(path.join(jobFolder, older)), older);
     return written;

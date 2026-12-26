@@ -20,6 +20,7 @@ import { kindGate } from '../../atelier-engine/steps/kind-gate.mjs';
 import { land } from '../../atelier-engine/steps/land.mjs';
 import { templateLand } from '../../atelier-engine/steps/template-land.mjs';
 import { loadTemplates } from '../../scripts/generate-components.mjs';
+import { designOfThatDay } from '../helpers/real-job.mjs';
 
 const repositoryRoot = realpathSync(fileURLToPath(new URL('../..', import.meta.url)));
 const fixtureRoot = path.join(repositoryRoot, 'tests/fixtures/adversarial-seams');
@@ -225,7 +226,7 @@ test('schema gate: Run 6 model outputs and all twelve variants are legal', () =>
 // Diagnose, Classify and the pause on the recorded job. The four components that the design system does not have are
 // answered with not-now, so the job goes on without them.
 async function toDecisions(job, templates) {
-  await diagnose({ jobFolder: job, templates });
+  await diagnose({ jobFolder: job, templates, design: designOfThatDay() });
   const dispositions = classify({ jobFolder: job });
   assert.ok(dispositions.rows.length > 0);
   assert.match(kindGate(job).message ?? '', /RUN PAUSED — CONFIRM NEW TEMPLATE ADDITION/u);

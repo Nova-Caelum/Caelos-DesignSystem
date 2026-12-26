@@ -56,11 +56,16 @@ test('a card comes back in the shape of the engine seam', () => {
   assert.deepEqual(Object.keys(refused).sort(), ['name', 'reasons', 'status']);
 });
 
-test('all seven cards come out: a shared card for each platform, another card for its own', () => {
+test('every card comes out: a shared card for each platform, another card for its own', () => {
   for (const platform of PLATFORMS) for (const item of every[platform].results) assert.deepEqual(item.reasons ?? [], [], `${platform} ${item.name}`);
-  assert.deepEqual(every.desktop.results.map(({ name }) => name).sort(), ['AlertPermission', 'AlertQuestion', 'Button', 'ButtonAnswer', 'ButtonMenuRow', 'Icon']);
-  assert.deepEqual(every.mobile.results.map(({ name }) => name).sort(), ['Button', 'ButtonMenuRow', 'FlowItemMenu', 'Icon']);
-  assert.equal(new Set(PLATFORMS.flatMap((platform) => every[platform].results.map(({ card }) => card.id))).size, 7);
+  // The names that show the rule. The engine lands more cards.
+  const shared = ['Button', 'ButtonMenuRow', 'Icon'];
+  const own = { desktop: ['AlertPermission', 'AlertQuestion', 'ButtonAnswer'], mobile: ['FlowItemMenu'] };
+  for (const platform of PLATFORMS) {
+    const names = every[platform].results.map(({ name }) => name);
+    assert.deepEqual([...shared, ...own.desktop, ...own.mobile].filter((name) => names.includes(name)), [...shared, ...own[platform]]);
+  }
+  assert.deepEqual(new Set(PLATFORMS.flatMap((platform) => every[platform].results.map(({ card }) => card.id))), new Set(recipes.cards.keys()));
 });
 
 test('a card is not written for a platform it does not serve', () => {

@@ -7,6 +7,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { diagnose } from '../atelier-engine/steps/diagnose.mjs';
+import { designOfThatDay, read } from './helpers/real-job.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const diagnoseStep = path.join(repository, 'atelier-engine', 'steps', 'diagnose.mjs');
@@ -273,7 +274,7 @@ test('e. diagnose refuses a part locator absent from behaviours parts', (t) => {
   assert.match(error, /absent from behaviours\.json parts/u);
 });
 
-test('diagnose says which component has a card and which has none', (t) => {
+test('diagnose says which component has a card and which has none', async (t) => {
   const needs = [
     { id: 'primary-action', what: 'A button', purpose: 'Run', role: 'button', states: [], parts: [], triggers: ['none'] },
     { id: 'menu', what: 'A menu', purpose: 'Choose', role: 'menu', states: [], parts: [], triggers: ['none'] },
@@ -282,7 +283,8 @@ test('diagnose says which component has a card and which has none', (t) => {
     { need: 'primary-action', match: 'controls.shared.button' }, { need: 'menu', match: 'overlays.shared.menu' },
   ], { needs });
 
-  assert.deepEqual(runDiagnose(job), {
+  await diagnose({ jobFolder: job, design: designOfThatDay() });
+  assert.deepEqual(read(job, 'card-needs.json'), {
     jobId: 'diagnose-fixture',
     platform: 'desktop',
     rows: [

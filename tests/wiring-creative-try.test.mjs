@@ -1,15 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import {
-  copyFileSync, cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync,
-  writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { parseJsonSchema, validateJsonOutput } from '../atelier-engine/lib/clean-run.mjs';
+import { cleanEnv, cloneRepository } from './helpers/clone.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
 const fixtures = path.join(repository, 'tests', 'fixtures', 'apply-wiring');
@@ -35,29 +32,9 @@ test('creative-try runs a brief-built job through land end to end', async (t) =>
     assert.doesNotThrow(() => validateJsonOutput(path.join(fixtures, name === 'craft' ? 'wireframe.json' : `${name}.json`), schema, schemaName));
   }
 
-  const temporary = mkdtempSync(path.join(tmpdir(), 'engine-creative-try-wiring-'));
-  t.after(() => rmSync(temporary, { recursive: true, force: true }));
-  const clone = path.join(temporary, 'repo');
-  const job = path.join(temporary, 'job');
-  const app = path.join(temporary, 'app');
-  // Build a throwaway repository from the files on disk so the test also works in
-  // the pre-commit hook's non-git snapshot.
-  cpSync(repository, clone, {
-    recursive: true,
-    filter: (source) => !['node_modules', '.git'].includes(path.basename(source)),
-  });
-  const gitEnv = { ...process.env, GIT_AUTHOR_NAME: 'wiring-test', GIT_AUTHOR_EMAIL: 'wiring-test@example.invalid', GIT_COMMITTER_NAME: 'wiring-test', GIT_COMMITTER_EMAIL: 'wiring-test@example.invalid' };
-  for (const key of Object.keys(gitEnv)) if (key.startsWith('GIT_') && !key.startsWith('GIT_AUTHOR_') && !key.startsWith('GIT_COMMITTER_')) delete gitEnv[key];
-  runSuccessfully('git', ['init', '--quiet'], clone, gitEnv, 'git init');
-  runSuccessfully('git', ['config', 'gc.auto', '0'], clone, gitEnv, 'git config gc.auto');
-  runSuccessfully('git', ['config', 'maintenance.auto', 'false'], clone, gitEnv, 'git config maintenance.auto');
-  runSuccessfully('git', ['config', 'user.name', 'wiring-test'], clone, gitEnv, 'git config user.name');
-  runSuccessfully('git', ['config', 'user.email', 'wiring-test@example.invalid'], clone, gitEnv, 'git config user.email');
-  runSuccessfully('git', ['add', '--all'], clone, gitEnv, 'git add');
-  runSuccessfully('git', ['commit', '--quiet', '-m', 'wiring fixture'], clone, gitEnv, 'git commit');
-  const modules = [path.join(repository, 'node_modules'), process.env.NODE_PATH].find((folder) => folder && existsSync(folder));
-  assert.ok(modules, 'no node_modules found next to the repository or in NODE_PATH');
-  symlinkSync(modules, path.join(clone, 'node_modules'), 'dir');
+  const { clone, parent } = cloneRepository(t);
+  const [job, app] = ['job', 'app'].map((name) => path.join(parent, name));
+  const gitEnv = { ...cleanEnv, GIT_AUTHOR_NAME: 'wiring-test', GIT_AUTHOR_EMAIL: 'wiring-test@example.invalid', GIT_COMMITTER_NAME: 'wiring-test', GIT_COMMITTER_EMAIL: 'wiring-test@example.invalid' };
 
   cpSync(appFixture, app, { recursive: true });
   for (const name of ['design-system-enforcer-gate.config.json', 'tokens.css']) {

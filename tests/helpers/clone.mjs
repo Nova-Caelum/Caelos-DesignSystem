@@ -1,12 +1,12 @@
 // A throwaway repository from the files on disk. It works in a normal checkout, in CI and in the snapshot of the commit
-// hook, which is no git repository. `change(folder)` edits the copy before its first commit.
+// hook, which is no git repository. It has the cards of real-job.mjs. `change(folder)` edits the copy before its first commit.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { root } from './real-job.mjs';
+import { dropLaterCards, root } from './real-job.mjs';
 
 // Without the variables that point git at another repository.
 export const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
@@ -31,6 +31,7 @@ export function cloneRepository(t, change = () => {}) {
   const modules = [path.join(root, 'node_modules'), process.env.NODE_PATH].find((folder) => folder && existsSync(folder));
   assert.ok(modules, 'no node_modules next to the repository or in NODE_PATH');
   symlinkSync(modules, path.join(clone, 'node_modules'), 'dir');
+  if (dropLaterCards(clone).length) run('npm', ['run', 'build:all'], clone);
   change(clone);
   run('git', ['init', '--quiet'], clone);
   for (const [name, value] of [['gc.auto', '0'], ['maintenance.auto', 'false'], ['user.name', 'fixture'], ['user.email', 'fixture@example.invalid']]) {
