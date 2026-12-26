@@ -29,6 +29,7 @@ One file is one component. These rules are the same for every card, so no card r
 - `contains` gives the parts in order. A slot with more than one thing makes one copy of its part for each thing.
 - A slot that gets nothing is not there, and neither is a part that holds only empty slots. They take no space. Every other part is there, even with nothing inside, such as a thin line. A part with a `when` line is there only when that is true.
 - When a slot takes another card, one plain word fills the one thing that card must have. For an icon that is `glyph`. For an answer that is `label`. When a card must have more than one thing, write their names.
+- `free-content` means that the screen decides what goes in this part. It can be text, plain HTML such as a paragraph or a list, or our own components for the same platform. When we have a component for something, use it and never a hand-made copy. When the part always takes the same thing, name that thing instead.
 - Text defaults go on the component's `root`. The parts inside inherit them.
 
 ## Which line wins

@@ -29,7 +29,7 @@ Expect an evolving catalog. Check approved design evidence, the catalog and the 
 
 ## Setup
 
-After cloning, run `npm run hooks` once to install the pre-commit hook.
+After cloning, run `npm run hooks` once to install the pre-commit hook. A commit runs the catalog checks and the test files that it changes. GitHub runs every test before a merge (the required check `unit`). To run every test on your own computer, use `npm test`.
 
 ## Use the Tier 1 materials
 

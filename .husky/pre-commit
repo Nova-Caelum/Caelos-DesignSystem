@@ -12,13 +12,15 @@ if git rev-parse --verify -q HEAD >/dev/null; then
 else
   catalog_base=none
 fi
+changed_tests=$(git diff --cached --name-only --diff-filter=d -- 'tests/*.test.mjs')
 (
   unset $repo_env
   # After a commit in a large fixture, git repacks in the background. It then writes new files into .git
   # while the test deletes the folder, and the delete fails with ENOTEMPTY.
   export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=maintenance.auto GIT_CONFIG_VALUE_0=false
   cd "$snapshot"
-  # node --test on the next line runs every engine test, so the catalog check skips its own run of them.
-  CAELOS_CHECK_ENGINE_SKIP="the hook runs every engine test in node --test next" CAELOS_CATALOG_GIT_ROOT="$git_root" npm run check:catalog -- --base "$catalog_base"
-  node --test
+  # A commit runs the catalog checks and the test files that it changes. The required check `unit` runs every test on
+  # the pull request, before the merge. To run every test here: npm test.
+  CAELOS_CHECK_ENGINE_SKIP="the check unit runs every engine test on the pull request" CAELOS_CATALOG_GIT_ROOT="$git_root" npm run check:catalog -- --base "$catalog_base"
+  [ -z "$changed_tests" ] || node --test --test-concurrency=4 $changed_tests
 )
