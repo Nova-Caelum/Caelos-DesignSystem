@@ -17,6 +17,15 @@ async function shows(page, ...titles) {
   assert.deepEqual(seen, titles);
   for (const title of titles) assert.equal(await page.getByRole('group', { name: title }).count(), 1, title);
 }
+// The rows of the question that shows. The last one is Other, or the field in its place: never both, and no row more.
+async function writing(page) {
+  const rows = await page.locator('[class$=__answers]').filter({ visible: true }).evaluate((list) => [...list.children]
+    .filter((row) => row.checkVisibility()).map((row) => row.querySelector('input')?.placeholder ?? row.textContent));
+  assert.equal(rows.length, 3, String(rows));
+  const [other, field] = ['Other', 'Other answer'].map((name) => rows.indexOf(name));
+  assert.deepEqual([other, field].sort(), [-1, 2], String(rows));
+  return field === 2;
+}
 const NEXT = 'Next question';
 const PREVIOUS = 'Previous question';
 
@@ -76,14 +85,14 @@ test('answer', () => steps([
     await shows(page);
     await same({ heard: [['One', 'Three', 'Five']], keyboard: 'box' });
   }, 'slow'],
-  ['an answer while you write under Other closes the field, and the words are not sent', async (page, same) => {
+  ['an answer while you write in the field closes it, and the words are not sent', async (page, same) => {
     await page.press('Other');
     await page.keyboard.type('some');
     await page.press('One');
     await shows(page, 'Second?');
     await same({ keyboard: 'Three' });
     await page.press(PREVIOUS);
-    assert.equal(await page.opened('Other'), false);
+    assert.equal(await writing(page), false);
     await page.press('Other');
     await same({ field: '', keyboard: 'field' });
     await page.press('One');
@@ -127,7 +136,7 @@ test('answer', () => steps([
 ]));
 
 test('other', () => steps([
-  ...fieldSteps('Other', 'Other answer', { keyboard: 'Three' }),
+  ...fieldSteps({ write: 'Other', name: 'Other answer', sends: { keyboard: 'Three' }, opened: writing }),
   ['the words are the answer, and the next question shows', async (page, same) => {
     await page.press('Other');
     await shows(page, 'First?');
@@ -150,14 +159,22 @@ test('other', () => steps([
     await page.press('Five');
     await same({ heard: [['my own', 'Three', 'Five']], keyboard: 'box' });
   }],
-  ['the field is as wide as the answers, and stands below Other by the space between two answers', async (page) => {
-    const last = await page.place('answer');
-    const other = await page.place('other');
+  ['the same row turns into the field, and nothing above it moves', async (page) => {
+    const [last, other] = [await page.place('answer'), await page.place('other')];
     await page.press('Other');
+    assert.equal(await writing(page), true);
+    assert.equal(await page.button('Other').count(), 0, 'nobody hears or reaches Other now');
     const field = await page.place('input');
-    assert.deepEqual([field.x, field.width], [other.x, other.width]);
-    assert.equal(field.y - (other.y + other.height), other.y - (last.y + last.height));
-    assert.deepEqual(await page.place('other'), other, 'Other stays where it was');
+    assert.deepEqual([field.x, field.y, field.width], [other.x, other.y, other.width]);
+    assert.deepEqual(await page.place('answer'), last);
+    await page.press(NEXT);
+    await page.press(PREVIOUS);
+    assert.equal(await writing(page), false);
+    assert.deepEqual(await page.place('other'), other, 'Other is back in its row');
+  }],
+  ['a screen reader hears a plain button', async (page) => {
+    const said = await page.button('Other').evaluate((other) => other.getAttributeNames().filter((name) => name.startsWith('aria-')));
+    assert.deepEqual(said, []);
   }],
   ['back at the question, Other has no check mark and no other answer is picked', async (page, same) => {
     await page.press('Other');
@@ -168,7 +185,7 @@ test('other', () => steps([
     await shows(page, 'First?');
     for (const name of ['One', 'Two', 'Other']) assert.equal((await page.look(name)).drawings, 0, name);
     for (const name of ['One', 'Two']) assert.equal(await page.pressed(name), 'false', name);
-    assert.equal(await page.opened('Other'), false);
+    assert.equal(await writing(page), false);
     await page.press('Other');
     await same({ field: '', keyboard: 'field' });
   }],
@@ -193,19 +210,19 @@ test('other', () => steps([
   }, 'slow'],
 ]));
 
-// The words under Other, with an arrow away and the arrow back. `atEnd` is where the keyboard goes when that arrow is off.
+// The words in the field, with an arrow away and the arrow back. `atEnd` is where the keyboard goes when that arrow is off.
 const kept = (from, away, back, atEnd) => async (page, same) => {
   for (const name of from) await page.press(name);
   await page.press('Other');
   await page.keyboard.type('half an ans');
   await page.press(away);
   await same({ keyboard: away });
-  assert.equal(await page.opened('Other'), false, 'the words belong to the other question');
+  assert.equal(await writing(page), false, 'the words belong to the other question');
   await page.press('Other');
   await same({ field: '', keyboard: 'field' });
   await page.press(back);
   await same({ keyboard: atEnd });
-  assert.equal(await page.opened('Other'), false);
+  assert.equal(await writing(page), false);
   await page.press('Other');
   await same({ field: 'half an ans', keyboard: 'field' });
   await page.keyboard.type('wer');
@@ -239,7 +256,7 @@ test('previous', () => steps([
     assert.ok(await page.button(PREVIOUS).isDisabled());
     await same({ keyboard: 'One' });
   }],
-  ['the words under Other are kept', kept([NEXT, NEXT], PREVIOUS, NEXT, 'Five')],
+  ['the words in the field are kept', kept([NEXT, NEXT], PREVIOUS, NEXT, 'Five')],
   ['a key that stays down picks no answer', held([NEXT, NEXT], PREVIOUS, 'First?', 'One')],
 ]));
 
@@ -253,6 +270,6 @@ test('next', () => steps([
     assert.ok(await page.button(NEXT).isDisabled());
     await same({ keyboard: 'Five' });
   }],
-  ['the words under Other are kept', kept([], NEXT, PREVIOUS, 'One')],
+  ['the words in the field are kept', kept([], NEXT, PREVIOUS, 'One')],
   ['a key that stays down picks no answer', held([], NEXT, 'Third?', 'Five')],
 ]));

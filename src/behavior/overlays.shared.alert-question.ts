@@ -60,8 +60,8 @@ export function useBehavior({ question: questions, behavior: { onAnswers, messag
         selected: answers[at]?.place === place,
         onClick: () => pick(place),
       }),
-      // It opens a field. It is not one of the answers that you pick, so it has no pressed state.
-      other: () => ({ ...field.button, 'aria-pressed': undefined }),
+      // It turns into the field. It is not one of the answers that you pick, so it has no pressed state.
+      other: () => ({ hidden: field.open, 'aria-pressed': undefined, onClick: field.begin }),
       input: (at) => (at === shown.at ? field.input : { hidden: true }),
     },
   };

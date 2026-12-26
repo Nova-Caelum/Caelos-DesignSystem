@@ -41,7 +41,7 @@ export function useBehavior({ behavior: { onAnswer, onClarify, messageBox } }: A
     parts: {
       root: { hidden: closed },
       deny: { onClick: () => finish('deny') },
-      clarify: field.button,
+      clarify: { 'aria-expanded': field.open, onClick: field.begin },
       allow: {
         onClick: () => finish('allow'),
         // The browser makes a click of these keys. Only the shortcut allows from the keyboard.

@@ -111,18 +111,16 @@ export async function steps(card, all) {
 
 /**
  * What the two Alerts say the same about their field: `write` is the button that opens it, `name` is what a screen
- * reader hears, and `sends` is what the app hears and what a person sees when the words "my own" are sent.
+ * reader hears, and `sends` is what the app hears and what a person sees when the words "my own" are sent. `opened`
+ * says whether the field is open, and checks what the card shows then.
  */
-export const fieldSteps = (write, name, sends) => [
-  ['the field opens, the keyboard goes there, and the button looks the same', async (page, same) => {
-    const look = await page.look(write);
-    assert.equal(await page.opened(write), false);
+export const fieldSteps = ({ write, name, sends, opened }) => [
+  ['the field opens, and the keyboard goes there', async (page, same) => {
+    assert.equal(await opened(page), false);
     assert.equal(await page.getByRole('textbox', { name, exact: true }).count(), 0);
     await page.press(write);
     await same({ field: '', keyboard: 'field' });
-    assert.equal(await page.opened(write), true);
-    assert.deepEqual(await page.look(write), look);
-    assert.equal(look.drawings, 0, 'no check mark');
+    assert.equal(await opened(page), true);
     const field = page.getByRole('textbox', { name, exact: true });
     assert.equal(await field.getAttribute('placeholder'), name);
     assert.equal(await page.getByText(name, { exact: true }).filter({ visible: true }).count(), 0, 'only a screen reader hears the label');
@@ -132,7 +130,7 @@ export const fieldSteps = (write, name, sends) => [
     await page.keyboard.type('  my own ');
     await page.keyboard.press('Enter');
     await same(sends);
-    assert.equal(await page.opened(write), false);
+    assert.equal(await opened(page), false);
   }],
   ['the same in StrictMode', async (page, same) => {
     await same();
@@ -175,14 +173,13 @@ export const fieldSteps = (write, name, sends) => [
     }
     await same({ field: 'my own', keyboard: 'field' });
   }],
-  ['a second press only moves the keyboard back', async (page, same) => {
+  ['words that wait are still there when the keyboard comes back', async (page, same) => {
     await page.press(write);
     await page.keyboard.type('my');
     await page.click('#box');
     await same({ field: 'my', keyboard: 'box' });
-    await page.press(write);
-    await same({ field: 'my', keyboard: 'field' });
-    assert.equal(await page.opened(write), true);
+    await page.getByRole('textbox', { name, exact: true }).click();
+    await page.keyboard.press('End');
     await page.keyboard.type(' own');
     await page.keyboard.press('Enter');
     await same(sends);

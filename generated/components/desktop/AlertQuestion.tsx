@@ -121,14 +121,8 @@ export function AlertQuestionPart(props: AlertQuestionProps & { held?: string })
                     held="caelos-desktop-alert-question__answer"
                   />
                 ))}
-                <ButtonAnswerPart
-                  label="Other"
-                  aria-controls={`${id}-input-${questionIndex}`}
-                  {...parts.other?.(questionIndex)}
-                  held="caelos-desktop-alert-question__other"
-                />
+                <ButtonAnswerPart label="Other" {...parts.other?.(questionIndex)} held="caelos-desktop-alert-question__other" />
                 <InputPart
-                  id={`${id}-input-${questionIndex}`}
                   label="Other answer"
                   placeholder="Other answer"
                   isLabelHidden

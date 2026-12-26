@@ -36,15 +36,16 @@ export function moveKeyboard(place: { focus: () => void }) {
 }
 
 /**
- * The text field that a button of an Alert opens. `button` and `input` are what those two parts get, and `onSend` gets
- * the words that a person sends with Enter. `close` keeps the words in the field. `clear` takes them away too.
+ * The text field that a button of an Alert opens, with `begin`. `input` is what that part gets, and `onSend` gets the
+ * words that a person sends with Enter. `close` keeps the words in the field. `clear` takes them away too.
  */
 export function useField(onSend: (words: string) => void) {
-  // A new object for each press, so that a second press moves the keyboard again.
+  // A new object for each press, so that a second press on a button that stays moves the keyboard again.
   const [field, setField] = useState({ open: false });
   const input = useRef<HTMLInputElement>(null);
   // The keyboard cannot go to a field that is not there, so it moves once the field is drawn.
   useLayoutEffect(() => { if (field.open) moveKeyboard(input.current!); }, [field]);
+  const begin = () => setField({ open: true });
   const close = () => setField({ open: false });
   const clear = () => {
     input.current!.value = '';
@@ -60,9 +61,5 @@ export function useField(onSend: (words: string) => void) {
     clear();
     onSend(words);
   };
-  return {
-    open: field.open, close, clear,
-    button: { 'aria-expanded': field.open, onClick: () => setField({ open: true }) },
-    input: { ref: input, hidden: !field.open, onKeyDown },
-  };
+  return { open: field.open, begin, close, clear, input: { ref: input, hidden: !field.open, onKeyDown } };
 }

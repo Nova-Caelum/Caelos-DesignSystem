@@ -84,7 +84,27 @@ test('deny', () => steps([
 ]));
 
 test('clarify', () => steps([
-  ...fieldSteps('Clarify', 'Clarifying question', { heard: [{ question: 'my own' }], keyboard: 'box' }),
+  ...fieldSteps({
+    write: 'Clarify', name: 'Clarifying question', sends: { heard: [{ question: 'my own' }], keyboard: 'box' }, opened: (page) => page.opened('Clarify'),
+  }),
+  ['the button looks the same while the field is open', async (page) => {
+    const look = await page.look('Clarify');
+    await page.press('Clarify');
+    assert.deepEqual(await page.look('Clarify'), look);
+    assert.equal(look.drawings, 0, 'no check mark');
+  }],
+  ['a second press only moves the keyboard back', async (page, same) => {
+    await page.press('Clarify');
+    await page.keyboard.type('my');
+    await page.click('#box');
+    await same({ field: 'my', keyboard: 'box' });
+    await page.press('Clarify');
+    await same({ field: 'my', keyboard: 'field' });
+    assert.equal(await page.opened('Clarify'), true);
+    await page.keyboard.type(' own');
+    await page.keyboard.press('Enter');
+    await same({ heard: [{ question: 'my own' }], keyboard: 'box' });
+  }],
   ['the field is as wide as the row of buttons, and stands below it by the space above that row', async (page) => {
     const command = await page.place('command');
     const row = await page.place('actions');
