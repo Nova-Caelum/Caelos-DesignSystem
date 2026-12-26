@@ -7,8 +7,8 @@ import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
-import { serves } from '../atelier-engine/lib/catalog-platform.mjs';
-import { csvRows, loadCatalog, loadRecipes, parseYaml } from '../atelier-engine/lib/recipe.mjs';
+import { PLATFORMS, serves } from '../atelier-engine/lib/catalog-platform.mjs';
+import { CARD_LINES, csvRows, loadCatalog, loadRecipes, parseYaml } from '../atelier-engine/lib/recipe.mjs';
 import {
   baseTree, createContext, guardBaseNone, object, options, readCandidateJson, readTreeJson, schemaFile, treeFiles,
 } from './check-recipes.mjs';
@@ -188,6 +188,8 @@ function checkNotBuilt({ context, tree, atBase, cards }, errors) {
   const before = atBase.has(notBuiltFile)
     ? parseNotBuilt(readTreeJson(notBuiltFile, tree, context), `${notBuiltFile} at base ${tree}`) : undefined;
   for (const [name, { card, platform }] of listed) {
+    // A card with a wrong platform line has its own message; its place on this list is not the mistake.
+    if (cards.has(card) && !PLATFORMS.includes(cards.get(card).platform)) continue;
     if (!cards.has(card) || !serves(cards.get(card).platform, platform)) {
       errors.push(`${notBuiltFile}: there is no card ${card} for ${platform}; remove it`);
     }
@@ -230,15 +232,20 @@ function checkOlderRecipes({ context, tree, atBase, requireList, cards }, errors
     ? parseList(readTreeJson(olderFile, tree, context), `${olderFile} at base ${tree}`) : undefined;
 
   for (const [name, fields] of actual) {
+    const entry = name || 'the file itself';
+    const added = new Map();
     for (const [field, { file, values }] of fields) {
-      const at = `${file}: ${name || 'the file itself'} holds ${field}`;
-      if (requireList && !listed.get(name)?.fields.has(field)) {
-        errors.push(`${at}, a new older-shape recipe field. Write a recipe card instead`);
+      const old = before?.get(name)?.get(field);
+      if ((before && !old) || (requireList && !listed.get(name)?.fields.has(field))) {
+        added.set(file, [...(added.get(file) ?? []), field]);
+      } else if (old && !isDeepStrictEqual(old.values, values)) {
+        errors.push(`${file}: ${entry} holds ${field}, which changed. An older recipe may only leave ` +
+          'the catalog. Put it back as it was, and write the change on a recipe card');
       }
-      if (!before) continue;
-      const old = before.get(name)?.get(field);
-      if (!old) errors.push(`${at}, which is new. No older-shape recipe may be added`);
-      else if (!isDeepStrictEqual(old.values, values)) errors.push(`${at}, which changed. An older recipe may only leave the catalog`);
+    }
+    for (const [file, names] of added) {
+      errors.push(`${file}: ${entry} holds ${names.join(', ')}: new fields of an older recipe format. ` +
+        `Take them out. A component is written as one card, recipes/${name || '<id>'}.yaml`);
     }
   }
   for (const [name, { fields, card }] of listed) {
@@ -323,6 +330,53 @@ function checkAgainstBase({ context, tree, atBase }, errors) {
   }
 }
 
+// The names nearest to a wrong one, so that a slip is quick to correct. Nothing when no name is near.
+function nearest(wrong, names) {
+  const distance = (a, b) => {
+    let row = [...Array(b.length + 1).keys()];
+    for (let i = 1; i <= a.length; i += 1) {
+      const next = [i];
+      for (let j = 1; j <= b.length; j += 1) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] !== b[j - 1]));
+      row = next;
+    }
+    return row[b.length];
+  };
+  const all = [...new Set(names)].map((name) => [distance(wrong, name), name]).sort(([a], [b]) => a - b);
+  const limit = Math.min(Math.max(2, Math.floor(wrong.length / 5)), (all[0]?.[0] ?? 0) + 1);
+  const near = all.filter(([far]) => far <= limit).slice(0, 3).map(([, name]) => name);
+  return near.length ? `. Did you mean ${near.join(' or ')}?` : '.';
+}
+
+// What to do about a message of the reader. The reader says where and what is wrong; the first line that fits says the next step.
+const STEPS = [
+  [/([^\s:]+):? (?:is )?not a word in our list$/, ([, word], { context }) => `${nearest(word, [...CARD_LINES, ...context.words])} ` +
+    `The lines of a card are in recipes/README.md; the words for its parts, slots and props are in ${wordsFile}. Use one of those. A new word needs Daniel's yes`],
+  [/([^\s:]+) is not a CSS name$/, ([, word], { context }) => `${nearest(word, context.css)} Use a property from recipes/css-properties.txt`],
+  [/no value named (\S+)$/, ([, name], { catalog: { values } }) => `${nearest(name, values.keys())} Link a value that ${catalog}/ has. ` +
+    'If none is right, do not make one up: name the missing value to Daniel'],
+  [/no recipe named (\S+)$/, ([, name], { context }) => `${nearest(name, [...context.recipeIds, ...context.styles])} ` +
+    'A card is a file in recipes/, and a look is a line in recipes/layerStyles.yaml or a shared piece'],
+  [/glyph (\S+) is not in the catalog$/, ([, name], { context }) => `${nearest(name, context.glyphs)} The glyphs are in assets/icons/manifest.json`],
+  [/: contains (\S+), which is not a part$/, () => '. Each name under contains needs its own part under anatomy. Correct the name, or add the part'],
+  [/part \S+: in no other part$/, () => '. Every part but root is named under contains of exactly one part'],
+  [/is not a W3C (?:role|ARIA name)$/, () => '. Use a name from recipes/aria-names.txt'],
+  [/: missing$/, () => '. Every card has this line. Write it; recipes/README.md says what it holds'],
+  [/ is empty$/, () => '. Write a value, none or undecided'],
+  [/states [^:]+: \S+ is missing$/, () => '. A card names a look for every state that it has. Name one from recipes/layerStyles.yaml'],
+  [/is not a state of this card$/, () => '. The states are default, hover, focus and pressed, and one for each on and off prop, such as disabled'],
+  [/links up a tier, to .*$/, () => '. A card links only to its own tier or a lower one. Link the lower value that it is made of'],
+  [/is new, and is not in pieces\.csv$/, () => '. A line on a shared look changes every card that uses it. Add it to recipes/pieces.csv, or put it on the card'],
+  [/the line ".*" is gone$/, () => '. Put it back, or take its line out of recipes/pieces.csv'],
+  [/: the catalog value .* is not used$/, () => `. Use it on a card, or name it in ${allowedFile} with the reason`],
+];
+const nextStep = (message, read) => {
+  for (const [pattern, step] of STEPS) {
+    const match = pattern.exec(message);
+    if (match) return step(match, read);
+  }
+  return '';
+};
+
 export function checkCards(values) {
   guardBaseNone(values);
   const context = createContext(values);
@@ -340,9 +394,7 @@ export function checkCards(values) {
     cards = read.cards;
     owed = read.context.owed.size;
     for (const { file, message } of read.problems) {
-      const next = /: the catalog value .* is not used$/.test(message)
-        ? `. Use it on a card, or name it in ${allowedFile} with the reason` : '';
-      errors.push(`${file === 'token_catalog' ? file : `recipes/${file}`}: ${message}${next}`);
+      errors.push(`${file === 'token_catalog' ? file : `recipes/${file}`}: ${message}${nextStep(message, read)}`);
     }
   }
 
@@ -366,7 +418,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
     const { errors, older, owed, cards } = checkCards(options(process.argv.slice(2), ['--base', '--candidate', '--git-root']));
     console.log(`Older recipes left: ${older.entries} catalog entries, ${older.fields} fields (${olderFile}).`);
     console.log(`Links that still point up a tier: ${owed} (recipes/allowed.yaml).`);
-    if (errors.length) throw new Error(errors.map((error) => `${error}. ${rules}`).join('\n'));
+    if (errors.length) throw new Error([...errors.map((error) => `${error}.`), rules].join('\n'));
     console.log(`Recipe cards passed: ${cards} cards.`);
   } catch (error) {
     console.error(error.message.includes(rules) ? error.message : `${error.message} ${rules}`);

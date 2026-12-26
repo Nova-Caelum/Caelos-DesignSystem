@@ -4,8 +4,10 @@ import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
+import { PLATFORMS } from './catalog-platform.mjs';
+
 // createRequire, not import: the commit hook runs a snapshot that finds packages through NODE_PATH.
-const { isAlias, parseDocument, visit } = createRequire(import.meta.url)('yaml');
+const { isAlias, LineCounter, parseDocument, visit } = createRequire(import.meta.url)('yaml');
 
 const EXTENSION = 'app.caelos';
 const LOOKS = 'primitives.shared.layerStyles.';
@@ -39,8 +41,10 @@ function show(value, quoted = false) {
 }
 
 export function parseYaml(text) {
-  const document = parseDocument(text, { prettyErrors: false });
-  const problems = [...document.errors, ...document.warnings].map((error) => `not readable YAML: ${error.message}`);
+  const lineCounter = new LineCounter();
+  const document = parseDocument(text, { prettyErrors: false, lineCounter });
+  const problems = [...document.errors, ...document.warnings]
+    .map((error) => `not readable YAML at line ${lineCounter.linePos(error.pos[0]).line}: ${error.message}`);
   let aliases = false;
   let tags = false;
   visit(document, (_, node) => {
@@ -96,6 +100,7 @@ const SIZE = ['width', 'height', 'flex-shrink', 'color', 'opacity'];
 const ROW = ['min-height', 'font-size', 'line-height'];
 const TOP = ['id', 'isVariantOf', 'description', 'tier', 'platform', 'lifecycle', 'slots', 'props', 'examples', 'fixed'];
 const FIXED = ['anatomy', 'states', 'rules', 'behavior', 'accessibility', 'needs-from-host'];
+export const CARD_LINES = [...TOP, ...FIXED];
 const ON_OFF = ['success', 'disabled', 'selected'];
 const HOST = /\{host\.([\w-]+)\}/g;
 
@@ -120,6 +125,11 @@ export function checkCard(card, context) {
   for (const key of TOP.filter((name) => !has(card, name)).sort()) say(`${key}: missing`);
   for (const key of Object.keys(card)) if (!TOP.includes(key)) say(`${key}: not a word in our list`);
   for (const key of Object.keys(fixed)) if (!FIXED.includes(key)) say(`${key}: not a word in our list`);
+  const oneOf = (key, allowed) => {
+    if (truthy(card[key]) && !allowed.includes(card[key])) say(`${key}: ${show(card[key])} is not one of ${allowed.join(', ')}`);
+  };
+  oneOf('platform', [...PLATFORMS, 'undecided']);
+  oneOf('lifecycle', ['draft', 'promoted']);
   const sibling = card.isVariantOf ?? null;
   if (sibling !== null && sibling !== 'none' && !recipeIds.has(sibling)) say(`isVariantOf: no recipe named ${show(sibling)}`);
 
@@ -130,6 +140,8 @@ export function checkCard(card, context) {
   };
   blank(without(card, 'fixed'), 'card');
   blank(without(fixed, 'anatomy'), 'fixed');
+  // A part with nothing at all has its own message, below.
+  for (const [name, object] of Object.entries(anatomy)) if (object !== null) blank(object, name);
 
   // Two values multiplied outside calc() is not CSS. An icon line in px does not follow the frame.
   const math = (value, property) => {
