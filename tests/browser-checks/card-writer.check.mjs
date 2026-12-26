@@ -375,16 +375,40 @@ async function fieldStates(browser, jsx) {
     await page.evaluate(() => document.activeElement?.blur());
     await make();
     const box = field.locator('..');
-    found[state] = [
-      ...await paintOf(box),
-      await field.evaluate((element) => { const { color, opacity, padding } = getComputedStyle(element); return { color, opacity, padding }; }),
+    found[state] = {
+      styles: [
+        ...await paintOf(box),
+        await field.evaluate((element) => { const { color, opacity, padding } = getComputedStyle(element); return { color, opacity, padding }; }),
+      ],
       // The whole page, so that the glow around the field is in the picture too.
-      (await page.screenshot({ caret: 'hide' })).toString('base64'),
-    ];
+      picture: `data:image/png;base64,${(await page.screenshot({ caret: 'hide' })).toString('base64')}`,
+    };
   }
   await page.close();
   return found;
 }
+
+// How many pixels of two pictures differ by more than one step of 255, and the largest step. Chromium on Linux gives one
+// step between two pictures of the same paint now and then (one run of three, with a typed word in the field). The
+// smallest real change here is hover on an empty field: two steps.
+const apart = (page, pictures) => page.evaluate(async (sources) => {
+  const [one, two] = await Promise.all(sources.map(async (source) => {
+    const image = Object.assign(new Image(), { src: source });
+    await image.decode();
+    const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    return context.getImageData(0, 0, image.width, image.height).data;
+  }));
+  if (one.length !== two.length) return { pixels: Infinity, step: Infinity };
+  let [pixels, step] = [0, 0];
+  for (let at = 0; at < one.length; at += 4) {
+    const far = Math.max(...[0, 1, 2].map((channel) => Math.abs(one[at + channel] - two[at + channel])));
+    if (far > 1) pixels += 1;
+    step = Math.max(step, far);
+  }
+  return { pixels, step };
+}, pictures);
 
 for (const [engine, open] of [['Chromium', chrome], ['WebKit', safari]]) {
   test(`${engine}: the text field has the paint of the published one in each state, by its styles and by its picture`, async () => {
@@ -393,16 +417,23 @@ for (const [engine, open] of [['Chromium', chrome], ['WebKit', safari]]) {
       const more = 'placeholder="Name your workspace"';
       const now = await fieldStates(browser, `<C.Input label="Name" isLabelHidden ${more} /><C.Input label="Off" isLabelHidden disabled ${more} />`);
       const before = await fieldStates(browser, `<div className="published-field"><input ${more} /></div><div className="published-field"><input disabled ${more} /></div>`);
-      for (const state of Object.keys(before)) assert.deepEqual(now[state], before[state], state);
-      // Both sides could miss a state and still agree.
-      const seen = (state) => JSON.stringify(now[state].slice(0, 2));
+      const blank = await browser.newPage();
+      for (const state of Object.keys(before)) {
+        assert.deepEqual(now[state].styles, before[state].styles, state);
+        const { pixels, step } = await apart(blank, [now[state].picture, before[state].picture]);
+        assert.equal(pixels, 0, `${state}: ${pixels} pixels of the picture are not the published ones, by up to ${step} of 255`);
+      }
+      // Both sides could miss a state and still agree, and the picture check could see nothing.
+      for (const state of ['hover', 'focus', 'off']) assert.ok((await apart(blank, [now.rest.picture, now[state].picture])).pixels > 100, `${state} looks like rest`);
+      await blank.close();
+      const seen = (state) => JSON.stringify(now[state].styles.slice(0, 2));
       assert.equal(new Set(['rest', 'hover', 'focus', 'off'].map(seen)).size, 4);
       assert.equal(seen('off under the mouse'), seen('off'));
       // A state that the app holds has the paint of the real one.
       const page = await draw(browser, 'desktop', '<C.Input label="Name" data-state="hover" /><C.Input label="Name" data-state="focus" />');
       for (const [at, state] of ['hover', 'focus'].entries()) {
         const [box, wash] = await paintOf(page.locator('.caelos-desktop-input__control').nth(at));
-        assert.deepEqual([box.color, box.boxShadow, wash.opacity], [now[state][0].color, now[state][0].boxShadow, now[state][1].opacity], state);
+        assert.deepEqual([box.color, box.boxShadow, wash.opacity], [now[state].styles[0].color, now[state].styles[0].boxShadow, now[state].styles[1].opacity], state);
       }
       await page.close();
     } finally { await browser.close(); }
