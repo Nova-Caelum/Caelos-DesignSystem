@@ -58,6 +58,7 @@ fixed:                      # the same on every Permission Alert
       contains: [description, command, actions]
       padding-left: "calc({overlays.shared.alert.icon-size} + {overlays.shared.alert.icon-gap})"
     description:       # slot
+      padding: 13px
       font-size: "{overlays.shared.alert.body-size}"
       line-height: "{host.line-height}"
       color: "{primitives.shared.typography.tone.muted}"

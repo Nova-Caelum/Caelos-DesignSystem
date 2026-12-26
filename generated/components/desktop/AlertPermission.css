@@ -70,6 +70,7 @@
   padding-left: calc(var(--overlays-shared-alert-icon-size) + var(--overlays-shared-alert-icon-gap));
 }
 .caelos-desktop-alert-permission__description {
+  padding: 13px;
   font-size: var(--overlays-shared-alert-body-size);
   line-height: var(--host-line-height, 1.55);
   color: var(--primitives-shared-typography-tone-muted);
