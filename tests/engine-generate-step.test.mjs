@@ -71,6 +71,9 @@ test('a card that builds lands with its files in one commit, and the full catalo
   assert.deepEqual([result.drafts, result.gaps], [[], []]);
   assert.deepEqual(result.needComponents, [{ need: 'notice-line-place', id: NOTICE.id, component: 'NoticeLine' }]);
   assert.deepEqual(result.components.find(({ id }) => id === BUTTON), { id: BUTTON, component: 'Button', role: 'button', nameFrom: 'label' }, 'and the components that were there');
+  const alert = 'overlays.shared.alert-permission';
+  assert.deepEqual(result.components.find(({ id }) => id === alert), {
+    id: alert, component: 'AlertPermission', role: 'dialog', nameFrom: 'title', behavior: `src/behavior/${alert}.ts` }, 'what a component needs from the app');
   assert.equal(run('git', ['status', '--porcelain'], clone), '');
   assert.equal(run('git', ['rev-parse', 'HEAD~1'], clone), base);
   assert.match(run('git', ['log', '-1', '--format=%s'], clone), /engine: generate-fixture lands patterns\.shared\.notice-line/u);

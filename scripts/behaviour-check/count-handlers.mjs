@@ -227,13 +227,11 @@ function expressionHandler(expression, sourceFile) {
   return "inline";
 }
 
-// `componentNames` maps a component to the prop that holds its accessible name.
-export function findActionHandlers(source, fileName = "screen.tsx", { componentRoles = {}, componentNames = {} } = {}) {
+function parseScreen(source, fileName) {
   const extension = path.extname(fileName).toLowerCase();
   if (![".jsx", ".tsx"].includes(extension)) {
     throw new InputError(`screen '${fileName}' is not JSX or TSX`, "pass the React screen's .jsx or .tsx source file");
   }
-  validateComponentRoles(componentRoles, `screen '${fileName}' options`);
   const kind = extension === ".tsx" ? ts.ScriptKind.TSX : ts.ScriptKind.JSX;
   const sourceFile = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, kind);
   if (sourceFile.parseDiagnostics.length > 0) {
@@ -241,7 +239,32 @@ export function findActionHandlers(source, fileName = "screen.tsx", { componentR
     const message = ts.flattenDiagnosticMessageText(diagnostic.messageText, " ");
     throw new InputError(`screen '${fileName}' is invalid JSX: ${message}`, "fix the source syntax and rerun the handler check");
   }
+  return sourceFile;
+}
 
+function forEachElement(sourceFile, inspect) {
+  function visit(node) {
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) inspect(node);
+    ts.forEachChild(node, visit);
+  }
+  visit(sourceFile);
+}
+
+// Every use of the components `tags`, and if it gets `prop` by name. Nobody can see what a spread holds.
+export function componentUses(source, fileName, tags, prop) {
+  const sourceFile = parseScreen(source, fileName);
+  const uses = [];
+  forEachElement(sourceFile, (element) => {
+    const tag = element.tagName.getText(sourceFile);
+    if (tags.has(tag)) uses.push({ tag, at: positionAt(sourceFile, element.tagName).at, given: attributesByName(element, sourceFile).has(prop) });
+  });
+  return uses;
+}
+
+// `componentNames` maps a component to the prop that holds its accessible name.
+export function findActionHandlers(source, fileName = "screen.tsx", { componentRoles = {}, componentNames = {} } = {}) {
+  validateComponentRoles(componentRoles, `screen '${fileName}' options`);
+  const sourceFile = parseScreen(source, fileName);
   const entries = [];
   function inspectElement(element) {
     const tag = element.tagName.getText(sourceFile);
@@ -266,11 +289,7 @@ export function findActionHandlers(source, fileName = "screen.tsx", { componentR
       entries.push({ prop, handler: expressionHandler(expression, sourceFile), ...positionAt(sourceFile, attribute), element: { ...sharedElement } });
     }
   }
-  function visit(node) {
-    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) inspectElement(node);
-    ts.forEachChild(node, visit);
-  }
-  visit(sourceFile);
+  forEachElement(sourceFile, inspectElement);
 
   const identitiesByTarget = new Map();
   for (const entry of entries) {

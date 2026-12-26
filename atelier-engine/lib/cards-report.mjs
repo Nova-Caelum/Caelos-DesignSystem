@@ -17,7 +17,10 @@ const section = (title, lines) => (lines.length ? ['', `## ${title} (${lines.fil
 export function cardsReport(jobFolder) {
   const file = path.join(jobFolder, 'generated-components.json');
   if (!existsSync(file)) return [];
-  const { platform, landed, drafts, gaps } = readJson(file);
+  const { platform, landed, drafts, gaps, needComponents } = readJson(file);
+  const page = path.join(jobFolder, 'assemble.json');
+  const componentFor = new Map(needComponents.filter(({ component }) => component).map(({ need, id }) => [need, id]));
+  const unused = existsSync(page) ? readJson(page).keptMarkup.filter(({ need }) => componentFor.has(need)) : [];
   const waiting = (kinds) => drafts.flatMap(({ id, reasons }) => reasons.filter(({ waitsFor }) => kinds.includes(waitsFor)).map((reason) => `- ${id}, ${reasonLine(reason)}`));
   const draftLines = drafts.flatMap(({ id, file: draft, needs, reasons }) => {
     const [values, code] = [VALUES, ['code']].map((kinds) => reasons.filter(({ waitsFor }) => kinds.includes(waitsFor)).length);
@@ -36,6 +39,7 @@ export function cardsReport(jobFolder) {
     ...section('Values that wait for a decision', waiting(VALUES)),
     ...section('Behavior that waits for code', waiting(['code'])),
     ...section('Components that are not there yet', gaps.map(({ reason, next, needs }) => `- ${sentence(reason.replace(/\s+/gu, ' '))} Next: ${sentence(next)} ${places(needs)}`)),
+    ...section('Components that the page does not use yet', unused.map(({ need, reason }) => `- ${componentFor.get(need)}: ${sentence(reason)} ${places([need])}`)),
     ...section('What the cards do not say', notes),
     ...section('Differences from the source screen that a person accepted', acceptedDifferences(jobFolder).map(({ component, property, original, rebuilt, reason, needs }) => (
       `- ${component}, ${property}: the source screen has ${original}, the built screen has ${rebuilt}. Reason: ${sentence(reason)} ${places(needs)}`))),

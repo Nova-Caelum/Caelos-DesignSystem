@@ -81,6 +81,32 @@ export default function Page() {
   assert.equal(runAdapter(job).status, 0);
 });
 
+test('(a3) a component with behavior gets it from the page, or the page says what the app has to give', (t) => {
+  const job = makeJob(t);
+  const write = (name, value) => writeFileSync(path.join(job, name), JSON.stringify(value));
+  const assemble = (element, keptMarkup = []) => write('assemble.json', { path: 'app/page.tsx', source: `export default () => ${element};\n`, handlers: [], slotStylesheets: [], keptMarkup });
+  const id = 'overlays.shared.alert-permission';
+  write('behaviours.json', { screen: 'source-screen', lines: [] });
+  write('generated-components.json', {
+    components: [{ id, component: 'AlertPermission', behavior: `src/behavior/${id}.ts` }, { id: 'primitives.shared.icon', component: 'Icon' }],
+    needComponents: [{ need: 'permission', id, component: 'AlertPermission' }, { need: 'glyph', id: 'primitives.shared.icon', component: 'Icon' }],
+  });
+  assemble('<AlertPermission title="Send it" behavior={permission} />');
+  assert.equal(runAdapter(job).status, 0);
+  for (const element of ['<AlertPermission title="Send it" />', '<AlertPermission {...rest} />']) {
+    assemble(element);
+    const result = runAdapter(job);
+    assert.equal(result.status, 1, element);
+    assert.match(result.stderr, /AlertPermission at 1:\d+ has no behavior.*BehaviorProps in src\/behavior\/overlays\.shared\.alert-permission\.ts.*keptMarkup/u);
+    assert.equal(readResult(job).passed, false);
+  }
+  // Left out: the page has to say why, for each place. A component without behavior is no question here.
+  assemble('<main />');
+  assert.match(runAdapter(job).stderr, /permission has AlertPermission, and the page neither uses it nor says in keptMarkup why/u);
+  assemble('<main />', [{ need: 'permission', reason: 'The app has to give messageBox first.' }]);
+  assert.equal(runAdapter(job).status, 0, runAdapter(job).stderr);
+});
+
 test('(b) writes the refusal result and lets the runner report the missing handler', (t) => {
   const job = makeJob(t, { behaviours: 'behaviours-missing.json' });
   const result = runAdapter(job);

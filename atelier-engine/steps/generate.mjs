@@ -251,7 +251,14 @@ function spoken({ slots, fixed: { accessibility: { role, ...names } = {} } }) {
   return { ...(role && { role }), ...(nameFrom && { nameFrom: camel(nameFrom) }) };
 }
 
-// From the build itself, the cards of this platform: `components` { id, component, role, nameFrom }, and why a card waits.
+// The file with the behavior of a card. Its component needs the prop `behavior` from the app.
+function behaviorOf(id) {
+  const file = `src/behavior/${id}.ts`;
+  return existsSync(path.join(repositoryRoot, file)) ? { behavior: file } : {};
+}
+
+// From the build itself, the cards of this platform: `components` { id, component, role, nameFrom, behavior }, and why a
+// card waits.
 function builtCards(jobId, platform) {
   const out = mkdtempSync(path.join(tmpdir(), 'caelos-generate-'));
   try {
@@ -263,7 +270,7 @@ function builtCards(jobId, platform) {
     const { cards } = loadRecipes(path.join(repositoryRoot, 'recipes'));
     const here = (card) => card.platform === platform;
     return {
-      components: written.filter(here).map(({ card, name }) => ({ id: card, component: name, ...spoken(cards.get(card)) })),
+      components: written.filter(here).map(({ card, name }) => ({ id: card, component: name, ...spoken(cards.get(card)), ...behaviorOf(card) })),
       waits: new Map(notBuilt.filter(here).map(({ card, reason }) => [card, reason])),
     };
   } finally { rmSync(out, { recursive: true, force: true }); }

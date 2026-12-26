@@ -46,6 +46,16 @@ test('it says what landed, what is a draft, which values wait and which behavior
   assert.equal(text.split('width is undecided').length, 2);
 });
 
+test('a component that the page could not use is there with what the app has to give', (t) => {
+  const id = 'overlays.shared.alert-permission';
+  const folder = job(t, {
+    'generated-components.json': { ...generated, needComponents: [{ need: 'permission', id, component: 'AlertPermission' }, { need: 'plain', id: 'controls.shared.tab' }] },
+    'assemble.json': { keptMarkup: [{ need: 'permission', reason: 'The app has to give messageBox first' }, { need: 'plain', reason: 'No component.' }] },
+  });
+  const text = section(cardsReport(folder).join('\n'), 'Components that the page does not use yet (1)');
+  assert.match(text, /^- overlays\.shared\.alert-permission: The app has to give messageBox first\. In: permission$/mu);
+});
+
 test('it lists each accepted difference with its reason', (t) => {
   const difference = { need: 'send', state: 'rest', property: 'color', category: 'colour', original: 'old', rebuilt: 'new' };
   const folder = job(t, {
