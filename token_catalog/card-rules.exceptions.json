@@ -9,5 +9,11 @@
     "word": "free-content",
     "words": "free-content so new good, but i want to clarify that a value from a pre decided list, is different than something more free form than that",
     "date": "2026-12-26"
+  },
+  {
+    "file": "recipes/README.md",
+    "sha256": "ca4b68864e01beb96aa70dac0c0ed02f19e5d05dc2524d45b526697c75e2e034",
+    "words": "free content this is correct make sure the readme is updated",
+    "date": "2026-12-26"
   }
 ]
