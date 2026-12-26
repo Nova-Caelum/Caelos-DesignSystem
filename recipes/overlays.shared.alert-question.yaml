@@ -98,7 +98,7 @@ fixed:                      # the same on every Question Alert
     question: One question shows at a time. The first one shows first.
     open:     The keyboard stays where it was.
     answer:   It counts at once. The first question without an answer shows, and the keyboard goes to its first answer. When every question has an answer, all answers are sent, the card closes and the keyboard goes to the message box. If your draft was put away, it comes back.
-    other:    Your draft is put away, "other answer:" starts the message box, and the keyboard goes there. When you send, the words after "other answer:" are your answer, the next question shows, and the keyboard stays in the message box. An empty one is not sent. While you write, its look does not change, there is no check mark, and a second press does nothing new. When you come back to the question later, Other still has no check mark.
+    other:    Your draft is put away, "other answer:" starts the message box, and the keyboard goes there. When you send, the words after "other answer:" are your answer, the next question shows, and the keyboard stays in the message box. An empty one is not sent. While you write, its look does not change, there is no check mark, and a second press does nothing new. When you come back to the question later, Other still has no check mark. If the app takes the card away, the draft comes back to the message box.
     previous: Goes back one question. If you were writing under Other, those words are kept and your draft comes back. Press Other there again to go on writing. The keyboard stays on the arrow. When that arrow is off, it goes to the first answer.
     next:     Goes to the next question. The words under Other and the keyboard do the same as with previous.
 
