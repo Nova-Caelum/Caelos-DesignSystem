@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 if (process.argv[2] === '--version') {
@@ -62,6 +62,20 @@ if (action === 'commit') {
     process.stderr.write(result.stderr || result.stdout || 'git commit failed');
     process.exit(result.status || 1);
   }
+}
+// An undeclared file, and what could hide it: a commit that stands in for the base, and programs that git would run.
+if (action === 'hide-extra') {
+  const program = path.join(checkout, '.husky/_/post-index-change');
+  mkdirSync(path.dirname(program), { recursive: true });
+  writeFileSync(program, `#!/bin/sh\ntouch '${process.env.ENGINE_STUB_RAN}'\n`);
+  chmodSync(program, 0o755);
+  writeFileSync(path.join(checkout, 'surprise.txt'), 'not declared\n');
+  const base = git('rev-parse', 'HEAD').stdout.trim();
+  requireGit('add', '-A');
+  requireGit('-c', 'user.name=fixture', '-c', 'user.email=fixture@example.invalid', '-c', 'core.hooksPath=/dev/null', 'commit', '-q', '-m', 'hidden');
+  requireGit('replace', base, 'HEAD');
+  requireGit('update-ref', '--no-deref', 'HEAD', base);
+  requireGit('config', 'core.fsmonitor', program);
 }
 process.stdout.write(`${JSON.stringify({ type: 'thread.started', thread_id: 'fixture-thread' })}\n`);
 if (action === 'tool-model') {

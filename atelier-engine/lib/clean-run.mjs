@@ -27,9 +27,10 @@ function git(cwd, args, label) {
   return result.stdout;
 }
 
+// No hooks: `core.hooksPath` can be a folder of the work tree, where the model writes.
 function repositoryGit(gitDir, workTree, args, label, env = process.env) {
   const result = spawnSync('git', [
-    `--git-dir=${gitDir}`, `--work-tree=${workTree}`, ...args,
+    '-c', 'core.hooksPath=/dev/null', `--git-dir=${gitDir}`, `--work-tree=${workTree}`, ...args,
   ], {
     encoding: 'utf8',
     env,
@@ -70,61 +71,30 @@ export function safePath(root, file, label) {
   return absolute;
 }
 
+// A clone and no worktree, because calls run side by side: git reads the record of every other worktree, also one that
+// another call is still writing. The clone borrows the objects of the source, and it has no remote to push to.
 export function withDetachedCheckout({ gitRoot, baseCommit }, useCheckout) {
   const root = path.resolve(gitRoot);
   const resolvedBase = git(root, ['rev-parse', '--verify', '--end-of-options', `${baseCommit}^{commit}`], 'base commit').trim();
   const gitDir = git(root, ['rev-parse', '--absolute-git-dir'], 'source repository git directory').trim();
   const container = mkdtempSync(path.join(tmpdir(), 'caelos-model-step-'));
   const checkout = path.join(container, 'checkout');
-  let result;
-  let originalError;
+  const checkoutGitDir = path.join(checkout, '.git');
   try {
-    git(root, ['worktree', 'add', '--detach', checkout, resolvedBase], 'fresh checkout');
-    const checkoutGitDir = git(checkout, [
-      'rev-parse', '--absolute-git-dir',
-    ], 'fresh checkout git directory').trim();
-    result = useCheckout({
+    git(root, ['clone', '--quiet', '--shared', '--no-checkout', root, checkout], 'fresh checkout');
+    repositoryGit(checkoutGitDir, checkout, ['checkout', '--quiet', '--detach', resolvedBase], 'fresh checkout');
+    repositoryGit(checkoutGitDir, checkout, ['remote', 'remove', 'origin'], 'fresh checkout');
+    return useCheckout({
       checkout, baseCommit: resolvedBase, container, gitDir, checkoutGitDir,
     });
-  } catch (error) {
-    originalError = error;
-  }
-
-  let cleanupError;
-  if (existsSync(checkout)) {
-    const removed = spawnSync('git', ['-C', root, 'worktree', 'remove', '--force', checkout], {
-      encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer,
-    });
-    if (removed.status !== 0) {
-      cleanupError = new Error(`fresh checkout cleanup failed${resultText(removed) ? `: ${resultText(removed)}` : ''}`);
+  } finally {
+    // A folder that stays is no reason to lose the answer or the error of the call.
+    try {
+      rmSync(container, { recursive: true, force: true });
+    } catch (error) {
+      process.stderr.write(`the temporary folder ${container} stays: ${error.message}\n`);
     }
   }
-  try {
-    rmSync(container, { recursive: true, force: true });
-  } catch (error) {
-    cleanupError ||= error;
-  }
-  if (originalError) {
-    if (cleanupError) originalError.cleanupError = cleanupError;
-    throw originalError;
-  }
-  if (cleanupError) throw cleanupError;
-  return result;
-}
-
-function statusPaths(output) {
-  const records = output.split('\0').filter(Boolean);
-  const paths = [];
-  for (let index = 0; index < records.length; index += 1) {
-    const record = records[index];
-    const status = record.slice(0, 2);
-    paths.push(record.slice(3));
-    if (status.includes('R') || status.includes('C')) {
-      index += 1;
-      if (records[index]) paths.push(records[index]);
-    }
-  }
-  return paths;
 }
 
 export function readBaseFile({ gitRoot, baseCommit, file, label }) {
@@ -148,14 +118,16 @@ export function assertOnlyDeclaredChanges({
   }
 
   const allowed = new Set(outputs.map((file) => safeRelative(file, 'declared output').split(path.sep).join('/')));
-  // The checkout's own git dir, whose HEAD was just verified to be the base, so the source
-  // repository's HEAD (which may have moved on since the job was pinned) never enters the comparison.
+  // Through the git dir of the source: the model can write in the one of its checkout, and a line there could hide a file.
   const guardEnv = { ...process.env, GIT_INDEX_FILE: guardIndex };
-  repositoryGit(checkoutGitDir, checkout, ['read-tree', baseCommit], 'model guard index', guardEnv);
-  const status = repositoryGit(checkoutGitDir, checkout, [
-    'status', '--porcelain=v1', '-z', '--untracked-files=all', '--ignored=matching',
+  repositoryGit(gitDir, checkout, ['read-tree', baseCommit], 'model guard index', guardEnv);
+  const status = repositoryGit(gitDir, checkout, [
+    'status', '--porcelain=v1', '-z', '--no-renames', '--untracked-files=all', '--ignored=matching',
   ], 'model change check', guardEnv);
-  const extra = statusPaths(status).find((file) => !allowed.has(file));
+  // The first column compares the base with the HEAD of the source, which may have moved on since the job was pinned. The
+  // second one compares the files of the checkout with the base.
+  const changed = status.split('\0').filter((record) => record && record[1] !== ' ').map((record) => record.slice(3));
+  const extra = changed.find((file) => !allowed.has(file));
   if (extra) throw new Error(`model step changed undeclared file ${extra}; declare it as an output or remove the change`);
 }
 
