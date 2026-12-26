@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Integrate output for one component",
-  "description": "A confidence that is missing or out of range is no schema error: the engine counts it as low and asks a person.",
+  "description": "A confidence that is missing or out of range is no schema error: the engine counts it as low, and a person reads the card before it lands.",
   "type": "object",
   "required": ["jobId", "cards", "gaps"],
   "additionalProperties": false,
