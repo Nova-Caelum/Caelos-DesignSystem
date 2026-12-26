@@ -85,7 +85,7 @@ for (const [name, from, to, ...expected] of [
   ['a look that does not exist', 'layerStyles.cloud-rest ', 'layerStyles.cloud-rust ', /no recipe named primitives\.shared\.layerStyles\.cloud-rust\. Did you mean primitives\.shared\.layerStyles\.cloud-rest/],
   ['a platform that does not exist', 'platform: shared', 'platform: tablet', /platform: tablet is not one of mobile, desktop, shared, undecided/],
   ['a lifecycle that does not exist', 'lifecycle: draft', 'lifecycle: banana', /lifecycle: banana is not one of draft, promoted/],
-  ['no platform', 'platform: shared\n', '', /platform: missing\. Every card has this line/],
+  ['no platform', 'platform: shared\n', '', /platform: missing\. Every card has all of its lines/],
 ]) {
   test(`${name} is refused with the next step`, (t) => {
     const fixture = candidate(t);
@@ -100,6 +100,14 @@ test('a value that the catalog does not have is refused, with the nearest one', 
   const fixture = candidate(t);
   rewrite(fixture, button, 'gap: "{base.space.px-8}"', 'gap: "{base.space.px-88}"');
   refused(fixture, /no value named base\.space\.px-88\. Did you mean base\.space\.px-\d+.*\? Link a value .*do not make one up/);
+});
+
+test('a half-written card gets the advice for a card, not for a shared piece', (t) => {
+  const fixture = candidate(t);
+  fixture.write('recipes/controls.shared.thing.yaml', 'id: controls.shared.thing\ntier: 2\nexamples: none\n');
+  refused(fixture, /isVariantOf, description, platform, lifecycle, slots, props, fixed: missing\. Every card/,
+    /examples: none is not a map\. Write each example under a name/);
+  assert.doesNotMatch(fixture.run().text, /pieces\.csv/);
 });
 
 test('YAML that cannot be read is refused with its line', (t) => {
