@@ -1,11 +1,13 @@
 // Three things about a card that is new to the repo: a slot that takes whatever the screen puts in it, the default
 // text of the phone, and a line that is still open. How a card is read is recipes/README.md.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { test } from 'node:test';
 
 import { writeCard } from '../atelier-engine/lib/card-writer.mjs';
 import { DECIDED, PANEL, POPOVER, withCards } from './helpers/new-card.mjs';
-import { accepting, audit, cardNamed, diagnostics, exampleJsx, folder, html, recipes, write, writeAll } from './helpers/written-cards.mjs';
+import { accepting, audit, cardNamed, diagnostics, exampleJsx, folder, html, recipes, root, write, writeAll } from './helpers/written-cards.mjs';
 
 const PLATFORMS = ['desktop', 'mobile'];
 const messages = (from) => from.problems.map(({ message }) => message);
@@ -155,9 +157,15 @@ test('a look gives back the default of the platform, not of the desktop', () => 
   assert.ok(!css.includes(size('label')));
 });
 
-test('the real audit accepts the text of the phone, so it accepts the icon there', () => {
-  assert.deepEqual(write('icon', { platform: 'mobile', by: audit }).reasons ?? [], []);
-  assert.deepEqual(write('icon', { platform: 'desktop', by: audit }).reasons ?? [], []);
+test('the real audit accepts the text of the phone, so the icon ships there, with the files that it accepts', () => {
+  for (const platform of PLATFORMS) {
+    const { files, reasons = [] } = write('icon', { platform, by: audit });
+    assert.deepEqual(reasons, []);
+    assert.deepEqual(Object.keys(files), ['Icon.tsx', 'Icon.css']);
+    for (const [name, text] of Object.entries(files)) {
+      assert.equal(readFileSync(path.join(root, folder(platform), name), 'utf8'), text, `${platform}/${name}`);
+    }
+  }
 });
 
 test('a phone card that says its own size is not asked about the default', () => {

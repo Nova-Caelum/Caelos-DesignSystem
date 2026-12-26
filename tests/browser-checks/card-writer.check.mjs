@@ -159,13 +159,16 @@ for (const platform of PLATFORMS) {
   }
 }
 
-test('the line of an icon is 1/12 of its frame', async () => {
-  const page = await draw(blink, 'desktop', '<C.Icon id="a" glyph="Plus" size="compact" /><C.Icon id="b" glyph="Plus" /><C.Icon id="c" glyph="Plus" size="comfortable" />');
-  for (const [id, size] of [['a', 16], ['b', 20], ['c', 24]]) {
-    const drawn = await computed(page, `#${id}`, ['width', 'height', 'strokeWidth', 'fill']);
-    assert.deepEqual(Object.values(drawn), [`${size}px`, `${size}px`, '8.33333%', 'none']);
+test('the line of an icon is 1/12 of its frame, in the files that ship for each platform', async () => {
+  for (const platform of PLATFORMS) {
+    const page = await draw(blink, platform, '<C.Icon id="a" glyph="Plus" size="compact" /><C.Icon id="b" glyph="Plus" /><C.Icon id="c" glyph="Plus" size="comfortable" />',
+      { files: shipped(platform) });
+    for (const [id, size] of [['a', 16], ['b', 20], ['c', 24]]) {
+      const drawn = await computed(page, `#${id}`, ['width', 'height', 'strokeWidth', 'fill']);
+      assert.deepEqual(Object.values(drawn), [`${size}px`, `${size}px`, '8.33333%', 'none'], platform);
+    }
+    await page.close();
   }
-  await page.close();
 });
 
 // ---------------------------------------------------------------- a card that is new to the repo
