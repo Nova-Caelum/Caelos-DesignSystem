@@ -218,6 +218,19 @@ test('the size of the space gives the card one outer element, and only then', ()
   assert.doesNotMatch(file('desktop', 'Button.css'), /container-type/);
 });
 
+test('a link to the size of the space becomes its number, because CSS reads no variable there', () => {
+  const narrow = (max) => (card) => { card.fixed.rules.find(({ id }) => id === 'narrow').when.container.max = max; };
+  const built = changed('alert-permission', narrow('{base.size.px-240}'));
+  assert.equal(built.status, 'clean');
+  assert.match(built.files['AlertPermission.css'], /^@container caelos-desktop-alert-permission \(max-width: 240px\) \{$/m);
+  // The value counts as one that the card uses, so a sign-off and the audit see it.
+  assert.ok(built.manifest.values.includes('base.size.px-240'));
+  assert.match(changed('alert-permission', narrow('{overlays.shared.alert.icon-size}')).files['AlertPermission.css'], /\(max-width: 16px\)/);
+  for (const wrong of ['{base.type.weight.semibold}', '{base.size.px-1000}']) {
+    assert.match(changed('alert-permission', narrow(wrong)).reasons.join('\n'), /rule narrow: \{base\.[\w.-]+\} is not one size in the catalog/);
+  }
+});
+
 // ---------------------------------------------------------------- the components
 
 test('the written files compile under strict, with the index', () => {
