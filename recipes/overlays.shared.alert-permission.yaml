@@ -70,7 +70,7 @@ fixed:                      # the same on every Permission Alert
       display: grid
       grid-template-columns: max-content max-content minmax(0, 1fr)
       align-items: center
-      gap: "{primitives.shared.spacing.inline-cluster}"
+      gap: "{overlays.shared.alert.icon-gap}"
       margin-top: "{base.space.px-15}"
     deny:
       component: controls.shared.button
