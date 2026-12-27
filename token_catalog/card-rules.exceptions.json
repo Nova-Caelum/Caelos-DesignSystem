@@ -15,5 +15,11 @@
     "sha256": "ca4b68864e01beb96aa70dac0c0ed02f19e5d05dc2524d45b526697c75e2e034",
     "words": "free content this is correct make sure the readme is updated",
     "date": "2026-12-26"
+  },
+  {
+    "file": "recipes/README.md",
+    "sha256": "17a86c4ffd7ee8b9dab2239c419240cc75bbf628466dc0daabdeb4a8ae32e2c8",
+    "words": "the card is still in flux ... other than that wording change i give me full approval",
+    "date": "2026-12-26"
   }
 ]
