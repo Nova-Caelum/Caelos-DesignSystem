@@ -34,8 +34,8 @@
   padding: var(--overlays-shared-alert-padding-top) var(--primitives-shared-spacing-inset-compact) var(--primitives-shared-spacing-inset-compact) var(--primitives-shared-spacing-inset-compact);
   border: var(--overlays-shared-alert-edge-width) solid color-mix(in srgb, var(--primitives-shared-surface-hairline-color) calc(var(--primitives-shared-surface-hairline-alpha) * 100%), transparent);
   border-radius: var(--overlays-shared-alert-radius);
-  font-size: var(--host-text-size, 14px);
-  line-height: var(--host-line-height, 1.55);
+  font-size: var(--host-text-size, var(--base-type-size-px-14));
+  line-height: var(--host-line-height, var(--base-type-line-ratio-1-55));
   letter-spacing: calc(var(--base-type-tracking-ui) * var(--base-type-size-px-13));
   word-spacing: calc(var(--base-type-word-spacing-ui) * var(--base-type-size-px-13));
   background-color: color-mix(in srgb, var(--overlays-shared-alert-progress-color) calc(var(--overlays-shared-alert-bed-alpha) * 100%), var(--primitives-shared-surface-layer-elevated));
@@ -57,7 +57,7 @@
   font-size: var(--overlays-shared-alert-title-size);
   font-weight: var(--overlays-shared-alert-title-weight);
   line-height: var(--overlays-shared-alert-title-line);
-  flex: 1 1 12rem;
+  flex: 1 1 var(--base-size-px-192);
   min-width: 0;
 }
 .caelos-desktop-alert-permission__tag {
@@ -71,7 +71,7 @@
 }
 .caelos-desktop-alert-permission__description {
   font-size: var(--overlays-shared-alert-body-size);
-  line-height: var(--host-line-height, 1.55);
+  line-height: var(--host-line-height, var(--base-type-line-ratio-1-55));
   color: var(--primitives-shared-typography-tone-muted);
   margin-top: var(--overlays-shared-alert-fine-gap);
 }

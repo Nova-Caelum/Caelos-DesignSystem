@@ -65,6 +65,9 @@
   --base-size-px-36: 36px;
   --base-size-px-0: 0px;
   --base-size-px-24: 24px;
+  --base-size-px-192: 192px; /** The least room that the title of an Alert keeps before its tag moves to the next line. It was typed as 12rem. */
+  --base-size-px-384: 384px; /** The space around an Alert at which it becomes narrow. */
+  --base-size-px-780: 780px; /** The widest that the message box and the Alert above it get. */
   --base-ratio-fraction-0-45: 0.45; /** Reusable ratio value. Original applications and evidence are retained in provenance. */
   --base-ratio-fraction-0-56: 0.56; /** Reusable ratio value. Original applications and evidence are retained in provenance. */
   --base-ratio-fraction-0-1: 0.1; /** Reusable ratio value. Original applications and evidence are retained in provenance. */
@@ -107,6 +110,7 @@
   --base-type-line-ratio-1-45: 1.45;
   --base-type-line-ratio-1-5: 1.5;
   --base-type-line-px-30: 30px;
+  --base-type-line-ratio-1-55: 1.55; /** The line height of the words in the chat. */
   --base-type-weight-regular: 400; /** Reusable type weight value. Original applications and evidence are retained in provenance. */
   --base-type-weight-medium: 500; /** Reusable type weight value. Original applications and evidence are retained in provenance. */
   --base-type-weight-semibold: 600; /** Reusable type weight value. Original applications and evidence are retained in provenance. */
@@ -199,6 +203,7 @@
   --base-angle-degrees-100: 100;
   --base-angle-degrees-125: 125;
   --base-stack-below: -1; /** Reusable stack value. Original applications and evidence are retained in provenance. */
+  --base-stack-dropdown: 40; /** A menu that opens above the page. Chakra UI and Bootstrap use the same word for this layer. */
   --primitives-shared-typography-size-label: var(--base-type-size-px-14);
   --primitives-shared-typography-size-body: var(--base-type-size-px-16);
   --primitives-shared-typography-size-title: var(--base-type-size-px-28);

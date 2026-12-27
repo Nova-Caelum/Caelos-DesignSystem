@@ -76,7 +76,7 @@
   font-size: var(--overlays-shared-alert-title-size);
   font-weight: var(--overlays-shared-alert-title-weight);
   line-height: var(--overlays-shared-alert-title-line);
-  flex: 1 1 12rem;
+  flex: 1 1 var(--base-size-px-192);
   min-width: 0;
 }
 .caelos-desktop-alert-question__pagination {

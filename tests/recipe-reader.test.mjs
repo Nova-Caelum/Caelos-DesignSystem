@@ -219,7 +219,7 @@ for (const [name, file, from, to, message] of [
     'font-size: base.opacity.fraction-0-5 is made for an opacity or the strength of a colour, and font-size takes the size of text (base.type.size)'],
   ['the size of text as a corner', `${answer}.yaml`, 'border-radius: "{base.radius.px-10}"', 'border-radius: "{base.type.size.px-13}"',
     'border-radius: base.type.size.px-13 is made for the size of text, and border-radius takes a round corner (base.radius)'],
-  ['the size of text as the size of the space around a card', `${permission}.yaml`, 'container: { max: 384px }', 'container: { max: "{base.type.size.px-14}" }',
+  ['the size of text as the size of the space around a card', `${permission}.yaml`, 'container: { max: "{base.size.px-384}" }', 'container: { max: "{base.type.size.px-14}" }',
     'max-width: base.type.size.px-14 is made for the size of text, and max-width takes a width or a height (base.size) or the space between things (base.space)'],
   ['one link of four', `${answer}.yaml`, '{base.space.px-24}"', '{base.radius.px-10}"',
     'padding: base.radius.px-10 is made for a round corner, and padding takes the space between things (base.space)'],
@@ -301,8 +301,8 @@ test('a use on the list of allowed exceptions passes, and only that card, proper
 });
 
 test('each value on the list of values written by hand has a card, a line and a reason', (t) => {
-  const line = '    line: "fixed anatomy root z-index: 40"\n';
-  assert.deepEqual(after(t, 'allowed.yaml', line, ''), ['allowed.yaml: each value written by hand needs a card, a line and a reason']);
+  const row = 'written-by-hand:\n  - card: controls.shared.button\n    reason: because\n';
+  assert.deepEqual(after(t, 'allowed.yaml', 'written-by-hand: []\n', row), ['allowed.yaml: each value written by hand needs a card, a line and a reason']);
 });
 
 test('a card can link the time and the curve of a motion', (t) => {

@@ -50,10 +50,11 @@ export const wrongTop = (card, asked) => Object.entries(asked)
 // A person decides the design values. So a new card links each one, and writes only plain layout by hand.
 const RAW = /(?<![\w.{-])(?!0(?:px|ms|s|em|rem|deg)?\b)-?\d*\.?\d+(?:px|r?em|ms|s|deg|lh|ch)\b|#[0-9a-f]{3,8}\b|\b(?:rgb|hsl|oklch|cubic-bezier)a?\(/i;
 const BARE = new Set(['z-index', 'opacity', 'font-weight', 'line-height']);
-const WORDS = ['examples', 'description', 'behavior', 'textContent', 'place', 'when'];
-// Here a key is the name of a part or of a state, and a part can be called description. In a rule only `when` is a word.
-const NAMES = { 'fixed anatomy': [], 'fixed states': [], 'fixed rules': ['when'] };
-const wordsAt = (where) => NAMES[where.join(' ')] ?? WORDS;
+// What the component is, an example, and the words on it.
+const WORDS = ['examples', 'description', 'textContent'];
+// Here a key is the name of a part or of a state, and a part can be called description.
+const NAMES = ['fixed anatomy', 'fixed states', 'fixed rules'];
+const wordsAt = (where) => (NAMES.includes(where.join(' ')) ? [] : WORDS);
 export function* writtenByHand(node, where = []) {
   if (Array.isArray(node)) for (const item of node) yield* writtenByHand(item, where);
   else if (isMap(node)) {

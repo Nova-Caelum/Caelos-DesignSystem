@@ -302,15 +302,15 @@ test('the scopes may arrive with their list of exceptions, and from then on they
   passes(shorter);
 });
 
-test('the list of values written by hand may arrive once, and from then on it may only shrink and never go away', (t) => {
-  const list = /\nwritten-by-hand:\n[^]*?\n\n/;
+test('the list of values written by hand is empty, and it may not grow and never go away', (t) => {
+  const none = '\nwritten-by-hand: []\n';
   const now = readFileSync(path.join(root, allowed), 'utf8');
-  const before = now.replace(list, '\n');
+  const before = now.replace(none, '\n');
   assert.notEqual(before, now);
   const arrives = candidate(t, { before: (base) => base.write(allowed, before) });
   arrives.write(allowed, now);
   passes(arrives);
-  assert.match(arrives.run().text, /Values that are written by hand: \d+ \(recipes\/allowed\.yaml\)\./);
+  assert.match(arrives.run().text, /Values that are written by hand: 0 \(recipes\/allowed\.yaml\)\./);
 
   const gone = candidate(t);
   gone.write(allowed, before);
@@ -318,13 +318,12 @@ test('the list of values written by hand may arrive once, and from then on it ma
 
   const row = '  - card: controls.shared.button\n    line: "fixed anatomy root padding: 13px"\n    reason: because\n';
   const longer = candidate(t);
-  rewrite(longer, allowed, '\nwritten-by-hand:\n', `\nwritten-by-hand:\n${row}`);
+  rewrite(longer, allowed, none, `\nwritten-by-hand:\n${row}`);
   refused(longer, /recipes\/allowed\.yaml: controls\.shared\.button fixed anatomy root padding: 13px was added to "written-by-hand"; the list may only shrink/);
 
   // A second copy of an entry would allow the same line a second time.
-  const [first] = now.match(/(?<=\nwritten-by-hand:\n)(?: {2}- card: .*\n {4}line: .*\n {4}reason: .*\n)/);
-  const twice = candidate(t);
-  rewrite(twice, allowed, first, `${first}${first}`);
+  const twice = candidate(t, { before: (base) => rewrite(base, allowed, none, `\nwritten-by-hand:\n${row}`) });
+  rewrite(twice, allowed, row, `${row}${row}`);
   refused(twice, /was added to "written-by-hand"; the list may only shrink/);
 });
 

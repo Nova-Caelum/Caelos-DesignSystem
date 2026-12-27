@@ -175,7 +175,7 @@ test('a look that does not name the edge gives back the edge of the part, not a 
   assert.equal(danger.length, 6);
   for (const { lines } of danger) {
     if (lines['border-color']) assert.match(lines['border-color'], /--sys-color-danger/);
-    else assert.equal(lines.border, '1px solid transparent');
+    else assert.equal(lines.border, 'var(--base-border-px-1) solid transparent');
   }
   assert.equal(danger.filter(({ lines }) => lines['border-color']).length, 2);
 });

@@ -62,19 +62,23 @@ test('RAW: the name of a part is never one of the words that are skipped', () =>
     assert.deepEqual(at(`fixed: { rules: [{ id: narrow, ${name}: { padding: 13px } }] }`), [`fixed rules ${name} padding: 13px`]);
     assert.deepEqual(at(`fixed: { states: { ${name}: { default: { padding: 13px } } } }`), [`fixed states ${name} default padding: 13px`]);
   }
-  // `when` is a word in a rule only.
-  assert.deepEqual(at('fixed: { anatomy: { when: { padding: 13px } } }'), ['fixed anatomy when padding: 13px']);
-  assert.deepEqual(at('fixed: { states: { when: { default: { padding: 13px } } } }'), ['fixed states when default padding: 13px']);
-  // Where they are those words, they stay skipped: a sentence, an example, a condition.
+  // A sentence says a design value with a link too, and so does a condition.
+  assert.deepEqual(at(`
+fixed:
+  rules: [{ id: narrow, when: { container: { max: 384px } } }]
+  behavior: { open: After 300ms. }
+  needs-from-host: { place: 10px above the box, height: { place: 40px from the top } }
+`), ['fixed rules when container max: 384px', 'fixed behavior open: After 300ms.', 'fixed needs-from-host place: 10px above the box',
+    'fixed needs-from-host height place: 40px from the top']);
+  assert.deepEqual(at('fixed: { rules: [{ when: { container: { max: "{base.size.px-384}" } } }], needs-from-host: { place: "{base.space.px-10} above" } }'), []);
+  // Where they are those words, they stay skipped: what the component is, an example, the words on it.
   assert.deepEqual(at(`
 description: A row 40px high.
 examples: { default: { description: Saved 40px ago } }
 states: { hover: { description: After 300ms. } }
 fixed:
-  anatomy: { tag: { textContent: 40px, when: { size: 40px } } }
-  rules: [{ id: narrow, when: { container: { max: 384px } }, tag: { textContent: 40px } }]
-  behavior: { open: After 300ms. }
-  needs-from-host: { height: { place: 40px from the top } }
+  anatomy: { tag: { textContent: 40px } }
+  rules: [{ id: narrow, tag: { textContent: 40px } }]
 `), []);
 });
 
