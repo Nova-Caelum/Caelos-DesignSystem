@@ -273,6 +273,18 @@ test('a removed rule file is refused', (t) => {
   refused(fixture, /recipes\/aria-names\.txt: /);
 });
 
+test('the file of scopes may arrive, and from then on it is a rule file', (t) => {
+  const scopes = 'recipes/scopes.yaml';
+  const text = 'scopes:\n  - { properties: [width], takes: [base.size] }\n';
+  const arrives = candidate(t);
+  arrives.write(scopes, text);
+  passes(arrives);
+
+  const changes = candidate(t, { before: (base) => base.write(scopes, text) });
+  appendFileSync(changes.file(scopes), '  - { properties: [height], takes: [base.size] }\n');
+  refused(changes, /recipes\/scopes\.yaml: the rule file changed and the base does not allow it\. Ask Daniel/);
+});
+
 test('a candidate from before the cards passes, unless it adds an older recipe', (t) => {
   const fixture = candidate(t, {
     before: (base) => {
