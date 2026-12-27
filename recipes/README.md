@@ -15,6 +15,7 @@ One file is one component. These rules are the same for every card, so no card r
 - A line in `defaults.yaml` can have its own value for one platform. On that platform it beats the shared line.
 - `tier` is where the component sits: 0 raw values, 1 primitives, 2 controls, 3 overlays, 4 patterns, 5 product units, 6 regions of the screen. A card links only to its own tier or lower.
 - When `layerStyle` names two looks, the second beats the first. The lines on the part itself beat both.
+- A property takes only the values that are made for it. A font size links a type size, never a space or a corner. `scopes.yaml` has the list. Figma calls this the scope of a variable.
 
 ## Numbers
 - A catalog number has no unit. The place where it is used decides the unit:
@@ -53,6 +54,11 @@ Each step beats the steps before it.
 ## Behavior
 - `behavior` is plain sentences. They do not turn into code by script. An agent writes the code, and a test must check each sentence.
 
+## Canon
+- `lifecycle: draft` means that the card is still in flux. `lifecycle: promoted` means that Daniel signed the component off. It is canon.
+- `token_catalog/signoffs.json` has one entry for each sign-off: the card, the platform, the date, Daniel's words, the agent, the session and the evidence. An entry never changes and never goes away.
+- An entry also has a fingerprint of all that the component is made of: its card, its code, its values and the parts inside it. When one of these changes, the component needs a new sign-off.
+
 ## Which of these rules are ours
 Most rules here come from CSS, W3C ARIA or Tokens Studio. These do not:
 - `none`, `undecided` and "an empty value is a mistake". Daniel ruled this.
@@ -64,3 +70,4 @@ Most rules here come from CSS, W3C ARIA or Tokens Studio. These do not:
 - Every part starts on its own line, text too. In Tokens Studio, text runs on in the line.
 - The icon line is 1/12 of its frame. The catalog has two fixed line widths that give the same result at 20 and 24.
 - `behavior` is plain sentences. Daniel ruled this.
+- `promoted` needs an entry in `token_catalog/signoffs.json`. Daniel ruled this.

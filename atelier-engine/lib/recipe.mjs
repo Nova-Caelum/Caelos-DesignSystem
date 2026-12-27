@@ -15,6 +15,8 @@ const LOOKS = 'primitives.shared.layerStyles.';
 const SUPPORT = ['README.md', 'words.csv', 'pieces.csv', 'aria-names.txt', 'css-properties.txt'];
 const DEFAULTS = 'defaults.yaml';
 const ALLOWED = 'allowed.yaml';
+const SCOPES = 'scopes.yaml';
+const SCOPES_FILE = `recipes/${SCOPES}`;
 // The lines a shared piece may hold. A piece is not a second way to write a component.
 const PIECE = ['id', 'description', 'tier', 'styles', 'needs-from-host'];
 
@@ -364,15 +366,6 @@ export function checkCard(card, context) {
 // ---------------------------------------------------------------- the links
 
 const TIER = { base: 0, sys: 0, primitives: 1, controls: 2, overlays: 3, patterns: 4, units: 5, regions: 6 };
-const KINDS = [
-  [['color', 'background-color', 'border-color'], ['color']],
-  [['width', 'height', 'min-height', 'font-size', 'gap', 'margin', 'margin-top', 'margin-left', 'margin-right', 'padding', 'padding-left', 'border-radius'], ['dimension']],
-  [['font-weight'], ['fontWeight', 'number']],
-  [['line-height'], ['dimension', 'number']],
-  [['opacity', 'z-index'], ['number']],
-  [['font-family'], ['fontFamily']],
-];
-const KIND = new Map(KINDS.flatMap(([properties, types]) => properties.map((property) => [property, types])));
 const LINK = /\{([\w.-]+)\}/g;
 const links = (text) => [...text.matchAll(LINK)].map((match) => match[1]);
 
@@ -385,6 +378,89 @@ function end(link, values, seen = []) {
     if (problem) return `${link} -> ${problem}`;
   }
   return null;
+}
+
+// Where the bracket closes that opens just before `start`, or -1.
+function closing(text, start) {
+  let depth = 1;
+  for (let at = start; at < text.length; at += 1) {
+    if (text[at] === '(') depth += 1;
+    if (text[at] === ')') depth -= 1;
+    if (!depth) return at;
+  }
+  return -1;
+}
+
+// ---------------------------------------------------------------- the scopes (recipes/scopes.yaml)
+
+// What stands inside these is in the same place as they are.
+const SAME_PLACE = ['', 'calc', 'min', 'max', 'clamp', 'minmax', 'repeat', 'fit-content'];
+const within = (name, group) => name.startsWith(`${group}.`);
+
+// `takes` is by place: a property, or a part of a CSS function, in the words of the messages.
+const PARTS = { first: 'the first part of', colour: 'the colour in', number: 'the number in' };
+function readScopes(data) {
+  const takes = new Map();
+  for (const row of list(or(data?.scopes, []))) for (const property of list(or(row?.properties, []))) takes.set(property, list(row.takes));
+  for (const [name, parts] of Object.entries(or(data?.functions, {}))) {
+    for (const [part, words] of Object.entries(PARTS)) if (has(parts, part)) takes.set(`${words} ${name}`, list(parts[part]));
+  }
+  return { made: new Map(Object.entries(or(data?.['made-for'], {}))), takes };
+}
+
+// Follow a link to the foundation value that it stands for. Null when it is more than one link, or has a number of its own.
+export function foundation(link, values) {
+  if (link.startsWith('base.')) return link;
+  const next = /^\{([\w.-]+)\}$/.exec(values.get(link).v)?.[1];
+  return next ? foundation(next, values) : null;
+}
+
+// Refuses each link in `text` that is not made for its place. `outside` says if the use is an allowed exception.
+function checkScope(text, place, source, outside, say) {
+  const { values, context } = source;
+  const { made, takes } = context.scopes;
+  const taken = takes.get(place);
+  if (!taken) { say(`${SCOPES_FILE} does not say which values ${place} takes`); return; }
+  const wanted = () => {
+    const names = taken.map((group) => (made.has(group) ? `${made.get(group)} (${group})` : group));
+    return names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names.at(-1)}` : names[0];
+  };
+  const judge = (link) => {
+    if (/^(host\.|aria-)/.test(link) || taken.some((group) => within(link, group)) || outside(link)) return;
+    if (!values.has(link)) {
+      // A name that is nowhere has its own message.
+      if (context.groups.has(link)) say(`${link} is a group of values, and ${place} takes ${wanted()}`);
+      return;
+    }
+    if (end(link, values)) return;
+    const base = foundation(link, values);
+    const [type, baseType] = [link, base].map((name) => values.get(name)?.t);
+    if (!base) say(`${link} has a value of its own and no foundation, and ${place} takes ${wanted()}`);
+    else if (type !== baseType) say(`${link} is a ${type} in the catalog, and ${base}, which it stands for, is a ${baseType}`);
+    else if (!taken.some((group) => within(base, group))) {
+      const purpose = [...made].find(([group]) => within(base, group))?.[1] ?? 'another place';
+      say(`${link} is ${base === link ? '' : `${base}, `}made for ${purpose}, and ${place} takes ${wanted()}`);
+    }
+  };
+  const next = /\{([\w.-]+)\}|([\w-]*)\(/g;
+  for (let match = next.exec(text); match; match = next.exec(text)) {
+    const [, link, name] = match;
+    if (link) { judge(link); continue; }
+    const close = closing(text, next.lastIndex);
+    const inside = text.slice(next.lastIndex, close < 0 ? undefined : close);
+    next.lastIndex += inside.length;
+    if (!inside.includes('{')) continue;
+    if (SAME_PLACE.includes(name)) checkScope(inside, place, source, outside, say);
+    else if (!taken.includes(`${name}()`)) say(`${place} does not take ${name}(). It takes ${wanted()}`);
+    else {
+      splitOutsideBrackets(inside, ',').forEach((argument, position) => {
+        splitOutsideBrackets(argument.trim(), ' ').filter(Boolean).forEach((word, at) => {
+          const part = !position ? PARTS.first : at ? PARTS.number : PARTS.colour;
+          if (word.includes('{')) checkScope(word, `${part} ${name}()`, source, outside, say);
+        });
+      });
+    }
+  }
 }
 
 // Every written value in a card, look or piece, with the name of its line.
@@ -491,13 +567,21 @@ function follow(id, source, opened, out) {
       if (problem) { say(problem); continue; }
       if (id !== 'defaults' && TIER[link.split('.')[0]] > tier && !context.owed.has(`${id} ${link}`)) say(`${show(key)} links up a tier, to ${link}`);
     }
-    const whole = /^\{([^{}]+)\}$/.exec(value)?.[1];
-    if (whole && values.has(whole) && KIND.has(key) && !KIND.get(key).includes(values.get(whole).t)) {
-      say(`${key} needs a ${KIND.get(key).join(' or ')}, and ${whole} is a ${show(values.get(whole).t)}`);
-    }
-    for (const [, colour, strength] of value.matchAll(/color-mix\(in srgb, \{([^{}]+)\} (?:calc\()?\{([^{}]+)\}/g)) {
-      if (values.has(colour) && values.get(colour).t !== 'color') say(`${show(key)}: ${colour} is not a colour`);
-      if (values.has(strength) && values.get(strength).t !== 'number') say(`${show(key)}: ${strength} is not a strength`);
+  }
+  if (context.scopes) {
+    // Behavior and accessibility are sentences, not properties.
+    const { 'needs-from-host': given, ...looks } = without(or(object.fixed, object), 'behavior', 'accessibility');
+    for (const [key, value] of written(looks)) {
+      const broken = /\{[^{}]*\}?/.exec(value.replace(LINK, ''))?.[0];
+      if (broken) say(`${key}: ${broken} is not a link`);
+      const outside = (link) => context.outside.has(`${id} ${key} ${link}`);
+      const host = /^\{host\.([\w-]+)\}$/.exec(value)?.[1];
+      if (host) {
+        // What our app gives today stands in the place of the whole value.
+        for (const [, today] of written({ [host]: given?.[host] })) {
+          if (links(today).length) checkScope(today, key, source, outside, (message) => say(`${key}, needs-from-host ${host}: ${message}`));
+        }
+      } else if (links(value).length) checkScope(value, key, source, outside, (message) => say(`${key}: ${message}`));
     }
   }
   for (const target of targets(body)) follow(target, source, opened, out);
@@ -560,6 +644,7 @@ export function csvRows(text) {
 function kindOf(file, data) {
   if (file === DEFAULTS) return 'defaults';
   if (file === ALLOWED) return 'allowed';
+  if (file === SCOPES) return 'scopes';
   if (!isObject(data) || has(data, 'fixed')) return 'card';
   if (has(data, 'styles')) return 'piece';
   if (!has(data, 'id') && Object.keys(data).length && Object.values(data).every(isObject)) return 'looks';
@@ -577,7 +662,9 @@ export function loadRecipes(folder, { catalog = loadCatalog(path.join(folder, '.
   const files = new Map();
   const support = new Map();
   const owed = new Set();
+  const outside = new Set();
   const families = new Map();
+  let scopes;
   let defaults;
   catalog.problems?.forEach((message) => report('token_catalog', message));
 
@@ -597,6 +684,10 @@ export function loadRecipes(folder, { catalog = loadCatalog(path.join(folder, '.
       if (truthy(row?.card) && truthy(row.link) && truthy(row.reason)) owed.add(`${row.card} ${row.link}`);
       else report(file, 'each owed link needs a card, a link and a reason');
     }
+    for (const row of or(data?.scopes, [])) {
+      if (['card', 'property', 'link', 'reason'].every((line) => truthy(row?.[line]))) outside.add(`${row.card} ${row.property} ${row.link}`);
+      else report(file, 'each use outside its scope needs a card, a property, a link and a reason');
+    }
     for (const [family, reasons] of Object.entries(or(data?.families, {}))) {
       if (!isObject(reasons) || !Object.values(reasons).every(truthy)) report(file, `${family}: each value that no card uses needs a reason`);
       families.set(family, reasons);
@@ -613,6 +704,7 @@ export function loadRecipes(folder, { catalog = loadCatalog(path.join(folder, '.
     const { data } = parsed;
     const kind = kindOf(file, data);
     if (kind === 'defaults') { defaults = data; files.set('defaults', file); } else if (kind === 'allowed') allow(file, data);
+    else if (kind === 'scopes') scopes = readScopes(data);
     else if (kind === 'looks') {
       for (const [name, look] of Object.entries(data)) add(looks, `${LOOKS}${name}`, file, { look }, 'looks');
     } else if (typeof data?.id !== 'string') report(file, `no id. A ${kind} is a map with an id`);
@@ -623,7 +715,7 @@ export function loadRecipes(folder, { catalog = loadCatalog(path.join(folder, '.
     }
   }
   if (entries.length) {
-    for (const file of [...SUPPORT, DEFAULTS, ALLOWED]) if (!entries.some((entry) => entry.name === file)) report(file, 'this file of the format is missing');
+    for (const file of [...SUPPORT, DEFAULTS, ALLOWED, SCOPES]) if (!entries.some((entry) => entry.name === file)) report(file, 'this file of the format is missing');
   }
 
   const rows = (file) => csvRows(support.get(file) ?? '').slice(1);
@@ -644,6 +736,8 @@ export function loadRecipes(folder, { catalog = loadCatalog(path.join(folder, '.
     groups: catalog.groups,
     pieceLines,
     owed,
+    outside,
+    scopes,
     families,
   };
   const lib = new Map([...cards, ...pieces, ...looks, ['defaults', defaults ?? {}]]);
@@ -730,14 +824,10 @@ function insideFunctions(text, raw, number) {
     const match = opening.exec(text);
     if (!match) { out += text[index]; index += 1; continue; }
     const start = opening.lastIndex;
-    let close = start;
-    for (let depth = 1; depth; close += 1) {
-      if (close >= text.length) throw new Error(`unclosed bracket in ${text}`);
-      if (text[close] === '(') depth += 1;
-      if (text[close] === ')') depth -= 1;
-    }
+    const close = closing(text, start);
+    if (close < 0) throw new Error(`unclosed bracket in ${text}`);
     const name = match[1];
-    const inside = splitOutsideBrackets(text.slice(start, close - 1), ',').map((argument, position) => {
+    const inside = splitOutsideBrackets(text.slice(start, close), ',').map((argument, position) => {
       const words = splitOutsideBrackets(argument.trim(), ' ').filter(Boolean);
       const mix = name === 'color-mix';
       const unit = name === 'linear-gradient' && !position ? 'deg' : '%';
@@ -747,7 +837,7 @@ function insideFunctions(text, raw, number) {
       return insideFunctions(converted.join(' '), raw, number);
     });
     out += `${name}(${inside.join(', ')})`;
-    index = close;
+    index = close + 1;
   }
   return out;
 }

@@ -1,0 +1,139 @@
+[
+  {
+    "card": "overlays.shared.alert-permission",
+    "platform": "desktop",
+    "lifecycle": "promoted",
+    "date": "2026-12-26",
+    "words": "The permission alert is good visually. [...] YEs to 1, 2, and 3! [...] i do want to have the status updated to canon for sure in the canon",
+    "agent": "chief-pm",
+    "session": "6c1a033a-4074-417f-b2e1-f52a920ee0c5",
+    "commit": "be6bd002931f7e603e019f6f7c731f2babcffed5",
+    "pull_request": "https://github.com/Nova-Caelum/Caelos-DesignSystem/pull/247",
+    "evidence": [
+      {
+        "where": "AgentSecretBase/workspace/caelos-launch/component-systemization/build/input/TextField_SignOff_2026-12-26_2.html",
+        "shows": "the page that Daniel used, built from this commit"
+      },
+      {
+        "where": "AgentSecretBase/workspace/caelos-launch/component-systemization/misc/daniel-picks.json",
+        "shows": "his answers: 2 is both Alert recipes"
+      },
+      {
+        "where": "AgentSecretBase/workspace/caelos-launch/component-systemization/build/alert/baseline",
+        "shows": "the look that Daniel approved before, measured"
+      },
+      {
+        "where": "https://github.com/Nova-Caelum/Caelos-DesignSystem/commit/c4f05f0387bee224c8f2220168a8a98fd0cf6e2a",
+        "shows": "the same cards and built files on main"
+      }
+    ],
+    "fingerprint": {
+      "card": "5ba6f9d4affa94b0dff757b9fdae98e1c4378688377055dc16dc61494aa836ab",
+      "files": {
+        "generated/components/desktop/AlertPermission.css": "5d77d89c98aec056cfd4fab26a5879f3b2e9b4d0172a46b5d89dd63e3681ded7",
+        "generated/components/desktop/AlertPermission.tsx": "809050319d22b38d2fe8022a9e03c13bce6440bc1cd29b76b7e936236d6d6c45",
+        "generated/components/desktop/Button.css": "3e1de45a4f290c475ca87b39291b2dfed2f77142573a0d37c449884efefa1079",
+        "generated/components/desktop/Button.tsx": "eb2dfb47e178fa820b37070b20845fb5b5d7ec81f2202c3f0e0f90d53a09914b",
+        "generated/components/desktop/Icon.css": "de85ba615c32006522e67aaea7c88e33f4ed11e457feb2af6fed6580ff4c41bf",
+        "generated/components/desktop/Icon.tsx": "48a092f8bb11c503c606534cc7b6fe2cae058955e4b13332eead64841d7a3152",
+        "generated/components/desktop/Input.css": "c9b2ab71561d0bfe322f7ba5ca0c8531d9e8fe89a33e473f816b6b7977a50a03",
+        "generated/components/desktop/Input.tsx": "6601a6075e55354a98161cae5857585d8697f90c71ce1f2a07a86dd4d42905e0",
+        "src/behavior/message-box.ts": "f81ec703fcd0b736dc7c27877c138608e204d6f13d9422e5c994032e805fc497",
+        "src/behavior/overlays.shared.alert-permission.ts": "27387d5e6f4579ebdd780eb6d6041b0a69cd2a43e1ed98dae730ec297f11f702"
+      },
+      "drawings": {
+        "Command": "1ea076e7a99ff1e90d1781a9842bdae2001bd65a2b56457dd5f3d927da3303b2",
+        "CornerDownLeft": "af3235b5a4be4b216970fa14bedcfae8f1966901c88f7d1f29efba07851e5119",
+        "KeyRound": "d14ae228e3939ab32014320532c40dc0db4285f7646126b2e433d708b36bc822"
+      },
+      "values": "f609718f5adfe8fe41e6a39be17477edc8146ca0c72fa017bd534102cd6bc53c"
+    }
+  },
+  {
+    "card": "overlays.shared.alert-question",
+    "platform": "desktop",
+    "lifecycle": "promoted",
+    "date": "2026-12-26",
+    "words": "Okay! the question card looks good. [...] YEs to 1, 2, and 3! [...] i do want to have the status updated to canon for sure in the canon",
+    "agent": "chief-pm",
+    "session": "6c1a033a-4074-417f-b2e1-f52a920ee0c5",
+    "commit": "be6bd002931f7e603e019f6f7c731f2babcffed5",
+    "pull_request": "https://github.com/Nova-Caelum/Caelos-DesignSystem/pull/247",
+    "evidence": [
+      {
+        "where": "AgentSecretBase/workspace/caelos-launch/component-systemization/build/input/TextField_SignOff_2026-12-26_2.html",
+        "shows": "the page that Daniel used, built from this commit"
+      },
+      {
+        "where": "AgentSecretBase/workspace/caelos-launch/component-systemization/misc/daniel-picks.json",
+        "shows": "his answers: 2 is both Alert recipes"
+      },
+      {
+        "where": "AgentSecretBase/workspace/caelos-launch/component-systemization/build/alert/baseline",
+        "shows": "the look that Daniel approved before, measured"
+      },
+      {
+        "where": "https://github.com/Nova-Caelum/Caelos-DesignSystem/commit/c4f05f0387bee224c8f2220168a8a98fd0cf6e2a",
+        "shows": "the same cards and built files on main"
+      }
+    ],
+    "fingerprint": {
+      "card": "763c60cef266df1a8ade94e6febe740722a0130f754ea14089275996972cd979",
+      "files": {
+        "generated/components/desktop/AlertQuestion.css": "a75cbd72a08fb2477b036e461fd7d51d6ec4f9fd17ffab3a4b2bbfd800e43da1",
+        "generated/components/desktop/AlertQuestion.tsx": "ed56f9803ec55c44fad63f3044ad6d3ce442ccb75c469a4cd732463630d4f36a",
+        "generated/components/desktop/Button.css": "3e1de45a4f290c475ca87b39291b2dfed2f77142573a0d37c449884efefa1079",
+        "generated/components/desktop/Button.tsx": "eb2dfb47e178fa820b37070b20845fb5b5d7ec81f2202c3f0e0f90d53a09914b",
+        "generated/components/desktop/ButtonAnswer.css": "77b6baea0cdc7e277e76b1c656038dd45ee70a28a99162627e7bb1910bc92857",
+        "generated/components/desktop/ButtonAnswer.tsx": "900bdc2ad10c77b932956cc73cbd8308c62dd43fc74d5c6dbcd98b36b70310ca",
+        "generated/components/desktop/Icon.css": "de85ba615c32006522e67aaea7c88e33f4ed11e457feb2af6fed6580ff4c41bf",
+        "generated/components/desktop/Icon.tsx": "48a092f8bb11c503c606534cc7b6fe2cae058955e4b13332eead64841d7a3152",
+        "generated/components/desktop/Input.css": "c9b2ab71561d0bfe322f7ba5ca0c8531d9e8fe89a33e473f816b6b7977a50a03",
+        "generated/components/desktop/Input.tsx": "6601a6075e55354a98161cae5857585d8697f90c71ce1f2a07a86dd4d42905e0",
+        "src/behavior/message-box.ts": "f81ec703fcd0b736dc7c27877c138608e204d6f13d9422e5c994032e805fc497",
+        "src/behavior/overlays.shared.alert-question.ts": "eb9ea6e0961e320136762ba05c6235f48ad19ddfa8fb1633bc6d3b0ad90c618b"
+      },
+      "drawings": {
+        "Check": "4c2f538449f6c4cc615de78ecdf00036ae2353b235e2b9b7c5df090d0688f8e0",
+        "ChevronLeft": "ab32613d85c840fd48431a58d88cc5c3bd97d72de98e0642a773e09d69a5c6e5",
+        "ChevronRight": "fdbe6fc1b2bf9c73d91c5a4de28fcf9b6eba6ccfb904ec317f3b8695f476f544",
+        "MessageCircleQuestion": "a0541dbb0db3b7771628d576c64877289b16902e9dedfd3a169b6436094c2fac"
+      },
+      "values": "eaf2e67702330160de29d2a6d4c7bf635ddf6e60066cb407aee7bde174352553"
+    }
+  },
+  {
+    "card": "controls.shared.input",
+    "platform": "desktop",
+    "lifecycle": "promoted",
+    "date": "2026-12-26",
+    "words": "YEs to 1, 2, and 3!",
+    "agent": "chief-pm",
+    "session": "6c1a033a-4074-417f-b2e1-f52a920ee0c5",
+    "commit": "be6bd002931f7e603e019f6f7c731f2babcffed5",
+    "pull_request": "https://github.com/Nova-Caelum/Caelos-DesignSystem/pull/247",
+    "evidence": [
+      {
+        "where": "AgentSecretBase/workspace/caelos-launch/component-systemization/build/input/TextField_SignOff_2026-12-26_2.html",
+        "shows": "the page that Daniel used, built from this commit"
+      },
+      {
+        "where": "AgentSecretBase/workspace/caelos-launch/component-systemization/misc/daniel-picks.json",
+        "shows": "his answers: 1 is the text field itself"
+      },
+      {
+        "where": "https://github.com/Nova-Caelum/Caelos-DesignSystem/commit/c4f05f0387bee224c8f2220168a8a98fd0cf6e2a",
+        "shows": "the same cards and built files on main"
+      }
+    ],
+    "fingerprint": {
+      "card": "d246f5bcce2e1dbf320a8bddb21fe2c2dfe680899d5330c09337d4080ff7d447",
+      "files": {
+        "generated/components/desktop/Input.css": "c9b2ab71561d0bfe322f7ba5ca0c8531d9e8fe89a33e473f816b6b7977a50a03",
+        "generated/components/desktop/Input.tsx": "6601a6075e55354a98161cae5857585d8697f90c71ce1f2a07a86dd4d42905e0"
+      },
+      "drawings": {},
+      "values": "0c74b1524db75cafaa9a1873e19221615e15f33ae31f752d3d0a63ee7ce57eb2"
+    }
+  }
+]

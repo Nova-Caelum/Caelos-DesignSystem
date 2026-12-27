@@ -3,7 +3,7 @@ isVariantOf: none
 description: One line that a person types in. Its label is above it, or only a screen reader hears it. A description can be below it. Hover turns the words blue. While the keyboard is in it, the words are cream and the field glows.
 tier: 2
 platform: desktop
-lifecycle: draft
+lifecycle: promoted
 
 slots:                      # what goes inside. Different on each field. What a person types is not a slot: it belongs to the app
   label:       { part: label, accepts: [text], min: 1, max: 1 }

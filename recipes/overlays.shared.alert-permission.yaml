@@ -3,7 +3,7 @@ isVariantOf: overlays.shared.alert   # its family. Only a link: nothing is copie
 description: The card that pops up above the message box when an agent needs your permission. It says what the agent wants to do, why, and the exact command. Below are three buttons, Deny, Clarify and Allow. It is dark with a warm amber glow.
 tier: 3
 platform: desktop
-lifecycle: draft
+lifecycle: promoted
 
 slots:                      # what goes inside. Different on each Permission Alert
   title:       { part: title, accepts: [text], min: 1, max: 1 }

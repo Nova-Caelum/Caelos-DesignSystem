@@ -1,7 +1,9 @@
 // The page of the recipe cards: each card as it is written for each platform, or the reason why it is not.
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { cardAudit } from '../atelier-engine/lib/card-audit.mjs';
 import { camel, cardIn, entries, listOf, must, nameOf, takesOne, toProps } from '../atelier-engine/lib/card-parts.mjs';
+import { lastSignoffs, signoffsFile } from '../atelier-engine/lib/card-signoffs.mjs';
 import { loadCatalog, loadRecipes } from '../atelier-engine/lib/recipe.mjs';
 import { readCatalogDirectory } from '../atelier-engine/steps/openeasel-template.mjs';
 
@@ -53,7 +55,8 @@ export function readCards(directory, cards) {
   const root = path.dirname(directory);
   const recipes = loadRecipes(path.join(root, 'recipes'), { catalog: loadCatalog(directory) });
   const audit = cardAudit({ root, catalog: readCatalogDirectory(directory) });
-  return { recipes, audit, ...cards };
+  const log = path.join(root, signoffsFile);
+  return { recipes, audit, signoffs: lastSignoffs(existsSync(log) ? JSON.parse(readFileSync(log, 'utf8')) : []), ...cards };
 }
 
 // The states of one written card, each with the props that show it: what the component must have, and the state.
@@ -65,10 +68,12 @@ export function liveCard({ recipes, audit, written }, id) {
   return { componentName: `${found.platform}/${found.name}`, states: statesOf(card).map((state) => [state, { ...props, ...fromApp(audit, id), ...showing(card, state) }]) };
 }
 
-export function cardsPage({ recipes, audit, written, notBuilt }, sourceUrl) {
+export function cardsPage({ recipes, audit, signoffs, written, notBuilt }, sourceUrl) {
   const familyOf = (id, platform) => {
     const card = recipes.cards.get(id);
-    return { card, path: `${platform}.${id}`, title: nameOf(card), lifecycle: card.lifecycle, states: [], cards: {}, recipe: '{}', incomplete: false };
+    const signed = card.lifecycle === 'promoted' ? signoffs.get(`${id} on ${platform}`) : undefined;
+    const canon = signed && { since: signed.date, href: `${sourceUrl}/${signoffsFile}` };
+    return { card, path: `${platform}.${id}`, title: nameOf(card), lifecycle: card.lifecycle, ...(canon && { canon }), states: [], cards: {}, recipe: '{}', incomplete: false };
   };
   function builtRows({ card: id, platform, name, glyphsLeftOut }) {
     const { card, ...family } = familyOf(id, platform);
