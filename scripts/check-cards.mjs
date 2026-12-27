@@ -20,7 +20,8 @@ const notBuiltFile = `${catalog}/cards-not-built.json`;
 const readmeFile = 'recipes/README.md';
 const wordsFile = 'recipes/words.csv';
 const allowedFile = 'recipes/allowed.yaml';
-const ruleFiles = [readmeFile, 'recipes/aria-names.txt', 'recipes/css-properties.txt'];
+const scopesFile = 'recipes/scopes.yaml';
+const ruleFiles = [readmeFile, 'recipes/aria-names.txt', 'recipes/css-properties.txt', scopesFile];
 const rules = 'The rules are in recipes/README.md.';
 
 // The catalog fields that are status, provenance or plain values. Every other field on a catalog node

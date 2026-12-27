@@ -15,6 +15,9 @@ const LOOKS = 'primitives.shared.layerStyles.';
 const SUPPORT = ['README.md', 'words.csv', 'pieces.csv', 'aria-names.txt', 'css-properties.txt'];
 const DEFAULTS = 'defaults.yaml';
 const ALLOWED = 'allowed.yaml';
+// Which foundation values each property takes. It arrives after this line, because the check on main reads a new file
+// in this folder as a card until main knows its name.
+const SCOPES = 'scopes.yaml';
 // The lines a shared piece may hold. A piece is not a second way to write a component.
 const PIECE = ['id', 'description', 'tier', 'styles', 'needs-from-host'];
 
@@ -604,7 +607,7 @@ export function loadRecipes(folder, { catalog = loadCatalog(path.join(folder, '.
   };
   for (const entry of entries) {
     const file = entry.name;
-    if (file === '.DS_Store') continue;
+    if (file === '.DS_Store' || (file === SCOPES && entry.isFile())) continue;
     if (!entry.isFile()) { report(file, `${entry.isSymbolicLink() ? 'a symlink' : 'a folder'} is not allowed in the recipes folder`); continue; }
     if (SUPPORT.includes(file)) { support.set(file, readFileSync(path.join(folder, file), 'utf8')); continue; }
     if (!file.endsWith('.yaml')) { report(file, 'not part of the recipe format; a card is one YAML file named <id>.yaml'); continue; }
