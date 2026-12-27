@@ -708,6 +708,12 @@
       "variantContentFingerprints": {},
       "variants": {}
     },
+    "base.size.px-15": {
+      "contentFingerprint": "1cb6b4eadb651867f69f501232d9448065b43a77899161c47e0c08aa29513bb6",
+      "fingerprint": "32fe088328fb28af72df27ad87b8d300a400634f2ee7ba295b9be4e16becd2cc",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
     "base.size.px-16": {
       "contentFingerprint": "7826fff13fd42bbaa1ea0e75cefb4000039b2365f4502278afef8542679ec2ea",
       "fingerprint": "5e3bc2848529f12535396738921397b692a163b65db9c0c4d0e30590fab927f2",

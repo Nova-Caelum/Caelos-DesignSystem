@@ -34,27 +34,6 @@ scopes:
 
 # Design values that a card writes by hand, each as the check names it. This list may only get shorter.
 written-by-hand:
-  - card: controls.shared.button
-    line: "fixed anatomy root border: 1px solid transparent"
-    reason: Daniel said yes to a link on 2026-12-26. The catalog has the width as base.border.px-1
-  - card: controls.shared.button
-    line: "fixed rules icon width: 15px"
-    reason: Daniel said yes to a link on 2026-12-26. 15px gets a name in the catalog
-  - card: controls.shared.button
-    line: "fixed rules icon height: 15px"
-    reason: Daniel said yes to a link on 2026-12-26. 15px gets a name in the catalog
-  - card: controls.shared.button-answer
-    line: "fixed anatomy root border: 1px solid transparent"
-    reason: Daniel said yes to a link on 2026-12-26. The catalog has the width as base.border.px-1
-  - card: controls.shared.button-answer
-    line: "fixed anatomy checkmark width: 15px"
-    reason: Daniel said yes to a link on 2026-12-26. 15px gets a name in the catalog
-  - card: controls.shared.button-answer
-    line: "fixed anatomy checkmark height: 15px"
-    reason: Daniel said yes to a link on 2026-12-26. 15px gets a name in the catalog
-  - card: primitives.shared.menuFeather
-    line: "primitives.shared.menuFeather styles ::before inset: 1px 0"
-    reason: the catalog has it as base.space.px-1, and it is not linked yet
   - card: overlays.shared.alert-permission
     line: "fixed anatomy title flex: 1 1 12rem"
     reason: the least room that the title keeps before the tag moves to the next line. The catalog has no value for it

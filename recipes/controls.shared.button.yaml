@@ -32,7 +32,7 @@ fixed:                      # the same on every Button
       height: "{base.size.px-44}"
       padding: "{base.space.px-8} {base.space.px-15}"
       gap: "{base.space.px-8}"
-      border: 1px solid transparent
+      border: "{base.border.px-1} solid transparent"
       border-radius: "{base.radius.md}"
     icon:              # slot
       component: primitives.shared.icon
@@ -80,7 +80,7 @@ fixed:                      # the same on every Button
 
   rules:
     # The space between letters and words goes with the size of the words, so the label says it again.
-    - { id: medium,         when: { size: md }, root: { height: "{base.size.px-32}", padding: "{base.space.px-8} {base.space.px-16}", border-radius: "{base.radius.px-10}" }, icon: { width: 15px, height: 15px }, label: { font-size: "{base.type.size.px-13}", line-height: "{base.type.line.px-19-5}", letter-spacing: "{base.type.tracking.ui}", word-spacing: "{base.type.word-spacing.ui}" } }
+    - { id: medium,         when: { size: md }, root: { height: "{base.size.px-32}", padding: "{base.space.px-8} {base.space.px-16}", border-radius: "{base.radius.px-10}" }, icon: { width: "{base.size.px-15}", height: "{base.size.px-15}" }, label: { font-size: "{base.type.size.px-13}", line-height: "{base.type.line.px-19-5}", letter-spacing: "{base.type.tracking.ui}", word-spacing: "{base.type.word-spacing.ui}" } }
     - { id: medium-primary, when: { size: md, variant: primary }, label: { font-size: "{base.type.size.px-10-5}", font-weight: "{base.type.weight.semibold-plus}", letter-spacing: "{base.type.tracking.ui-primary}" } }
     - { id: medium-text,    when: { size: md, variant: text }, root: { padding: "{base.space.px-8}" } }
     - { id: icon-only,      when: { isLabelHidden: true }, root: { width: "{base.size.px-44}", padding: 0 }, label: { display: none } }

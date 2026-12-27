@@ -38,7 +38,7 @@
   height: var(--base-size-px-44);
   padding: var(--base-space-px-8) var(--base-space-px-15);
   gap: var(--base-space-px-8);
-  border: 1px solid transparent;
+  border: var(--base-border-px-1) solid transparent;
   border-radius: var(--base-radius-md);
 }
 .caelos-desktop-button__keyboard-shortcut {
@@ -179,7 +179,7 @@
   color: var(--primitives-shared-typography-tone-dim);
 }
 .caelos-desktop-button:where([data-danger]) {
-  border: 1px solid transparent;
+  border: var(--base-border-px-1) solid transparent;
   box-shadow: none;
   color: var(--sys-color-danger);
   background-color: color-mix(in srgb, var(--sys-color-danger) calc(var(--base-opacity-fraction-36-of-255) * 100%), transparent);
@@ -197,20 +197,20 @@
   box-shadow: 0 0 var(--base-blur-px-12) color-mix(in srgb, var(--sys-color-danger) calc(var(--base-opacity-fraction-36-of-255) * 100%), transparent);
 }
 .caelos-desktop-button:where([data-danger]):where(:is(:active, [data-state="pressed"]):not(:disabled)) {
-  border: 1px solid transparent;
+  border: var(--base-border-px-1) solid transparent;
   box-shadow: none;
   color: var(--sys-color-danger);
   background-color: color-mix(in srgb, var(--sys-color-danger) calc(var(--base-opacity-fraction-36-of-255) * 100%), transparent);
 }
 .caelos-desktop-button:where([data-danger]):where([data-success]) {
   background-color: transparent;
-  border: 1px solid transparent;
+  border: var(--base-border-px-1) solid transparent;
   box-shadow: none;
   color: var(--sys-color-success);
 }
 .caelos-desktop-button:where([data-danger]):where(:disabled) {
   background-color: transparent;
-  border: 1px solid transparent;
+  border: var(--base-border-px-1) solid transparent;
   box-shadow: none;
   color: var(--primitives-shared-typography-tone-dim);
 }
@@ -220,8 +220,8 @@
   border-radius: var(--base-radius-px-10);
 }
 :where(.caelos-desktop-button[data-size="md"]) .caelos-desktop-button__icon.caelos-desktop-button__icon {
-  width: 15px;
-  height: 15px;
+  width: var(--base-size-px-15);
+  height: var(--base-size-px-15);
 }
 :where(.caelos-desktop-button[data-size="md"]) .caelos-desktop-button__label {
   font-size: var(--base-type-size-px-13);

@@ -2483,6 +2483,24 @@
         },
         "$description": "Reusable size value. Original applications and evidence are retained in provenance."
       },
+      "px-15": {
+        "$type": "dimension",
+        "$value": {
+          "value": 15,
+          "unit": "px"
+        },
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "platform": "desktop",
+            "decision": "Daniel 2026-12-26: \"yes, add 15px as a named size\" (named_15px_and_typed_values_yes_2026_12_26)",
+            "family": "base.size",
+            "figmaName": "size/px-15",
+            "formerPaths": []
+          }
+        }
+      },
       "px-36": {
         "$type": "dimension",
         "$value": {
