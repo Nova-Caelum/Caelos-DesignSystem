@@ -411,7 +411,7 @@ function readScopes(data) {
 // Follow a link to the foundation value that it stands for. Null when it is more than one link, or has a number of its own.
 export function foundation(link, values) {
   if (link.startsWith('base.')) return link;
-  const next = /^\{([\w.-]+)\}$/.exec(values.get(link).v)?.[1];
+  const next = /^\{([\w.-]+)\}$/.exec(values.get(link)?.v)?.[1];
   return next ? foundation(next, values) : null;
 }
 
@@ -471,7 +471,10 @@ function* written(object, key = null) {
     for (const [name, item] of Object.entries(object)) {
       // The sentence, not the part with that name.
       if (name === 'description' && typeof item === 'string') continue;
-      if (!['id', 'textContent', 'props', 'slots', 'contains', 'component', 'layerStyle', 'trigger'].includes(name)) yield* written(item, name);
+      // `max` of the space around the card is a max-width.
+      if (key === 'when' && name === 'container' && isObject(item)) {
+        for (const [edge, size] of Object.entries(item)) yield* written(size, `${edge}-width`);
+      } else if (!['id', 'textContent', 'props', 'slots', 'contains', 'component', 'layerStyle', 'trigger'].includes(name)) yield* written(item, name);
     }
   } else if (typeof object === 'string' || typeof object === 'number') yield [key, String(object)];
 }
