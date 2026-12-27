@@ -9,6 +9,8 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
+// The commit hook names the folder of the commit's own index here. Each folder in these tests has an index of its own.
+delete process.env.CAELOS_CATALOG_GIT_ROOT;
 const builder = path.join(root, 'scripts/build-lock.mjs');
 const generatedCheck = path.join(root, 'scripts/check-generated.mjs');
 const generator = path.join(root, 'scripts/generate-components.mjs');
@@ -481,7 +483,7 @@ test('(i) check:generated fails closed when the build fails', (t) => {
   assert.match(`${result.stdout}\n${result.stderr}`, /planted build failure/u);
 });
 
-test('(k) check:generated skips a candidate tree without running its build', (t) => {
+test('(k) check:generated refuses a candidate with none of the programs of main, and does not run its build', (t) => {
   const work = workspace(t);
   assert.equal(build(work).status, 0);
   writeFileSync(path.join(work.cwd, 'package.json'), `${JSON.stringify({
@@ -490,12 +492,10 @@ test('(k) check:generated skips a candidate tree without running its build', (t)
   }, null, 2)}\n`);
 
   const result = command(work.cwd, process.execPath, [generatedCheck, '--candidate', work.cwd]);
-  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
-  assert.equal(
-    result.stdout,
-    'check:generated: candidate lock matches trusted rebuild; component outputs skipped\n',
-  );
-  assert.equal(result.stderr, '');
+  assert.equal(result.status, 1, `${result.stdout}\n${result.stderr}`);
+  assert.equal(result.stdout, 'check:generated: candidate lock matches trusted rebuild\n');
+  assert.match(result.stderr, /the branch is old: bring the branch up to date with main/u);
+  assert.doesNotMatch(result.stderr, /candidate build ran/u);
 });
 
 test('(l) check:generated rejects a missing candidate directory with exit 2', (t) => {

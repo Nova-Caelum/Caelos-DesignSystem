@@ -1,15 +1,44 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, lstatSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
+import { lstatSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { buildLock } from './build-lock.mjs';
-import { differingBuilderFiles } from './builder-files.mjs';
+import { COMPONENT_BUILDER, builderFiles, checkFiles, differingBuilderFiles, differingCheckFiles } from './builder-files.mjs';
 
 const generatedDirectory = 'generated';
 const lockFile = 'token_catalog/versions.lock.json';
 const trustedRoot = fileURLToPath(new URL('..', import.meta.url));
+
+// Each program of build:all in its order, the folder of its files, and how main runs it on the data of a candidate.
+const BUILDS = [
+  {
+    program: 'style-dictionary.config.mjs',
+    folder: 'generated/',
+    how: (candidate, out) => ({ cwd: candidate, env: { CAELOS_TOKEN_SOURCES: '', CAELOS_TOKEN_OUTPUT: path.join(out, 'generated') } }),
+  },
+  {
+    program: 'scripts/generate-slot-paint.mjs',
+    folder: 'generated/slots/',
+    how: (candidate, out) => ({ args: ['--catalog', path.join(candidate, 'token_catalog'), '--out', path.join(out, 'generated/slots')] }),
+  },
+  {
+    program: COMPONENT_BUILDER,
+    folder: 'generated/components/',
+    how: (candidate, out) => ({
+      args: ['--catalog', path.join(candidate, 'token_catalog'), '--templates', path.join(trustedRoot, 'templates'),
+        '--openeasel', path.join(out, 'openeasel'), '--out', path.join(out, 'generated/components')],
+    }),
+  },
+  {
+    program: 'scripts/generate-main-chat-icon.mjs',
+    folder: 'generated/icons/',
+    how: (candidate, out) => ({ args: ['--root', candidate, '--out', out] }),
+  },
+];
+// This check itself, and the program of the lock, which this check builds and compares apart. They write no file in generated/.
+const OTHER_PROGRAMS = ['scripts/check-generated.mjs', 'scripts/build-lock.mjs'];
 
 function candidateDirectory(args) {
   const index = args.indexOf('--candidate');
@@ -52,7 +81,9 @@ function generatedFiles(root) {
     }
   }
   try {
-    if (lstatSync(directory).isDirectory()) visit(directory);
+    // A link in its place would hide every file behind it from the comparison.
+    if (!lstatSync(directory).isDirectory()) throw new Error(`${generatedDirectory} is not a folder. Restore it, and run npm run build:all`);
+    visit(directory);
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
   }
@@ -139,49 +170,97 @@ function compareBuildToIndex(root, gitRoot, ownedGenerated) {
   return clean;
 }
 
-function cardFiles(root) {
-  return new Set(generatedFiles(root).filter((file) => /^generated\/components\/(?:desktop|mobile)\//u.test(file)));
+const cardFile = /^generated\/components\/(?:desktop|mobile)\//u;
+const builtFiles = (root) => generatedFiles(root).filter((file) => file.startsWith(`${generatedDirectory}/`));
+
+// The program that writes a file is the one with the longest folder. The tokens own every file that is in no other folder.
+const ownerOf = (file) => BUILDS.filter(({ folder }) => file.startsWith(folder)).sort((a, b) => b.folder.length - a.folder.length)[0];
+
+// Runs main's own program on the data of the candidate. A name or a path in that data can lead anywhere, so Node lets the
+// program write in the folder `out` only, and lets it start no other program.
+function buildAsMain({ program, how }, candidate, out) {
+  const { args = [], env, cwd = trustedRoot } = how(candidate, out);
+  const build = run(process.execPath, [
+    '--permission', '--allow-fs-read=*', `--allow-fs-write=${out}/*`, path.join(trustedRoot, program), ...args,
+  ], { cwd, env: { ...process.env, ...env }, encoding: 'utf8' });
+  if (build.status === 0) return;
+  throw new Error(program === COMPONENT_BUILDER
+    ? `main's builder cannot build the candidate's cards. Change the recipe card that is named below, run npm run build:all, and commit the result.\n${build.stderr}`
+    : `main's ${program} cannot build its files from this candidate. Correct what is named below in the catalog, run npm run build:all, and commit the result.\n${build.stderr}`);
 }
 
-// The card components, built again by this checkout's builder and templates. The candidate is only read.
-function compareCandidateComponents(candidate) {
-  const committed = cardFiles(candidate);
-  // A candidate from before the cards has no card to compare with.
-  if (!existsSync(path.join(candidate, 'recipes')) && !committed.size) {
-    console.log('check:generated: candidate lock matches trusted rebuild; component outputs skipped');
-    return true;
+// What is wrong with a file of the candidate, and the next step. Nothing when main builds the same file.
+function wrongFile(file, { committed, built, candidate, out }) {
+  const same = () => readFileSync(path.join(candidate, file)).equals(readFileSync(path.join(out, file)));
+  const build = 'run npm run build:all, and commit the result.';
+  if (cardFile.test(file)) {
+    const change = `Do not edit a component file. Change its recipe card or token, ${build}`;
+    if (!built.has(file)) return ['component file has no card', `Delete it, or write its recipe card in recipes/. Then ${build}`];
+    if (!committed.has(file)) return ['component file is missing', change];
+    return same() ? null : ['component file differs from what its card builds', change];
   }
+  if (!built.has(file)) return ['no build writes this file', 'Take it out. When a person wrote it, it belongs in src/, or it needs a card.'];
+  if (!committed.has(file)) return ['built file is missing', 'Run npm run build:all, and commit the result.'];
+  return same() ? null : ['built file differs from what main builds',
+    `Undo the edit. To change this file, change the catalog or the card that it comes from, ${build}`];
+}
+
+// The files in generated/, built again by this checkout's programs and templates. The candidate is only read.
+function compareCandidateFiles(candidate) {
   console.log('check:generated: candidate lock matches trusted rebuild');
-  const differing = differingBuilderFiles(trustedRoot, candidate);
-  if (differing.length) {
-    console.log(`check:generated: builder files differ from main's: ${differing.join(', ')}; the component files are checked on main after the merge`);
-    return true;
+  const known = [...BUILDS.map(({ program }) => program), ...OTHER_PROGRAMS];
+  const unknown = checkFiles(trustedRoot).programs.find((program) => !known.includes(program));
+  if (unknown) throw new Error(`build:all runs ${unknown}, and scripts/check-generated.mjs does not say how to run it on a candidate. Add it to BUILDS`);
+
+  // A program that the candidate changes is not judged here. Then only the job `unit` compares its files on the pull
+  // request, with the pull request's own check, so that check may not change too.
+  const changedBuilder = differingBuilderFiles(trustedRoot, candidate);
+  const changedCheck = differingCheckFiles(trustedRoot, candidate);
+  const forUnit = BUILDS.map((build) => {
+    const own = new Set(builderFiles(trustedRoot, build.program));
+    return {
+      ...build,
+      // A new file in templates/ is in no list of main's own files.
+      builder: build.program === COMPONENT_BUILDER ? changedBuilder : [...changedBuilder, ...changedCheck].filter((file) => own.has(file)),
+      check: changedCheck.filter((file) => !own.has(file)),
+    };
+  }).filter(({ builder }) => builder.length);
+  const refused = forUnit.filter(({ check }) => check.length);
+  if (refused.length) {
+    const { folder, builder, check } = refused.find(({ program }) => program === COMPONENT_BUILDER) ?? refused[0];
+    console.error(`check:generated: the builder of ${folder} and the check of its files both differ from main's:
+  builder: ${builder.join(', ')}
+  check: ${check.join(', ')}
+  When a builder changes, only the job unit can check the files that it writes, and it uses the check of this pull request. So the two may not change together.
+  Split it into two pull requests, the check first. When you did not change these files, the branch is old: bring the branch up to date with main.`);
+    return false;
   }
-  const temporary = mkdtempSync(path.join(tmpdir(), 'check-generated-cards-'));
+  for (const { folder, builder } of forUnit) {
+    console.log(`check:generated: builder files differ from main's: ${builder.join(', ')}; ${folder} is checked on main after the merge`);
+  }
+
+  const committed = new Set(builtFiles(candidate));
+  const builds = BUILDS.filter(({ program }) => !forUnit.some((item) => item.program === program));
+  const out = realpathSync(mkdtempSync(path.join(tmpdir(), 'check-generated-built-')));
   try {
-    const build = run(process.execPath, [path.join(trustedRoot, 'scripts/generate-components.mjs'),
-      '--catalog', path.join(candidate, 'token_catalog'), '--templates', path.join(trustedRoot, 'templates'),
-      '--openeasel', path.join(temporary, 'openeasel'), '--out', path.join(temporary, 'generated/components'),
-    ], { cwd: trustedRoot, encoding: 'utf8' });
-    if (build.status !== 0) {
-      throw new Error(`main's builder cannot build the candidate's cards. Change the recipe card that is named below, run npm run build:all, and commit the result.\n${build.stderr}`);
-    }
-    const built = cardFiles(temporary);
+    for (const build of builds) buildAsMain(build, candidate, out);
+    const built = new Set(builtFiles(out));
+    const files = [...new Set([...committed, ...built])].filter((file) => builds.includes(ownerOf(file))).sort();
     let clean = true;
-    for (const file of [...new Set([...committed, ...built])].sort()) {
-      const change = 'Do not edit a component file. Change its recipe card or token, ';
-      const [problem, next] = !built.has(file) ? ['component file has no card', 'Delete it, or write its recipe card in recipes/. Then ']
-        : !committed.has(file) ? ['component file is missing', change]
-          : readFileSync(path.join(candidate, file)).equals(readFileSync(path.join(temporary, file))) ? []
-            : ['component file differs from what its card builds', change];
-      if (!problem) continue;
-      console.error(`check:generated: ${problem}: ${file}\n  ${next}run npm run build:all, and commit the result.`);
+    for (const file of files) {
+      const wrong = wrongFile(file, { committed, built, candidate, out });
+      if (!wrong) continue;
+      console.error(`check:generated: ${wrong[0]}: ${file}\n  ${wrong[1]}`);
       clean = false;
     }
-    if (clean) console.log(`check:generated: ${built.size} component files match a build of the candidate's cards`);
+    if (clean) console.log(`check:generated: ${files.length} built files match what main builds from the candidate's cards and catalog`);
+    const causes = changedCheck.filter((file) => file === 'package-lock.json' || file.startsWith('package.json "build:'));
+    if (!clean && causes.length) {
+      console.error(`  This pull request also changes ${causes.join(', ')}. When that is what changed a built file, main cannot build the file: ask Daniel to look at the change and to merge it.`);
+    }
     return clean;
   } finally {
-    rmSync(temporary, { recursive: true, force: true });
+    rmSync(out, { recursive: true, force: true });
   }
 }
 
@@ -213,7 +292,7 @@ if (args.includes('--candidate')) {
     }
     if (!process.exitCode) {
       try {
-        if (!compareCandidateComponents(path.resolve(candidate))) process.exitCode = 1;
+        if (!compareCandidateFiles(path.resolve(candidate))) process.exitCode = 1;
       } catch (error) {
         console.error(`check:generated: ${error.message}`);
         process.exitCode = 1;
