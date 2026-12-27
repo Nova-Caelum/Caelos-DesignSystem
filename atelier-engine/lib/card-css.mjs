@@ -3,7 +3,7 @@
 import { surfaceShadows } from '../../src/tier-1/surface-shadows.mjs';
 import { goneWith, isMap, kebab, classOf, elementOf, list, POINTED } from './card-parts.mjs';
 import { tokenName } from './openeasel-lint.mjs';
-import { cssValue } from './recipe.mjs';
+import { cssValue, foundation } from './recipe.mjs';
 
 // The words on a part that are not CSS.
 const NOT_CSS = ['component', 'layerStyle', 'contains', 'slots', 'props', 'textContent', 'when'];
@@ -26,6 +26,14 @@ export function writeCss(model) {
     if (!recipes.catalog.values.has(link) && recipes.context.groups.has(link)) return surfaceShadows({ whole: link }, raw).whole;
     used.add(link);
     return `var(${tokenName(link.split('.'))})`;
+  };
+  // CSS reads no variable in a condition, so there the link becomes its number. After a change of the value, check:generated
+  // asks for a new build.
+  const asNumber = (where) => (link) => {
+    used.add(link);
+    const { value, unit } = recipes.catalog.values.get(foundation(link, recipes.catalog.values))?.v ?? {};
+    if (!unit) model.say(`${where}: {${link}} is not one size in the catalog. Link a size there, such as {base.size.px-240}`);
+    return `${value}${unit}`;
   };
   const number = (factors, unit) => {
     const types = factors.filter((factor) => factor.startsWith('{')).map((factor) => recipes.catalog.values.get(factor.slice(1, -1))?.t);
@@ -173,8 +181,7 @@ export function writeCss(model) {
   // ---- 4. the rules, from top to bottom
   for (const { id, when, lines: changed } of model.rules) {
     const around = when.filter(({ kind }) => kind === 'container').map(({ space }) => (
-      `@container ${className} ${Object.entries(space).map(([edge, size]) => `(${edge}-width: ${size})`).join(' and ')}`));
-    if (around.some((condition) => condition.includes('{'))) model.say(`rule ${id}: write the size of the container as a number. CSS cannot read a variable there`);
+      `@container ${className} ${Object.entries(space).map(([edge, size]) => `(${edge}-width: ${cssValue(`${edge}-width`, size, asNumber(`rule ${id}`))})`).join(' and ')}`));
     const copy = when.filter(({ kind }) => kind === 'copy');
     const onCard = when.filter(({ kind }) => kind !== 'copy' && kind !== 'container').map(test).join('');
     for (const [name, object] of changed) {
