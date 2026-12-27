@@ -101,39 +101,5 @@
       },
       "values": "eaf2e67702330160de29d2a6d4c7bf635ddf6e60066cb407aee7bde174352553"
     }
-  },
-  {
-    "card": "controls.shared.input",
-    "platform": "desktop",
-    "lifecycle": "promoted",
-    "date": "2026-12-26",
-    "words": "YEs to 1, 2, and 3!",
-    "agent": "chief-pm",
-    "session": "6c1a033a-4074-417f-b2e1-f52a920ee0c5",
-    "commit": "be6bd002931f7e603e019f6f7c731f2babcffed5",
-    "pull_request": "https://github.com/Nova-Caelum/Caelos-DesignSystem/pull/247",
-    "evidence": [
-      {
-        "where": "AgentSecretBase/workspace/caelos-launch/component-systemization/build/input/TextField_SignOff_2026-12-26_2.html",
-        "shows": "the page that Daniel used, built from this commit"
-      },
-      {
-        "where": "AgentSecretBase/workspace/caelos-launch/component-systemization/misc/daniel-picks.json",
-        "shows": "his answers: 1 is the text field itself"
-      },
-      {
-        "where": "https://github.com/Nova-Caelum/Caelos-DesignSystem/commit/c4f05f0387bee224c8f2220168a8a98fd0cf6e2a",
-        "shows": "the same cards and built files on main"
-      }
-    ],
-    "fingerprint": {
-      "card": "d246f5bcce2e1dbf320a8bddb21fe2c2dfe680899d5330c09337d4080ff7d447",
-      "files": {
-        "generated/components/desktop/Input.css": "c9b2ab71561d0bfe322f7ba5ca0c8531d9e8fe89a33e473f816b6b7977a50a03",
-        "generated/components/desktop/Input.tsx": "6601a6075e55354a98161cae5857585d8697f90c71ce1f2a07a86dd4d42905e0"
-      },
-      "drawings": {},
-      "values": "0c74b1524db75cafaa9a1873e19221615e15f33ae31f752d3d0a63ee7ce57eb2"
-    }
   }
 ]
