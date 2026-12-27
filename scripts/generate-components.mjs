@@ -488,3 +488,5 @@ if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === imp
     process.exitCode = 1;
   }
 }
+
+// A change of the builder.
