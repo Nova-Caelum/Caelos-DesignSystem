@@ -24,10 +24,10 @@ const FULL_ID = /^[a-z][a-z-]*(?:\.[A-Za-z][\w-]*){2}$/u;
 // can have.
 export function knownComponents(root = repositoryRoot) {
   const catalog = loadCatalog(path.join(root, 'token_catalog'));
-  const { cards, pieces, lib } = loadRecipes(path.join(root, 'recipes'), { catalog });
+  const { cards, pieces } = loadRecipes(path.join(root, 'recipes'), { catalog });
   const entries = new Set([...catalog.groups].filter((name) => FULL_ID.test(name)));
   const families = new Set([...entries, ...cards.keys()].map((id) => id.split('.').slice(0, 2).join('.')));
-  return { cards, pieces, lib, entries, families };
+  return { cards, pieces, entries, families };
 }
 
 const TIERS = ['base', 'primitives', 'controls', 'overlays', 'patterns', 'units', 'regions'];

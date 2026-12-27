@@ -166,27 +166,42 @@ test('a card that cannot be read is no pass', () => {
 const BUTTON = 'controls.shared.button';
 const button = (change) => ({ [`recipes/${BUTTON}.yaml`]: change(readFileSync(path.join(root, 'recipes', `${BUTTON}.yaml`), 'utf8')) });
 
-test('a card that was there keeps the lines that it had, and gains none', () => {
-  assert.match(button((text) => text)[`recipes/${BUTTON}.yaml`], /border: 1px solid transparent/);
-  assert.equal(check(candidate({})).status, 0);
-  const byHand = (line) => `recipes/${BUTTON}.yaml: ${line} is written by hand. Link the catalog value that says the same. When there is none, name the missing value to Daniel.`;
-  refused(button((text) => text.replace('border: 1px solid transparent', 'border: 2px solid transparent')), byHand('fixed anatomy root border: 2px solid transparent'));
-  refused(button((text) => text.replace(/^( *)border: 1px solid transparent$/m, '$&\n$1margin: 3px')), byHand('fixed anatomy root margin: 3px'));
+const ALERT = 'overlays.shared.alert-permission';
+const recipeText = (name) => readFileSync(path.join(root, 'recipes', name), 'utf8');
+const TITLE = 'fixed anatomy title flex: 1 1 12rem';
+const listed = (id, line) => `  - card: ${id}\n    line: "${line}"\n    reason: because\n`;
+const allowedWith = (...rows) => ({ 'recipes/allowed.yaml': recipeText('allowed.yaml').replace('\nwritten-by-hand:\n', `\nwritten-by-hand:\n${rows.join('')}`) });
+const byHandIn = (id, line) => BY_HAND(line).replace(ID, id);
+const NOT_THERE = (id, line) => `recipes/allowed.yaml: "written-by-hand" names a line that ${id} does not have: ${line}. Take the entry out, or correct it.`;
+
+test('a value written by hand is refused in a card that was there too, and only the list allows one', () => {
+  passes({});
+  const without = recipeText('allowed.yaml').replace(new RegExp(`  - card: ${ALERT}\\n    line: "${TITLE}"\\n    reason: .*\\n`), '');
+  assert.notEqual(without, recipeText('allowed.yaml'));
+  refused({ 'recipes/allowed.yaml': without }, byHandIn(ALERT, TITLE));
+  refused(button((text) => text.replace('gap: "{base.space.px-8}"', 'gap: 8px')), byHandIn(BUTTON, 'fixed anatomy root gap: 8px'));
+});
+
+test('the list allows one value on one line, once', () => {
+  const wider = { [`recipes/${ALERT}.yaml`]: recipeText(`${ALERT}.yaml`).replace('flex: 1 1 12rem', 'flex: 1 1 13rem') };
+  refused(wider, byHandIn(ALERT, 'fixed anatomy title flex: 1 1 13rem'), NOT_THERE(ALERT, TITLE));
+
+  const line = 'fixed rules icon width: 13px';
+  const rules = (...ids) => button((text) => text.replace('\n  rules:\n', `\n  rules:\n${ids.map((id) => `    - { id: ${id}, when: { size: md }, icon: { width: 13px } }\n`).join('')}`));
+  passes({ ...rules('one'), ...allowedWith(listed(BUTTON, line)) });
+  refused({ ...rules('one', 'two'), ...allowedWith(listed(BUTTON, line)) }, byHandIn(BUTTON, line));
+});
+
+test('an entry of the list that no card needs has to go', () => {
+  const line = 'fixed anatomy root padding: 13px';
+  refused(allowedWith(listed(BUTTON, line)), NOT_THERE(BUTTON, line));
+  refused(allowedWith(listed('controls.shared.nobody', line)), NOT_THERE('controls.shared.nobody', line));
 });
 
 test('a part called description is read like every other part', () => {
   const id = 'overlays.shared.alert-permission';
   const text = readFileSync(path.join(root, 'recipes', `${id}.yaml`), 'utf8').replace(/^( *)description: +# slot$/m, '$&\n$1  padding: 13px');
   refused({ [`recipes/${id}.yaml`]: text }, BY_HAND('fixed anatomy description padding: 13px').replace(ID, id));
-});
-
-test('the same line a second time is a new line', () => {
-  const again = (text) => text.replace(/^( *)(- \{ id: .*width: 15px.*\})$/m, (line, space, rule) => `${line}\n${space}${rule.replace(/id: [\w-]+/, 'id: again')}`);
-  const text = button(again)[`recipes/${BUTTON}.yaml`];
-  assert.equal(text.split('width: 15px').length, 3, 'the test wrote the rule twice');
-  const { status, text: words } = check(candidate({ [`recipes/${BUTTON}.yaml`]: text }));
-  assert.equal(status, 1, words);
-  assert.ok(linesAbout(words).some((line) => line.includes('icon width: 15px is written by hand')), words);
 });
 
 // ---------------------------------------------------------------- a new component
@@ -247,7 +262,7 @@ test('each card has a platform, because a card without one is not tested', () =>
 
 // ---------------------------------------------------------------- the shared looks
 
-test('a shared look gains no design value that is written by hand', () => {
+test('a shared look has no design value that is written by hand', () => {
   const recipe = (name) => readFileSync(path.join(root, 'recipes', name), 'utf8');
   const look = (file, change, ...lines) => {
     assert.notEqual(change(recipe(file)), recipe(file), file);
@@ -261,10 +276,6 @@ test('a shared look gains no design value that is written by hand', () => {
   refused(ink('13px'), byHand('layerStyles.yaml', 'primitives.shared.layerStyles.ink-rest look padding: 13px'));
   refused(margin('3px'), byHand('defaults.yaml', 'defaults spacing margin: 3px'));
   for (const change of [glass, ink, margin]) passes(change('"{base.space.px-8}"'));
-  // The feather has one from before, and it keeps it.
-  assert.match(recipe('primitives.shared.menuFeather.yaml'), /inset: 1px 0/);
-  refused(look('primitives.shared.menuFeather.yaml', (text) => text.replace('inset: 1px 0', 'inset: 2px 0')),
-    byHand('primitives.shared.menuFeather.yaml', 'primitives.shared.menuFeather styles ::before inset: 2px 0'));
 });
 
 test('a candidate from before the cards has nothing to check', () => {

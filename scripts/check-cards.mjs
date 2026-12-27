@@ -283,13 +283,24 @@ const ruleText = (file, bytes) => {
 const ownWords = (text) => new Set(csvRows(text).slice(1)
   .filter((row) => /^\s*ours/i.test(row.at(-1))).map(([word]) => word));
 
+// The lines that `others` does not have. The same line twice counts twice.
+export function missing(lines, others) {
+  const left = [...others];
+  return lines.filter((line) => {
+    const at = left.indexOf(line);
+    if (at >= 0) left.splice(at, 1);
+    return at < 0;
+  });
+}
+
 // The lists of allowed.yaml that may only shrink, as one line for each entry.
 const allowances = (text) => {
   const { data } = parseYaml(text);
-  const entries = (name) => (Array.isArray(data?.[name]) ? data[name] : []);
+  const entries = (name, line) => (Array.isArray(data?.[name]) ? data[name].map(line) : undefined);
   return {
-    owed: new Set(entries('owed').map((entry) => `${entry?.card} -> ${entry?.link}`)),
-    scopes: new Set(entries('scopes').map((entry) => `${entry?.card} ${entry?.property} -> ${entry?.link}`)),
+    owed: entries('owed', (entry) => `${entry?.card} -> ${entry?.link}`),
+    scopes: entries('scopes', (entry) => `${entry?.card} ${entry?.property} -> ${entry?.link}`),
+    'written-by-hand': entries('written-by-hand', (entry) => `${entry?.card} ${entry?.line}`),
   };
 };
 
@@ -332,11 +343,10 @@ function checkAgainstBase({ context, tree, atBase }, errors) {
   if (atBase.has(allowedFile) && isFile(allowedFile)) {
     const before = allowances(old(allowedFile).toString('utf8'));
     for (const [list, entries] of Object.entries(allowances(current(allowedFile).toString('utf8')))) {
-      // The list of scopes arrives together with the scopes.
-      if (list === 'scopes' && !atBase.has(scopesFile)) continue;
-      for (const entry of entries) {
-        if (!before[list].has(entry)) errors.push(`${allowedFile}: ${entry} was added to "${list}"; the list may only shrink`);
-      }
+      // A list arrives once. From then on it stays, so that it cannot come back longer.
+      if (!before[list]) continue;
+      if (!entries) errors.push(`${allowedFile}: the list "${list}" is missing; restore it, empty when nothing is on it`);
+      for (const entry of missing(entries ?? [], before[list])) errors.push(`${allowedFile}: ${entry} was added to "${list}"; the list may only shrink`);
     }
   }
 }
@@ -428,11 +438,13 @@ export function checkCards(values) {
   let cards = new Map();
   let owed = 0;
   let outside = 0;
+  let byHand = 0;
   if (cardsExpected) {
     const read = loadRecipes(path.join(context.candidate, 'recipes'), { catalog: loadCatalog(path.join(context.candidate, catalog)) });
     cards = read.cards;
     owed = read.context.owed.size;
     outside = read.context.outside.size;
+    byHand = [...read.context.byHand.values()].flat().length;
     for (const { file, message } of read.problems) {
       errors.push(`${file === 'token_catalog' ? file : `recipes/${file}`}: ${message}${nextStep(message, read)}`);
     }
@@ -450,15 +462,16 @@ export function checkCards(values) {
   }
   attempt(errors, () => checkAgainstBase({ context, tree, atBase }, errors));
   attempt(errors, () => checkNotBuilt({ context, tree, atBase, cards }, errors));
-  return { errors, older, owed, outside, cards: cards.size };
+  return { errors, older, owed, outside, byHand, cards: cards.size };
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    const { errors, older, owed, outside, cards } = checkCards(options(process.argv.slice(2), ['--base', '--candidate', '--git-root']));
+    const { errors, older, owed, outside, byHand, cards } = checkCards(options(process.argv.slice(2), ['--base', '--candidate', '--git-root']));
     console.log(`Older recipes left: ${older.entries} catalog entries, ${older.fields} fields (${olderFile}).`);
     console.log(`Links that still point up a tier: ${owed} (${allowedFile}).`);
     console.log(`Values in a place that they are not made for: ${outside} (${allowedFile}).`);
+    console.log(`Values that are written by hand: ${byHand} (${allowedFile}).`);
     if (errors.length) throw new Error([...errors.map((error) => `${error}.`), rules].join('\n'));
     console.log(`Recipe cards passed: ${cards} cards.`);
   } catch (error) {

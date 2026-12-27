@@ -298,6 +298,11 @@ test('a use on the list of allowed exceptions passes, and only that card, proper
   assert.match(found([/ {4}property: height\n/, '']), /each use outside its scope needs a card, a property, a link and a reason/);
 });
 
+test('each value on the list of values written by hand has a card, a line and a reason', (t) => {
+  const line = '    line: "fixed anatomy root z-index: 40"\n';
+  assert.deepEqual(after(t, 'allowed.yaml', line, ''), ['allowed.yaml: each value written by hand needs a card, a line and a reason']);
+});
+
 test('a card can link the time and the curve of a motion', (t) => {
   const motion = 'height: auto\n      transition-duration: "{base.motion.duration.ms-120}"\n      transition-timing-function: "{base.motion.easing.curve-0-0-0-58-1}"';
   assert.deepEqual(after(t, `${answer}.yaml`, 'height: auto', motion), []);

@@ -4,7 +4,8 @@
 //   no platform, because then nothing of it is tested    catalog-platform.mjs: serves
 //   a value that CSS does not have                       draft-check.mjs: wrongValues, in a real browser
 // in each card and each shared look:
-//   a design value written by hand, new since the base   draft-check.mjs: writtenByHand
+//   a design value written by hand that is not on the   draft-check.mjs: writtenByHand
+//   list written-by-hand of recipes/allowed.yaml
 // and in a card that the base does not have:
 //   an id that is not good for a new component           card-needs.mjs: wrongNewId
 //   a new component without Daniel's yes                 card-needs.mjs: lacksYes
@@ -22,7 +23,7 @@ import { serves } from '../atelier-engine/lib/catalog-platform.mjs';
 import { openBrowser, sheetOf, writtenByHand, wrongTop, wrongValues } from '../atelier-engine/lib/draft-check.mjs';
 import { loadRecipes } from '../atelier-engine/lib/recipe.mjs';
 import { readCatalog } from '../atelier-engine/steps/openeasel-template.mjs';
-import { allowancesFile, candidateFiles, parseAllowances } from './check-cards.mjs';
+import { allowancesFile, candidateFiles, missing, parseAllowances } from './check-cards.mjs';
 import { baseTree, createContext, guardBaseNone, options, readCandidateJson, treeFiles } from './check-recipes.mjs';
 
 // Some folders of the repository at `tree`, as files in a temporary folder that `read` gets.
@@ -36,16 +37,6 @@ export function withTree(tree, folders, context, read) {
     execFileSync('tar', ['-xf', archive, '-C', folder]);
     return read(folder);
   } finally { rmSync(folder, { recursive: true, force: true }); }
-}
-
-// The lines of `now` that `before` does not have. The same line twice counts twice.
-function gained(now, before) {
-  const left = [...before];
-  return now.filter((line) => {
-    const at = left.indexOf(line);
-    if (at >= 0) left.splice(at, 1);
-    return at < 0;
-  });
 }
 
 export async function checkLanding(values) {
@@ -74,12 +65,18 @@ export async function checkLanding(values) {
       // A wrong id says no tier.
       for (const { message, next } of wrongTop(card, { lifecycle: 'draft', ...(!wrongId && { tier: tierOf(id) }) })) say(id, message, next);
     }
-    for (const [id, recipe] of recipes.lib) {
-      // One file can hold many shared looks, so a line of a look starts with its name.
-      const where = recipes.cards.has(id) ? [] : [id];
-      for (const line of gained([...writtenByHand(recipe, where)], writtenByHand(design.lib.get(id) ?? {}, where))) {
-        say(id, `${line} is written by hand`, 'Link the catalog value that says the same. When there is none, name the missing value to Daniel');
-      }
+  }
+
+  const { byHand } = recipes.context;
+  for (const id of new Set([...recipes.lib.keys(), ...byHand.keys()])) {
+    // One file can hold many shared looks, so a line of a look starts with its name.
+    const lines = [...writtenByHand(recipes.lib.get(id) ?? {}, recipes.cards.has(id) ? [] : [id])];
+    const listed = byHand.get(id) ?? [];
+    for (const line of missing(lines, listed)) {
+      say(id, `${line} is written by hand`, 'Link the catalog value that says the same. When there is none, name the missing value to Daniel');
+    }
+    for (const line of missing(listed, lines)) {
+      errors.push(`recipes/allowed.yaml: "written-by-hand" names a line that ${id} does not have: ${line}. Take the entry out, or correct it.`);
     }
   }
 
