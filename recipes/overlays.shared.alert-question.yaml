@@ -3,7 +3,7 @@ isVariantOf: overlays.shared.alert   # its family. Only a link: nothing is copie
 description: The card that pops up above the message box when an agent needs you to pick an answer. The question is at the top. Below is a list of answers, and the last one is always Other. With several questions, it shows one at a time. It is dark see-through glass, without the amber light of the Permission card.
 tier: 3
 platform: desktop
-lifecycle: draft
+lifecycle: promoted
 
 slots:                      # what goes inside. Different on each Question Alert
   question: { part: question, accepts: [title, answer], min: 1 }   # no max: one copy for each question. Only one shows at a time
