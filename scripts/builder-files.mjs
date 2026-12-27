@@ -1,4 +1,4 @@
-// Two lists of files of this repo, read from the import lines each time and never typed: what the component builder
+// Two lists of files of this repo, read from the import lines each time and never typed: what a builder of generated/
 // runs, and what the job `unit` runs to check the built files. The candidate is only read.
 import { lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -28,13 +28,15 @@ function imported(root, entryPoints) {
   return Object.keys(metafile.inputs);
 }
 
-// The builder also loads templates/, by folder.
-export function builderFiles(root) {
-  return [...imported(root, ['scripts/generate-components.mjs']), ...filesBelow(root, 'templates')].sort();
+export const COMPONENT_BUILDER = 'scripts/generate-components.mjs';
+
+// The files of the component builder, which also loads templates/ by folder, or those of another program of build:all.
+export function builderFiles(root, program = COMPONENT_BUILDER) {
+  return [...imported(root, [program]), ...(program === COMPONENT_BUILDER ? filesBelow(root, 'templates') : [])].sort();
 }
 
-// The scripts of package.json that the check runs, and every file that they load, without the builder's own files.
-// The check starts build:all by itself. A line of another form stops the check, so that no program is left out.
+// The scripts of package.json that the check runs, their programs, and every file that these load, without the component
+// builder's own files. The check starts build:all by itself. A line of another form stops the check, so that no program is left out.
 export function checkFiles(root) {
   const lines = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).scripts;
   const scripts = ['check:generated', 'build:all'];
@@ -51,7 +53,7 @@ export function checkFiles(root) {
     }
   }
   const builder = new Set(builderFiles(root));
-  return { scripts, files: imported(root, programs).filter((file) => !builder.has(file)).sort() };
+  return { scripts, programs, files: imported(root, programs).filter((file) => !builder.has(file)).sort() };
 }
 
 // The bytes of a regular file, null for a link or a folder, and undefined when nothing is there.
