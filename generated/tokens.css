@@ -631,3 +631,5 @@
   --controls-shared-input-cloud-wash-end: var(--primitives-shared-cloud-wash-end);
   --controls-shared-input-focus-foreground: var(--primitives-shared-typography-tone-default); /** Primary text for entered content in every focused input. Placeholder hints and supporting copy keep their dim role; labels keep their muted role. */
 }
+
+:root { --hand-edit: 1px; }
