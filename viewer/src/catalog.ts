@@ -91,6 +91,8 @@ export type CatalogFamily = {
   path: string;
   title: string;
   lifecycle: string;
+  /** Daniel signed the component off. */
+  canon?: { since: string; href: string };
   states: string[];
   cards: Record<string, CatalogCard>;
   inventory?: boolean;

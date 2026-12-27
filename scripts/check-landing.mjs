@@ -25,16 +25,16 @@ import { readCatalog } from '../atelier-engine/steps/openeasel-template.mjs';
 import { allowancesFile, candidateFiles, parseAllowances } from './check-cards.mjs';
 import { baseTree, createContext, guardBaseNone, options, readCandidateJson, treeFiles } from './check-recipes.mjs';
 
-// What the design system has at the base: its cards, its shared looks and its catalog entries.
-function designAt(tree, context) {
-  const folder = mkdtempSync(path.join(tmpdir(), 'check-landing-'));
+// Some folders of the repository at `tree`, as files in a temporary folder that `read` gets.
+export function withTree(tree, folders, context, read) {
+  const folder = mkdtempSync(path.join(tmpdir(), 'design-at-'));
   try {
-    const there = ['recipes', 'token_catalog'].filter((name) => treeFiles(tree, name, context).size);
+    const there = folders.filter((name) => treeFiles(tree, name, context).size);
     // Through a file: tar can stop before the end of a pipe, and then the write fails with EPIPE.
     const archive = path.join(folder, 'base.tar');
     execFileSync('git', ['-C', context.gitRoot, 'archive', '--format=tar', `--output=${archive}`, tree, '--', ...there]);
     execFileSync('tar', ['-xf', archive, '-C', folder]);
-    return knownComponents(folder);
+    return read(folder);
   } finally { rmSync(folder, { recursive: true, force: true }); }
 }
 
@@ -59,7 +59,8 @@ export async function checkLanding(values) {
 
   // The first commit of a repository has nothing to compare with.
   if (values.base !== 'none') {
-    const design = designAt(baseTree(values.base, context), context);
+    // What the design system has at the base: its cards, its shared looks and its catalog entries.
+    const design = withTree(baseTree(values.base, context), ['recipes', 'token_catalog'], context, knownComponents);
     const allowances = candidateFiles(context, allowancesFile).length ? parseAllowances(readCandidateJson(allowancesFile, context), allowancesFile) : [];
     for (const [id, card] of recipes.cards) {
       if (design.cards.has(id)) continue;
