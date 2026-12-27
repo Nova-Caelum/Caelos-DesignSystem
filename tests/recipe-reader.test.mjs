@@ -192,3 +192,115 @@ test('cssValue still works a number out when nobody asks for a live one', () => 
   const live = (factors, unit, raw) => `calc(${factors.map((factor) => raw(factor.slice(1, -1))).join(' x ')} @ ${unit})`;
   assert.equal(cssValue('color', 'color-mix(in srgb, {a.c} {a.b}, transparent)', (link) => values[link], live), 'color-mix(in srgb, #fff calc(0.23 @ %), transparent)');
 });
+
+// ---------------------------------------------------------------- the scopes: which foundation values a property takes
+
+const permission = 'overlays.shared.alert-permission';
+const question = 'overlays.shared.alert-question';
+const mix = (strength) => `color-mix(in srgb, {base.color.ready} {${strength}}, transparent)`;
+const WORDS = '"{base.type.size.px-13}"';
+
+// The messages after one change in one file of a copy of the folder.
+function after(t, file, from, to) {
+  const directory = folder(t);
+  const name = path.join(directory, file);
+  const text = readFileSync(name, 'utf8');
+  assert.ok(text.includes(from), `${file} holds ${from}`);
+  writeFileSync(name, text.replace(from, to));
+  return problems(directory);
+}
+
+for (const [name, file, from, to, message] of [
+  ['a space as the size of text', `${answer}.yaml`, WORDS, '"{base.space.px-12}"',
+    'font-size: base.space.px-12 is made for the space between things, and font-size takes the size of text (base.type.size)'],
+  ['a corner as the size of text', `${answer}.yaml`, WORDS, '"{base.radius.px-10}"',
+    'font-size: base.radius.px-10 is made for a round corner, and font-size takes the size of text (base.type.size)'],
+  ['a value of another type', `${answer}.yaml`, WORDS, '"{base.opacity.fraction-0-5}"',
+    'font-size: base.opacity.fraction-0-5 is made for an opacity or the strength of a colour, and font-size takes the size of text (base.type.size)'],
+  ['the size of text as a corner', `${answer}.yaml`, 'border-radius: "{base.radius.px-10}"', 'border-radius: "{base.type.size.px-13}"',
+    'border-radius: base.type.size.px-13 is made for the size of text, and border-radius takes a round corner (base.radius)'],
+  ['one link of four', `${answer}.yaml`, '{base.space.px-24}"', '{base.radius.px-10}"',
+    'padding: base.radius.px-10 is made for a round corner, and padding takes the space between things (base.space)'],
+  ['a value of a component, followed to its foundation', `${question}.yaml`, 'font-size: "{overlays.shared.alert.hint-size}"', 'font-size: "{overlays.shared.alert.icon-size}"',
+    'font-size: overlays.shared.alert.icon-size is base.size.px-16, made for a width or a height, and font-size takes the size of text (base.type.size)'],
+  ['one number of a sum', `${permission}.yaml`, 'padding-left: "calc({overlays.shared.alert.icon-size} +', 'padding-left: "calc({overlays.shared.alert.radius} +',
+    'padding-left: overlays.shared.alert.radius is base.radius.xl, made for a round corner, and padding-left takes the space between things (base.space) or a width or a height (base.size)'],
+  ['a place in a gradient as a strength', 'layerStyles.yaml', '{base.opacity.fraction-0-26}', '{base.position.fraction-0-48}',
+    'border-color: base.position.fraction-0-48 is made for a place in a gradient, and the number in color-mix() takes an opacity or the strength of a colour (base.opacity)'],
+  ['a strength as a colour', 'layerStyles.yaml', '{sys.color.danger} {base.opacity.fraction-0-26}', '{base.opacity.fraction-0-26} {base.opacity.fraction-0-26}',
+    'border-color: base.opacity.fraction-0-26 is made for an opacity or the strength of a colour, and the colour in color-mix() takes a colour (base.color)'],
+  ['a strength as an angle', `${question}.yaml`, 'linear-gradient({base.angle.degrees-125}', 'linear-gradient({base.opacity.fraction-0-5}',
+    'background-image: base.opacity.fraction-0-5 is made for an opacity or the strength of a colour, and the first part of linear-gradient() takes the angle of a gradient (base.angle)'],
+  ['a strength as a place in a gradient', `${question}.yaml`, ', transparent) {primitives.shared.glass.falloff-at})', ', transparent) {primitives.shared.glass.tint})',
+    'background-image: primitives.shared.glass.tint is base.opacity.fraction-0-23, made for an opacity or the strength of a colour, and the number in linear-gradient() takes a place in a gradient (base.position)'],
+  ['a space as a blur, in a shared piece', 'primitives.shared.menuFeather.yaml', 'blur({primitives.shared.menuFeather.blur})', 'blur({base.space.px-6})',
+    'filter: base.space.px-6 is made for the space between things, and the first part of blur() takes a blur (base.blur)'],
+  ['a corner in a shadow', 'layerStyles.yaml', '0 0 {base.blur.px-12}', '0 0 {base.radius.px-11}',
+    'box-shadow: base.radius.px-11 is made for a round corner, and box-shadow takes a blur (base.blur), the space between things (base.space), a colour (base.color), color-mix() or a whole shadow (primitives.shared.surface.shadow)'],
+  ['a space as the thickness of a line, in a shared piece', 'overlays.shared.alert.yaml', '{overlays.shared.alert.edge-width}', '{base.space.px-1}',
+    'border: base.space.px-1 is made for the space between things, and border takes the thickness of a line (base.border), a colour (base.color) or color-mix()'],
+  ['a default', 'defaults.yaml', '{primitives.shared.typography.size.label}', '{base.size.px-16}',
+    'font-size: base.size.px-16 is made for a width or a height, and font-size takes the size of text (base.type.size)'],
+  ['a function in a property that does not take it', `${answer}.yaml`, 'height: auto', `height: "${mix('base.opacity.fraction-0-5')}"`,
+    'height: height does not take color-mix(). It takes a width or a height (base.size) or the space between things (base.space)'],
+  ['a function that has no line', 'primitives.shared.menuFeather.yaml', 'blur({primitives.shared.menuFeather.blur})', 'blur({primitives.shared.menuFeather.blur}) brightness({base.opacity.fraction-0-5})',
+    'filter: filter does not take brightness(). It takes blur() or saturate()'],
+  ['a property that has no line', `${answer}.yaml`, 'height: auto', 'height: auto\n      rotate: "{base.angle.degrees-100}"',
+    'rotate: recipes/scopes.yaml does not say which values rotate takes'],
+  ['a link with spaces, which the build would not follow', `${answer}.yaml`, WORDS, '"{ base.space.px-12 }"',
+    'font-size: { base.space.px-12 } is not a link'],
+  ['a whole group of values', `${answer}.yaml`, 'gap: "{base.space.px-15}"', 'gap: "{base.space}"',
+    'gap: base.space is a group of values, and gap takes the space between things (base.space)'],
+  ['what our app gives today, by the property that uses it', 'overlays.shared.flow-item-menu.yaml', 'compact: "{base.type.size.px-12}"', 'compact: "{base.space.px-12}"',
+    'font-size, needs-from-host text-size: base.space.px-12 is made for the space between things, and font-size takes the size of text (base.type.size)'],
+]) {
+  test(`a value in a place that it is not made for is refused: ${name}`, (t) => {
+    // A change can also leave a catalog value unused. That has its own message.
+    const found = after(t, file, from, to).filter((line) => !line.endsWith('is not used'));
+    assert.equal(found.length, 1, found.join('\n'));
+    assert.ok(found[0].endsWith(`: ${message}`), `${found[0]}\n${message}`);
+  });
+}
+
+test('a value fits where its foundation fits: a sys value, a value of a component, and a sum with an icon', (t) => {
+  for (const [from, to] of [
+    ['gap: "{base.space.px-15}"', 'gap: "{sys.space.field-interior}"'],
+    ['min-height: "{base.size.px-36}"', 'min-height: "calc({base.size.px-36} + {base.space.px-2} * 2)"'],
+    ['height: auto', 'height: auto\n      margin-left: "calc(-1 * ({base.size.px-16} + {sys.space.field-interior}))"'],
+  ]) assert.deepEqual(after(t, `${answer}.yaml`, from, to), []);
+});
+
+test('a value of a component with a value of its own, or with another type than its foundation, is refused', (t) => {
+  for (const [value, message] of [
+    [{ t: 'dimension', v: { value: 13, unit: 'px' } }, 'has a value of its own and no foundation, and font-size takes the size of text (base.type.size)'],
+    [{ t: 'dimension', v: 'calc({base.type.size.px-13} + {base.radius.md})' }, 'has a value of its own and no foundation, and font-size takes the size of text (base.type.size)'],
+    [{ t: 'number', v: '{base.type.size.px-13}' }, 'is a number in the catalog, and base.type.size.px-13, which it stands for, is a dimension'],
+  ]) {
+    const own = { ...catalog, values: new Map(catalog.values).set('controls.shared.own', { ...value, s: null }) };
+    const directory = folder(t);
+    writeFileSync(path.join(directory, `${answer}.yaml`), source.replace(WORDS, '"{controls.shared.own}"'));
+    assert.deepEqual(loadRecipes(directory, { catalog: own }).problems.map((problem) => problem.message), [`${answer}: font-size: controls.shared.own ${message}`]);
+  }
+});
+
+test('a use on the list of allowed exceptions passes, and only that card, property and value', (t) => {
+  const row = `  - card: controls.shared.button
+    property: height
+    link: overlays.shared.alert.hint-size
+`;
+  const found = (to) => after(t, 'allowed.yaml', row, row.replace(...to)).join('\n');
+  const refusal = /controls\.shared\.button: height: overlays\.shared\.alert\.hint-size is base\.type\.size\.px-11, made for the size of text/;
+  for (const to of [['shared.button', 'shared.input'], ['height', 'min-height'], ['hint-size', 'body-size']]) assert.match(found(to), refusal);
+  assert.match(found([/ {4}property: height\n/, '']), /each use outside its scope needs a card, a property, a link and a reason/);
+});
+
+test('the scopes name CSS properties, each once, and groups that the catalog has with words for the messages', () => {
+  const { context } = read(path.join(root, 'recipes'));
+  const { made, takes } = context.scopes;
+  const { scopes, functions } = parseYaml(readFileSync(path.join(root, 'recipes/scopes.yaml'), 'utf8')).data;
+  const properties = scopes.flatMap((row) => row.properties);
+  assert.deepEqual(properties.filter((name, at) => !context.css.has(name) || properties.indexOf(name) !== at), []);
+  assert.deepEqual([...takes.values()].flat().filter((group) => !(group in functions || (made.has(group) && context.groups.has(group)))), []);
+  const without = [...catalog.values.keys()].filter((name) => name.startsWith('base.') && ![...made.keys()].some((group) => name.startsWith(`${group}.`)));
+  assert.deepEqual(without, []);
+});

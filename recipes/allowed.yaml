@@ -1,4 +1,4 @@
-# Two lists of allowed exceptions, each with its reason. Read by atelier-engine/lib/recipe.mjs.
+# Three lists of allowed exceptions, each with its reason. Read by atelier-engine/lib/recipe.mjs.
 
 # Links that point up a tier today. Agreed with Daniel to move down.
 owed:
@@ -8,6 +8,29 @@ owed:
   - card: controls.shared.button
     link: overlays.shared.alert.shortcut-alpha
     reason: agreed with Daniel to move down to the Button
+
+# Values in a place that recipes/scopes.yaml does not give them. This list may only get shorter.
+scopes:
+  - card: controls.shared.button
+    property: width
+    link: overlays.shared.alert.hint-size
+    reason: the shortcut signs are as wide as the shortcut words beside them are high. The value moves down to the Button, see owed
+  - card: controls.shared.button
+    property: height
+    link: overlays.shared.alert.hint-size
+    reason: the shortcut signs are as high as the shortcut words beside them. The value moves down to the Button, see owed
+  - card: overlays.shared.flow-item-menu
+    property: height
+    link: primitives.shared.foundation.separator.thickness
+    reason: the separator is a line that is drawn as a box, so its height is the thickness of the line
+  - card: overlays.shared.alert-permission
+    property: letter-spacing
+    link: base.type.size.px-13
+    reason: the space between letters is written for 13px text, whatever the text size of the chat is, so it is multiplied by that size
+  - card: overlays.shared.alert-permission
+    property: word-spacing
+    link: base.type.size.px-13
+    reason: the space between words is written for 13px text, whatever the text size of the chat is, so it is multiplied by that size
 
 # The catalog groups that the cards use. Every value in them is used by a card, or is named here
 # with the reason why no card uses it.
