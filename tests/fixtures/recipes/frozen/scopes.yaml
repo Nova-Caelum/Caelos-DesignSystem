@@ -1,0 +1,80 @@
+# Which foundation values each CSS property takes. Read by atelier-engine/lib/recipe.mjs. To change a line, ask Daniel.
+#
+# Figma calls this the scope of a variable: https://developers.figma.com/docs/plugins/api/VariableScope/
+# The groups follow Figma's where they fit, and the capitals behind a line are Figma's name for it. A line without capitals is ours.
+#
+# A link is followed down to its foundation (base). So a value of a component, or a sys value, fits where its foundation fits.
+# A property that is not here takes no link. It gets a line first.
+# Not in this rule: a value of the right group that is the wrong choice, such as 13px text where the design says 14px.
+
+# What each group of values is made for, in the words of the messages.
+made-for:
+  base.color: a colour
+  base.space: the space between things
+  base.size: a width or a height
+  base.ratio: a share of a size
+  base.radius: a round corner
+  base.border: the thickness of a line
+  base.blur: a blur
+  base.opacity: an opacity or the strength of a colour
+  base.saturation: how strong all colours are
+  base.position: a place in a gradient
+  base.angle: the angle of a gradient
+  base.stack: what is on top of what
+  base.coverage: how much is covered
+  base.motion: motion
+  base.type.family: a font
+  base.type.size: the size of text
+  base.type.line: the height of a line of text
+  base.type.weight: the weight of text
+  base.type.tracking: the space between letters
+  base.type.word-spacing: the space between words
+  base.type.feature: a feature of a font
+  base.type.optical-threshold: the text size where the small font starts
+  primitives.shared.surface.shadow: a whole shadow
+
+scopes:
+  - { properties: [font-family], takes: [base.type.family] }                      # FONT_FAMILY
+  - { properties: [font-size], takes: [base.type.size] }                          # FONT_SIZE
+  - { properties: [font-weight], takes: [base.type.weight] }                      # FONT_WEIGHT
+  - { properties: [line-height], takes: [base.type.line] }                        # LINE_HEIGHT
+  - { properties: [letter-spacing], takes: [base.type.tracking] }                 # LETTER_SPACING
+  - { properties: [word-spacing], takes: [base.type.word-spacing] }
+  - { properties: [color, background-color, fill], takes: [base.color, color-mix()] }   # ALL_FILLS
+  - properties: [border-color, border-top-color, border-right-color, border-bottom-color, border-left-color, outline-color,
+      text-decoration-color, caret-color, stroke]                                 # STROKE_COLOR
+    takes: [base.color, color-mix()]
+  - properties: [border-width, border-top-width, border-right-width, border-bottom-width, border-left-width, outline-width,
+      text-decoration-thickness, stroke-width]                                    # STROKE_FLOAT
+    takes: [base.border]
+  - { properties: [border, border-top, border-right, border-bottom, border-left, outline], takes: [base.border, base.color, color-mix()] }
+  - properties: [border-radius, border-top-left-radius, border-top-right-radius, border-bottom-right-radius, border-bottom-left-radius]
+    takes: [base.radius]                                                          # CORNER_RADIUS
+  # A width can be the rest of a width: 100% less the space on both sides.
+  - properties: [width, min-width, max-width, height, min-height, max-height, inline-size, block-size, flex, flex-basis,
+      grid-template-columns, grid-template-rows]                                  # WIDTH_HEIGHT
+    takes: [base.size, base.space]
+  - { properties: [gap, row-gap, column-gap, padding, margin, inset, outline-offset], takes: [base.space] }   # GAP
+  # One side alone can be an indent, as wide as the icon that it makes room for.
+  - properties: [padding-top, padding-right, padding-bottom, padding-left, padding-block, padding-inline,
+      padding-block-start, padding-block-end, padding-inline-start, padding-inline-end,
+      margin-top, margin-right, margin-bottom, margin-left, margin-block, margin-inline,
+      margin-block-start, margin-block-end, margin-inline-start, margin-inline-end,
+      top, right, bottom, left, text-indent]
+    takes: [base.space, base.size]
+  - { properties: [opacity], takes: [base.opacity] }                              # OPACITY
+  - { properties: [z-index], takes: [base.stack] }
+  # The numbers of a shadow are one group, as in Figma: how far it moves, its blur and how much it grows.
+  - { properties: [box-shadow], takes: [base.blur, base.space, base.color, color-mix(), primitives.shared.surface.shadow] }   # EFFECT_FLOAT, EFFECT_COLOR
+  - { properties: [text-shadow], takes: [base.blur, base.space, base.color, color-mix()] }
+  - { properties: [filter, backdrop-filter], takes: [blur(), saturate()] }
+  - { properties: [background-image], takes: [linear-gradient(), radial-gradient()] }
+
+# Inside a CSS function the place decides. `first` is what comes before the first comma, so a gradient always says its angle or its size there.
+# After it, each part has a colour and a number.
+functions:
+  color-mix(): { colour: [base.color], number: [base.opacity] }                                                    # COLOR_OPACITY
+  linear-gradient(): { first: [base.angle], colour: [base.color, color-mix()], number: [base.position] }
+  radial-gradient(): { first: [base.position], colour: [base.color, color-mix()], number: [base.position] }
+  blur(): { first: [base.blur] }                                                                                   # EFFECT_FLOAT
+  saturate(): { first: [base.saturation] }

@@ -8,7 +8,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
 import { PLATFORMS, serves } from '../atelier-engine/lib/catalog-platform.mjs';
-import { CARD_LINES, csvRows, loadCatalog, loadRecipes, parseYaml } from '../atelier-engine/lib/recipe.mjs';
+import { CARD_LINES, csvRows, foundation, loadCatalog, loadRecipes, parseYaml } from '../atelier-engine/lib/recipe.mjs';
 import {
   baseTree, createContext, guardBaseNone, object, options, readCandidateJson, readTreeJson, schemaFile, treeFiles,
 } from './check-recipes.mjs';
@@ -283,9 +283,14 @@ const ruleText = (file, bytes) => {
 const ownWords = (text) => new Set(csvRows(text).slice(1)
   .filter((row) => /^\s*ours/i.test(row.at(-1))).map(([word]) => word));
 
-const owedLinks = (text) => {
+// The lists of allowed.yaml that may only shrink, as one line for each entry.
+const allowances = (text) => {
   const { data } = parseYaml(text);
-  return new Set((Array.isArray(data?.owed) ? data.owed : []).map((entry) => `${entry?.card} -> ${entry?.link}`));
+  const entries = (name) => (Array.isArray(data?.[name]) ? data[name] : []);
+  return {
+    owed: new Set(entries('owed').map((entry) => `${entry?.card} -> ${entry?.link}`)),
+    scopes: new Set(entries('scopes').map((entry) => `${entry?.card} ${entry?.property} -> ${entry?.link}`)),
+  };
 };
 
 // What may only change with the base's permission, or only shrink against it.
@@ -325,9 +330,13 @@ function checkAgainstBase({ context, tree, atBase }, errors) {
   }
 
   if (atBase.has(allowedFile) && isFile(allowedFile)) {
-    const before = owedLinks(old(allowedFile).toString('utf8'));
-    for (const link of owedLinks(current(allowedFile).toString('utf8'))) {
-      if (!before.has(link)) errors.push(`${allowedFile}: ${link} was added to "owed"; the list may only shrink`);
+    const before = allowances(old(allowedFile).toString('utf8'));
+    for (const [list, entries] of Object.entries(allowances(current(allowedFile).toString('utf8')))) {
+      // The list of scopes arrives together with the scopes.
+      if (list === 'scopes' && !atBase.has(scopesFile)) continue;
+      for (const entry of entries) {
+        if (!before[list].has(entry)) errors.push(`${allowedFile}: ${entry} was added to "${list}"; the list may only shrink`);
+      }
     }
   }
 }
@@ -349,6 +358,23 @@ function nearest(wrong, names) {
   return near.length ? `. Did you mean ${near.join(' or ')}?` : '.';
 }
 
+// The value with the nearest number in the groups that a place takes. Nothing when no number is within a quarter of it.
+function nearNumber(link, groups, { values }) {
+  const number = (name) => {
+    const { t, v } = values.get(name);
+    return t === 'dimension' ? { size: v.value, unit: v.unit } : { size: v, unit: t };
+  };
+  const base = foundation(link, values);
+  const wrong = number(base ?? link);
+  if (typeof wrong.size !== 'number') return '';
+  const [near] = groups.flatMap((group) => [...values.keys()].filter((name) => name.startsWith(`${group}.`)))
+    .map((name) => ({ name, ...number(name) }))
+    .filter(({ size, unit }) => unit === wrong.unit && Math.abs(size - wrong.size) <= Math.abs(wrong.size) / 4)
+    .sort((a, b) => Math.abs(a.size - wrong.size) - Math.abs(b.size - wrong.size));
+  if (!near) return '';
+  return near.size === wrong.size ? ` ${near.name} has the same number.` : ` The nearest number is ${near.name}.`;
+}
+
 // What to do about a message of the reader. The reader says where and what is wrong; the first line that fits says the next step.
 const STEPS = [
   [/([^\s:]+):? (?:is )?not a word in our list$/, ([, word], { context }) => `${nearest(word, [...CARD_LINES, ...context.words])} ` +
@@ -362,6 +388,7 @@ const STEPS = [
   [/: contains (\S+), which is not a part$/, () => '. Each name under contains needs its own part under anatomy. Correct the name, or add the part'],
   [/part \S+: in no other part$/, () => '. Every part but root is named under contains of exactly one part'],
   [/is not a W3C (?:role|ARIA name)$/, () => '. Use a name from recipes/aria-names.txt'],
+  [/^this file of the format is missing$/, () => '. Restore it. When you did not take it away, the branch is old: bring the branch up to date with main'],
   [/: missing$/, () => '. Every card has all of its lines. Copy the shape of a card that passes, such as recipes/controls.shared.button.yaml'],
   [/ is empty$/, () => '. Write a value, none or undecided'],
   [/states [^:]+: \S+ is missing$/, () => '. A card names a look for every state that it has. Name one from recipes/layerStyles.yaml'],
@@ -369,6 +396,15 @@ const STEPS = [
   [/links up a tier, to .*$/, () => '. A card links only to its own tier or a lower one. Link the lower value that it is made of'],
   [/is new, and is not in pieces\.csv$/, () => '. A line on a shared look changes every card that uses it. Add it to recipes/pieces.csv, or put it on the card'],
   [/the line ".*" is gone$/, () => '. Put it back, or take its line out of recipes/pieces.csv'],
+  [/(\S+) (?:is (?:\S+, )?made for|has a value of its own and no foundation,) .* takes (.*)$/, ([, link, takes], { catalog: { values } }) =>
+    `.${nearNumber(link, [...takes.matchAll(/\((base\.[\w.-]+)\)/g)].map(([, group]) => group), { values })} ` +
+    'Link the value that is made for this place. If none is right, do not bend another one: name the missing value to Daniel'],
+  [/\{.* is not a link$/, () => '. Write a link as {name}, with no space in it'],
+  [/ is a group of values, and .* takes .*$/, () => '. Link one value of a group'],
+  [/ does not take \S+\(\)\. It takes .*$/, () => '. Write one of those'],
+  [/ in the catalog, and \S+, which it stands for, is a \S+$/, () => `. Give both the same $type in ${catalog}/`],
+  [/ does not say which values (.*) takes$/, ([, place]) => `. Check that ${place} is the right property. When it is, it needs a line in ${scopesFile}, ` +
+    "and that needs Daniel's yes"],
   [/: the catalog value .* is not used$/, () => `. Use it on a card, or name it in ${allowedFile} with the reason`],
 ];
 export const nextStep = (message, read) => {
@@ -391,10 +427,12 @@ export function checkCards(values) {
   const cardsExpected = hasCards || [...atBase].some((file) => file.startsWith('recipes/'));
   let cards = new Map();
   let owed = 0;
+  let outside = 0;
   if (cardsExpected) {
     const read = loadRecipes(path.join(context.candidate, 'recipes'), { catalog: loadCatalog(path.join(context.candidate, catalog)) });
     cards = read.cards;
     owed = read.context.owed.size;
+    outside = read.context.outside.size;
     for (const { file, message } of read.problems) {
       errors.push(`${file === 'token_catalog' ? file : `recipes/${file}`}: ${message}${nextStep(message, read)}`);
     }
@@ -412,14 +450,15 @@ export function checkCards(values) {
   }
   attempt(errors, () => checkAgainstBase({ context, tree, atBase }, errors));
   attempt(errors, () => checkNotBuilt({ context, tree, atBase, cards }, errors));
-  return { errors, older, owed, cards: cards.size };
+  return { errors, older, owed, outside, cards: cards.size };
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    const { errors, older, owed, cards } = checkCards(options(process.argv.slice(2), ['--base', '--candidate', '--git-root']));
+    const { errors, older, owed, outside, cards } = checkCards(options(process.argv.slice(2), ['--base', '--candidate', '--git-root']));
     console.log(`Older recipes left: ${older.entries} catalog entries, ${older.fields} fields (${olderFile}).`);
-    console.log(`Links that still point up a tier: ${owed} (recipes/allowed.yaml).`);
+    console.log(`Links that still point up a tier: ${owed} (${allowedFile}).`);
+    console.log(`Values in a place that they are not made for: ${outside} (${allowedFile}).`);
     if (errors.length) throw new Error([...errors.map((error) => `${error}.`), rules].join('\n'));
     console.log(`Recipe cards passed: ${cards} cards.`);
   } catch (error) {
