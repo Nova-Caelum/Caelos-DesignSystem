@@ -39,7 +39,7 @@
   padding: var(--base-space-px-8) var(--base-space-px-15);
   gap: var(--base-space-px-8);
   border: 1px solid transparent;
-  border-radius: var(--base-radius-md);
+  border-radius: var(--base-radius-px-10);
 }
 .caelos-desktop-button__keyboard-shortcut {
   display: flex;
