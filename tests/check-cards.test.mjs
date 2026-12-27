@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { hash } from '../atelier-engine/lib/openeasel-hash.mjs';
 import { planRepair } from '../atelier-engine/lib/openeasel-project.mjs';
 import { landToken } from '../atelier-engine/steps/generate.mjs';
+import { nextStep } from '../scripts/check-cards.mjs';
 import { giveOlderButton } from './helpers/older-button.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -273,16 +274,67 @@ test('a removed rule file is refused', (t) => {
   refused(fixture, /recipes\/aria-names\.txt: /);
 });
 
-test('the file of scopes may arrive, and from then on it is a rule file', (t) => {
+test('the scopes may arrive with their list of exceptions, and from then on they are a rule file and that list may only shrink', (t) => {
   const scopes = 'recipes/scopes.yaml';
-  const text = 'scopes:\n  - { properties: [width], takes: [base.size] }\n';
-  const arrives = candidate(t);
-  arrives.write(scopes, text);
+  // The base has no scopes, and an allowed.yaml from before them.
+  const arrives = candidate(t, {
+    before: (base) => {
+      renameSync(base.file(scopes), path.join(base.cwd, '.git/scopes-moved'));
+      renameSync(base.file(allowed), path.join(base.cwd, '.git/allowed-moved'));
+      base.write(allowed, readFileSync(path.join(base.cwd, '.git/allowed-moved'), 'utf8').replace(/\nscopes:\n[^]*?\n\n/, '\n'));
+    },
+  });
+  for (const [moved, file] of [['.git/scopes-moved', scopes], ['.git/allowed-moved', allowed]]) renameSync(arrives.file(moved), arrives.file(file));
   passes(arrives);
+  assert.match(arrives.run().text, /Values in a place that they are not made for: 5 \(recipes\/allowed\.yaml\)\./);
 
-  const changes = candidate(t, { before: (base) => base.write(scopes, text) });
-  appendFileSync(changes.file(scopes), '  - { properties: [height], takes: [base.size] }\n');
-  refused(changes, /recipes\/scopes\.yaml: the rule file changed and the base does not allow it\. Ask Daniel/);
+  const changed = candidate(t);
+  appendFileSync(changed.file(scopes), '# one more line\n');
+  refused(changed, /recipes\/scopes\.yaml: the rule file changed and the base does not allow it\. Ask Daniel/);
+
+  const row = '  - card: controls.shared.button-answer\n    property: font-size\n    link: base.space.px-12\n    reason: because\n';
+  const longer = candidate(t);
+  rewrite(longer, allowed, '\nscopes:\n', `\nscopes:\n${row}`);
+  rewrite(longer, card, 'font-size: "{base.type.size.px-13}"', 'font-size: "{base.space.px-12}"');
+  refused(longer, /recipes\/allowed\.yaml: controls\.shared\.button-answer font-size -> base\.space\.px-12 was added to "scopes"; the list may only shrink/);
+  const shorter = candidate(t, { before: (base) => rewrite(base, allowed, '\nscopes:\n', `\nscopes:\n${row}`) });
+  rewrite(shorter, allowed, row, '');
+  passes(shorter);
+});
+
+test('a value in a place that it is not made for is refused with the next step, and with a near value when there is one', (t) => {
+  const words = 'font-size: "{base.type.size.px-13}"';
+  const made = 'is made for the space between things, and font-size takes the size of text \\(base\\.type\\.size\\)';
+  const last = 'Link the value that is made for this place\\. If none is right, do not bend another one: name the missing value to Daniel';
+  for (const [from, to, expected] of [
+    [words, 'font-size: "{base.space.px-12}"', `font-size: base\\.space\\.px-12 ${made}\\. base\\.type\\.size\\.px-12 has the same number\\. ${last}`],
+    [words, 'font-size: "{base.space.px-24}"', `font-size: base\\.space\\.px-24 ${made}\\. The nearest number is base\\.type\\.size\\.px-28\\. ${last}`],
+    // No number of the group is near 240px, and a strength is not a length.
+    [words, 'font-size: "{base.size.px-240}"', `font-size: base\\.size\\.px-240 is made for a width or a height, and font-size takes the size of text \\(base\\.type\\.size\\)\\. ${last}`],
+    [words, 'font-size: "{base.opacity.fraction-0-5}"', `takes the size of text \\(base\\.type\\.size\\)\\. ${last}`],
+    ['border-radius: "{base.radius.px-10}"', 'border-radius: "{base.type.size.px-12}"', `takes a round corner \\(base\\.radius\\)\\. base\\.radius\\.md has the same number\\. ${last}`],
+    ['gap: "{base.space.px-15}"', 'gap: "{base.space}"', 'gap: base\\.space is a group of values, and gap takes the space between things \\(base\\.space\\)\\. Link one value of a group'],
+    ['height: auto', 'height: "color-mix(in srgb, {base.color.ready} {base.opacity.fraction-0-5}, transparent)"', 'height does not take color-mix\\(\\)\\. It takes a width or a height \\(base\\.size\\) or the space between things \\(base\\.space\\)\\. Write one of those'],
+    ['height: auto', 'height: auto\n      rotate: "{base.angle.degrees-100}"', "rotate: recipes/scopes\\.yaml does not say which values rotate takes\\. Check that rotate is the right property\\. When it is, it needs a line in recipes/scopes\\.yaml, and that needs Daniel's yes"],
+  ]) {
+    const fixture = candidate(t);
+    rewrite(fixture, card, from, to);
+    refused(fixture, new RegExp(`recipes/controls\\.shared\\.button-answer\\.yaml: controls\\.shared\\.button-answer: .*${expected}\\.\\n`));
+  }
+});
+
+test('a value of a component that is wrong in the catalog has its own next step', () => {
+  const values = new Map([['controls.shared.own', { t: 'dimension', v: { value: 13, unit: 'px' } }], ['base.type.size.px-13', { t: 'dimension', v: { value: 13, unit: 'px' } }]]);
+  const step = (message) => nextStep(`a: font-size: controls.shared.own ${message}`, { catalog: { values } });
+  assert.match(step('has a value of its own and no foundation, and font-size takes the size of text (base.type.size)'),
+    /^\. base\.type\.size\.px-13 has the same number\. Link the value that is made for this place\./);
+  assert.match(step('is a number in the catalog, and base.type.size.px-13, which it stands for, is a dimension'), /^\. Give both the same \$type in token_catalog\/$/);
+});
+
+test('a missing file of the format says what to do, also on a branch from before that file', (t) => {
+  const fixture = candidate(t);
+  renameSync(fixture.file('recipes/scopes.yaml'), fixture.file('scopes.yaml'));
+  refused(fixture, /recipes\/scopes\.yaml: this file of the format is missing\. Restore it\. When you did not take it away, the branch is old: bring the branch up to date with main/);
 });
 
 test('a candidate from before the cards passes, unless it adds an older recipe', (t) => {
