@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, lstatSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync } from 'node:fs';
+import { lstatSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -240,12 +240,7 @@ function compareCandidateFiles(candidate) {
   }
 
   const committed = new Set(builtFiles(candidate));
-  const builds = BUILDS.filter(({ program }) => !forUnit.some((item) => item.program === program)).filter(({ program, folder }) => {
-    // A candidate from before the cards has no card to compare with.
-    if (program !== COMPONENT_BUILDER || existsSync(path.join(candidate, 'recipes')) || [...committed].some((file) => cardFile.test(file))) return true;
-    console.log(`check:generated: no recipe cards and no component files; ${folder} skipped`);
-    return false;
-  });
+  const builds = BUILDS.filter(({ program }) => !forUnit.some((item) => item.program === program));
   const out = realpathSync(mkdtempSync(path.join(tmpdir(), 'check-generated-built-')));
   try {
     for (const build of builds) buildAsMain(build, candidate, out);

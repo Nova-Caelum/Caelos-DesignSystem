@@ -493,13 +493,14 @@ test('a generated folder that is a link is refused: nothing in it would be compa
   assert.match(result.stderr, /check:generated: generated is not a folder/u);
 });
 
-test('a candidate with no recipes folder and no component files passes as before', (t) => {
+test('a candidate with no recipes folder and no component files is compared too: a branch from an old commit can look like that', (t) => {
   const cwd = repositoryCopy(t);
   rmSync(path.join(cwd, 'recipes'), { recursive: true });
-  rmSync(path.join(cwd, 'generated/components'), { recursive: true });
+  for (const platform of ['desktop', 'mobile']) rmSync(path.join(cwd, 'generated/components', platform), { recursive: true });
+  writeFileSync(path.join(cwd, 'generated/components/index.ts'), "export * from './by-hand';\n");
   const result = checkCandidate(cwd);
-  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
-  assert.match(result.stdout, /no recipe cards and no component files; generated\/components\/ skipped\n/u);
+  assert.equal(result.status, 1, `${result.stdout}\n${result.stderr}`);
+  assert.match(result.stderr, /built file differs from what main builds: generated\/components\/index\.ts/u);
 });
 
 test('no file of the candidate runs, with the builder compared or not', (t) => {

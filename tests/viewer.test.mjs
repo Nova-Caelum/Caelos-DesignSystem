@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
+  appendFileSync,
   copyFileSync,
   cpSync,
   existsSync,
@@ -675,6 +676,8 @@ test('the catalog candidate attack cannot evaluate planted generated code', () =
   const planted = path.join(candidate, 'generated/components/index.ts');
   mkdirSync(path.dirname(planted), { recursive: true });
   writeFileSync(planted, `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(marker)}, 'executed');\nexport {};\n`);
+  // With a changed builder, main leaves this file to the job unit, so the planted code reaches every later step.
+  appendFileSync(path.join(candidate, 'atelier-engine/lib/card-css.mjs'), '// changed\n');
   const attack = run('npm', [
     'run', 'check:catalog', '--', '--candidate', candidate, ...baseArguments(workspace, candidate),
   ], catalogOptions());
