@@ -3,7 +3,7 @@ isVariantOf: none
 description: The button a person presses to do one thing. A rounded box with short words in the middle. Primary is filled blue. Tonal has a soft violet-to-green wash. Text has no box. Danger is red, for Deny or Delete.
 tier: 2
 platform: shared
-lifecycle: draft
+lifecycle: promoted
 
 slots:                      # what goes inside. Different on each Button
   label:             { part: label, accepts: [text], min: 1, max: 1 }
