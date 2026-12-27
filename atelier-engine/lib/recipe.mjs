@@ -663,6 +663,7 @@ export function loadRecipes(folder, { catalog = loadCatalog(path.join(folder, '.
   const support = new Map();
   const owed = new Set();
   const outside = new Set();
+  const byHand = new Map();
   const families = new Map();
   let scopes;
   let defaults;
@@ -687,6 +688,10 @@ export function loadRecipes(folder, { catalog = loadCatalog(path.join(folder, '.
     for (const row of or(data?.scopes, [])) {
       if (['card', 'property', 'link', 'reason'].every((line) => truthy(row?.[line]))) outside.add(`${row.card} ${row.property} ${row.link}`);
       else report(file, 'each use outside its scope needs a card, a property, a link and a reason');
+    }
+    for (const row of or(data?.['written-by-hand'], [])) {
+      if (['card', 'line', 'reason'].every((name) => truthy(row?.[name]))) byHand.set(row.card, [...(byHand.get(row.card) ?? []), row.line]);
+      else report(file, 'each value written by hand needs a card, a line and a reason');
     }
     for (const [family, reasons] of Object.entries(or(data?.families, {}))) {
       if (!isObject(reasons) || !Object.values(reasons).every(truthy)) report(file, `${family}: each value that no card uses needs a reason`);
@@ -737,6 +742,7 @@ export function loadRecipes(folder, { catalog = loadCatalog(path.join(folder, '.
     pieceLines,
     owed,
     outside,
+    byHand,
     scopes,
     families,
   };
