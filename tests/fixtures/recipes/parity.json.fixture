@@ -9730,7 +9730,7 @@
    },
    "values": {},
    "messages": [
-    "overlays.shared.alert: border-radius needs a dimension, and primitives.shared.glass.body is a color",
+    "overlays.shared.alert: border-radius: primitives.shared.glass.body is base.color.light-ground, made for a colour, and border-radius takes a round corner (base.radius)",
     "overlays.shared.alert: the catalog value radius is not used"
    ]
   },
@@ -9747,7 +9747,7 @@
    },
    "values": {},
    "messages": [
-    "primitives.shared.layerStyles.danger-rest: background-color: base.space.px-8 is not a strength"
+    "primitives.shared.layerStyles.danger-rest: background-color: base.space.px-8 is made for the space between things, and the number in color-mix() takes an opacity or the strength of a colour (base.opacity)"
    ]
   },
   {

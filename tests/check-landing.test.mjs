@@ -121,7 +121,9 @@ test('a value cannot bring a second declaration with it', () => {
 });
 
 test('a catalog value counts with what it says in the tokens of the candidate', () => {
-  refused({ ...card('width: "calc({sys.color.danger} + 100%)"'), ...yes() }, NOT_CSS.replace('color: any', 'width: calc({sys.color.danger} + 100%)'));
+  // A length times a length: the scopes allow both links, and only the numbers in the tokens show that it is no width.
+  const width = 'width: calc({base.size.px-20} * {base.size.px-20})';
+  refused({ ...card(width.replace(/: (.*)/, ': "$1"')), ...yes() }, NOT_CSS.replace('color: any', width));
 });
 
 test('nothing in the text of the tokens runs in the browser', async () => {
