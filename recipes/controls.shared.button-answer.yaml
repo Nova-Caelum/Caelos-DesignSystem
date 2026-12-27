@@ -31,7 +31,7 @@ fixed:                      # the same on every answer
       gap: "{base.space.px-15}"
       border: 1px solid transparent
       border-radius: "{base.radius.px-10}"
-      font-size: "{base.type.size.px-13}"
+      font-size: "{base.space.px-12}"
       line-height: "{base.type.line.px-19-5}"
     label: {}          # slot
     checkmark:
