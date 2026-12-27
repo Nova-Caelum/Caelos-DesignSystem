@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
-  appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync,
+  appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, symlinkSync,
+  writeFileSync,
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -10,6 +11,8 @@ import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
+// The commit hook names the folder of the commit's own index here. Each folder in these tests has an index of its own.
+delete process.env.CAELOS_CATALOG_GIT_ROOT;
 const checker = path.join(root, 'scripts', 'check-generated.mjs');
 const builder = path.join(root, 'scripts', 'build-lock.mjs');
 const lockFixture = path.join(root, 'tests/fixtures/build-lock/token_catalog');
@@ -160,7 +163,7 @@ function repositoryCopy(t) {
   const cwd = realpathSync(mkdtempSync(path.join(tmpdir(), 'check-generated-cards-test-')));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   for (const entry of ['scripts', 'atelier-engine', 'src', 'token_catalog', 'recipes', 'generated', 'templates',
-    'assets', 'tests/behavior', 'style-dictionary.config.mjs', 'package.json']) {
+    'assets', 'tests/behavior', 'style-dictionary.config.mjs', 'package.json', 'package-lock.json', '.npmrc', '.github']) {
     cpSync(path.join(root, entry), path.join(cwd, entry), { recursive: true });
   }
   return cwd;
@@ -194,8 +197,8 @@ function assertCompared(result) {
   assert.doesNotMatch(output, builderDiffers);
 }
 
-test('the list of builder files is what Node loads from this repo when the builder runs', async (t) => {
-  const { builderFiles } = await import('../scripts/builder-files.mjs');
+// The files of the checkout `here` that Node loads while `run` runs, in every process that it starts.
+function loadedBy(t, here, run) {
   const folder = realpathSync(mkdtempSync(path.join(tmpdir(), 'check-generated-loads-')));
   t.after(() => rmSync(folder, { recursive: true, force: true }));
   const log = path.join(folder, 'loads');
@@ -204,14 +207,18 @@ test('the list of builder files is what Node loads from this repo when the build
 import { registerHooks } from 'node:module';
 registerHooks({ load(url, context, next) { appendFileSync(${JSON.stringify(log)}, url + '\\n'); return next(url, context); } });
 `);
-  const here = realpathSync(root);
-  const build = spawnSync(process.execPath, ['--import', pathToFileURL(hook).href,
-    path.join(here, 'scripts/generate-components.mjs'), '--out', path.join(folder, 'out')], { cwd: here, encoding: 'utf8' });
-  assert.equal(build.status, 0, build.stderr);
-  const loaded = new Set(readFileSync(log, 'utf8').split('\n').filter((url) => url.startsWith('file:'))
+  const result = run({ cwd: here, encoding: 'utf8', env: { ...process.env, NODE_OPTIONS: `--import=${pathToFileURL(hook).href}` } }, folder);
+  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+  return [...new Set(readFileSync(log, 'utf8').split('\n').filter((url) => url.startsWith('file:'))
     .map((url) => path.relative(here, fileURLToPath(url)).split(path.sep).join('/'))
-    .filter((file) => !file.startsWith('..') && !file.includes('node_modules')));
-  assert.deepEqual(builderFiles(here), [...loaded].sort());
+    .filter((file) => !file.startsWith('..') && !file.includes('node_modules')))].sort();
+}
+
+test('the list of builder files is what Node loads from this repo when the builder runs', async (t) => {
+  const { builderFiles } = await import('../scripts/builder-files.mjs');
+  const here = realpathSync(root);
+  assert.deepEqual(builderFiles(here), loadedBy(t, here, (options, folder) => spawnSync(process.execPath,
+    [path.join(here, 'scripts/generate-components.mjs'), '--out', path.join(folder, 'out')], options)));
 });
 
 test('a correct candidate is compared and passes', (t) => {
@@ -271,11 +278,103 @@ test('a candidate with a changed builder is not compared, and the line names the
 test('after that merge, main has the changed builder and compares the files', (t) => {
   const cwd = repositoryCopy(t);
   appendFileSync(path.join(cwd, 'atelier-engine/lib/card-css.mjs'), '// changed\n');
-  const modules = path.dirname(path.dirname(createRequire(import.meta.url).resolve('esbuild/package.json')));
   symlinkSync(modules, path.join(cwd, 'node_modules'));
   assertCompared(checkCandidate(cwd, cwd));
   appendFileSync(path.join(cwd, desktop, 'Button.css'), '/* by hand */\n');
   assertRefused(checkCandidate(cwd, cwd), 'component file differs from what its card builds', `${desktop}/Button.css`);
+});
+
+// The other side of that: `unit` judges those component files, so what `unit` runs may not change with the builder.
+const modules = path.dirname(path.dirname(createRequire(import.meta.url).resolve('esbuild/package.json')));
+const changeBuilder = (cwd) => appendFileSync(path.join(cwd, 'atelier-engine/lib/card-css.mjs'), '// changed\n');
+const changeScripts = (cwd, change) => edit(cwd, 'package.json', (text) => {
+  const data = JSON.parse(text);
+  change(data.scripts);
+  return `${JSON.stringify(data, null, 2)}\n`;
+});
+const plantFile = (cwd, file, text = '\n') => {
+  mkdirSync(path.dirname(path.join(cwd, file)), { recursive: true });
+  writeFileSync(path.join(cwd, file), text);
+};
+
+test('the builder and the check files together are what Node loads when unit runs its check', async (t) => {
+  const { builderFiles, checkFiles } = await import('../scripts/builder-files.mjs');
+  const cwd = repositoryCopy(t);
+  symlinkSync(modules, path.join(cwd, 'node_modules'));
+  writeFileSync(path.join(cwd, '.gitignore'), 'node_modules\n');
+  git(cwd, ['init', '-q']);
+  git(cwd, ['add', '.']);
+  const loaded = loadedBy(t, cwd, (options) => spawnSync('npm', ['run', 'check:generated'], { ...options, maxBuffer: 16 * 1024 * 1024 }));
+  assert.deepEqual([...builderFiles(root), ...checkFiles(root).files].sort(), loaded);
+});
+
+for (const [name, change] of Object.entries({
+  'scripts/check-generated.mjs': (cwd) => writeFileSync(path.join(cwd, 'scripts/check-generated.mjs'), 'process.exit(0);\n'),
+  'scripts/builder-files.mjs': (cwd) => rmSync(path.join(cwd, 'scripts/builder-files.mjs')),
+  'scripts/build-lock.mjs': (cwd) => appendFileSync(path.join(cwd, 'scripts/build-lock.mjs'), '// changed\n'),
+  // These two are not imported by the check. The build runs them, and they can write any file.
+  'scripts/generate-main-chat-icon.mjs': (cwd) => appendFileSync(path.join(cwd, 'scripts/generate-main-chat-icon.mjs'), '// changed\n'),
+  'scripts/design-system-enforcer-gate/lib/tokens.mjs': (cwd) => appendFileSync(path.join(cwd, 'scripts/design-system-enforcer-gate/lib/tokens.mjs'), '// changed\n'),
+  '.github/workflows/unit.yml': (cwd) => edit(cwd, '.github/workflows/unit.yml', (text) => text.replace('      - run: npm run check:generated\n', '')),
+  'package.json "check:generated"': (cwd) => changeScripts(cwd, (scripts) => { scripts['check:generated'] = 'node --version'; }),
+  'package.json "build:all"': (cwd) => changeScripts(cwd, (scripts) => { scripts['build:all'] += ' && node scripts/more.mjs'; }),
+  'package.json "build:lock"': (cwd) => changeScripts(cwd, (scripts) => { scripts['build:lock'] = 'node scripts/more.mjs'; }),
+  'package.json "postbuild:all"': (cwd) => changeScripts(cwd, (scripts) => { scripts['postbuild:all'] = 'node scripts/more.mjs'; }),
+  '.npmrc': (cwd) => appendFileSync(path.join(cwd, '.npmrc'), 'script-shell=./shell.sh\n'),
+  'package-lock.json': (cwd) => appendFileSync(path.join(cwd, 'package-lock.json'), '\n'),
+  'npm-shrinkwrap.json': (cwd) => plantFile(cwd, 'npm-shrinkwrap.json', '{}\n'),
+  'atelier-engine/node_modules': (cwd) => plantFile(cwd, 'atelier-engine/node_modules/yaml/index.js'),
+})) {
+  test(`a changed builder with a changed check is refused, and the message names both sides and the next step: ${name}`, (t) => {
+    const cwd = repositoryCopy(t);
+    changeBuilder(cwd);
+    change(cwd);
+    const result = checkCandidate(cwd);
+    assert.equal(result.status, 1, `${result.stdout}\n${result.stderr}`);
+    assert.ok(result.stderr.includes(`\n  builder: atelier-engine/lib/card-css.mjs\n  check: ${name}\n`), result.stderr);
+    assert.match(result.stderr, /Split it into two pull requests, the check first/u);
+    assert.match(result.stderr, /bring the branch up to date with main/u);
+  });
+}
+
+test('every script that build:all calls is compared, each one by its own line', async () => {
+  const { checkFiles } = await import('../scripts/builder-files.mjs');
+  assert.deepEqual(checkFiles(root).scripts, ['check:generated', 'build:all', 'build:tokens', 'build:slots', 'build:components', 'build:icons', 'build:lock']);
+});
+
+test('a build line that the check cannot read is refused, and never left out', async (t) => {
+  const { checkFiles } = await import('../scripts/builder-files.mjs');
+  const cwd = repositoryCopy(t);
+  changeScripts(cwd, (scripts) => { scripts['build:icons'] = 'sh scripts/icons.sh'; });
+  assert.throws(() => checkFiles(cwd), /package\.json "build:icons": .*sh scripts\/icons\.sh/u);
+});
+
+test('a changed builder with another script in package.json passes: unit does not run that script', (t) => {
+  const cwd = repositoryCopy(t);
+  changeBuilder(cwd);
+  changeScripts(cwd, (scripts) => { scripts['build:more'] = 'node scripts/more.mjs'; });
+  const result = checkCandidate(cwd);
+  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+  assert.match(result.stdout, builderDiffers);
+});
+
+test("a changed check alone passes, and main's builder still judges the component files", (t) => {
+  const cwd = repositoryCopy(t);
+  writeFileSync(path.join(cwd, 'scripts/check-generated.mjs'), 'process.exit(0);\n');
+  changeScripts(cwd, (scripts) => { scripts['build:lock'] = 'node scripts/more.mjs'; });
+  assertCompared(checkCandidate(cwd));
+  appendFileSync(path.join(cwd, desktop, 'Button.css'), '/* by hand */\n');
+  assertRefused(checkCandidate(cwd), 'component file differs from what its card builds', `${desktop}/Button.css`);
+});
+
+test('a generated folder that is a link is refused: nothing in it would be compared', (t) => {
+  const cwd = repositoryCopy(t);
+  changeBuilder(cwd);
+  renameSync(path.join(cwd, 'generated'), path.join(cwd, 'built'));
+  symlinkSync('built', path.join(cwd, 'generated'));
+  const result = checkCandidate(cwd);
+  assert.equal(result.status, 1, `${result.stdout}\n${result.stderr}`);
+  assert.match(result.stderr, /check:generated: generated is not a folder/u);
 });
 
 test('a candidate with no recipes folder and no component files passes as before', (t) => {
@@ -313,5 +412,12 @@ test('no file of the candidate runs, with the builder compared or not', (t) => {
   const result = checkCandidate(cwd);
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
   assert.match(result.stdout, builderDiffers);
+  assert.equal(existsSync(mark), false);
+
+  // Files that unit runs to check the built files: refused, and they stay data too.
+  for (const file of ['scripts/check-generated.mjs', 'scripts/builder-files.mjs', 'scripts/generate-main-chat-icon.mjs',
+    'node_modules/esbuild/index.js', 'scripts/node_modules/esbuild/index.js']) plant(file);
+  changeScripts(cwd, (scripts) => { scripts['precheck:generated'] = 'node probe.mjs'; scripts['build:all'] = 'node probe.mjs'; });
+  assert.equal(checkCandidate(cwd).status, 1);
   assert.equal(existsSync(mark), false);
 });

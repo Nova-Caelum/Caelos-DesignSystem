@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { buildLock } from './build-lock.mjs';
-import { differingBuilderFiles } from './builder-files.mjs';
+import { differingBuilderFiles, differingCheckFiles } from './builder-files.mjs';
 
 const generatedDirectory = 'generated';
 const lockFile = 'token_catalog/versions.lock.json';
@@ -52,7 +52,9 @@ function generatedFiles(root) {
     }
   }
   try {
-    if (lstatSync(directory).isDirectory()) visit(directory);
+    // A link in its place would hide every file behind it from the comparison.
+    if (!lstatSync(directory).isDirectory()) throw new Error(`${generatedDirectory} is not a folder. Restore it, and run npm run build:all`);
+    visit(directory);
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
   }
@@ -154,6 +156,16 @@ function compareCandidateComponents(candidate) {
   console.log('check:generated: candidate lock matches trusted rebuild');
   const differing = differingBuilderFiles(trustedRoot, candidate);
   if (differing.length) {
+    // Then only the job `unit` compares the component files on the pull request, with the pull request's own check.
+    const changedCheck = differingCheckFiles(trustedRoot, candidate);
+    if (changedCheck.length) {
+      console.error(`check:generated: the component builder and the check of its files both differ from main's:
+  builder: ${differing.join(', ')}
+  check: ${changedCheck.join(', ')}
+  When the builder changes, only the job unit can check the component files, and it uses the check of this pull request. So the two may not change together.
+  Split it into two pull requests, the check first. When you did not change these files, the branch is old: bring the branch up to date with main.`);
+      return false;
+    }
     console.log(`check:generated: builder files differ from main's: ${differing.join(', ')}; the component files are checked on main after the merge`);
     return true;
   }
