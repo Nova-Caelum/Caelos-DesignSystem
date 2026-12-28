@@ -23,7 +23,7 @@ fixed:                      # the same on every icon
       color: inherit         # the same colour as the words beside it, so it changes colour with them
       fill: none
       stroke: currentColor
-      stroke-width: calc(100% / 12)   # always 1/12 of the frame: 1.333px at 16, 1.667px at 20, 2px at 24
+      stroke-width: "calc(100% * {base.ratio.fraction-1-of-12})"   # always 1/12 of the frame: 1.333px at 16, 1.667px at 20, 2px at 24
       stroke-linecap: round
       stroke-linejoin: round
 

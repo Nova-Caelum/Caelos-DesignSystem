@@ -72,6 +72,8 @@
   --base-ratio-fraction-0-56: 0.56; /** Reusable ratio value. Original applications and evidence are retained in provenance. */
   --base-ratio-fraction-0-1: 0.1; /** Reusable ratio value. Original applications and evidence are retained in provenance. */
   --base-ratio-fraction-0-95: 0.95; /** Reusable proportion: ninety-five percent. */
+  --base-ratio-fraction-1-of-12: 0.08333333333333333; /** The line of an icon as a share of its frame: 2px on a frame of 24px, as the icon set draws it. */
+  --base-ratio-fraction-0-7: 0.7; /** The tallest that the menu gets, as a share of the screen. */
   --base-radius-sm: 6px; /** Reusable radius value. Original applications and evidence are retained in provenance. */
   --base-radius-md: 12px; /** Reusable radius value. Original applications and evidence are retained in provenance. */
   --base-radius-xl: 18.23px; /** Reusable radius value. Original applications and evidence are retained in provenance. */

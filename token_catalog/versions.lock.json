@@ -684,9 +684,21 @@
       "variantContentFingerprints": {},
       "variants": {}
     },
+    "base.ratio.fraction-0-7": {
+      "contentFingerprint": "c468916117b8d045d9a4fa26e350efa9739170b7ac296cc18e2168335464bcb6",
+      "fingerprint": "3c2ca72e72cc940aaea5ed7b1f11d951ce1add032871ecd9abf17b6fb367e8c2",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
     "base.ratio.fraction-0-95": {
       "contentFingerprint": "b77303484450c196f38abae6e25a13b623bf1a960c4ccd7f7589562790c159b2",
       "fingerprint": "5717b8d8a3264877a4e73ca717c519fdda55aeb0592fd1cd16e129e625a40006",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "base.ratio.fraction-1-of-12": {
+      "contentFingerprint": "865c168e3915f72860cbe26baa32b0139fb5445ffc027c7159cda8ee74e349b9",
+      "fingerprint": "7f13998329e140579e9c1e5d257f90e9f00dacb589f4caf8f654372cf05c0a47",
       "variantContentFingerprints": {},
       "variants": {}
     },

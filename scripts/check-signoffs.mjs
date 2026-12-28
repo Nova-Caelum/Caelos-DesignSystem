@@ -192,10 +192,10 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
     // The workflows on GitHub never say it, so there it is refused until his yes is in the log.
     const show = process.env.CAELOS_SHOW_DANIEL?.trim();
     const waits = show && newVersions.length > 0 && errors.length === newVersions.length;
-    if (waits) console.log(`check:signoffs: NOT SIGNED OFF. Daniel will look at: ${show}. GitHub refuses this until his yes is in the log.`);
+    if (waits) console.log(`check:signoffs: NOT SIGNED OFF. Daniel will look at: ${show}. Now run the skill component-canon-signoff and send him its page, in this same turn. GitHub refuses this until his yes is in the log.`);
     for (const error of errors) (waits ? console.log : console.error)(error);
     if (newVersions.length && !show) {
-      console.error('To commit a new version so that Daniel can look at it: CAELOS_SHOW_DANIEL="<what he will look at>" git commit. GitHub refuses it until his yes is in the log.');
+      console.error('To commit a new version so that Daniel can look at it: CAELOS_SHOW_DANIEL="<what he will look at>" git commit. Then run the skill component-canon-signoff and send him its page, in that same turn. GitHub refuses it until his yes is in the log.');
     }
     if (errors.length) process.exitCode = waits ? 0 : 1;
     else if (!signed) console.log('check:signoffs: no component is signed off yet.');

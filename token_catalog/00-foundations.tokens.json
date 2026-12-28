@@ -2738,6 +2738,38 @@
             ]
           }
         }
+      },
+      "fraction-1-of-12": {
+        "$type": "number",
+        "$value": 0.08333333333333333,
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "platform": "shared",
+            "decision": "Daniel 2026-12-27: \"zero typed values in the recipe\" (zero_typed_values_2026_12_27)",
+            "family": "base.ratio",
+            "figmaName": "ratio/fraction-1-of-12",
+            "formerPaths": []
+          }
+        },
+        "$description": "The line of an icon as a share of its frame: 2px on a frame of 24px, as the icon set draws it."
+      },
+      "fraction-0-7": {
+        "$type": "number",
+        "$value": 0.7,
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "draft",
+            "status": "draft",
+            "platform": "mobile",
+            "decision": "Pending sign-off: linked for the phone menu, which Daniel has not approved",
+            "family": "base.ratio",
+            "figmaName": "ratio/fraction-0-7",
+            "formerPaths": []
+          }
+        },
+        "$description": "The tallest that the menu gets, as a share of the screen."
       }
     },
     "radius": {

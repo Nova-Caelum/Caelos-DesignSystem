@@ -4,8 +4,8 @@
 # The groups follow Figma's where they fit, and the capitals behind a line are Figma's name for it. A line without capitals is ours.
 #
 # A link is followed down to its foundation (base). So a value of a component, or a sys value, fits where its foundation fits.
-# A property that is not here takes no link. It gets a line first. No property takes a share of a size (base.ratio), how much is
-# covered (base.coverage), a feature of a font or the size where the small font starts yet, nor the other parts of a motion.
+# A property that is not here takes no link. It gets a line first. No property takes how much is covered (base.coverage),
+# a feature of a font or the size where the small font starts yet, nor the other parts of a motion.
 # Not in this rule: a value of the right group that is the wrong choice, such as 13px text where the design says 14px.
 
 # What each group of values is made for, in the words of the messages.
@@ -48,15 +48,17 @@ scopes:
       text-decoration-color, caret-color, stroke]                                 # STROKE_COLOR
     takes: [base.color, color-mix()]
   - properties: [border-width, border-top-width, border-right-width, border-bottom-width, border-left-width, outline-width,
-      text-decoration-thickness, stroke-width]                                    # STROKE_FLOAT
+      text-decoration-thickness]                                                  # STROKE_FLOAT
     takes: [base.border]
+  # The line of an icon can be a share of the frame of the icon.
+  - { properties: [stroke-width], takes: [base.border, base.ratio] }              # STROKE_FLOAT
   - { properties: [border, border-top, border-right, border-bottom, border-left, outline], takes: [base.border, base.color, color-mix()] }
   - properties: [border-radius, border-top-left-radius, border-top-right-radius, border-bottom-right-radius, border-bottom-left-radius]
     takes: [base.radius]                                                          # CORNER_RADIUS
-  # A width can be the rest of a width: 100% less the space on both sides.
+  # A width can be the rest of a width: 100% less the space on both sides. A height can be a share of the screen.
   - properties: [width, min-width, max-width, height, min-height, max-height, inline-size, block-size, flex, flex-basis,
       grid-template-columns, grid-template-rows]                                  # WIDTH_HEIGHT
-    takes: [base.size, base.space]
+    takes: [base.size, base.space, base.ratio]
   - { properties: [gap, row-gap, column-gap, padding, margin, inset, outline-offset], takes: [base.space] }   # GAP
   # One side alone can be an indent, as wide as the icon that it makes room for.
   - properties: [padding-top, padding-right, padding-bottom, padding-left, padding-block, padding-inline,
