@@ -698,11 +698,16 @@ async function checkRecipes(values) {
     // a recipe nor dropping its declared template qualifies for this exception.
     const continuingPartial = !paired && prior?.status === 'partial' && record.status === 'partial' &&
       !Object.hasOwn(prior, 'kind');
+    // An older record with no kind cannot get one: check:cards refuses a new field of the older format.
+    // So a changed value inside it does not ask for a kind. A change of the record itself still does.
+    const ownRecord = (entryNode) => materialRecord({ $extensions: entryNode.$extensions }, ignored);
+    const onlyValuesChanged = !paired && !crossesPartial && object(prior) && !Object.hasOwn(prior, 'kind') &&
+      isDeepStrictEqual(ownRecord(old), ownRecord(withoutNewPlatforms(node, old)));
     const required = new Set(schema.required);
     for (const [key, rule] of Object.entries(schema.properties)) {
       const recipeTier = rule['x-caelos-recipe-tier'];
       const requiredOnActive = rule['x-caelos-required-on-active-recipe'] === true &&
-        !(key === 'kind' && (continuingPartial || withCard.has(name)));
+        !(key === 'kind' && (continuingPartial || onlyValuesChanged || withCard.has(name)));
       if (active && group && (requiredOnActive || tier >= rule['x-caelos-required-from-tier'])) {
         required.add(key);
       }
