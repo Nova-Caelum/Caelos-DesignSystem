@@ -168,27 +168,27 @@ const button = (change) => ({ [`recipes/${BUTTON}.yaml`]: change(readFileSync(pa
 
 const ALERT = 'overlays.shared.alert-permission';
 const recipeText = (name) => readFileSync(path.join(root, 'recipes', name), 'utf8');
-const TITLE = 'fixed anatomy title flex: 1 1 12rem';
 const listed = (id, line) => `  - card: ${id}\n    line: "${line}"\n    reason: because\n`;
-const allowedWith = (...rows) => ({ 'recipes/allowed.yaml': recipeText('allowed.yaml').replace('\nwritten-by-hand:\n', `\nwritten-by-hand:\n${rows.join('')}`) });
+const allowedWith = (...rows) => ({ 'recipes/allowed.yaml': recipeText('allowed.yaml').replace('\nwritten-by-hand: []\n', `\nwritten-by-hand:\n${rows.join('')}`) });
 const byHandIn = (id, line) => BY_HAND(line).replace(ID, id);
 const NOT_THERE = (id, line) => `recipes/allowed.yaml: "written-by-hand" names a line that ${id} does not have: ${line}. Take the entry out, or correct it.`;
 
 test('a value written by hand is refused in a card that was there too, and only the list allows one', () => {
   passes({});
-  const without = recipeText('allowed.yaml').replace(new RegExp(`  - card: ${ALERT}\\n    line: "${TITLE}"\\n    reason: .*\\n`), '');
-  assert.notEqual(without, recipeText('allowed.yaml'));
-  refused({ 'recipes/allowed.yaml': without }, byHandIn(ALERT, TITLE));
+  // Where the check did not look before: the condition of a rule, and a sentence.
+  const alert = (from, to) => ({ [`recipes/${ALERT}.yaml`]: recipeText(`${ALERT}.yaml`).replace(from, to) });
+  refused(alert('max: "{base.size.px-384}"', 'max: 384px'), byHandIn(ALERT, 'fixed rules when container max: 384px'));
+  refused(alert('place: "{base.space.px-10} above', 'place: "10px above'),
+    byHandIn(ALERT, 'fixed needs-from-host place: 10px above the message box, as wide as it, at most {base.size.px-780}'));
   refused(button((text) => text.replace('gap: "{base.space.px-8}"', 'gap: 8px')), byHandIn(BUTTON, 'fixed anatomy root gap: 8px'));
 });
 
 test('the list allows one value on one line, once', () => {
-  const wider = { [`recipes/${ALERT}.yaml`]: recipeText(`${ALERT}.yaml`).replace('flex: 1 1 12rem', 'flex: 1 1 13rem') };
-  refused(wider, byHandIn(ALERT, 'fixed anatomy title flex: 1 1 13rem'), NOT_THERE(ALERT, TITLE));
-
   const line = 'fixed rules icon width: 13px';
   const rules = (...ids) => button((text) => text.replace('\n  rules:\n', `\n  rules:\n${ids.map((id) => `    - { id: ${id}, when: { size: md }, icon: { width: 13px } }\n`).join('')}`));
   passes({ ...rules('one'), ...allowedWith(listed(BUTTON, line)) });
+  const other = line.replace('13px', '14px');
+  refused({ ...rules('one'), ...allowedWith(listed(BUTTON, other)) }, byHandIn(BUTTON, line), NOT_THERE(BUTTON, other));
   refused({ ...rules('one', 'two'), ...allowedWith(listed(BUTTON, line)) }, byHandIn(BUTTON, line));
 });
 

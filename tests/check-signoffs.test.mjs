@@ -104,7 +104,7 @@ test('a new value on a card needs a new sign-off', () => {
 });
 
 test('a new line on the card that no built file shows needs one too', () => {
-  refused((files) => files.edit(recipe(PERMISSION), (text) => text.replace('at most 780px', 'at most 700px')), [CHANGED(PERMISSION, recipe(PERMISSION))]);
+  refused((files) => files.edit(recipe(PERMISSION), (text) => text.replace('as wide as it, at most', 'at most')), [CHANGED(PERMISSION, recipe(PERMISSION))]);
 });
 
 test('a line of defaults.yaml: every component that it reaches needs a new sign-off', () => {
@@ -147,7 +147,7 @@ test('when the base is not what Daniel signed either, the message says only that
 
 test('the Button inside an Alert: the Alert needs a new sign-off', () => {
   refused((files) => {
-    files.edit(recipe(BUTTON), (text) => text.replace(/^( *)border: 1px solid transparent$/m, '$1border: none'));
+    files.edit(recipe(BUTTON), (text) => text.replace('border: "{base.border.px-1} solid transparent"', 'border: none'));
     files.build();
   }, [CHANGED(PERMISSION, built('Button.css')), CHANGED(QUESTION, built('Button.css'))]);
 });
@@ -489,11 +489,11 @@ test('a commit can hold a new version that waits for Daniel, when it says what h
     files.build();
   };
   const words = `${CHANGED(PERMISSION, recipe(PERMISSION), built('AlertPermission.css'))}\n`;
-  const how = 'To commit a new version so that Daniel can look at it: CAELOS_SHOW_DANIEL="<what he will look at>" git commit. GitHub refuses it until his yes is in the log.\n';
+  const how = 'To commit a new version so that Daniel can look at it: CAELOS_SHOW_DANIEL="<what he will look at>" git commit. Then run the skill component-canon-signoff and send him its page, in that same turn. GitHub refuses it until his yes is in the log.\n';
   const show = { CAELOS_SHOW_DANIEL: 'the Alert with less room' };
   for (const none of [{}, { CAELOS_SHOW_DANIEL: ' ' }]) assert.deepEqual(command(newVersion, none), { status: 1, stdout: '', stderr: `${words}${how}` });
   assert.deepEqual(command(newVersion, show), {
-    status: 0, stdout: `check:signoffs: NOT SIGNED OFF. Daniel will look at: the Alert with less room. GitHub refuses this until his yes is in the log.\n${words}`, stderr: '',
+    status: 0, stdout: `check:signoffs: NOT SIGNED OFF. Daniel will look at: the Alert with less room. Now run the skill component-canon-signoff and send him its page, in this same turn. GitHub refuses this until his yes is in the log.\n${words}`, stderr: '',
   });
   assert.deepEqual(command((files) => { newVersion(files); files.lifecycle(FIELD, 'draft'); }, show), { status: 1, stdout: '', stderr: `${SAYS_DRAFT(FIELD)}\n${words}` });
   assert.deepEqual(command(() => {}, show), command(() => {}));
