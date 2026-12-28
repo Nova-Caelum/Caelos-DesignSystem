@@ -48,7 +48,7 @@ The words of each field are in `field-words.yaml`.
 - The list is closed. A new word or a new field needs Daniel's yes.
 - The match is letter for letter. `FLEX` is not `flex`.
 - A field that is not in the list takes no plain word.
-- `undecided` passes in every field. It does not pass in a slot of a shape.
+- `undecided` passes in every field.
 
 Zero is the token `{base.space.px-0}`. There is one typed zero: `flex-shrink: 0`. It is a factor, not a length.
 
@@ -63,6 +63,12 @@ These typed things pass today. Daniel has not ruled them.
 - Which shapes a field takes. Today each field takes each shape, when the links fit. The CSS can then be wrong.
 - A measure inside a sentence in `description` or `behavior`.
 - `0`, `50%`, `100%` or a colour name in `needs-from-host`. A measure such as `14px` is refused there.
+
+### Refused today, not ruled
+The check refuses these today. Daniel has not ruled them, so a ruling can change them.
+- `undecided` in a slot of a shape.
+- A factor `1` or `-1` as the value of a field, such as `flex-shrink: 1`.
+- A measure inside a sentence in `needs-from-host`.
 
 ## Numbers
 - A catalog number has no unit. The place where it is used decides the unit:

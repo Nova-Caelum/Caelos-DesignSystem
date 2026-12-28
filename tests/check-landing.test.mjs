@@ -80,14 +80,19 @@ function refused(files, ...expected) {
 
 const NOT_CSS = `recipes/${ID}.yaml: root: color: any is not a value that CSS has. Write a value that CSS has for this property.`;
 const BY_HAND = (line) => `recipes/${ID}.yaml: ${line} is written by hand. Link the catalog value that says the same. When there is none, name the missing value to Daniel.`;
+// The line of the root part in the card of panel(), where a test writes its values.
+const ROOT_LINE = panel().split('\n').findIndex((line) => line.startsWith('    root:')) + 1;
 // check:typed-values runs before check:landing, so a value typed on a card is named there, with its line.
-const TYPED = (field, value, takes) => `recipes/${ID}.yaml:14: fixed > anatomy > root > ${field}: ${value} is typed by hand. ${field} takes one link, one shape or ${takes}`;
+const TYPED = (field, value, takes) => `recipes/${ID}.yaml:${ROOT_LINE}: fixed > anatomy > root > ${field}: ${value} is typed by hand. ${field} takes one link, one shape or ${takes}`;
 const NEW = `recipes/${ID}.yaml: ${ID} is new to the design system, and it has no yes from Daniel. Ask him. Then add his answer to ${allowances}: ` +
   `{ "component": "${ID}", "words": "<what Daniel said>", "date": "YYYY-MM-DD" }.`;
 
+const TWO_HEIGHTS = 'height: { shape: sides-2, block: "{base.space.px-8}", inline: "{base.space.px-15}" }';
+
 for (const [name, files, ...expected] of [
   ['a new card with good values and a yes passes', { ...card(), ...yes() }],
-  ['a value that CSS does not have is refused', { ...card('color: any'), ...yes() }, TYPED('color', 'any', 'one of: inherit, currentColor')],
+  // Each link fits height, so no check before check:landing refuses it. The two sizes together are not a height.
+  ['a value that CSS does not have is refused', { ...card(TWO_HEIGHTS), ...yes() }, NOT_CSS.replace('color: any', 'height: {base.space.px-8} {base.space.px-15}')],
   ['a design value written by hand is refused', { ...card('padding: 13px, opacity: 0.37'), ...yes() },
     TYPED('padding', '13px', 'no plain word'), TYPED('opacity', '0.37', 'no plain word')],
   ['a component that is new, without a yes, is refused', card(), NEW],
