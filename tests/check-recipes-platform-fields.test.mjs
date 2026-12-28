@@ -66,20 +66,38 @@ test('a first platform statement, on a value or its entry, does not require kind
   passes(run());
 });
 
-test('a value change beside a platform statement still requires kind', (t) => {
+// An older record has no kind and no card. A check refuses a new kind on it (check:cards: "new fields of an older recipe format").
+// So a token inside it must be free to change. The recipe record itself is not: see the tests below.
+test('a changed value in an older record with no kind and no card does not require kind', (t) => {
+  const { change, run } = fixture(t, {});
+  change((notice) => { notice.lines.$value = 3; });
+  passes(run());
+});
+
+test('a value that now links another value does not require kind', (t) => {
+  const { change, run } = fixture(t, {});
+  change((notice) => { notice.more = { $type: 'number', $value: 4, ...record({}) }; notice.lines.$value = '{primitives.shared.notice.more}'; });
+  passes(run());
+});
+
+test('a value change beside a platform statement does not require kind', (t) => {
   const { change, run } = fixture(t, {});
   change((notice) => { state(notice.lines, 'shared'); notice.lines.$value = 3; });
-  refused(run());
+  passes(run());
 });
 
-test('changing a stated platform still requires kind', (t) => {
+test('changing or removing the platform of a value does not require kind', (t) => {
   const { change, run } = fixture(t, { platform: 'mobile' });
   change((notice) => state(notice.lines, 'desktop'));
-  refused(run());
+  passes(run());
+  change((notice) => { delete notice.lines.$extensions['app.caelos'].platform; });
+  passes(run());
 });
 
-test('removing a stated platform still requires kind', (t) => {
-  const { change, run } = fixture(t, { platform: 'mobile' });
-  change((notice) => { delete notice.lines.$extensions['app.caelos'].platform; });
+test('a change of the recipe record itself still requires kind, with or without a changed value', (t) => {
+  const { change, run } = fixture(t, {});
+  change((notice) => { notice.$extensions['app.caelos'].layerOrder = ['surface']; });
+  refused(run());
+  change((notice) => { notice.lines.$value = 3; });
   refused(run());
 });
