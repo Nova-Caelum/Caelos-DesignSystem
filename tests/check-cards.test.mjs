@@ -339,7 +339,7 @@ test('a value in a place that it is not made for is refused with the next step, 
     [words, 'font-size: "{base.opacity.fraction-0-5}"', `takes the size of text \\(base\\.type\\.size\\)\\. ${last}`],
     ['border-radius: "{base.radius.px-10}"', 'border-radius: "{base.type.size.px-12}"', `takes a round corner \\(base\\.radius\\)\\. base\\.radius\\.md has the same number\\. ${last}`],
     ['gap: "{base.space.px-15}"', 'gap: "{base.space}"', 'gap: base\\.space is a group of values, and gap takes the space between things \\(base\\.space\\)\\. Link one value of a group'],
-    ['height: auto', 'height: "color-mix(in srgb, {base.color.ready} {base.opacity.fraction-0-5}, transparent)"', 'height does not take color-mix\\(\\)\\. It takes a width or a height \\(base\\.size\\) or the space between things \\(base\\.space\\)\\. Write one of those'],
+    ['height: auto', 'height: "color-mix(in srgb, {base.color.ready} {base.opacity.fraction-0-5}, transparent)"', 'height does not take color-mix\\(\\)\\. It takes a width or a height \\(base\\.size\\), the space between things \\(base\\.space\\) or a share of a size \\(base\\.ratio\\)\\. Write one of those'],
     ['height: auto', 'height: auto\n      rotate: "{base.angle.degrees-100}"', "rotate: recipes/scopes\\.yaml does not say which values rotate takes\\. Check that rotate is the right property\\. When it is, it needs a line in recipes/scopes\\.yaml, and that needs Daniel's yes"],
   ]) {
     const fixture = candidate(t);
