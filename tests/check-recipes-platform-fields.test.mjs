@@ -11,7 +11,7 @@ const checker = path.join(root, 'scripts/check-recipes.mjs');
 const entryName = 'primitives.shared.notice';
 const record = (fields) => ({ $extensions: { 'app.caelos': { lifecycle: 'promoted', ...fields } } });
 
-function fixture(t, stated) {
+function fixture(t, stated, own = {}) {
   const cwd = mkdtempSync(path.join(tmpdir(), 'catalog-platform-fields-test-'));
   const catalog = path.join(cwd, 'token_catalog');
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
@@ -23,7 +23,7 @@ function fixture(t, stated) {
   const tierFile = path.join(catalog, '01-primitives.tokens.json');
   writeFileSync(tierFile, `${JSON.stringify({
     primitives: { shared: { notice: {
-      ...record({}),
+      ...record(own),
       lines: { $type: 'number', $value: 2, ...record(stated) },
     } } },
   }, null, 2)}\n`);
@@ -92,6 +92,30 @@ test('changing or removing the platform of a value does not require kind', (t) =
   passes(run());
   change((notice) => { delete notice.lines.$extensions['app.caelos'].platform; });
   passes(run());
+});
+
+test('a canon record with no kind and no card: a changed value does not require kind', (t) => {
+  const { change, run } = fixture(t, {}, { status: 'canon' });
+  change((notice) => { notice.lines.$value = 3; });
+  passes(run());
+});
+
+// The rule looks at the record of the entry, not at what changed inside it. These are free as well.
+test('a new value, a removed value and a changed description of a value do not require kind', (t) => {
+  const { change, run } = fixture(t, {}, { status: 'canon' });
+  change((notice) => { notice.more = { $type: 'number', $value: 4, ...record({}) }; });
+  passes(run());
+  change((notice) => { delete notice.more; notice.lines.$description = 'changed'; });
+  passes(run());
+  const removed = fixture(t, {}, { status: 'canon' });
+  removed.change((notice) => { delete notice.lines; });
+  passes(removed.run());
+});
+
+test('a canon record with no kind: a change of the record itself still requires kind', (t) => {
+  const { change, run } = fixture(t, {}, { status: 'canon' });
+  change((notice) => { notice.$extensions['app.caelos'].layerOrder = ['surface']; notice.lines.$value = 3; });
+  refused(run());
 });
 
 test('a change of the recipe record itself still requires kind, with or without a changed value', (t) => {
