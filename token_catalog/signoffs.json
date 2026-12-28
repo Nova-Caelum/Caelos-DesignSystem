@@ -135,5 +135,100 @@
       "drawings": {},
       "values": "0c74b1524db75cafaa9a1873e19221615e15f33ae31f752d3d0a63ee7ce57eb2"
     }
+  },
+  {
+    "card": "overlays.shared.alert-permission",
+    "platform": "desktop",
+    "lifecycle": "promoted",
+    "date": "2026-12-27",
+    "words": "My sign-off for the Alerts with zero typed values: Permission Alert = new.",
+    "agent": "chief-pm",
+    "session": "6c1a033a-4074-417f-b2e1-f52a920ee0c5",
+    "commit": "02b78d610f4c88d8651ecc76893e605ba7a8b9f8",
+    "pull_request": "https://github.com/Nova-Caelum/Caelos-DesignSystem/pull/265",
+    "evidence": [
+      {
+        "where": "AgentSecretBase/workspace/caelos-launch/component-systemization/build/canon/AlertsZeroTypedValues_SignOff_2026-12-27.html",
+        "shows": "the page that Daniel used; its recipes and built files are the same as in this commit"
+      },
+      {
+        "where": "AgentSecretBase/workspace/caelos-launch/component-systemization/misc/daniel-picks.json",
+        "shows": "his answers of 2026-12-27, letter for letter"
+      },
+      {
+        "where": "AgentSecretBase/workspace/caelos-launch/component-systemization/build/canon/zero-typed-values-comparison.txt",
+        "shows": "old and new look, measured: no difference"
+      }
+    ],
+    "fingerprint": {
+      "card": "3a8b1beb49ad8895078e0816b1194adb2ca93ee0103c46dcb078c19ae3d607f8",
+      "files": {
+        "generated/components/desktop/AlertPermission.css": "e2af7db830ee90d85195382d2546018db94e7e8b7508f27df992fa72612c7092",
+        "generated/components/desktop/AlertPermission.tsx": "809050319d22b38d2fe8022a9e03c13bce6440bc1cd29b76b7e936236d6d6c45",
+        "generated/components/desktop/Button.css": "dca405ddc5cf1ba31fdf21bc54fdafad36330be8eabade7447b9243d01d4f717",
+        "generated/components/desktop/Button.tsx": "eb2dfb47e178fa820b37070b20845fb5b5d7ec81f2202c3f0e0f90d53a09914b",
+        "generated/components/desktop/Icon.css": "fbb335cc9da3f33d6992307d33bf9b2af107176ebd270ec3c656073f3d000589",
+        "generated/components/desktop/Icon.tsx": "48a092f8bb11c503c606534cc7b6fe2cae058955e4b13332eead64841d7a3152",
+        "generated/components/desktop/Input.css": "c9b2ab71561d0bfe322f7ba5ca0c8531d9e8fe89a33e473f816b6b7977a50a03",
+        "generated/components/desktop/Input.tsx": "6601a6075e55354a98161cae5857585d8697f90c71ce1f2a07a86dd4d42905e0",
+        "src/behavior/message-box.ts": "f81ec703fcd0b736dc7c27877c138608e204d6f13d9422e5c994032e805fc497",
+        "src/behavior/overlays.shared.alert-permission.ts": "27387d5e6f4579ebdd780eb6d6041b0a69cd2a43e1ed98dae730ec297f11f702"
+      },
+      "drawings": {
+        "Command": "1ea076e7a99ff1e90d1781a9842bdae2001bd65a2b56457dd5f3d927da3303b2",
+        "CornerDownLeft": "af3235b5a4be4b216970fa14bedcfae8f1966901c88f7d1f29efba07851e5119",
+        "KeyRound": "d14ae228e3939ab32014320532c40dc0db4285f7646126b2e433d708b36bc822"
+      },
+      "values": "e08bc8f815d138edbe05e15a6138fd7d524ef9145fb32388a9816044e9fbea5e"
+    }
+  },
+  {
+    "card": "overlays.shared.alert-question",
+    "platform": "desktop",
+    "lifecycle": "promoted",
+    "date": "2026-12-27",
+    "words": "[Question Alert: is the new version approved?] 1)yes",
+    "agent": "chief-pm",
+    "session": "6c1a033a-4074-417f-b2e1-f52a920ee0c5",
+    "commit": "02b78d610f4c88d8651ecc76893e605ba7a8b9f8",
+    "pull_request": "https://github.com/Nova-Caelum/Caelos-DesignSystem/pull/265",
+    "evidence": [
+      {
+        "where": "AgentSecretBase/workspace/caelos-launch/component-systemization/build/canon/AlertsZeroTypedValues_SignOff_2026-12-27.html",
+        "shows": "the page that Daniel used; its recipes and built files are the same as in this commit"
+      },
+      {
+        "where": "AgentSecretBase/workspace/caelos-launch/component-systemization/misc/daniel-picks.json",
+        "shows": "his answers of 2026-12-27, letter for letter"
+      },
+      {
+        "where": "AgentSecretBase/workspace/caelos-launch/component-systemization/build/canon/zero-typed-values-comparison.txt",
+        "shows": "old and new look, measured: no difference"
+      }
+    ],
+    "fingerprint": {
+      "card": "265991e53c8358768a7a680c3edac9976955616296fd9ef9c6702aba74ff0fe0",
+      "files": {
+        "generated/components/desktop/AlertQuestion.css": "d8676dd7adeac2c1b860534f72165ddeac0963a6cae505e68e8b47d630d244bd",
+        "generated/components/desktop/AlertQuestion.tsx": "ed56f9803ec55c44fad63f3044ad6d3ce442ccb75c469a4cd732463630d4f36a",
+        "generated/components/desktop/Button.css": "dca405ddc5cf1ba31fdf21bc54fdafad36330be8eabade7447b9243d01d4f717",
+        "generated/components/desktop/Button.tsx": "eb2dfb47e178fa820b37070b20845fb5b5d7ec81f2202c3f0e0f90d53a09914b",
+        "generated/components/desktop/ButtonAnswer.css": "0b4eb2f9ad47b56d3474ac94fffd7503edb4df89ab5cb2a9536551a9f9bbb096",
+        "generated/components/desktop/ButtonAnswer.tsx": "900bdc2ad10c77b932956cc73cbd8308c62dd43fc74d5c6dbcd98b36b70310ca",
+        "generated/components/desktop/Icon.css": "fbb335cc9da3f33d6992307d33bf9b2af107176ebd270ec3c656073f3d000589",
+        "generated/components/desktop/Icon.tsx": "48a092f8bb11c503c606534cc7b6fe2cae058955e4b13332eead64841d7a3152",
+        "generated/components/desktop/Input.css": "c9b2ab71561d0bfe322f7ba5ca0c8531d9e8fe89a33e473f816b6b7977a50a03",
+        "generated/components/desktop/Input.tsx": "6601a6075e55354a98161cae5857585d8697f90c71ce1f2a07a86dd4d42905e0",
+        "src/behavior/message-box.ts": "f81ec703fcd0b736dc7c27877c138608e204d6f13d9422e5c994032e805fc497",
+        "src/behavior/overlays.shared.alert-question.ts": "eb9ea6e0961e320136762ba05c6235f48ad19ddfa8fb1633bc6d3b0ad90c618b"
+      },
+      "drawings": {
+        "Check": "4c2f538449f6c4cc615de78ecdf00036ae2353b235e2b9b7c5df090d0688f8e0",
+        "ChevronLeft": "ab32613d85c840fd48431a58d88cc5c3bd97d72de98e0642a773e09d69a5c6e5",
+        "ChevronRight": "fdbe6fc1b2bf9c73d91c5a4de28fcf9b6eba6ccfb904ec317f3b8695f476f544",
+        "MessageCircleQuestion": "a0541dbb0db3b7771628d576c64877289b16902e9dedfd3a169b6436094c2fac"
+      },
+      "values": "30b996e7df1a15bd43c390e23d68c6fa465d545e34835fe82d2da512c32f4406"
+    }
   }
 ]

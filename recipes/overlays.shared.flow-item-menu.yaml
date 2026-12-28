@@ -30,9 +30,9 @@ fixed:                      # the same on every menu
       position: absolute
       top: 100%
       right: "{base.space.px-12}"
-      z-index: 40
+      z-index: "{base.stack.dropdown}"
       width: "min(calc(100% - {base.space.px-24}), {base.size.px-280})"
-      max-height: 70vh
+      max-height: "calc(100vh * {base.ratio.fraction-0-7})"
       overflow-y: auto
       margin-top: "{base.space.px-6}"
       padding: "{base.space.px-6}"

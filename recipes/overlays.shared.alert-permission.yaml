@@ -46,7 +46,7 @@ fixed:                      # the same on every Permission Alert
       font-size: "{overlays.shared.alert.title-size}"
       font-weight: "{overlays.shared.alert.title-weight}"
       line-height: "{overlays.shared.alert.title-line}"
-      flex: 1 1 12rem        # with less room than this, the tag moves to the next line
+      flex: "1 1 {base.size.px-192}"      # with less room than this, the tag moves to the next line
       min-width: 0           # one very long word does not push the tag out of the card
     tag:
       textContent: Permission
@@ -93,7 +93,7 @@ fixed:                      # the same on every Permission Alert
 
   rules:
     - id: narrow
-      when: { container: { max: 384px } }
+      when: { container: { max: "{base.size.px-384}" } }
       body:    { padding-left: 0 }
       actions: { grid-template-columns: "repeat(3, minmax(0, 1fr))" }
       allow:   { justify-self: stretch, slots: { keyboard-shortcut: none } }
@@ -108,6 +108,6 @@ fixed:                      # the same on every Permission Alert
   accessibility: { role: dialog, aria-labelledby: title, aria-describedby: description, clarify: { aria-expanded: true while the text field is open, aria-controls: input } }
 
   needs-from-host:
-    text-size: 14px
-    line-height: 1.55
-    place: 10px above the message box, as wide as it, at most 780px
+    text-size: "{base.type.size.px-14}"
+    line-height: "{base.type.line.ratio-1-55}"
+    place: "{base.space.px-10} above the message box, as wide as it, at most {base.size.px-780}"

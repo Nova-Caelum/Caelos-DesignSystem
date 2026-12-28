@@ -46,7 +46,7 @@ fixed:                      # the same on every Question Alert
       font-size: "{overlays.shared.alert.title-size}"
       font-weight: "{overlays.shared.alert.title-weight}"
       line-height: "{overlays.shared.alert.title-line}"
-      flex: 1 1 12rem        # with less room than this, the counter and arrows move to the next line
+      flex: "1 1 {base.size.px-192}"      # with less room than this, the counter and arrows move to the next line
       min-width: 0           # one very long word does not push them out of the card
     pagination:
       contains: [tag, previous, next]
@@ -93,7 +93,7 @@ fixed:                      # the same on every Question Alert
     - { id: first, when: { first: question }, previous: { props: { disabled: true } } }
     - { id: last,  when: { last: question }, next: { props: { disabled: true } } }
     - id: narrow
-      when: { container: { max: 384px } }
+      when: { container: { max: "{base.size.px-384}" } }
       body:       { padding-left: 0 }
       answers:    { margin-left: 0 }
       pagination: { margin-left: 0 }
@@ -109,4 +109,4 @@ fixed:                      # the same on every Question Alert
   accessibility: { role: group, aria-labelledby: title, answers: { role: group, aria-label: Suggested answers }, other: { aria-pressed: none } }
 
   needs-from-host:
-    place: 10px above the message box, as wide as it, at most 780px
+    place: "{base.space.px-10} above the message box, as wide as it, at most {base.size.px-780}"

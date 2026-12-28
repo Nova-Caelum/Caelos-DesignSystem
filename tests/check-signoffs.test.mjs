@@ -2,7 +2,7 @@
 // files, beside a base commit. `main` is the design system that the checker belongs to.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, symlinkSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, readdirSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 
@@ -86,7 +86,7 @@ test('the values are the final ones of the dark theme, as the browser gets them'
 test('the same input gives the same fingerprint, and signed components that did not change pass', () => {
   const folder = branch();
   for (const id of SIGNED) assert.equal(JSON.stringify(parts(folder, id)), JSON.stringify(parts(main.folder, id)));
-  assert.deepEqual(check(folder), { errors: [], signed: 3 });
+  assert.deepEqual(check(folder), { errors: [], newVersions: [], signed: 3 });
 });
 
 test('a comment on a card, and the order of its lines, change nothing', () => {
@@ -104,7 +104,7 @@ test('a new value on a card needs a new sign-off', () => {
 });
 
 test('a new line on the card that no built file shows needs one too', () => {
-  refused((files) => files.edit(recipe(PERMISSION), (text) => text.replace('at most 780px', 'at most 700px')), [CHANGED(PERMISSION, recipe(PERMISSION))]);
+  refused((files) => files.edit(recipe(PERMISSION), (text) => text.replace('as wide as it, at most', 'at most')), [CHANGED(PERMISSION, recipe(PERMISSION))]);
 });
 
 test('a line of defaults.yaml: every component that it reaches needs a new sign-off', () => {
@@ -147,7 +147,7 @@ test('when the base is not what Daniel signed either, the message says only that
 
 test('the Button inside an Alert: the Alert needs a new sign-off', () => {
   refused((files) => {
-    files.edit(recipe(BUTTON), (text) => text.replace(/^( *)border: 1px solid transparent$/m, '$1border: none'));
+    files.edit(recipe(BUTTON), (text) => text.replace('border: "{base.border.px-1} solid transparent"', 'border: none'));
     files.build();
   }, [CHANGED(PERMISSION, built('Button.css')), CHANGED(QUESTION, built('Button.css'))]);
 });
@@ -476,12 +476,35 @@ test('the sign-offs of this repository hold with the checker of this repository'
 
 // ---------------------------------------------------------------- the command
 
-test('the command prints each refusal and fails, and it says what holds when it passes', () => {
-  const command = (change) => {
-    const { status, stdout, stderr } = spawnSync(process.execPath, [main.file('scripts/check-signoffs.mjs'),
-      '--candidate', branch(change), '--base', signed, '--git-root', main.folder], { encoding: 'utf8', env });
-    return { status, stdout, stderr };
+const command = (change, words = {}) => {
+  const { status, stdout, stderr } = spawnSync(process.execPath, [main.file('scripts/check-signoffs.mjs'),
+    '--candidate', branch(change), '--base', signed, '--git-root', main.folder], { encoding: 'utf8', env: { ...env, ...words } });
+  return { status, stdout, stderr };
+};
+
+// Daniel can only sign off a commit, so a new version has to be committed before he signs it off.
+test('a commit can hold a new version that waits for Daniel, when it says what he will look at, and nothing else gets through with it', () => {
+  const newVersion = (files) => {
+    files.edit(recipe(PERMISSION), (text) => text.replace('margin-top: "{base.space.px-9}"', 'margin-top: "{base.space.px-8}"'));
+    files.build();
   };
+  const words = `${CHANGED(PERMISSION, recipe(PERMISSION), built('AlertPermission.css'))}\n`;
+  const how = 'To commit a new version so that Daniel can look at it: CAELOS_SHOW_DANIEL="<what he will look at>" git commit. Then run the skill component-canon-signoff and send him its page, in that same turn. GitHub refuses it until his yes is in the log.\n';
+  const show = { CAELOS_SHOW_DANIEL: 'the Alert with less room' };
+  for (const none of [{}, { CAELOS_SHOW_DANIEL: ' ' }]) assert.deepEqual(command(newVersion, none), { status: 1, stdout: '', stderr: `${words}${how}` });
+  assert.deepEqual(command(newVersion, show), {
+    status: 0, stdout: `check:signoffs: NOT SIGNED OFF. Daniel will look at: the Alert with less room. Now run the skill component-canon-signoff and send him its page, in this same turn. GitHub refuses this until his yes is in the log.\n${words}`, stderr: '',
+  });
+  assert.deepEqual(command((files) => { newVersion(files); files.lifecycle(FIELD, 'draft'); }, show), { status: 1, stdout: '', stderr: `${SAYS_DRAFT(FIELD)}\n${words}` });
+  assert.deepEqual(command(() => {}, show), command(() => {}));
+});
+
+test('no file of this repository says that by itself, so GitHub never does', () => {
+  const workflows = readdirSync(path.join(root, '.github/workflows')).map((name) => `.github/workflows/${name}`);
+  for (const name of ['.commit-checks', 'package.json', ...workflows]) assert.doesNotMatch(readFileSync(path.join(root, name), 'utf8'), /CAELOS_SHOW_DANIEL/, name);
+});
+
+test('the command prints each refusal and fails, and it says what holds when it passes', () => {
   assert.deepEqual(command(() => {}), { status: 0, stdout: 'check:signoffs: 3 sign-offs hold. Each signed component is still what Daniel signed.\n', stderr: '' });
   assert.deepEqual(command((files) => files.lifecycle(FIELD, 'draft')), { status: 1, stdout: '', stderr: `${SAYS_DRAFT(FIELD)}\n` });
   const { status, stderr } = command((files) => files.remove(built('Button.css')));

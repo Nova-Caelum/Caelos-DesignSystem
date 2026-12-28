@@ -2483,6 +2483,24 @@
         },
         "$description": "Reusable size value. Original applications and evidence are retained in provenance."
       },
+      "px-15": {
+        "$type": "dimension",
+        "$value": {
+          "value": 15,
+          "unit": "px"
+        },
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "platform": "desktop",
+            "decision": "Daniel 2026-12-26: \"yes, add 15px as a named size\" (named_15px_and_typed_values_yes_2026_12_26)",
+            "family": "base.size",
+            "figmaName": "size/px-15",
+            "formerPaths": []
+          }
+        }
+      },
       "px-36": {
         "$type": "dimension",
         "$value": {
@@ -2554,6 +2572,63 @@
             "statusBefore": "draft"
           }
         }
+      },
+      "px-192": {
+        "$type": "dimension",
+        "$value": {
+          "value": 192,
+          "unit": "px"
+        },
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "platform": "desktop",
+            "decision": "Daniel 2026-12-27: \"zero typed values in the recipe\" (zero_typed_values_2026_12_27)",
+            "family": "base.size",
+            "figmaName": "size/px-192",
+            "formerPaths": []
+          }
+        },
+        "$description": "The least room that the title of an Alert keeps before its tag moves to the next line. It was typed as 12rem."
+      },
+      "px-384": {
+        "$type": "dimension",
+        "$value": {
+          "value": 384,
+          "unit": "px"
+        },
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "platform": "desktop",
+            "decision": "Daniel 2026-12-27: \"zero typed values in the recipe\" (zero_typed_values_2026_12_27)",
+            "family": "base.size",
+            "figmaName": "size/px-384",
+            "formerPaths": []
+          }
+        },
+        "$description": "The space around an Alert at which it becomes narrow."
+      },
+      "px-780": {
+        "$type": "dimension",
+        "$value": {
+          "value": 780,
+          "unit": "px"
+        },
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "platform": "desktop",
+            "decision": "Daniel 2026-12-27: \"zero typed values in the recipe\" (zero_typed_values_2026_12_27)",
+            "family": "base.size",
+            "figmaName": "size/px-780",
+            "formerPaths": []
+          }
+        },
+        "$description": "The widest that the message box and the Alert above it get."
       }
     },
     "ratio": {
@@ -2663,6 +2738,38 @@
             ]
           }
         }
+      },
+      "fraction-1-of-12": {
+        "$type": "number",
+        "$value": 0.08333333333333333,
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "platform": "shared",
+            "decision": "Daniel 2026-12-27: \"zero typed values in the recipe\" (zero_typed_values_2026_12_27)",
+            "family": "base.ratio",
+            "figmaName": "ratio/fraction-1-of-12",
+            "formerPaths": []
+          }
+        },
+        "$description": "The line of an icon as a share of its frame: 2px on a frame of 24px, as the icon set draws it."
+      },
+      "fraction-0-7": {
+        "$type": "number",
+        "$value": 0.7,
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "draft",
+            "status": "draft",
+            "platform": "mobile",
+            "decision": "Pending sign-off: linked for the phone menu, which Daniel has not approved",
+            "family": "base.ratio",
+            "figmaName": "ratio/fraction-0-7",
+            "formerPaths": []
+          }
+        },
+        "$description": "The tallest that the menu gets, as a share of the screen."
       }
     },
     "radius": {
@@ -3911,6 +4018,22 @@
               "statusBefore": "draft"
             }
           }
+        },
+        "ratio-1-55": {
+          "$type": "number",
+          "$value": 1.55,
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "platform": "desktop",
+              "decision": "Daniel 2026-12-27: \"zero typed values in the recipe\" (zero_typed_values_2026_12_27)",
+              "family": "base.type.line",
+              "figmaName": "type/line/ratio-1-55",
+              "formerPaths": []
+            }
+          },
+          "$description": "The line height of the words in the chat."
         }
       },
       "weight": {
@@ -6846,6 +6969,22 @@
           }
         },
         "$description": "Reusable stack value. Original applications and evidence are retained in provenance."
+      },
+      "dropdown": {
+        "$type": "number",
+        "$value": 40,
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "draft",
+            "status": "draft",
+            "platform": "mobile",
+            "decision": "Pending sign-off: linked for the phone menu, which Daniel has not approved",
+            "family": "base.stack",
+            "figmaName": "stack/dropdown",
+            "formerPaths": []
+          }
+        },
+        "$description": "A menu that opens above the page. Chakra UI and Bootstrap use the same word for this layer."
       }
     }
   }

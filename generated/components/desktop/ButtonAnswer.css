@@ -38,14 +38,14 @@
   min-height: var(--base-size-px-36);
   padding: var(--base-space-px-8) var(--base-space-px-16) var(--base-space-px-8) var(--base-space-px-24);
   gap: var(--base-space-px-15);
-  border: 1px solid transparent;
+  border: var(--base-border-px-1) solid transparent;
   border-radius: var(--base-radius-px-10);
   font-size: var(--base-type-size-px-13);
   line-height: var(--base-type-line-px-19-5);
 }
 .caelos-desktop-button-answer__checkmark.caelos-desktop-button-answer__checkmark {
-  width: 15px;
-  height: 15px;
+  width: var(--base-size-px-15);
+  height: var(--base-size-px-15);
 }
 .caelos-desktop-button-answer {
   box-shadow: none;

@@ -684,9 +684,21 @@
       "variantContentFingerprints": {},
       "variants": {}
     },
+    "base.ratio.fraction-0-7": {
+      "contentFingerprint": "c468916117b8d045d9a4fa26e350efa9739170b7ac296cc18e2168335464bcb6",
+      "fingerprint": "3c2ca72e72cc940aaea5ed7b1f11d951ce1add032871ecd9abf17b6fb367e8c2",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
     "base.ratio.fraction-0-95": {
       "contentFingerprint": "b77303484450c196f38abae6e25a13b623bf1a960c4ccd7f7589562790c159b2",
       "fingerprint": "5717b8d8a3264877a4e73ca717c519fdda55aeb0592fd1cd16e129e625a40006",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "base.ratio.fraction-1-of-12": {
+      "contentFingerprint": "865c168e3915f72860cbe26baa32b0139fb5445ffc027c7159cda8ee74e349b9",
+      "fingerprint": "7f13998329e140579e9c1e5d257f90e9f00dacb589f4caf8f654372cf05c0a47",
       "variantContentFingerprints": {},
       "variants": {}
     },
@@ -708,6 +720,12 @@
       "variantContentFingerprints": {},
       "variants": {}
     },
+    "base.size.px-15": {
+      "contentFingerprint": "1cb6b4eadb651867f69f501232d9448065b43a77899161c47e0c08aa29513bb6",
+      "fingerprint": "32fe088328fb28af72df27ad87b8d300a400634f2ee7ba295b9be4e16becd2cc",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
     "base.size.px-16": {
       "contentFingerprint": "7826fff13fd42bbaa1ea0e75cefb4000039b2365f4502278afef8542679ec2ea",
       "fingerprint": "5e3bc2848529f12535396738921397b692a163b65db9c0c4d0e30590fab927f2",
@@ -717,6 +735,12 @@
     "base.size.px-17": {
       "contentFingerprint": "a29c0d34631a25353b0366d4e2766a8eafea41dc5bd5b47b682a264178223832",
       "fingerprint": "6f5bd2031a3928846aac92dc19ba8bdead06ddd530e4abeedf3ebb43fbc1075d",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "base.size.px-192": {
+      "contentFingerprint": "861db7ba337c28fe92ee3fdea2bec392104113dac90a9c1b3f85f5904ca398d0",
+      "fingerprint": "fa72af62d73b5cfdcefe0527f4ae6ea76f4252908222c24b640309946c986c07",
       "variantContentFingerprints": {},
       "variants": {}
     },
@@ -774,6 +798,12 @@
       "variantContentFingerprints": {},
       "variants": {}
     },
+    "base.size.px-384": {
+      "contentFingerprint": "86b4b7f6ec30aca30371c9f218cfa953baa82c5de70ef1e648d1258f0ea15df9",
+      "fingerprint": "c4b290fc002fa5487740be87dc1a89b27a5d2ddb3d669bba300494f148226f42",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
     "base.size.px-40": {
       "contentFingerprint": "12dec6e95efe3b74952ffd28d31895e4715d64d82af5b734cd1fc5160f4fffd9",
       "fingerprint": "e4ae00fe5fb75d9b498aea3d7b8d8282bcab3649bbaeb897d8464b4bdd8f9ddb",
@@ -825,6 +855,12 @@
     "base.size.px-60": {
       "contentFingerprint": "bada112819fcbe1ebd30ad22b26aa0f60a7b2a998646eac66fe636c43de97593",
       "fingerprint": "d16af6856d745b55408248317e640b4bab2da1fe4f912b6e735c8f93bc286331",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "base.size.px-780": {
+      "contentFingerprint": "cfeca1fbdd28e543d7529f81480a4e880b2da983d6c01b19941b03484a6cf59e",
+      "fingerprint": "bd6d3fe08dac975e4683a6b524da8f978931f29c65bfa1ebe881ae951ae254f2",
       "variantContentFingerprints": {},
       "variants": {}
     },
@@ -978,6 +1014,12 @@
       "variantContentFingerprints": {},
       "variants": {}
     },
+    "base.stack.dropdown": {
+      "contentFingerprint": "c70e6a67545f603e270d0e6a1f353715c0ac5774f269f5c7bbc29b153e2c8b6f",
+      "fingerprint": "db2fdbd06c241bdcd5987ddb3db3d513463362e3b85a6e62641f38f7db7aa8fd",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
     "base.type.family.display": {
       "contentFingerprint": "9609a8b643a9cdad28c7d0aff34b423bd88c7e7af07301b63877e91b95fc8705",
       "fingerprint": "647088d23f02fa3473f1aa72e101c6f16ca15bc848af6333f7d8a488cf7b1984",
@@ -1059,6 +1101,12 @@
     "base.type.line.ratio-1-5": {
       "contentFingerprint": "8efde67bffa1ef48d44bb24c84682c1713bcb98d835173f53fc10cb5b7ad81d1",
       "fingerprint": "94290d5de1f74c7d256684388695f59df76ea65cf173235fe8cd4ac137f050a6",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "base.type.line.ratio-1-55": {
+      "contentFingerprint": "afa6abacb9b6190abf8338f66ec59fba4c33a638d373fb54b947faef0a676a69",
+      "fingerprint": "d35351d27979c4220127299189db4cbc2f59137578886b005d43b0a8eaf1fce5",
       "variantContentFingerprints": {},
       "variants": {}
     },

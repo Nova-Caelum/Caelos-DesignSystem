@@ -165,11 +165,11 @@ export function checkSignoffs(values, { trusted = trustedRoot } = {}) {
   };
 
   const signed = [...last.values()].filter((entry) => entry.lifecycle === 'promoted' && !wrongComponent(entry, design));
-  for (const { entry: { card, platform, date }, changes } of changed(signed)) {
-    errors.push(`recipes/${card}.yaml: this component has a new version since Daniel signed it off for ${platform} on ${date}. What changed: ${changes.join('; ')}. ` +
+  const newVersions = changed(signed).map(({ entry: { card, platform, date }, changes }) => (
+    `recipes/${card}.yaml: this component has a new version since Daniel signed it off for ${platform} on ${date}. What changed: ${changes.join('; ')}. ` +
       `The new version needs a new sign-off: show it to Daniel, and log his yes with npm run signoff -- --card ${card} --platform ${platform}. ` +
-      'If nobody meant to change it, undo the change.');
-  }
+      'If nobody meant to change it, undo the change.'));
+  errors.push(...newVersions);
 
   // Main can have a sign-off that an old branch does not know. A branch that leaves the component as it was at the base is
   // no danger to it. One that changes it is.
@@ -182,14 +182,22 @@ export function checkSignoffs(values, { trusted = trustedRoot } = {}) {
         'If this check still names it then, the branch has a new version of it, and that needs a new sign-off.');
     }
   }
-  return { errors, signed: signed.length };
+  return { errors, newVersions, signed: signed.length };
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   try {
-    const { errors, signed } = checkSignoffs(options(process.argv.slice(2), ['--base', '--candidate', '--git-root']));
-    for (const error of errors) console.error(error);
-    if (errors.length) process.exitCode = 1;
+    const { errors, newVersions = [], signed } = checkSignoffs(options(process.argv.slice(2), ['--base', '--candidate', '--git-root']));
+    // Daniel signs off a commit, so a new version is committed before his yes. Whoever commits it says what he will look at.
+    // The workflows on GitHub never say it, so there it is refused until his yes is in the log.
+    const show = process.env.CAELOS_SHOW_DANIEL?.trim();
+    const waits = show && newVersions.length > 0 && errors.length === newVersions.length;
+    if (waits) console.log(`check:signoffs: NOT SIGNED OFF. Daniel will look at: ${show}. Now run the skill component-canon-signoff and send him its page, in this same turn. GitHub refuses this until his yes is in the log.`);
+    for (const error of errors) (waits ? console.log : console.error)(error);
+    if (newVersions.length && !show) {
+      console.error('To commit a new version so that Daniel can look at it: CAELOS_SHOW_DANIEL="<what he will look at>" git commit. Then run the skill component-canon-signoff and send him its page, in that same turn. GitHub refuses it until his yes is in the log.');
+    }
+    if (errors.length) process.exitCode = waits ? 0 : 1;
     else if (!signed) console.log('check:signoffs: no component is signed off yet.');
     else console.log(`check:signoffs: ${signed} ${signed === 1 ? 'sign-off holds' : 'sign-offs hold'}. Each signed component is still what Daniel signed.`);
   } catch (error) {
