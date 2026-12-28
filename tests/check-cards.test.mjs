@@ -262,6 +262,19 @@ test('a changed rule file needs an allowance that the base already holds', (t) =
   passes(allowed);
 });
 
+test('the shapes and the word list are rule files: a change of either needs an allowance that the base holds', (t) => {
+  for (const rules of ['recipes/shapes.yaml', 'recipes/field-words.yaml']) {
+    const fixture = candidate(t);
+    appendFileSync(fixture.file(rules), '# one more line\n');
+    refused(fixture, new RegExp(`${rules.replaceAll('.', '\\.')}: the rule file changed and the base does not allow it\\. Ask Daniel`));
+
+    const sha256 = createHash('sha256').update(readFileSync(fixture.file(rules))).digest('hex');
+    const allowed = candidate(t, allowing([{ file: rules, sha256, words: 'Yes.', date: '2026-12-28' }]));
+    appendFileSync(allowed.file(rules), '# one more line\n');
+    passes(allowed);
+  }
+});
+
 test('an allowance with no words or date is refused', (t) => {
   const fixture = candidate(t);
   fixture.write(allowances, `${JSON.stringify([{ file: 'recipes/README.md', sha256: 'a'.repeat(64), words: ' ', date: 'today' }])}\n`);

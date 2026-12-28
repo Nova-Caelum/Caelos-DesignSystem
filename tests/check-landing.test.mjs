@@ -80,14 +80,16 @@ function refused(files, ...expected) {
 
 const NOT_CSS = `recipes/${ID}.yaml: root: color: any is not a value that CSS has. Write a value that CSS has for this property.`;
 const BY_HAND = (line) => `recipes/${ID}.yaml: ${line} is written by hand. Link the catalog value that says the same. When there is none, name the missing value to Daniel.`;
+// check:typed-values runs before check:landing, so a value typed on a card is named there, with its line.
+const TYPED = (field, value, takes) => `recipes/${ID}.yaml:14: fixed > anatomy > root > ${field}: ${value} is typed by hand. ${field} takes one link, one shape or ${takes}`;
 const NEW = `recipes/${ID}.yaml: ${ID} is new to the design system, and it has no yes from Daniel. Ask him. Then add his answer to ${allowances}: ` +
   `{ "component": "${ID}", "words": "<what Daniel said>", "date": "YYYY-MM-DD" }.`;
 
 for (const [name, files, ...expected] of [
   ['a new card with good values and a yes passes', { ...card(), ...yes() }],
-  ['a value that CSS does not have is refused', { ...card('color: any'), ...yes() }, NOT_CSS],
+  ['a value that CSS does not have is refused', { ...card('color: any'), ...yes() }, TYPED('color', 'any', 'one of: inherit, currentColor')],
   ['a design value written by hand is refused', { ...card('padding: 13px, opacity: 0.37'), ...yes() },
-    BY_HAND('fixed anatomy root padding: 13px'), BY_HAND('fixed anatomy root opacity: 0.37')],
+    TYPED('padding', '13px', 'no plain word'), TYPED('opacity', '0.37', 'no plain word')],
   ['a component that is new, without a yes, is refused', card(), NEW],
 ]) {
   test(`check:catalog, as GitHub runs it: ${name}`, () => {
@@ -104,6 +106,20 @@ for (const [name, files, ...expected] of [
     assert.deepEqual(linesAbout(text), expected);
   });
 }
+
+test('check:catalog, as GitHub runs it: a value typed into a recipe of the repository is named with its file and line', () => {
+  const defaults = readFileSync(path.join(base, 'recipes/defaults.yaml'), 'utf8');
+  const changed = defaults.replace('  margin: "{base.space.px-0}"\n', '  margin: 3px\n');
+  const line = changed.split('\n').indexOf('  margin: 3px') + 1;
+  assert.ok(line, 'the test changed nothing in recipes/defaults.yaml');
+  const folder = candidate({ 'recipes/defaults.yaml': changed });
+  const { status, text } = said(spawnSync('npm', ['run', 'check:catalog', '--', '--candidate', folder, '--base', 'HEAD', '--git-root', base], {
+    cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
+  }));
+  assert.equal(status, 1, text);
+  assert.deepEqual(linesAbout(text),
+    [`recipes/defaults.yaml:${line}: spacing > margin: 3px is typed by hand. margin takes one link, one shape or no plain word`]);
+});
 
 // ---------------------------------------------------------------- values that CSS does not have
 
@@ -270,7 +286,7 @@ test('a shared look has no design value that is written by hand', () => {
   };
   const glass = (value) => look('glass.yaml', (text) => text.replace('styles:\n', `styles:\n  padding: ${value}\n`), 'primitives.shared.glass,styles > padding');
   const ink = (value) => look('layerStyles.yaml', (text) => text.replace('ink-rest:\n', `ink-rest:\n  padding: ${value}\n`), 'primitives.shared.layerStyles.ink-rest,look > padding');
-  const margin = (value) => look('defaults.yaml', (text) => text.replace('  margin: 0\n', `  margin: ${value}\n`));
+  const margin = (value) => look('defaults.yaml', (text) => text.replace('  margin: "{base.space.px-0}"\n', `  margin: ${value}\n`));
   const byHand = (file, line) => `recipes/${file}: ${line} is written by hand. Link the catalog value that says the same. When there is none, name the missing value to Daniel.`;
   refused(glass('13px'), byHand('glass.yaml', 'primitives.shared.glass styles padding: 13px'));
   refused(ink('13px'), byHand('layerStyles.yaml', 'primitives.shared.layerStyles.ink-rest look padding: 13px'));
