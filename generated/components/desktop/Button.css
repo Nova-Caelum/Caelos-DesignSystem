@@ -15,9 +15,9 @@
   box-shadow: none;
   border: none;
   outline: none;
-  padding: 0;
-  margin: 0;
-  gap: 0;
+  padding: var(--base-space-px-0);
+  margin: var(--base-space-px-0);
+  gap: var(--base-space-px-0);
   display: block;
   box-sizing: border-box;
 }
@@ -74,7 +74,7 @@
 .caelos-desktop-button:where([data-variant="tonal"]:not([data-danger])):where(:is(:active, [data-state="pressed"]):not(:disabled)) {
   box-shadow: none;
   background-color: color-mix(in srgb, var(--primitives-shared-glass-body) calc(var(--primitives-shared-glass-base-alpha) * 100%), transparent);
-  background-image: linear-gradient(to right, color-mix(in srgb, var(--primitives-shared-glass-tint-ink) calc(var(--primitives-shared-glass-tint) * 100%), transparent), color-mix(in srgb, var(--primitives-shared-glass-tint-ink) calc(var(--primitives-shared-glass-tint) * var(--primitives-shared-glass-falloff-strength) * 100%), transparent) calc(var(--primitives-shared-glass-falloff-at) * 100%));
+  background-image: linear-gradient(calc(var(--base-angle-degrees-90) * 1deg), color-mix(in srgb, var(--primitives-shared-glass-tint-ink) calc(var(--primitives-shared-glass-tint) * 100%), transparent), color-mix(in srgb, var(--primitives-shared-glass-tint-ink) calc(var(--primitives-shared-glass-tint) * var(--primitives-shared-glass-falloff-strength) * 100%), transparent) calc(var(--primitives-shared-glass-falloff-at) * 100%));
   backdrop-filter: blur(calc(var(--primitives-shared-glass-blur) * var(--host-overlap, var(--primitives-shared-glass-overlap-covered)))) saturate(calc(var(--primitives-shared-glass-saturation-neutral) + (var(--primitives-shared-glass-saturation) - var(--primitives-shared-glass-saturation-neutral)) * var(--host-overlap, var(--primitives-shared-glass-overlap-covered))));
   color: var(--sys-color-ready);
 }
@@ -108,21 +108,21 @@
 }
 .caelos-desktop-button:where([data-variant="primary"]:not([data-danger])) {
   color: var(--primitives-shared-typography-tone-default);
-  text-shadow: 0 0 var(--primitives-shared-surface-button-halo-inner-blur) color-mix(in srgb, var(--primitives-shared-surface-button-halo-ink) calc(var(--primitives-shared-surface-button-halo-rest-inner-alpha) * 100%), transparent), 0 0 var(--primitives-shared-surface-button-halo-outer-blur) color-mix(in srgb, var(--primitives-shared-surface-button-halo-ink) calc(var(--primitives-shared-surface-button-halo-rest-outer-alpha) * 100%), transparent);
+  text-shadow: var(--base-space-px-0) var(--base-space-px-0) var(--primitives-shared-surface-button-halo-inner-blur) color-mix(in srgb, var(--primitives-shared-surface-button-halo-ink) calc(var(--primitives-shared-surface-button-halo-rest-inner-alpha) * 100%), transparent), var(--base-space-px-0) var(--base-space-px-0) var(--primitives-shared-surface-button-halo-outer-blur) color-mix(in srgb, var(--primitives-shared-surface-button-halo-ink) calc(var(--primitives-shared-surface-button-halo-rest-outer-alpha) * 100%), transparent);
   background-color: color-mix(in srgb, var(--primitives-shared-surface-button-default) calc(var(--primitives-shared-surface-button-rest-mix) * 100%), var(--primitives-shared-surface-button-bed));
   background-image: radial-gradient(ellipse calc(var(--primitives-shared-surface-button-lens-radius-x) * 100%) calc(var(--primitives-shared-surface-button-lens-radius-y) * 100%) at 50% 50%, color-mix(in srgb, var(--primitives-shared-surface-button-lens-ink) calc(var(--primitives-shared-surface-button-lens-rest-alpha) * 100%), transparent), transparent 100%), linear-gradient(calc(var(--primitives-shared-surface-button-wash-angle) * 1deg), color-mix(in srgb, var(--primitives-shared-surface-button-wash-start) calc(var(--primitives-shared-surface-button-wash-rest-alpha) * 100%), transparent), transparent calc(var(--primitives-shared-surface-button-wash-clear-at) * 100%), color-mix(in srgb, var(--primitives-shared-surface-button-wash-end) calc(var(--primitives-shared-surface-button-wash-rest-alpha) * 100%), transparent));
   box-shadow: var(--primitives-shared-surface-button-glow-offset) var(--primitives-shared-surface-button-glow-offset) var(--base-blur-px-12) color-mix(in srgb, var(--primitives-shared-surface-button-default) calc(var(--base-opacity-fraction-0-07) * 100%), transparent);
 }
 .caelos-desktop-button:where([data-variant="primary"]:not([data-danger])):where(:is(:focus-visible, [data-state="focus"])) {
   color: var(--primitives-shared-typography-tone-default);
-  text-shadow: 0 0 var(--primitives-shared-surface-button-halo-inner-blur) color-mix(in srgb, var(--primitives-shared-surface-button-halo-ink) calc(var(--primitives-shared-surface-button-halo-engaged-inner-alpha) * 100%), transparent), 0 0 var(--primitives-shared-surface-button-halo-outer-blur) color-mix(in srgb, var(--primitives-shared-surface-button-halo-ink) calc(var(--primitives-shared-surface-button-halo-engaged-outer-alpha) * 100%), transparent);
+  text-shadow: var(--base-space-px-0) var(--base-space-px-0) var(--primitives-shared-surface-button-halo-inner-blur) color-mix(in srgb, var(--primitives-shared-surface-button-halo-ink) calc(var(--primitives-shared-surface-button-halo-engaged-inner-alpha) * 100%), transparent), var(--base-space-px-0) var(--base-space-px-0) var(--primitives-shared-surface-button-halo-outer-blur) color-mix(in srgb, var(--primitives-shared-surface-button-halo-ink) calc(var(--primitives-shared-surface-button-halo-engaged-outer-alpha) * 100%), transparent);
   background-color: color-mix(in srgb, var(--primitives-shared-surface-button-hover) calc(var(--primitives-shared-surface-button-engaged-mix) * 100%), var(--primitives-shared-surface-button-bed));
   background-image: radial-gradient(ellipse calc(var(--primitives-shared-surface-button-lens-radius-x) * 100%) calc(var(--primitives-shared-surface-button-lens-radius-y) * 100%) at 50% 50%, color-mix(in srgb, var(--primitives-shared-surface-button-lens-ink) calc(var(--primitives-shared-surface-button-lens-engaged-alpha) * 100%), transparent), transparent 100%), linear-gradient(calc(var(--primitives-shared-surface-button-wash-angle) * 1deg), color-mix(in srgb, var(--primitives-shared-surface-button-wash-start) calc(var(--primitives-shared-surface-button-wash-engaged-alpha) * 100%), transparent), transparent calc(var(--primitives-shared-surface-button-wash-clear-at) * 100%), color-mix(in srgb, var(--primitives-shared-surface-button-wash-end) calc(var(--primitives-shared-surface-button-wash-engaged-alpha) * 100%), transparent));
   box-shadow: var(--primitives-shared-surface-button-glow-offset) var(--primitives-shared-surface-button-glow-offset) var(--primitives-shared-recipes-focus-glow-blur) color-mix(in srgb, var(--primitives-shared-recipes-focus-glow-ink) calc(var(--primitives-shared-recipes-focus-glow-opacity) * 100%), transparent);
 }
 .caelos-desktop-button:where([data-variant="primary"]:not([data-danger])):where(:is(:hover, [data-state="hover"]):not(:disabled)) {
   color: var(--primitives-shared-typography-tone-default);
-  text-shadow: 0 0 var(--primitives-shared-surface-button-halo-inner-blur) color-mix(in srgb, var(--primitives-shared-surface-button-halo-ink) calc(var(--primitives-shared-surface-button-halo-engaged-inner-alpha) * 100%), transparent), 0 0 var(--primitives-shared-surface-button-halo-outer-blur) color-mix(in srgb, var(--primitives-shared-surface-button-halo-ink) calc(var(--primitives-shared-surface-button-halo-engaged-outer-alpha) * 100%), transparent);
+  text-shadow: var(--base-space-px-0) var(--base-space-px-0) var(--primitives-shared-surface-button-halo-inner-blur) color-mix(in srgb, var(--primitives-shared-surface-button-halo-ink) calc(var(--primitives-shared-surface-button-halo-engaged-inner-alpha) * 100%), transparent), var(--base-space-px-0) var(--base-space-px-0) var(--primitives-shared-surface-button-halo-outer-blur) color-mix(in srgb, var(--primitives-shared-surface-button-halo-ink) calc(var(--primitives-shared-surface-button-halo-engaged-outer-alpha) * 100%), transparent);
   background-color: color-mix(in srgb, var(--primitives-shared-surface-button-hover) calc(var(--primitives-shared-surface-button-engaged-mix) * 100%), var(--primitives-shared-surface-button-bed));
   background-image: radial-gradient(ellipse calc(var(--primitives-shared-surface-button-lens-radius-x) * 100%) calc(var(--primitives-shared-surface-button-lens-radius-y) * 100%) at 50% 50%, color-mix(in srgb, var(--primitives-shared-surface-button-lens-ink) calc(var(--primitives-shared-surface-button-lens-engaged-alpha) * 100%), transparent), transparent 100%), linear-gradient(calc(var(--primitives-shared-surface-button-wash-angle) * 1deg), color-mix(in srgb, var(--primitives-shared-surface-button-wash-start) calc(var(--primitives-shared-surface-button-wash-engaged-alpha) * 100%), transparent), transparent calc(var(--primitives-shared-surface-button-wash-clear-at) * 100%), color-mix(in srgb, var(--primitives-shared-surface-button-wash-end) calc(var(--primitives-shared-surface-button-wash-engaged-alpha) * 100%), transparent));
   box-shadow: var(--primitives-shared-surface-button-glow-offset) var(--primitives-shared-surface-button-glow-offset) var(--primitives-shared-recipes-focus-glow-blur) color-mix(in srgb, var(--primitives-shared-recipes-focus-glow-ink) calc(var(--primitives-shared-recipes-focus-glow-opacity) * 100%), transparent);
@@ -188,13 +188,13 @@
   color: var(--sys-color-danger);
   background-color: color-mix(in srgb, var(--sys-color-danger) calc(var(--base-opacity-fraction-36-of-255) * 100%), transparent);
   border-color: color-mix(in srgb, var(--sys-color-danger) calc(var(--base-opacity-fraction-0-26) * 100%), transparent);
-  box-shadow: 0 0 var(--base-blur-px-12) color-mix(in srgb, var(--sys-color-danger) calc(var(--base-opacity-fraction-36-of-255) * 100%), transparent);
+  box-shadow: var(--base-space-px-0) var(--base-space-px-0) var(--base-blur-px-12) color-mix(in srgb, var(--sys-color-danger) calc(var(--base-opacity-fraction-36-of-255) * 100%), transparent);
 }
 .caelos-desktop-button:where([data-danger]):where(:is(:hover, [data-state="hover"]):not(:disabled)) {
   color: var(--sys-color-danger);
   background-color: color-mix(in srgb, var(--sys-color-danger) calc(var(--base-opacity-fraction-36-of-255) * 100%), transparent);
   border-color: color-mix(in srgb, var(--sys-color-danger) calc(var(--base-opacity-fraction-0-26) * 100%), transparent);
-  box-shadow: 0 0 var(--base-blur-px-12) color-mix(in srgb, var(--sys-color-danger) calc(var(--base-opacity-fraction-36-of-255) * 100%), transparent);
+  box-shadow: var(--base-space-px-0) var(--base-space-px-0) var(--base-blur-px-12) color-mix(in srgb, var(--sys-color-danger) calc(var(--base-opacity-fraction-36-of-255) * 100%), transparent);
 }
 .caelos-desktop-button:where([data-danger]):where(:is(:active, [data-state="pressed"]):not(:disabled)) {
   border: var(--base-border-px-1) solid transparent;
@@ -239,7 +239,7 @@
 }
 .caelos-desktop-button:where([data-is-label-hidden]) {
   width: var(--base-size-px-44);
-  padding: 0;
+  padding: var(--base-space-px-0);
 }
 :where(.caelos-desktop-button[data-is-label-hidden]) .caelos-desktop-button__label {
   display: none;

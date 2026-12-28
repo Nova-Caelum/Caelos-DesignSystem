@@ -5,8 +5,17 @@ tier: 2
 styles:
   position: relative
   isolation: isolate
-  background-color: "color-mix(in srgb, {controls.shared.input.cloud.body} {controls.shared.input.cloud.body-alpha}, transparent)"
-  background-image: "linear-gradient({controls.shared.input.cloud.angle}, color-mix(in srgb, {controls.shared.input.cloud.rest-start} {controls.shared.input.cloud.rest-start-alpha}, transparent), color-mix(in srgb, {controls.shared.input.cloud.rest-end} {controls.shared.input.cloud.rest-end-alpha}, transparent))"
+  background-color:
+    shape: tint
+    colour: "{controls.shared.input.cloud.body}"
+    strength: "{controls.shared.input.cloud.body-alpha}"
+  background-image:
+    shape: wash
+    angle: "{controls.shared.input.cloud.angle}"
+    start: "{controls.shared.input.cloud.rest-start}"
+    start-strength: "{controls.shared.input.cloud.rest-start-alpha}"
+    end: "{controls.shared.input.cloud.rest-end}"
+    end-strength: "{controls.shared.input.cloud.rest-end-alpha}"
   "::before":               # an extra layer behind the words
     content: '""'
     position: absolute
@@ -14,5 +23,11 @@ styles:
     z-index: "{controls.shared.input.cloud.underlay}"
     border-radius: inherit
     pointer-events: none
-    background-image: "linear-gradient({controls.shared.input.cloud.angle}, color-mix(in srgb, {controls.shared.input.cloud.wash-start} {controls.shared.input.cloud.wash-start-alpha}, transparent), color-mix(in srgb, {controls.shared.input.cloud.wash-end} {controls.shared.input.cloud.wash-end-alpha}, transparent))"
+    background-image:
+      shape: wash
+      angle: "{controls.shared.input.cloud.angle}"
+      start: "{controls.shared.input.cloud.wash-start}"
+      start-strength: "{controls.shared.input.cloud.wash-start-alpha}"
+      end: "{controls.shared.input.cloud.wash-end}"
+      end-strength: "{controls.shared.input.cloud.wash-end-alpha}"
     opacity: "{controls.shared.input.cloud.wash-rest}"

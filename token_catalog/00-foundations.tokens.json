@@ -5917,6 +5917,42 @@
             "statusBefore": "canon"
           }
         }
+      },
+      "px-9": {
+        "$type": "dimension",
+        "$value": {
+          "value": 9,
+          "unit": "px"
+        },
+        "$description": "Reusable blur value. Original applications and evidence are retained in provenance.",
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "decision": "Daniel 2026-12-28: \"lets fix the glow and blur to remove the exception all together\" (four_rulings_on_shapes_2026_12_28). The focus glow is a blur of 9px.",
+            "formerPaths": [
+              "base.motion.arrival.final-blur"
+            ],
+            "figmaPreviousNames": [
+              "base/motion/arrival/final-blur"
+            ],
+            "figmaName": "blur/px-9",
+            "family": "base.blur",
+            "provenance": [
+              {
+                "path": "base.motion.arrival.final-blur",
+                "description": "Measured landing entrance reference for new conversations. Product element assignment awaits visual review.",
+                "record": {
+                  "status": "provisional",
+                  "decision": "D36"
+                }
+              }
+            ],
+            "statusBefore": "provisional",
+            "statusRuling": "Daniel 2026-12-04",
+            "platform": "shared"
+          }
+        }
       }
     },
     "opacity": {
@@ -6931,6 +6967,22 @@
             "decision": "Daniel 2026-12-24: use the approved Alert's values (card_reading_2026_12_24). Earlier: D62 · AlertLockedSpec_DaVinci_2026-09-20.md",
             "family": "base.angle",
             "figmaName": "angle/degrees-125",
+            "formerPaths": [],
+            "statusBefore": "canon"
+          }
+        }
+      },
+      "degrees-90": {
+        "$type": "number",
+        "$value": 90,
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "platform": "shared",
+            "decision": "Daniel 2026-12-28: \"lets add a 90 degree angle as a tier 0 token in the catolog\" (four_rulings_on_shapes_2026_12_28). The glass light goes left to right.",
+            "family": "base.angle",
+            "figmaName": "angle/degrees-90",
             "formerPaths": [],
             "statusBefore": "canon"
           }

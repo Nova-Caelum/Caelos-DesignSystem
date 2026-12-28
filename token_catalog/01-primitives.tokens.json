@@ -3016,7 +3016,7 @@
         },
         "glow-blur": {
           "$type": "dimension",
-          "$value": "{base.space.px-9}",
+          "$value": "{base.blur.px-9}",
           "$extensions": {
             "app.caelos": {
               "lifecycle": "promoted",

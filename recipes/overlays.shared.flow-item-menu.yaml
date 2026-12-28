@@ -31,8 +31,13 @@ fixed:                      # the same on every menu
       top: 100%
       right: "{base.space.px-12}"
       z-index: "{base.stack.dropdown}"
-      width: "min(calc(100% - {base.space.px-24}), {base.size.px-280})"
-      max-height: "calc(100vh * {base.ratio.fraction-0-7})"
+      width:
+        shape: width-capped
+        margin: "{base.space.px-24}"
+        limit: "{base.size.px-280}"
+      max-height:
+        shape: share-of-screen-height
+        share: "{base.ratio.fraction-0-7}"
       overflow-y: auto
       margin-top: "{base.space.px-6}"
       padding: "{base.space.px-6}"
@@ -42,10 +47,16 @@ fixed:                      # the same on every menu
       display: grid
     separator:
       height: "{primitives.shared.foundation.separator.thickness}"
-      margin: "{base.space.px-6} {base.space.px-12}"
+      margin:
+        shape: sides-2
+        block: "{base.space.px-6}"
+        inline: "{base.space.px-12}"
       background-color: "{primitives.shared.foundation.separator.ink}"
     heading:           # slot
-      padding: "{base.space.px-6} {base.space.px-12}"
+      padding:
+        shape: sides-2
+        block: "{base.space.px-6}"
+        inline: "{base.space.px-12}"
       overflow-wrap: anywhere
       font-size: "{host.text-size}"
       line-height: "{host.text-line}"

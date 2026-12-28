@@ -445,8 +445,9 @@ export function checkCards(values) {
     owed = read.context.owed.size;
     outside = read.context.outside.size;
     byHand = [...read.context.byHand.values()].flat().length;
-    for (const { file, message } of read.problems) {
-      errors.push(`${file === 'token_catalog' ? file : `recipes/${file}`}: ${message}${nextStep(message, read)}`);
+    for (const { file, message, line } of read.problems) {
+      const where = file === 'token_catalog' ? file : `recipes/${file}${line ? `:${line}` : ''}`;
+      errors.push(`${where}: ${message}${nextStep(message, read)}`);
     }
   }
 
