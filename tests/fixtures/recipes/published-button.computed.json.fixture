@@ -328,7 +328,7 @@
   "textShadow": "none",
   "textDecorationLine": "none",
   "backgroundColor": "color(srgb 0.0862745 0.0862745 0.152941 / 0.23)",
-  "backgroundImage": "linear-gradient(to right, color(srgb 0.556863 0.588235 0.8 / 0.15), color(srgb 0.556863 0.588235 0.8 / 0.03) 72%)",
+  "backgroundImage": "linear-gradient(90deg, color(srgb 0.556863 0.588235 0.8 / 0.15), color(srgb 0.556863 0.588235 0.8 / 0.03) 72%)",
   "backdropFilter": "blur(19px) saturate(1.25)",
   "boxShadow": "none"
  },
@@ -337,7 +337,7 @@
   "textShadow": "none",
   "textDecorationLine": "none",
   "backgroundColor": "color(srgb 0.0862745 0.0862745 0.152941 / 0.23)",
-  "backgroundImage": "linear-gradient(to right, color(srgb 0.556863 0.588235 0.8 / 0.15), color(srgb 0.556863 0.588235 0.8 / 0.03) 72%)",
+  "backgroundImage": "linear-gradient(90deg, color(srgb 0.556863 0.588235 0.8 / 0.15), color(srgb 0.556863 0.588235 0.8 / 0.03) 72%)",
   "backdropFilter": "blur(19px) saturate(1.25)",
   "boxShadow": "none"
  },
@@ -346,7 +346,7 @@
   "textShadow": "none",
   "textDecorationLine": "none",
   "backgroundColor": "color(srgb 0.0862745 0.0862745 0.152941 / 0.23)",
-  "backgroundImage": "linear-gradient(to right, color(srgb 0.556863 0.588235 0.8 / 0.15), color(srgb 0.556863 0.588235 0.8 / 0.03) 72%)",
+  "backgroundImage": "linear-gradient(90deg, color(srgb 0.556863 0.588235 0.8 / 0.15), color(srgb 0.556863 0.588235 0.8 / 0.03) 72%)",
   "backdropFilter": "blur(19px) saturate(1.25)",
   "boxShadow": "none"
  },
@@ -355,7 +355,7 @@
   "textShadow": "none",
   "textDecorationLine": "none",
   "backgroundColor": "color(srgb 0.0862745 0.0862745 0.152941 / 0.23)",
-  "backgroundImage": "linear-gradient(to right, color(srgb 0.556863 0.588235 0.8 / 0.15), color(srgb 0.556863 0.588235 0.8 / 0.03) 72%)",
+  "backgroundImage": "linear-gradient(90deg, color(srgb 0.556863 0.588235 0.8 / 0.15), color(srgb 0.556863 0.588235 0.8 / 0.03) 72%)",
   "backdropFilter": "blur(19px) saturate(1.25)",
   "boxShadow": "none"
  },
