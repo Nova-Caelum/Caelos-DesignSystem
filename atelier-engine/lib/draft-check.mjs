@@ -128,7 +128,7 @@ export async function checkDrafts({ root, platform, drafts, browser, beside = []
     const asked = { platform, lifecycle: 'draft', ...(tier !== undefined && { tier }) };
     for (const { message, next } of wrongTop(card, asked)) wrong('FORMAT', id, message, next);
     for (const line of writtenByHand(card)) {
-      wrong('RAW', id, `${line} is written by hand`, 'Link the catalog value that says the same. When there is none, write undecided and add a gap');
+      wrong('RAW', id, `${line} is written by hand`, 'Link the catalog value that says the same. When there is none, do not guess and do not write undecided (it is for motion only): leave the line out and add a gap that asks Daniel');
     }
   }
   const unread = new Set(lines.filter(({ kind }) => kind === 'FORMAT').map(({ id }) => id));

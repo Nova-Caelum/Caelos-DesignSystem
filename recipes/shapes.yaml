@@ -3,9 +3,12 @@
 # A recipe never types a formula. It writes `shape: <name>` and one link for each slot.
 # `text` is the formula, written one time. A name in braces is a slot.
 # `slots` says the kind of token that each slot takes: a group of recipes/scopes.yaml, or `host` (a number that the app passes).
+# `fields` lists the CSS fields that take the shape. A shape block in any other field is refused.
+# A text holds no var(): a value from outside the catalog is a slot or is not there.
 # The ceiling is 30 shapes, and only Daniel raises it.
 # A change of this file, a new shape included, needs Daniel's recorded yes.
-# Daniel's rulings of 2026-12-28 are in: all shapes are flat; no zero is typed (a zero is the token base.space.px-0).
+# Daniel's rulings are in. 2026-12-28: all shapes are flat; no zero is typed (a zero is the token base.space.px-0).
+# 2026-12-29: each shape names its fields, and no text holds var().
 
 ceiling: 30
 
@@ -15,99 +18,121 @@ shapes:
     made-for: a colour at a strength, on nothing
     text: "color-mix(in srgb, {colour} {strength}, transparent)"
     slots: { colour: [base.color], strength: [base.opacity] }
+    fields: [color, background-color, border-color, border-top-color, border-right-color, border-bottom-color, border-left-color, outline-color, text-decoration-color, caret-color, fill, stroke]
   blend:
     made-for: a colour at a strength, on a second colour
     text: "color-mix(in srgb, {colour} {strength}, {onto})"
     slots: { colour: [base.color], strength: [base.opacity], onto: [base.color] }
+    fields: [color, background-color, border-color, border-top-color, border-right-color, border-bottom-color, border-left-color, outline-color, text-decoration-color, caret-color, fill, stroke]
 
   # ---- borders
   border-clear:
     made-for: a border that holds its place and shows nothing
     text: "{width} solid transparent"
     slots: { width: [base.border] }
+    fields: [border, border-top, border-right, border-bottom, border-left]
   border-tint:
     made-for: a border in a colour at a strength
     text: "{width} solid color-mix(in srgb, {colour} {strength}, transparent)"
     slots: { width: [base.border], colour: [base.color], strength: [base.opacity] }
+    fields: [border, border-top, border-right, border-bottom, border-left, outline]
 
   # ---- several spaces in one field
   sides-2:
     made-for: one space for top and bottom, one for left and right
     text: "{block} {inline}"
     slots: { block: [base.space], inline: [base.space] }
+    fields: [padding, margin, inset, padding-block, padding-inline, margin-block, margin-inline]
   sides-4:
     made-for: a space for each of the four sides
     text: "{top} {right} {bottom} {left}"
     slots: { top: [base.space], right: [base.space], bottom: [base.space], left: [base.space] }
+    fields: [padding, margin, inset]
 
   # ---- shadows and glows
   shadow:
     made-for: one shadow or glow, blurred and tinted. A glow is a shadow that is moved by zero
     text: "{x} {y} {blur} color-mix(in srgb, {colour} {strength}, transparent)"
     slots: { x: [base.space], y: [base.space], blur: [base.blur], colour: [base.color], strength: [base.opacity] }
+    fields: [box-shadow, text-shadow]
   glow-double:
     made-for: a near glow and a far glow
     text: "{offset} {offset} {inner-blur} color-mix(in srgb, {inner-colour} {inner-strength}, transparent), {offset} {offset} {outer-blur} color-mix(in srgb, {outer-colour} {outer-strength}, transparent)"
     slots: { offset: [base.space], inner-blur: [base.blur], inner-colour: [base.color], inner-strength: [base.opacity], outer-blur: [base.blur], outer-colour: [base.color], outer-strength: [base.opacity] }
+    fields: [text-shadow, box-shadow]
   shadow-plus-glow:
     made-for: a whole shadow of the catalog, with a glow on top
     text: "{shadow}, {offset} {offset} {blur} color-mix(in srgb, {colour} {strength}, transparent)"
     slots: { shadow: [primitives.shared.surface.shadow], offset: [base.space], blur: [base.blur], colour: [base.color], strength: [base.opacity] }
+    fields: [box-shadow]
 
   # ---- washes (gradients)
   wash:
     made-for: a wash from one tinted colour to a second
     text: "linear-gradient({angle}, color-mix(in srgb, {start} {start-strength}, transparent), color-mix(in srgb, {end} {end-strength}, transparent))"
     slots: { angle: [base.angle], start: [base.color], start-strength: [base.opacity], end: [base.color], end-strength: [base.opacity] }
+    fields: [background-image]
   wash-fade:
     made-for: a wash from a tinted colour to nothing, ending at a place
     text: "linear-gradient({angle}, color-mix(in srgb, {colour} {strength}, transparent), transparent {end-at})"
     slots: { angle: [base.angle], colour: [base.color], strength: [base.opacity], end-at: [base.position] }
+    fields: [background-image]
   edge-light:
     made-for: a light that starts at one edge and gets weaker. The angle says which edge
     text: "linear-gradient({angle}, color-mix(in srgb, {colour} {strength}, transparent), color-mix(in srgb, {colour} calc({strength} * {falloff}), transparent) {falloff-at})"
     slots: { angle: [base.angle], colour: [base.color], strength: [base.opacity], falloff: [base.opacity], falloff-at: [base.position] }
+    fields: [background-image]
   lens-wash:
     made-for: the Button's wash with a soft lens of light in the middle
     text: "radial-gradient(ellipse {lens-x} {lens-y} at 50% 50%, color-mix(in srgb, {lens-colour} {lens-strength}, transparent), transparent 100%), linear-gradient({angle}, color-mix(in srgb, {start} {start-strength}, transparent), transparent {clear-at}, color-mix(in srgb, {end} {end-strength}, transparent))"
     slots: { lens-x: [base.position], lens-y: [base.position], lens-colour: [base.color], lens-strength: [base.opacity], angle: [base.angle], start: [base.color], start-strength: [base.opacity], clear-at: [base.position], end: [base.color], end-strength: [base.opacity] }
+    fields: [background-image]
 
   # ---- blur
   blur:
     made-for: a blur of the thing itself
     text: "blur({blur})"
     slots: { blur: [base.blur] }
+    fields: [filter, backdrop-filter]
   glass-blur:
     made-for: the blur and colour strength of glass, which grow with how much it covers
     text: "blur(calc({blur} * {overlap})) saturate(calc({neutral} + ({saturation} - {neutral}) * {overlap}))"
     slots: { blur: [base.blur], overlap: [host], neutral: [base.saturation], saturation: [base.saturation] }
+    fields: [backdrop-filter]
 
   # ---- sizes that are worked out
   times-text-size:
     made-for: a space between letters or words, as a share of the text size
     text: "calc({factor} * {size})"
     slots: { factor: [base.type.tracking, base.type.word-spacing], size: [base.type.size] }
+    fields: [letter-spacing, word-spacing]
   sum:
     made-for: two lengths added, such as an icon and the gap beside it
     text: "calc({first} + {second})"
     slots: { first: [base.size, base.space], second: [base.size, base.space] }
+    fields: [padding-top, padding-right, padding-bottom, padding-left, padding-block, padding-block-start, padding-block-end, padding-inline, padding-inline-start, padding-inline-end, margin-top, margin-right, margin-bottom, margin-left, margin-block, margin-block-start, margin-block-end, margin-inline, margin-inline-start, margin-inline-end, top, right, bottom, left, text-indent, width, height, min-width, min-height, max-width, max-height, inline-size, block-size, flex-basis]
   minus-sum:
     made-for: the same sum, pulled back the other way
     text: "calc(-1 * ({first} + {second}))"
     slots: { first: [base.size, base.space], second: [base.size, base.space] }
+    fields: [margin-top, margin-right, margin-bottom, margin-left, margin-block, margin-block-start, margin-block-end, margin-inline, margin-inline-start, margin-inline-end, top, right, bottom, left, text-indent]
   grow-from:
     made-for: a part that grows and shrinks from a start width
     text: "1 1 {basis}"
     slots: { basis: [base.size] }
+    fields: [flex]
   width-capped:
     made-for: the full width less a margin, and never wider than a limit
     text: "min(calc(100% - {margin}), {limit})"
     slots: { margin: [base.space], limit: [base.size] }
+    fields: [width, max-width, inline-size]
   share-of-screen-height:
     made-for: a share of the height of the screen
     text: "calc(100vh * {share})"
     slots: { share: [base.ratio] }
+    fields: [height, min-height, max-height, block-size]
   share-of-box:
     made-for: a share of the box around it
     text: "calc(100% * {share})"
     slots: { share: [base.ratio] }
+    fields: [stroke-width, width, height, min-width, min-height, max-width, max-height, inline-size, block-size, flex-basis]

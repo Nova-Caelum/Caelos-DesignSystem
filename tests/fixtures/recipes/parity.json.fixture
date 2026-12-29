@@ -2388,7 +2388,7 @@
     }
    },
    "messages": [
-    "card.tier: empty. Write a value, none or undecided"
+    "card.tier: empty. Write a value or none"
    ]
   },
   {

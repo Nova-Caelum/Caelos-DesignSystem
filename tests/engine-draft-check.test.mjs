@@ -55,6 +55,13 @@ test('RAW: a design value written by hand', async () => {
   assert.deepEqual(await at((text) => text.replace('"{base.space.px-8}"', '0').replace('title: Saved', 'title: "Saved 40px ago"')), []);
 });
 
+test('RAW: the advice writes undecided only for motion, and asks Daniel for any other unknown value', async () => {
+  const { lines: said } = await check(notice((text) => text.replace('"{base.space.px-8}"', '9px')), desktop);
+  const { next } = said.find(({ kind }) => kind === 'RAW');
+  assert.match(next, /asks Daniel/);
+  assert.match(next, /do not write undecided/);
+});
+
 test('RAW: the name of a part is never one of the words that are skipped', () => {
   const at = (card) => [...writtenByHand(parse(card))];
   for (const name of ['description', 'examples', 'behavior', 'textContent', 'place']) {

@@ -242,7 +242,7 @@ test('a wrong card is named on the line of each wrong thing', async (t) => {
   await named(t, fixture, output, [
     ['a key that is not ours', card, 'colour: red', 'colour: not a word in our list'],
     ['a fixed key that is not ours', card, 'extra: 1', 'extra: not a word in our list'],
-    ['a platform that is not one', card, 'platform: tablet', 'platform: tablet is not one of'],
+    ['a platform that is not one', card, 'platform: tablet', 'platform: tablet is not a platform'],
     ['a lifecycle that is not one', card, 'lifecycle: banana', 'lifecycle: banana is not one of'],
     ['a family that does not exist', card, 'isVariantOf: controls.shared.nothing', 'isVariantOf: no recipe named'],
     ['an empty value', card, 'description:', 'card.description: empty'],
@@ -428,7 +428,7 @@ test('a file that cannot be read as a recipe is named', async (t) => {
   });
 });
 
-const SHAPE = (name, extra = '') => `  ${name}:\n    made-for: a test\n    text: "{colour}"\n    slots: { colour: [base.color]${extra} }\n`;
+const SHAPE = (name, extra = '') => `  ${name}:\n    made-for: a test\n    text: "{colour}"\n    slots: { colour: [base.color]${extra} }\n    fields: [color]\n`;
 
 test('a wrong shapes file is named', async (t) => {
   const shapes = async (name, text, expected) => t.test(name, async (inner) => {

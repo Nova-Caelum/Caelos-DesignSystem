@@ -22,6 +22,7 @@ const WORDS = `words:
   border: [none]
   flex-shrink: ["0"]
   content: ['""']
+  transition: [undecided]
 layout-numbers-not-ruled:
   width: ["100%"]
 `;
@@ -58,14 +59,13 @@ fixed:
 ${anatomy}
 ${more}`;
 
-test('a link, a shape block, a word of the field and undecided pass', (t) => {
+test('a link, a shape block, a word of the field and undecided in a motion field pass', (t) => {
   names(t, 'controls.shared.x.yaml', card(`      display: flex
       flex-shrink: 0
       content: '""'
       min-width: "{base.size.px-36}"
       width: 100%
-      color: undecided
-      font-size: undecided
+      transition: undecided
       padding:
         shape: sides-2
         block: "{base.space.px-8}"
@@ -231,7 +231,7 @@ test('another shapes file is the one that a block is judged by', (t) => {
         shape: two-spaces
         block: "{base.space.px-8}"`) });
   const own = path.join(path.dirname(directory), 'own-shapes.yaml');
-  writeFileSync(own, 'ceiling: 1\nshapes:\n  two-spaces: { made-for: a test, text: "{block} {block}", slots: { block: [base.space] } }\n');
+  writeFileSync(own, 'ceiling: 1\nshapes:\n  two-spaces: { made-for: a test, text: "{block} {block}", slots: { block: [base.space] }, fields: [padding] }\n');
   assert.equal(found(directory).length, 1);
   assert.deepEqual(typedValues(directory, { catalog, shapes: own }), []);
   const run = spawnSync(process.execPath, [command, '--candidate', path.dirname(directory), '--shapes', own], { encoding: 'utf8' });
@@ -295,7 +295,7 @@ for (const [what, text, slots] of shapeFaults) {
   test(`the shapes file refuses ${what}`, (t) => {
     const directory = copyOfRecipes(t);
     const file = path.join(directory, 'shapes.yaml');
-    writeFileSync(file, `${readFileSync(file, 'utf8')}  wrong-one: { made-for: a test, text: ${text}, ${slots} }\n`);
+    writeFileSync(file, `${readFileSync(file, 'utf8')}  wrong-one: { made-for: a test, text: ${text}, ${slots}, fields: [color] }\n`);
     const problems = read(directory).filter((problem) => problem.file === 'shapes.yaml');
     assert.ok(problems.some(({ message }) => message.startsWith('wrong-one: ') && !message.includes('no recipe uses')), JSON.stringify(problems));
   });
