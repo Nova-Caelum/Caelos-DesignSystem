@@ -27,5 +27,29 @@
     "sha256": "9f439ca7cf2cccfb35911b7790e542c125acc113b7e06453d1110d771374317a",
     "words": "2)yes [asked: can a width, height or icon line link to a share of a size?]",
     "date": "2026-12-27"
+  },
+  {
+    "file": "recipes/README.md",
+    "sha256": "d2c8de3f302e686216ebf8bceef1b0718c7eeb8abbc0d557ad1fb6fa9d33610f",
+    "words": "the three rules files are approved.",
+    "date": "2026-12-29"
+  },
+  {
+    "file": "recipes/README.md",
+    "sha256": "ad08dfdee0528a087f8302b54ee33fc2ad15276d083cdfbeda60d77f88869600",
+    "words": "Yes to the changed rule text, shapes file and word list of the follow-up, as described.",
+    "date": "2026-12-29"
+  },
+  {
+    "file": "recipes/shapes.yaml",
+    "sha256": "8e663815a5e37575893791bc534d82bb6853f15564a42f69dca3aa0ff13b644a",
+    "words": "Yes to the changed rule text, shapes file and word list of the follow-up, as described.",
+    "date": "2026-12-29"
+  },
+  {
+    "file": "recipes/field-words.yaml",
+    "sha256": "6ca1848b8905d468193a2abc2f5cd499490132cf83b8b429d90739f2725aaa58",
+    "words": "Yes to the changed rule text, shapes file and word list of the follow-up, as described.",
+    "date": "2026-12-29"
   }
 ]
