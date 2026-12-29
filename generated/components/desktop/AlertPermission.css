@@ -18,9 +18,9 @@
   box-shadow: none;
   border: none;
   outline: none;
-  padding: 0;
-  margin: 0;
-  gap: 0;
+  padding: var(--base-space-px-0);
+  margin: var(--base-space-px-0);
+  gap: var(--base-space-px-0);
   display: block;
   box-sizing: border-box;
 }
@@ -40,7 +40,7 @@
   word-spacing: calc(var(--base-type-word-spacing-ui) * var(--base-type-size-px-13));
   background-color: color-mix(in srgb, var(--overlays-shared-alert-progress-color) calc(var(--overlays-shared-alert-bed-alpha) * 100%), var(--primitives-shared-surface-layer-elevated));
   background-image: linear-gradient(calc(var(--overlays-shared-alert-wash-angle) * 1deg), color-mix(in srgb, var(--overlays-shared-alert-progress-color) calc(var(--primitives-shared-surface-button-wash-rest-alpha) * 100%), transparent), transparent calc(var(--overlays-shared-alert-wash-end) * 100%));
-  box-shadow: var(--base-space-px-0) var(--primitives-shared-surface-shadow-elevated-wide-offset-y) var(--primitives-shared-surface-shadow-elevated-wide-blur) color-mix(in srgb, var(--primitives-shared-surface-shadow-ink) calc(var(--primitives-shared-surface-shadow-elevated-wide-opacity) * 100%), transparent), var(--base-space-px-0) var(--primitives-shared-surface-shadow-elevated-close-offset-y) var(--primitives-shared-surface-shadow-elevated-close-blur) color-mix(in srgb, var(--primitives-shared-surface-shadow-ink) calc(var(--primitives-shared-surface-shadow-elevated-close-opacity) * 100%), transparent), 0 0 var(--overlays-shared-alert-glow-blur) color-mix(in srgb, var(--overlays-shared-alert-progress-color) calc(var(--primitives-shared-surface-attention-glow-alpha) * 100%), transparent);
+  box-shadow: var(--base-space-px-0) var(--primitives-shared-surface-shadow-elevated-wide-offset-y) var(--primitives-shared-surface-shadow-elevated-wide-blur) color-mix(in srgb, var(--primitives-shared-surface-shadow-ink) calc(var(--primitives-shared-surface-shadow-elevated-wide-opacity) * 100%), transparent), var(--base-space-px-0) var(--primitives-shared-surface-shadow-elevated-close-offset-y) var(--primitives-shared-surface-shadow-elevated-close-blur) color-mix(in srgb, var(--primitives-shared-surface-shadow-ink) calc(var(--primitives-shared-surface-shadow-elevated-close-opacity) * 100%), transparent), var(--base-space-px-0) var(--base-space-px-0) var(--overlays-shared-alert-glow-blur) color-mix(in srgb, var(--overlays-shared-alert-progress-color) calc(var(--primitives-shared-surface-attention-glow-alpha) * 100%), transparent);
 }
 .caelos-desktop-alert-permission__header {
   display: flex;
@@ -58,7 +58,7 @@
   font-weight: var(--overlays-shared-alert-title-weight);
   line-height: var(--overlays-shared-alert-title-line);
   flex: 1 1 var(--base-size-px-192);
-  min-width: 0;
+  min-width: var(--base-space-px-0);
 }
 .caelos-desktop-alert-permission__tag {
   white-space: nowrap;
@@ -103,7 +103,7 @@
 }
 @container caelos-desktop-alert-permission (max-width: 384px) {
   .caelos-desktop-alert-permission__body {
-    padding-left: 0;
+    padding-left: var(--base-space-px-0);
   }
 }
 @container caelos-desktop-alert-permission (max-width: 384px) {

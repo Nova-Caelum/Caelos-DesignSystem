@@ -4,6 +4,15 @@ tier: 3
 
 styles:
   width: 100%
-  padding: "{overlays.shared.alert.padding-top} {primitives.shared.spacing.inset.compact} {primitives.shared.spacing.inset.compact} {primitives.shared.spacing.inset.compact}"
-  border: "{overlays.shared.alert.edge-width} solid color-mix(in srgb, {primitives.shared.surface.hairline.color} {primitives.shared.surface.hairline.alpha}, transparent)"
+  padding:
+    shape: sides-4
+    top: "{overlays.shared.alert.padding-top}"
+    right: "{primitives.shared.spacing.inset.compact}"
+    bottom: "{primitives.shared.spacing.inset.compact}"
+    left: "{primitives.shared.spacing.inset.compact}"
+  border:
+    shape: border-tint
+    width: "{overlays.shared.alert.edge-width}"
+    colour: "{primitives.shared.surface.hairline.color}"
+    strength: "{primitives.shared.surface.hairline.alpha}"
   border-radius: "{overlays.shared.alert.radius}"

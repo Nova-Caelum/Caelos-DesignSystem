@@ -27,7 +27,13 @@ fixed:                      # the same on every Question Alert
       contains: [question]
       font-size: "{base.type.size.px-13}"
       line-height: "{base.type.line.px-19-5}"
-      background-image: "linear-gradient({base.angle.degrees-125}, color-mix(in srgb, {primitives.shared.glass.tint-ink} {primitives.shared.glass.tint}, transparent), color-mix(in srgb, {primitives.shared.glass.tint-ink} calc({primitives.shared.glass.tint} * {primitives.shared.glass.falloff-strength}), transparent) {primitives.shared.glass.falloff-at})"   # the light of the glass, from the top left here. For a person who asks for less see-through, a faint tint of it stays on the solid card
+      background-image:   # the light of the glass, from the top left here. For a person who asks for less see-through, a faint tint of it stays on the solid card
+        shape: edge-light
+        angle: "{base.angle.degrees-125}"
+        colour: "{primitives.shared.glass.tint-ink}"
+        strength: "{primitives.shared.glass.tint}"
+        falloff: "{primitives.shared.glass.falloff-strength}"
+        falloff-at: "{primitives.shared.glass.falloff-at}"
       box-shadow: "{primitives.shared.surface.shadow.elevated}"
     question:          # slot
       contains: [header, body]
@@ -46,8 +52,10 @@ fixed:                      # the same on every Question Alert
       font-size: "{overlays.shared.alert.title-size}"
       font-weight: "{overlays.shared.alert.title-weight}"
       line-height: "{overlays.shared.alert.title-line}"
-      flex: "1 1 {base.size.px-192}"      # with less room than this, the counter and arrows move to the next line
-      min-width: 0           # one very long word does not push them out of the card
+      flex:   # with less room than this, the counter and arrows move to the next line
+        shape: grow-from
+        basis: "{base.size.px-192}"
+      min-width: "{base.space.px-0}"   # one very long word does not push them out of the card
     pagination:
       contains: [tag, previous, next]
       display: flex
@@ -71,14 +79,20 @@ fixed:                      # the same on every Question Alert
       props: { variant: text, size: md, isLabelHidden: true }
     body:
       contains: [answers]
-      padding-left: "calc({overlays.shared.alert.icon-size} + {overlays.shared.alert.icon-gap})"   # in, like every Alert
+      padding-left:   # in, like every Alert
+        shape: sum
+        first: "{overlays.shared.alert.icon-size}"
+        second: "{overlays.shared.alert.icon-gap}"
     answers:
       contains: [answer, other, input]
       display: flex
       flex-direction: column
       gap: "{overlays.shared.alert.compact-gap}"
       margin-top: "{primitives.shared.spacing.stack}"
-      margin-left: "calc(-1 * ({overlays.shared.alert.icon-size} + {overlays.shared.alert.icon-gap}))"   # and back: the answers use the full width
+      margin-left:   # and back: the answers use the full width
+        shape: minus-sum
+        first: "{overlays.shared.alert.icon-size}"
+        second: "{overlays.shared.alert.icon-gap}"
     answer:            # slot
       component: controls.shared.button-answer
     other:
@@ -94,9 +108,9 @@ fixed:                      # the same on every Question Alert
     - { id: last,  when: { last: question }, next: { props: { disabled: true } } }
     - id: narrow
       when: { container: { max: "{base.size.px-384}" } }
-      body:       { padding-left: 0 }
-      answers:    { margin-left: 0 }
-      pagination: { margin-left: 0 }
+      body:       { padding-left: "{base.space.px-0}" }
+      answers:    { margin-left: "{base.space.px-0}" }
+      pagination: { margin-left: "{base.space.px-0}" }
 
   behavior:
     question: One question shows at a time. The first one shows first.

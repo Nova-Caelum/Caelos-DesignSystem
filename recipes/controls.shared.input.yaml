@@ -37,7 +37,10 @@ fixed:                      # the same on every field
       contains: [placeholder]
       width: 100%
       min-height: "{controls.shared.input.min-height}"
-      padding: "{controls.shared.input.block-inset} {controls.shared.input.control-inset}"
+      padding:
+        shape: sides-2
+        block: "{controls.shared.input.block-inset}"
+        inline: "{controls.shared.input.control-inset}"
     placeholder:       # slot
       color: "{controls.shared.input.supporting-ink}"
     description:       # slot
@@ -51,7 +54,13 @@ fixed:                      # the same on every field
       control:
         layerStyle: controls.shared.input.cloud-focus
         color: "{controls.shared.input.focus-foreground}"
-        box-shadow: "{controls.shared.input.cloud.inset} {controls.shared.input.cloud.inset} {controls.shared.input.focus-glow-blur} color-mix(in srgb, {controls.shared.input.focus-glow-ink} {controls.shared.input.focus-glow-opacity}, transparent)"
+        box-shadow:
+          shape: shadow
+          x: "{controls.shared.input.cloud.inset}"
+          y: "{controls.shared.input.cloud.inset}"
+          blur: "{controls.shared.input.focus-glow-blur}"
+          colour: "{controls.shared.input.focus-glow-ink}"
+          strength: "{controls.shared.input.focus-glow-opacity}"
     - { id: disabled, when: { disabled: true }, control: { opacity: "{controls.shared.input.cloud.disabled-alpha}" } }
     - { id: label-hidden, when: { isLabelHidden: true }, label: { display: none } }
 

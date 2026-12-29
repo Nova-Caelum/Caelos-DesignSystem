@@ -212,7 +212,7 @@ test('the size of the space gives the card one outer element, and only then', ()
   assert.match(css, /container-type: inline-size/);
   const narrow = blocks(css).filter(({ around }) => around[0]?.startsWith('@container') && around[0].endsWith('(max-width: 384px)'));
   const lines = Object.fromEntries(narrow.map((block) => [block.selector, block.lines]));
-  assert.deepEqual(Object.entries(lines['.caelos-desktop-alert-permission__body']), [['padding-left', '0']]);
+  assert.deepEqual(Object.entries(lines['.caelos-desktop-alert-permission__body']), [['padding-left', 'var(--base-space-px-0)']]);
   assert.deepEqual(lines['.caelos-desktop-alert-permission__allow.caelos-desktop-alert-permission__allow'], { 'justify-self': 'stretch' });
   assert.deepEqual(lines['.caelos-desktop-alert-permission__allow.caelos-desktop-alert-permission__allow :where(.caelos-desktop-button__keyboard-shortcut)'], { display: 'none' });
   assert.doesNotMatch(file('desktop', 'Button.css'), /container-type/);

@@ -30,9 +30,14 @@ fixed:                      # the same on every Button
       justify-content: center
       white-space: nowrap
       height: "{base.size.px-44}"
-      padding: "{base.space.px-8} {base.space.px-15}"
+      padding:
+        shape: sides-2
+        block: "{base.space.px-8}"
+        inline: "{base.space.px-15}"
       gap: "{base.space.px-8}"
-      border: "{base.border.px-1} solid transparent"
+      border:
+        shape: border-clear
+        width: "{base.border.px-1}"
       border-radius: "{base.radius.md}"
     icon:              # slot
       component: primitives.shared.icon
@@ -80,10 +85,10 @@ fixed:                      # the same on every Button
 
   rules:
     # The space between letters and words goes with the size of the words, so the label says it again.
-    - { id: medium,         when: { size: md }, root: { height: "{base.size.px-32}", padding: "{base.space.px-8} {base.space.px-16}", border-radius: "{base.radius.px-10}" }, icon: { width: "{base.size.px-15}", height: "{base.size.px-15}" }, label: { font-size: "{base.type.size.px-13}", line-height: "{base.type.line.px-19-5}", letter-spacing: "{base.type.tracking.ui}", word-spacing: "{base.type.word-spacing.ui}" } }
+    - { id: medium,         when: { size: md }, root: { height: "{base.size.px-32}", padding: { shape: sides-2, block: "{base.space.px-8}", inline: "{base.space.px-16}" }, border-radius: "{base.radius.px-10}" }, icon: { width: "{base.size.px-15}", height: "{base.size.px-15}" }, label: { font-size: "{base.type.size.px-13}", line-height: "{base.type.line.px-19-5}", letter-spacing: "{base.type.tracking.ui}", word-spacing: "{base.type.word-spacing.ui}" } }
     - { id: medium-primary, when: { size: md, variant: primary }, label: { font-size: "{base.type.size.px-10-5}", font-weight: "{base.type.weight.semibold-plus}", letter-spacing: "{base.type.tracking.ui-primary}" } }
     - { id: medium-text,    when: { size: md, variant: text }, root: { padding: "{base.space.px-8}" } }
-    - { id: icon-only,      when: { isLabelHidden: true }, root: { width: "{base.size.px-44}", padding: 0 }, label: { display: none } }
+    - { id: icon-only,      when: { isLabelHidden: true }, root: { width: "{base.size.px-44}", padding: "{base.space.px-0}" }, label: { display: none } }
     - { id: icon-only-medium, when: { size: md, isLabelHidden: true }, root: { width: "{base.size.px-34}" } }
     - { id: pressed-large,  when: { state: pressed, size: lg }, root: { height: "{base.size.px-42}" } }
     - { id: pressed-medium, when: { state: pressed, size: md }, root: { height: "{base.space.px-30}" } }

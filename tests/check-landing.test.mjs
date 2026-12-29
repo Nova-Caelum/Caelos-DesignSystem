@@ -80,14 +80,21 @@ function refused(files, ...expected) {
 
 const NOT_CSS = `recipes/${ID}.yaml: root: color: any is not a value that CSS has. Write a value that CSS has for this property.`;
 const BY_HAND = (line) => `recipes/${ID}.yaml: ${line} is written by hand. Link the catalog value that says the same. When there is none, name the missing value to Daniel.`;
+// The line of the root part in the card of panel(), where a test writes its values.
+const ROOT_LINE = panel().split('\n').findIndex((line) => line.startsWith('    root:')) + 1;
+// check:typed-values runs before check:landing, so a value typed on a card is named there, with its line.
+const TYPED = (field, value, takes) => `recipes/${ID}.yaml:${ROOT_LINE}: fixed > anatomy > root > ${field}: ${value} is typed by hand. ${field} takes one link, one shape or ${takes}`;
 const NEW = `recipes/${ID}.yaml: ${ID} is new to the design system, and it has no yes from Daniel. Ask him. Then add his answer to ${allowances}: ` +
   `{ "component": "${ID}", "words": "<what Daniel said>", "date": "YYYY-MM-DD" }.`;
 
+const TWO_HEIGHTS = 'height: { shape: sides-2, block: "{base.space.px-8}", inline: "{base.space.px-15}" }';
+
 for (const [name, files, ...expected] of [
   ['a new card with good values and a yes passes', { ...card(), ...yes() }],
-  ['a value that CSS does not have is refused', { ...card('color: any'), ...yes() }, NOT_CSS],
+  // Each link fits height, so no check before check:landing refuses it. The two sizes together are not a height.
+  ['a value that CSS does not have is refused', { ...card(TWO_HEIGHTS), ...yes() }, NOT_CSS.replace('color: any', 'height: {base.space.px-8} {base.space.px-15}')],
   ['a design value written by hand is refused', { ...card('padding: 13px, opacity: 0.37'), ...yes() },
-    BY_HAND('fixed anatomy root padding: 13px'), BY_HAND('fixed anatomy root opacity: 0.37')],
+    TYPED('padding', '13px', 'no plain word'), TYPED('opacity', '0.37', 'no plain word')],
   ['a component that is new, without a yes, is refused', card(), NEW],
 ]) {
   test(`check:catalog, as GitHub runs it: ${name}`, () => {
@@ -104,6 +111,20 @@ for (const [name, files, ...expected] of [
     assert.deepEqual(linesAbout(text), expected);
   });
 }
+
+test('check:catalog, as GitHub runs it: a value typed into a recipe of the repository is named with its file and line', () => {
+  const defaults = readFileSync(path.join(base, 'recipes/defaults.yaml'), 'utf8');
+  const changed = defaults.replace('  margin: "{base.space.px-0}"\n', '  margin: 3px\n');
+  const line = changed.split('\n').indexOf('  margin: 3px') + 1;
+  assert.ok(line, 'the test changed nothing in recipes/defaults.yaml');
+  const folder = candidate({ 'recipes/defaults.yaml': changed });
+  const { status, text } = said(spawnSync('npm', ['run', 'check:catalog', '--', '--candidate', folder, '--base', 'HEAD', '--git-root', base], {
+    cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
+  }));
+  assert.equal(status, 1, text);
+  assert.deepEqual(linesAbout(text),
+    [`recipes/defaults.yaml:${line}: spacing > margin: 3px is typed by hand. margin takes one link, one shape or no plain word`]);
+});
 
 // ---------------------------------------------------------------- values that CSS does not have
 
@@ -270,7 +291,7 @@ test('a shared look has no design value that is written by hand', () => {
   };
   const glass = (value) => look('glass.yaml', (text) => text.replace('styles:\n', `styles:\n  padding: ${value}\n`), 'primitives.shared.glass,styles > padding');
   const ink = (value) => look('layerStyles.yaml', (text) => text.replace('ink-rest:\n', `ink-rest:\n  padding: ${value}\n`), 'primitives.shared.layerStyles.ink-rest,look > padding');
-  const margin = (value) => look('defaults.yaml', (text) => text.replace('  margin: 0\n', `  margin: ${value}\n`));
+  const margin = (value) => look('defaults.yaml', (text) => text.replace('  margin: "{base.space.px-0}"\n', `  margin: ${value}\n`));
   const byHand = (file, line) => `recipes/${file}: ${line} is written by hand. Link the catalog value that says the same. When there is none, name the missing value to Daniel.`;
   refused(glass('13px'), byHand('glass.yaml', 'primitives.shared.glass styles padding: 13px'));
   refused(ink('13px'), byHand('layerStyles.yaml', 'primitives.shared.layerStyles.ink-rest look padding: 13px'));

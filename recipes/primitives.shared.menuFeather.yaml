@@ -8,9 +8,20 @@ styles:
   "::before":               # an extra layer behind the words
     content: '""'
     position: absolute
-    inset: "{base.space.px-1} 0"
+    inset:
+      shape: sides-2
+      block: "{base.space.px-1}"
+      inline: "{base.space.px-0}"
     z-index: "{base.stack.below}"
     border-radius: inherit
     pointer-events: none
-    background-image: "linear-gradient({primitives.shared.menuFeather.angle}, color-mix(in srgb, {primitives.shared.menuFeather.start} {primitives.shared.menuFeather.start-alpha}, transparent), color-mix(in srgb, {primitives.shared.menuFeather.end} {primitives.shared.menuFeather.end-alpha}, transparent))"
-    filter: "blur({primitives.shared.menuFeather.blur})"
+    background-image:
+      shape: wash
+      angle: "{primitives.shared.menuFeather.angle}"
+      start: "{primitives.shared.menuFeather.start}"
+      start-strength: "{primitives.shared.menuFeather.start-alpha}"
+      end: "{primitives.shared.menuFeather.end}"
+      end-strength: "{primitives.shared.menuFeather.end-alpha}"
+    filter:
+      shape: blur
+      blur: "{primitives.shared.menuFeather.blur}"

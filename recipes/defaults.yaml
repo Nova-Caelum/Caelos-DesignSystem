@@ -18,9 +18,9 @@ surface:
   border: none
   outline: none
 spacing:
-  padding: 0
-  margin: 0
-  gap: 0
+  padding: "{base.space.px-0}"
+  margin: "{base.space.px-0}"
+  gap: "{base.space.px-0}"
   display: block              # each part starts on its own line, unless the part around it is flex or grid
   box-sizing: border-box      # a width or height includes the inside space and the edge
 states:                     # the same for everything you can press

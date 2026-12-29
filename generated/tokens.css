@@ -170,6 +170,7 @@
   --base-blur-px-31: 31px; /** Reusable blur value. */
   --base-blur-px-53: 53px; /** Reusable blur value. */
   --base-blur-px-18: 18px;
+  --base-blur-px-9: 9px;
   --base-opacity-fraction-0-55: 0.55; /** Reusable opacity value. Original applications and evidence are retained in provenance. */
   --base-opacity-fraction-0-15: 0.15; /** Reusable opacity value. Original applications and evidence are retained in provenance. */
   --base-opacity-fraction-0-8: 0.8; /** Reusable opacity value. Original applications and evidence are retained in provenance. */
@@ -204,6 +205,7 @@
   --base-angle-degrees-135: 135; /** Reusable angle value. Original applications and evidence are retained in provenance. */
   --base-angle-degrees-100: 100;
   --base-angle-degrees-125: 125;
+  --base-angle-degrees-90: 90;
   --base-stack-below: -1; /** Reusable stack value. Original applications and evidence are retained in provenance. */
   --base-stack-dropdown: 40; /** A menu that opens above the page. Chakra UI and Bootstrap use the same word for this layer. */
   --primitives-shared-typography-size-label: var(--base-type-size-px-14);
@@ -292,7 +294,7 @@
   --primitives-shared-icon-harness-monogram-size: var(--base-space-px-30);
   --primitives-shared-icon-artwork-coverage: var(--base-ratio-fraction-0-95); /** Longest rendered artwork dimension divided by the glyph frame dimension. Includes stroke; preserves geometry proportions and source stroke weight. Not a tap-target ratio. */
   --primitives-shared-icon-chat-list-sheet-mark-icon-size: var(--base-size-px-24);
-  --primitives-shared-recipes-focus-glow-blur: var(--base-space-px-9);
+  --primitives-shared-recipes-focus-glow-blur: var(--base-blur-px-9);
   --primitives-shared-recipes-focus-glow-opacity: var(--base-opacity-fraction-0-23);
   --primitives-shared-graph-pitch: var(--base-space-px-27);
   --primitives-shared-graph-dot-size: var(--base-space-px-2);

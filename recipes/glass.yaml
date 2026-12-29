@@ -3,9 +3,23 @@ description: See-through dark glass. What is behind it shows, blurred. A faint v
 tier: 1
 
 styles:
-  background-color: "color-mix(in srgb, {primitives.shared.glass.body} {primitives.shared.glass.base-alpha}, transparent)"
-  background-image: "linear-gradient(to right, color-mix(in srgb, {primitives.shared.glass.tint-ink} {primitives.shared.glass.tint}, transparent), color-mix(in srgb, {primitives.shared.glass.tint-ink} calc({primitives.shared.glass.tint} * {primitives.shared.glass.falloff-strength}), transparent) {primitives.shared.glass.falloff-at})"
-  backdrop-filter: "blur(calc({primitives.shared.glass.blur} * {host.overlap})) saturate(calc({primitives.shared.glass.saturation-neutral} + ({primitives.shared.glass.saturation} - {primitives.shared.glass.saturation-neutral}) * {host.overlap}))"
+  background-color:
+    shape: tint
+    colour: "{primitives.shared.glass.body}"
+    strength: "{primitives.shared.glass.base-alpha}"
+  background-image:
+    shape: edge-light
+    angle: "{base.angle.degrees-90}"
+    colour: "{primitives.shared.glass.tint-ink}"
+    strength: "{primitives.shared.glass.tint}"
+    falloff: "{primitives.shared.glass.falloff-strength}"
+    falloff-at: "{primitives.shared.glass.falloff-at}"
+  backdrop-filter:
+    shape: glass-blur
+    blur: "{primitives.shared.glass.blur}"
+    overlap: "{host.overlap}"
+    neutral: "{primitives.shared.glass.saturation-neutral}"
+    saturation: "{primitives.shared.glass.saturation}"
   "@media (prefers-reduced-transparency: reduce)":   # the person asked for less see-through: the glass turns solid
     background-color: "{primitives.shared.glass.body}"
     background-image: none

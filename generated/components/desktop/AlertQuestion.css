@@ -18,9 +18,9 @@
   box-shadow: none;
   border: none;
   outline: none;
-  padding: 0;
-  margin: 0;
-  gap: 0;
+  padding: var(--base-space-px-0);
+  margin: var(--base-space-px-0);
+  gap: var(--base-space-px-0);
   display: block;
   box-sizing: border-box;
 }
@@ -39,7 +39,7 @@
   border: var(--overlays-shared-alert-edge-width) solid color-mix(in srgb, var(--primitives-shared-surface-hairline-color) calc(var(--primitives-shared-surface-hairline-alpha) * 100%), transparent);
   border-radius: var(--overlays-shared-alert-radius);
   background-color: color-mix(in srgb, var(--primitives-shared-glass-body) calc(var(--primitives-shared-glass-base-alpha) * 100%), transparent);
-  background-image: linear-gradient(to right, color-mix(in srgb, var(--primitives-shared-glass-tint-ink) calc(var(--primitives-shared-glass-tint) * 100%), transparent), color-mix(in srgb, var(--primitives-shared-glass-tint-ink) calc(var(--primitives-shared-glass-tint) * var(--primitives-shared-glass-falloff-strength) * 100%), transparent) calc(var(--primitives-shared-glass-falloff-at) * 100%));
+  background-image: linear-gradient(calc(var(--base-angle-degrees-90) * 1deg), color-mix(in srgb, var(--primitives-shared-glass-tint-ink) calc(var(--primitives-shared-glass-tint) * 100%), transparent), color-mix(in srgb, var(--primitives-shared-glass-tint-ink) calc(var(--primitives-shared-glass-tint) * var(--primitives-shared-glass-falloff-strength) * 100%), transparent) calc(var(--primitives-shared-glass-falloff-at) * 100%));
   backdrop-filter: blur(calc(var(--primitives-shared-glass-blur) * var(--host-overlap, var(--primitives-shared-glass-overlap-covered)))) saturate(calc(var(--primitives-shared-glass-saturation-neutral) + (var(--primitives-shared-glass-saturation) - var(--primitives-shared-glass-saturation-neutral)) * var(--host-overlap, var(--primitives-shared-glass-overlap-covered))));
 }
 @media (prefers-reduced-transparency: reduce) {
@@ -77,7 +77,7 @@
   font-weight: var(--overlays-shared-alert-title-weight);
   line-height: var(--overlays-shared-alert-title-line);
   flex: 1 1 var(--base-size-px-192);
-  min-width: 0;
+  min-width: var(--base-space-px-0);
 }
 .caelos-desktop-alert-question__pagination {
   display: flex;
@@ -104,17 +104,17 @@
 }
 @container caelos-desktop-alert-question (max-width: 384px) {
   .caelos-desktop-alert-question__body {
-    padding-left: 0;
+    padding-left: var(--base-space-px-0);
   }
 }
 @container caelos-desktop-alert-question (max-width: 384px) {
   .caelos-desktop-alert-question__answers {
-    margin-left: 0;
+    margin-left: var(--base-space-px-0);
   }
 }
 @container caelos-desktop-alert-question (max-width: 384px) {
   .caelos-desktop-alert-question__pagination {
-    margin-left: 0;
+    margin-left: var(--base-space-px-0);
   }
 }
 .caelos-desktop-alert-question:where([hidden]),

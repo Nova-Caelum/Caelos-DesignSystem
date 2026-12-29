@@ -110,7 +110,7 @@ test('a new line on the card that no built file shows needs one too', () => {
 test('a line of defaults.yaml: every component that it reaches needs a new sign-off', () => {
   const sheets = (...names) => names.map((name) => built(`${name}.css`));
   refused((files) => {
-    files.edit('recipes/defaults.yaml', (text) => text.replace('  margin: 0\n', '  margin: "{base.space.px-8}"\n'));
+    files.edit('recipes/defaults.yaml', (text) => text.replace('  margin: "{base.space.px-0}"\n', '  margin: "{base.space.px-8}"\n'));
     files.build();
   }, [
     CHANGED(PERMISSION, ...sheets('AlertPermission', 'Button', 'Icon', 'Input')),
@@ -121,7 +121,7 @@ test('a line of defaults.yaml: every component that it reaches needs a new sign-
 
 test('a shared look: the components that use it need a new sign-off', () => {
   refused((files) => {
-    files.edit('recipes/overlays.shared.alert.yaml', (text) => text.replace('edge-width} solid', 'edge-width} dashed'));
+    files.edit('recipes/overlays.shared.alert.yaml', (text) => text.replace('right: "{primitives.shared.spacing.inset.compact}"', 'right: "{base.space.px-24}"'));
     files.build();
   }, [CHANGED(PERMISSION, built('AlertPermission.css')), CHANGED(QUESTION, built('AlertQuestion.css'))]);
 });
@@ -147,7 +147,7 @@ test('when the base is not what Daniel signed either, the message says only that
 
 test('the Button inside an Alert: the Alert needs a new sign-off', () => {
   refused((files) => {
-    files.edit(recipe(BUTTON), (text) => text.replace('border: "{base.border.px-1} solid transparent"', 'border: none'));
+    files.edit(recipe(BUTTON), (text) => text.replace(/border:\n +shape: border-clear\n +width: "\{base\.border\.px-1\}"/, 'border: none'));
     files.build();
   }, [CHANGED(PERMISSION, built('Button.css')), CHANGED(QUESTION, built('Button.css'))]);
 });

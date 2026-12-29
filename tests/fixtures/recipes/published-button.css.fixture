@@ -42,7 +42,7 @@
 }
 .published-tonal:active:not(:disabled, [data-state=success]) {
   background-color: color-mix(in srgb, #161627 23%, transparent);
-  background-image: linear-gradient(to right, color-mix(in srgb, #8E96CC 15%, transparent), color-mix(in srgb, #8E96CC 3%, transparent) 72%);
+  background-image: linear-gradient(90deg, color-mix(in srgb, #8E96CC 15%, transparent), color-mix(in srgb, #8E96CC 3%, transparent) 72%);
   backdrop-filter: blur(calc(19px * clamp(0, var(--sys-glass-auto-blur), 1))) saturate(calc(1 + (1.25 - 1) * clamp(0, var(--sys-glass-auto-blur), 1)));
   color: #8E96CC;
   box-shadow: none;
