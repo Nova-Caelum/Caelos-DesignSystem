@@ -10,8 +10,6 @@ import { kindOf, loadCatalog, ONE_LINK, parseYaml, shapeBook, shapeFaults, SHAPE
 
 const { isMap, isScalar, isSeq } = createRequire(import.meta.url)('yaml');
 
-// A word of the recipe format, not of the list: it says that a value is left open on purpose (recipes/README.md).
-const OPEN = 'undecided';
 // The lines of a part that are not looks or layout.
 const PART_LINES = new Set(['component', 'layerStyle', 'contains', 'slots', 'props', 'textContent', 'when']);
 
@@ -26,8 +24,8 @@ function readWords(file, say) {
     say(`no word list at ${file}`);
     return new Map();
   }
-  const { data, problems } = parseYaml(readFileSync(file, 'utf8'));
-  problems.forEach((message) => say(message));
+  const { data, problems, problemLines } = parseYaml(readFileSync(file, 'utf8'));
+  problems.forEach((message, index) => say(message, problemLines[index]));
   const words = new Map();
   for (const section of [data?.words, data?.['layout-numbers-not-ruled']]) {
     for (const [field, entries] of Object.entries(section ?? {})) {
@@ -47,12 +45,12 @@ function judgeFile(kind, root, book, words, say) {
     if (isMap(value)) {
       const block = value.toJSON();
       if (!Object.hasOwn(block, 'shape')) { tell('a block with no shape. A block names its shape'); return; }
-      for (const { slot, message } of shapeFaults(block, book)) tell(message, slot === null ? steps : [...steps, slot]);
+      for (const { slot, message } of shapeFaults(block, book, field)) tell(message, slot === null ? steps : [...steps, slot]);
       return;
     }
     if (isSeq(value)) { tell('a list is typed by hand. A field takes one link, one shape or one word of its list'); return; }
     const text = isScalar(value) ? typed(value) : '';
-    if (ONE_LINK.test(text) || text === OPEN || words.get(field)?.has(text)) return;
+    if (ONE_LINK.test(text) || words.get(field)?.has(text)) return;
     const list = [...(words.get(field) ?? [])];
     tell(`${text || 'an empty value'} is typed by hand. ${field} takes one link, one shape or ${list.length ? `one of: ${list.join(', ')}` : 'no plain word'}`);
   };
@@ -119,7 +117,7 @@ export function typedValues(folder, {
   const book = shapeBook(folder, { catalog, file: shapes, say: (message, line) => report(SHAPES, message, line) });
   if (!book.css.size) report('css-properties.txt', 'the list of CSS names is missing or empty, so no field can be told from another line');
   if (!lstatSync(shapes, { throwIfNoEntry: false })?.isFile()) report(SHAPES, `no shapes file at ${shapes}`);
-  const list = readWords(words, (message) => report(WORD_LIST, message));
+  const list = readWords(words, (message, line) => report(WORD_LIST, message, line));
   if (problems.some(({ file }) => file === WORD_LIST)) return problems;
 
   const skipped = new Set([SHAPES, WORD_LIST]);
@@ -127,7 +125,7 @@ export function typedValues(folder, {
     if (!lstatSync(path.join(folder, file)).isFile()) { report(file, 'not a plain file, so it cannot be read'); continue; }
     const parsed = parseYaml(readFileSync(path.join(folder, file), 'utf8'));
     // A file that cannot be read cannot pass.
-    if (parsed.problems.length) { parsed.problems.forEach((message) => report(file, message)); continue; }
+    if (parsed.problems.length) { parsed.problems.forEach((message, index) => report(file, message, parsed.problemLines[index])); continue; }
     const found = [];
     judgeFile(kindOf(file, parsed.data), parsed.document.contents, book, list, (steps, message) => found.push({ file, line: parsed.lineAt(steps), message }));
     problems.push(...found.sort((a, b) => a.line - b.line));

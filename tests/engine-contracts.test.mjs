@@ -167,6 +167,8 @@ test("integrate instructions ask for one card, no invented value and an honest n
     "Write one card that serves every place in `needs`.",
     "in the format of `recipes/README.md`",
     "Never invent a value and never take a near one.",
+    "`undecided` is for motion only",
+    "do not guess and do not write `undecided`: leave the line out and add a gap that asks Daniel",
     "Never borrow a word.",
     "`lifecycle` is always `draft`.",
     "`score` is a whole number from 0 to 10",

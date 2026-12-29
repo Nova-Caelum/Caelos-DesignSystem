@@ -2,12 +2,28 @@
 # The list is closed: a new word, or a new field, needs his sign-off.
 #
 # A field holds one link, one shape block, or one entry of its list here, letter for letter.
-# A field that is not here takes no plain word. `undecided` is a word of the format and passes in every field.
+# A field that is not here takes no plain word.
+# `undecided` is for motion only (Daniel, 2026-12-29). It is listed for the fields whose name starts with `transition` or `animation`.
+# No other field takes it, and no slot of a shape takes it.
 
 words:
   align-content: [normal, start, end, center, stretch, flex-start, flex-end, space-between, space-around, space-evenly]
   align-items: [normal, start, end, center, stretch, baseline, flex-start, flex-end]
   align-self: [auto, normal, start, end, center, stretch, baseline, flex-start, flex-end]
+  animation: [undecided]
+  animation-composition: [undecided]
+  animation-delay: [undecided]
+  animation-direction: [undecided]
+  animation-duration: [undecided]
+  animation-fill-mode: [undecided]
+  animation-iteration-count: [undecided]
+  animation-name: [undecided]
+  animation-play-state: [undecided]
+  animation-range: [undecided]
+  animation-range-end: [undecided]
+  animation-range-start: [undecided]
+  animation-timeline: [undecided]
+  animation-timing-function: [undecided]
   backdrop-filter: [none]
   background-color: [transparent]
   background-image: [none]
@@ -49,13 +65,19 @@ words:
   text-overflow: [clip, ellipsis]
   text-shadow: [none]
   text-transform: [none, uppercase, lowercase, capitalize]
+  transition: [undecided]
+  transition-behavior: [undecided]
+  transition-delay: [undecided]
+  transition-duration: [undecided]
+  transition-property: [undecided]
+  transition-timing-function: [undecided]
   user-select: [auto, none, text, all]
   visibility: [visible, hidden, collapse]
   white-space: [normal, nowrap, pre, pre-wrap, pre-line, break-spaces]
   width: [auto, fit-content, min-content, max-content]
   word-break: [normal, break-all, keep-all]
 
-# Daniel has not ruled these three yet. Until he does, they pass.
+# `100%` in these three fields. Daniel ruled on 2026-12-29 that they pass. The name of this block is older than the ruling.
 layout-numbers-not-ruled:
   max-width: ["100%"]
   top: ["100%"]

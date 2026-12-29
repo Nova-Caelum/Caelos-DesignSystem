@@ -4,17 +4,20 @@
 
 **Locked by Daniel, 2026-12-25.** chief-pm · 2026-12-24. This is the only recipe format. It covers every component at every tier. The default values in `defaults.yaml` are not part of the lock. To change a rule here, ask Daniel.
 
-**Changed on 2026-12-28, and waits for Daniel's yes:** the section "What a CSS field holds" and the lines that point to it. The lock of 2026-12-25 does not cover them.
+**Changed on 2026-12-28:** the section "What a CSS field holds" and the lines that point to it. Daniel approved it on 2026-12-29.
+
+**Changed on 2026-12-29, after that yes, and waits for Daniel's yes:** `undecided`, `platform`, the fields of a shape, `var()`, and the two lists "Ruled on 2026-12-29" and "Passes until Daniel rules it".
 
 One file is one component. These rules are the same for every card, so no card repeats them.
 
 ## What the values mean
-- `none` means that we decided it has none. In a CSS field it is a word of the list, so it passes only where the list has it. `undecided` means that we left it open on purpose. An empty value is a mistake. `{}` on a part is not empty: it means that the defaults are enough.
+- `none` means that we decided it has none. In a CSS field it is a word of the list, so it passes only where the list has it. `undecided` means that we left it open on purpose. It is a value for motion only: see "`undecided` is for motion only". An empty value is a mistake. `{}` on a part is not empty: it means that the defaults are enough.
 - `{name}` is a link to a value in the token catalog. `component:` and `layerStyle:` are links to another card or look. A CSS field takes nothing else that is typed by hand: see the next section.
 - `{aria-posinset}` and `{aria-setsize}` are numbers that the card counts by itself: this one, and how many there are.
 - `{host.name}` is a value that the app around the card supplies. `needs-from-host` lists them, with what our app gives today.
 - When a card says nothing about something, `defaults.yaml` decides. When that also says nothing, it is the normal CSS starting value, not the browser's own look for a button.
 - A line in `defaults.yaml` can have its own value for one platform. On that platform it beats the shared line.
+- The `platform` line of a card says `desktop`, `mobile` or `shared`. It never says `undecided`: if you do not know which, ask Daniel.
 - `tier` is where the component sits: 0 raw values, 1 primitives, 2 controls, 3 overlays, 4 patterns, 5 product units, 6 regions of the screen. A card links only to its own tier or lower.
 - When `layerStyle` names two looks, the second beats the first. The lines on the part itself beat both.
 - A property takes only the values that are made for it. A font size links a type size, never a space or a corner. `scopes.yaml` has the list. Figma calls this the scope of a variable.
@@ -37,10 +40,13 @@ padding:
   inline: "{base.space.px-15}"
 ```
 
+- Each shape lists the fields that take it, under `fields` in `shapes.yaml`. In any other field the shape is refused.
 - A shape block is read as a shape only when it is the value of a CSS field. `shape` is also a prop name, and a prop with that name stays a prop.
 - Each slot takes one link. `shapes.yaml` says which kind of link it takes.
 - All shapes are flat. No slot holds a shape.
 - The text of a shape holds no design value. A size, a colour, a strength or a time is a slot.
+- The text of a shape holds no `var()`, also with a fallback. It takes a value from outside the catalog.
+- The text of a shape can hold these numbers, which are layout or math: `50%`, `100%`, `100vh`, `1` and `-1`.
 - The ceiling is 30 shapes. Only Daniel raises it.
 
 ### Words
@@ -48,27 +54,34 @@ The words of each field are in `field-words.yaml`.
 - The list is closed. A new word or a new field needs Daniel's yes.
 - The match is letter for letter. `FLEX` is not `flex`.
 - A field that is not in the list takes no plain word.
-- `undecided` passes in every field.
+- `100%` passes as a typed value only in `width`, `max-width` and `top`.
 
 Zero is the token `{base.space.px-0}`. There is one typed zero: `flex-shrink: 0`. It is a factor, not a length.
+
+### `undecided` is for motion only
+A component can ship before we design its motion.
+- `undecided` passes in the `motion` line of `defaults.yaml`.
+- It passes in a CSS field whose name starts with `transition` or `animation`.
+- It is refused in each other CSS field.
+- It is refused in each slot of each shape.
+
+Outside motion, give each field and each slot its value. If you do not know it, ask Daniel.
 
 ### Changes of the two lists
 A change of `shapes.yaml`, of `field-words.yaml` or of this file needs Daniel's yes. His yes is an entry in `token_catalog/card-rules.exceptions.json` that is on main before the change.
 
-### Passes until Daniel rules it
-These typed things pass today. Daniel has not ruled them.
-- `100%` as the whole value of `width`, `max-width` or `top` (`layout-numbers-not-ruled` in `field-words.yaml`).
-- `100%`, `50%`, `100vh`, `1` and `-1` inside the text of a shape (`LAYOUT_NUMBERS` in `atelier-engine/lib/recipe.mjs`).
-- `var()` inside the text of a shape.
-- Which shapes a field takes. Today each field takes each shape, when the links fit. The CSS can then be wrong.
-- A measure inside a sentence in `description` or `behavior`.
-- `0`, `50%`, `100%` or a colour name in `needs-from-host`. A measure such as `14px` is refused there.
+### Ruled on 2026-12-29
+These pass:
+- A measure inside a sentence in `description` or `behavior`. A sentence is for people.
 
-### Refused today, not ruled
-The check refuses these today. Daniel has not ruled them, so a ruling can change them.
-- `undecided` in a slot of a shape.
-- A factor `1` or `-1` as the value of a field, such as `flex-shrink: 1`.
-- A measure inside a sentence in `needs-from-host`.
+These are refused:
+- A factor `1` or `-1` as the value of a field. In the text of a shape it is math.
+- `flex-shrink: 1`. No recipe uses it. The word is added with Daniel's yes when one does.
+- A measure inside a sentence in `needs-from-host`. The app reads that line.
+- `undecided` on any other line of a card, such as a prop default, the `max` of a slot, `textContent` or a line of `needs-from-host`. Ask Daniel for the value.
+
+### Passes until Daniel rules it
+- `0`, `50%`, `100%` or a colour name in `needs-from-host`.
 
 ## Numbers
 - A catalog number has no unit. The place where it is used decides the unit:
@@ -124,4 +137,5 @@ Most rules here come from CSS, W3C ARIA or Tokens Studio. These do not:
 - The icon line is 1/12 of its frame. The catalog has two fixed line widths that give the same result at 20 and 24.
 - `behavior` is plain sentences. Daniel ruled this.
 - A CSS field holds a link, a shape block or a listed word, and the two lists are closed. See "What a CSS field holds".
+- `undecided` is for motion only, and `platform` does not take it. Daniel ruled this.
 - `promoted` needs an entry in `token_catalog/signoffs.json`. Daniel ruled this.

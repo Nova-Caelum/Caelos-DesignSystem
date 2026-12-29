@@ -191,13 +191,15 @@ export function checkCard(card, context, place = () => {}) {
   const oneOf = (key, allowed) => {
     if (truthy(card[key]) && !allowed.includes(card[key])) say(`${key}: ${show(card[key])} is not one of ${allowed.join(', ')}`, [key]);
   };
-  oneOf('platform', [...PLATFORMS, 'undecided']);
+  if (truthy(card.platform) && !PLATFORMS.includes(card.platform)) {
+    say(`platform: ${show(card.platform)} is not a platform. platform: write desktop, mobile or shared. If you do not know which, ask Daniel`, ['platform']);
+  }
   oneOf('lifecycle', ['draft', 'promoted']);
   const sibling = card.isVariantOf ?? null;
   if (sibling !== null && sibling !== 'none' && !recipeIds.has(sibling)) say(`isVariantOf: no recipe named ${show(sibling)}`, ['isVariantOf']);
 
   const blank = (value, where, steps) => {
-    if (value === null) say(`${where}: empty. Write a value, none or undecided`, steps);
+    if (value === null) say(`${where}: empty. Write a value or none`, steps);
     else if (Array.isArray(value)) value.forEach((item, index) => blank(item, where, [...steps, index]));
     else if (isObject(value)) Object.entries(value).forEach(([key, item]) => blank(item, `${where}.${key}`, [...steps, key]));
   };
@@ -534,16 +536,17 @@ export const ONE_LINK = /^\{(?:[\w-]+\.[\w.-]+|aria-[\w-]+)\}$/;
 const slotsOf = (text) => [...new Set([...text.matchAll(SLOT)].map(([, name]) => name).filter((name) => !name.startsWith('aria-')))];
 
 // Each fault of one shape block. `slot` is the line of the block that is wrong, or null when it is the block itself.
-export function shapeFaults(data, book) {
+export function shapeFaults(data, book, field) {
   const shape = book.shapes.get(data.shape);
   if (!shape) return [{ slot: 'shape', message: `no shape named ${show(data.shape)} in recipes/${SHAPES}. The shapes are: ${[...book.shapes.keys()].join(', ')}` }];
   const faults = [];
   const say = (slot, message) => faults.push({ slot, message });
+  if (!list(shape.fields).includes(field)) say(null, `${field} does not take the shape ${data.shape}. recipes/${SHAPES} gives it: ${list(shape.fields).join(', ')}`);
   const slots = Object.keys(shape.slots);
   for (const slot of slots) {
     const link = data[slot];
     if (!has(data, slot)) say(null, `the shape ${data.shape} needs ${slot}`);
-    else if (typeof link !== 'string' || !ONE_LINK.test(link)) say(slot, `${slot} of the shape ${data.shape} takes one link, and ${show(link, true)} is typed by hand`);
+    else if (typeof link !== 'string' || !ONE_LINK.test(link)) say(slot, `${slot} of the shape ${data.shape} takes one link, and ${show(link, true)} is typed by hand${link === 'undecided' ? '. Ask Daniel for the value' : ''}`);
     else {
       const kind = book.kindOf(link.slice(1, -1));
       if (kind && !list(shape.slots[slot]).some((group) => kind === group || kind.startsWith(`${group}.`))) {
@@ -563,7 +566,7 @@ export function expandShapes(data, book, say, path = [], key = null) {
   if (!has(data, 'shape') || !book.css.has(key)) {
     return Object.fromEntries(Object.entries(data).map(([name, item]) => [name, expandShapes(item, book, say, [...path, name], name)]));
   }
-  const faults = shapeFaults(data, book);
+  const faults = shapeFaults(data, book, key);
   const where = path.filter((step) => typeof step === 'string').join(' > ');
   for (const { slot, message } of faults) say(`${where}: ${message}`, slot === null ? path : [...path, slot]);
   if (faults.length) return 'undecided';
@@ -598,7 +601,7 @@ function typedInShape(bare) {
 
 // The shapes file: a ceiling that Daniel sets, and the shapes. Each fault of the file has its own message.
 // `say` also gets the name of the shape, when the fault is in one. `isKind` says if a slot can take that kind.
-export function readShapes(data, say, isKind) {
+export function readShapes(data, say, isKind, css) {
   const shapes = new Map();
   const ceiling = data?.ceiling;
   if (!Number.isInteger(ceiling)) say('ceiling is missing. It is the largest number of shapes, and Daniel sets it');
@@ -606,6 +609,10 @@ export function readShapes(data, say, isKind) {
   for (const [name, shape] of Object.entries(or(data?.shapes, {}))) {
     const fault = (message) => say(`${name}: ${message}`, name);
     if (typeof shape?.text !== 'string' || !isObject(shape.slots) || typeof shape['made-for'] !== 'string') { fault('a shape has made-for, text and slots'); continue; }
+    // Neither fault stops the other checks of the shape.
+    if (!Array.isArray(shape.fields) || !shape.fields.length) fault('the shape does not list its fields. Write fields: [the CSS fields that take it]');
+    else for (const field of shape.fields) if (!css.has(field)) fault(`fields holds ${show(field)}, which is not a CSS name`);
+    if (/\bvar\s*\(/i.test(shape.text)) fault('var() is typed in the text. It takes a value from outside the catalog, also with a fallback. A value is a slot');
     const inText = slotsOf(shape.text);
     for (const slot of inText) if (!Array.isArray(shape.slots[slot]) || !shape.slots[slot].length) fault(`the slot ${slot} does not say which kind of token it takes`);
     for (const [slot, kinds] of Object.entries(shape.slots)) {
@@ -645,7 +652,7 @@ export function shapeBook(folder, { catalog, file = path.join(folder, SHAPES), s
       say(message, line, near);
     };
     book.shapes = readShapes(parsed.data, fault,
-      (kind) => kind === 'host' || catalog.groups.has(kind));
+      (kind) => kind === 'host' || catalog.groups.has(kind), book.css);
   }
   return book;
 }

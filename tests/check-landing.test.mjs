@@ -87,12 +87,12 @@ const TYPED = (field, value, takes) => `recipes/${ID}.yaml:${ROOT_LINE}: fixed >
 const NEW = `recipes/${ID}.yaml: ${ID} is new to the design system, and it has no yes from Daniel. Ask him. Then add his answer to ${allowances}: ` +
   `{ "component": "${ID}", "words": "<what Daniel said>", "date": "YYYY-MM-DD" }.`;
 
-const TWO_HEIGHTS = 'height: { shape: sides-2, block: "{base.space.px-8}", inline: "{base.space.px-15}" }';
+const NO_UNIT = 'height: "{base.ratio.fraction-0-56}"';
 
 for (const [name, files, ...expected] of [
   ['a new card with good values and a yes passes', { ...card(), ...yes() }],
-  // Each link fits height, so no check before check:landing refuses it. The two sizes together are not a height.
-  ['a value that CSS does not have is refused', { ...card(TWO_HEIGHTS), ...yes() }, NOT_CSS.replace('color: any', 'height: {base.space.px-8} {base.space.px-15}')],
+  // The link fits height, so no check before check:landing refuses it. A number with no unit is not a height.
+  ['a value that CSS does not have is refused', { ...card(NO_UNIT), ...yes() }, NOT_CSS.replace('color: any', 'height: {base.ratio.fraction-0-56}')],
   ['a design value written by hand is refused', { ...card('padding: 13px, opacity: 0.37'), ...yes() },
     TYPED('padding', '13px', 'no plain word'), TYPED('opacity', '0.37', 'no plain word')],
   ['a component that is new, without a yes, is refused', card(), NEW],
@@ -250,8 +250,6 @@ test('a component that only the candidate puts in the catalog is still new', () 
 
 // ---------------------------------------------------------------- the first lines of a card
 
-const UNDECIDED = (id) => `recipes/${id}.yaml: platform is undecided, so nothing of the card is tested. Write platform: desktop, mobile or shared.`;
-
 test('a new card is a draft, and a card that was there can be promoted', () => {
   refused({ ...card(GOOD, { lifecycle: 'promoted' }), ...yes() },
     `recipes/${ID}.yaml: lifecycle is promoted, and it has to be draft. Write lifecycle: draft.`);
@@ -274,11 +272,17 @@ test('the id of a new card has three parts, and its family is in the design syst
 });
 
 test('each card has a platform, because a card without one is not tested', () => {
-  refused({ ...card('color: any', { platform: 'undecided' }), ...yes() }, UNDECIDED(ID));
+  // The reader refuses `undecided` (check:cards says to ask Daniel), so this check reads no such card.
+  const unread = (files) => {
+    const { status, text } = check(candidate(files));
+    assert.equal(status, 1, text);
+    assert.match(text, /a card or the catalog cannot be read\. Run npm run check:cards/);
+  };
+  unread({ ...card('color: any', { platform: 'undecided' }), ...yes() });
   // A card that the base has, and that no other card uses.
   const menu = 'overlays.shared.flow-item-menu';
   const text = readFileSync(path.join(root, 'recipes', `${menu}.yaml`), 'utf8');
-  refused({ [`recipes/${menu}.yaml`]: text.replace('platform: mobile', 'platform: undecided') }, UNDECIDED(menu));
+  unread({ [`recipes/${menu}.yaml`]: text.replace('platform: mobile', 'platform: undecided') });
 });
 
 // ---------------------------------------------------------------- the shared looks

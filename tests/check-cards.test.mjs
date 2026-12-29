@@ -79,12 +79,12 @@ test('a wrong card is refused', (t) => {
 // Each refusal says where, what is wrong, and what to do next.
 const button = 'recipes/controls.shared.button.yaml';
 for (const [name, from, to, ...expected] of [
-  ['an empty value on a part', 'display: inline-flex', 'width:\n      display: inline-flex', /root\.width: empty\. Write a value, none or undecided/],
+  ['an empty value on a part', 'display: inline-flex', 'width:\n      display: inline-flex', /root\.width: empty\. Write a value or none/],
   ['a property that CSS does not have', 'gap: ', 'gapp: ', /root: gapp is not a CSS name\. Did you mean gap\? Use a property from recipes\/css-properties\.txt/],
   ['a misspelled part', 'contains: [icon, label,', 'contains: [icon, lable,', /root: contains lable, which is not a part\. Each name under contains needs its own part/],
   ['a misspelled section', 'behavior:', 'behaviour:', /behaviour: not a word in our list\. Did you mean behavior\? .*A new word needs Daniel's yes/],
   ['a look that does not exist', 'layerStyles.cloud-rest ', 'layerStyles.cloud-rust ', /no recipe named primitives\.shared\.layerStyles\.cloud-rust\. Did you mean primitives\.shared\.layerStyles\.cloud-rest/],
-  ['a platform that does not exist', 'platform: shared', 'platform: tablet', /platform: tablet is not one of mobile, desktop, shared, undecided/],
+  ['a platform that does not exist', 'platform: shared', 'platform: tablet', /platform: tablet is not a platform\. platform: write desktop, mobile or shared\. If you do not know which, ask Daniel/],
   ['a lifecycle that does not exist', 'lifecycle: draft', 'lifecycle: banana', /lifecycle: banana is not one of draft, promoted/],
   ['no platform', 'platform: shared\n', '', /platform: missing\. Every card has all of its lines/],
 ]) {
@@ -309,7 +309,7 @@ test('the scopes may arrive with their list of exceptions, and from then on they
   const longer = candidate(t);
   rewrite(longer, allowed, '\nscopes:\n', `\nscopes:\n${row}`);
   rewrite(longer, card, 'font-size: "{base.type.size.px-13}"', 'font-size: "{base.space.px-12}"');
-  refused(longer, /recipes\/allowed\.yaml: controls\.shared\.button-answer font-size -> base\.space\.px-12 was added to "scopes"; the list may only shrink/);
+  refused(longer, /recipes\/allowed\.yaml:\d+: controls\.shared\.button-answer font-size -> base\.space\.px-12 was added to "scopes"; the list may only shrink/);
   const shorter = candidate(t, { before: (base) => rewrite(base, allowed, '\nscopes:\n', `\nscopes:\n${row}`) });
   rewrite(shorter, allowed, row, '');
   passes(shorter);
@@ -327,12 +327,12 @@ test('the list of values written by hand is empty, and it may not grow and never
 
   const gone = candidate(t);
   gone.write(allowed, before);
-  refused(gone, /recipes\/allowed\.yaml: the list "written-by-hand" is missing; restore it/);
+  refused(gone, /recipes\/allowed\.yaml:\d+: the list "written-by-hand" is missing; restore it/);
 
   const row = '  - card: controls.shared.button\n    line: "fixed anatomy root padding: 13px"\n    reason: because\n';
   const longer = candidate(t);
   rewrite(longer, allowed, none, `\nwritten-by-hand:\n${row}`);
-  refused(longer, /recipes\/allowed\.yaml: controls\.shared\.button fixed anatomy root padding: 13px was added to "written-by-hand"; the list may only shrink/);
+  refused(longer, /recipes\/allowed\.yaml:\d+: controls\.shared\.button fixed anatomy root padding: 13px was added to "written-by-hand"; the list may only shrink/);
 
   // A second copy of an entry would allow the same line a second time.
   const twice = candidate(t, { before: (base) => rewrite(base, allowed, none, `\nwritten-by-hand:\n${row}`) });
@@ -465,11 +465,11 @@ test('a made-up word is refused unless the base allows it', (t) => {
   const row = 'fanciness,prop name,me,ours: I like it\n';
   const added = candidate(t);
   appendFileSync(added.file(words), row);
-  refused(added, /recipes\/words\.csv: "fanciness" is a word of our own/);
+  refused(added, /recipes\/words\.csv:\d+: "fanciness" is a word of our own/);
 
   const changed = candidate(t);
   rewrite(changed, words, 'id,top,Tokens Studio; Adobe,standard', 'id,top,Tokens Studio; Adobe,ours: mine now');
-  refused(changed, /recipes\/words\.csv: "id" is a word of our own/);
+  refused(changed, /recipes\/words\.csv:\d+: "id" is a word of our own/);
 
   const allowedByBase = candidate(t, allowing([{ word: 'fanciness', words: 'Yes, that word.', date: '2026-12-25' }]));
   appendFileSync(allowedByBase.file(words), row);
@@ -484,7 +484,7 @@ test('the list of owed links may only shrink', (t) => {
   const extra = '  - card: controls.shared.button-answer\n    link: overlays.shared.alert.icon-gap\n    reason: because\n';
   const fixture = candidate(t);
   rewrite(fixture, allowed, 'owed:\n', `owed:\n${extra}`);
-  refused(fixture, /recipes\/allowed\.yaml: controls\.shared\.button-answer .*overlays\.shared\.alert\.icon-gap.*may only shrink/);
+  refused(fixture, /recipes\/allowed\.yaml:\d+: controls\.shared\.button-answer .*overlays\.shared\.alert\.icon-gap.*may only shrink/);
 
   const smaller = candidate(t, { before: (base) => rewrite(base, allowed, 'owed:\n', `owed:\n${extra}`) });
   rewrite(smaller, allowed, extra, '');

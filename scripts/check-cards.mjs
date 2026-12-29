@@ -2,7 +2,7 @@
 // Refuses every recipe format but the recipe card (recipes/README.md). The candidate is read as data.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
@@ -289,6 +289,8 @@ const ruleText = (file, bytes) => {
 // The words that no published format has: the last column of words.csv starts with "ours".
 const ownWords = (text) => new Set(csvRows(text).slice(1)
   .filter((row) => /^\s*ours/i.test(row.at(-1))).map(([word]) => word));
+// The line of the row of a word. csvRows drops empty lines, so its count of rows is not the line.
+const rowLine = (text, word) => text.split('\n').findIndex((line, at) => at > 0 && csvRows(line)[0]?.[0] === word) + 1;
 
 // The lines that `others` does not have. The same line twice counts twice.
 export function missing(lines, others) {
@@ -300,14 +302,15 @@ export function missing(lines, others) {
   });
 }
 
-// The lists of allowed.yaml that may only shrink, as one line for each entry.
+// The lists of allowed.yaml that may only shrink, as one line for each entry. `lineAt` gives the line of an entry.
 const allowances = (text) => {
-  const { data } = parseYaml(text);
+  const { data, lineAt } = parseYaml(text);
   const entries = (name, line) => (Array.isArray(data?.[name]) ? data[name].map(line) : undefined);
   return {
     owed: entries('owed', (entry) => `${entry?.card} -> ${entry?.link}`),
     scopes: entries('scopes', (entry) => `${entry?.card} ${entry?.property} -> ${entry?.link}`),
     'written-by-hand': entries('written-by-hand', (entry) => `${entry?.card} ${entry?.line}`),
+    lineAt,
   };
 };
 
@@ -340,21 +343,29 @@ function checkAgainstBase({ context, tree, atBase }, errors) {
 
   if (atBase.has(wordsFile) && isFile(wordsFile)) {
     const before = ownWords(old(wordsFile).toString('utf8'));
-    for (const word of ownWords(current(wordsFile).toString('utf8'))) {
+    const text = current(wordsFile).toString('utf8');
+    for (const word of ownWords(text)) {
       if (!before.has(word) && !allowed.some((entry) => entry.word === word)) {
-        errors.push(`${wordsFile}: "${word}" is a word of our own, which needs Daniel's yes. ${ask} ` +
+        errors.push(`${wordsFile}:${rowLine(text, word)}: "${word}" is a word of our own, which needs Daniel's yes. ${ask} ` +
           `{"word": "${word}", "words": "...", "date": "YYYY-MM-DD"}`);
       }
     }
   }
 
   if (atBase.has(allowedFile) && isFile(allowedFile)) {
-    const before = allowances(old(allowedFile).toString('utf8'));
-    for (const [list, entries] of Object.entries(allowances(current(allowedFile).toString('utf8')))) {
+    const { lineAt: _, ...before } = allowances(old(allowedFile).toString('utf8'));
+    const { lineAt, ...now } = allowances(current(allowedFile).toString('utf8'));
+    for (const [list, entries] of Object.entries(now)) {
       // A list arrives once. From then on it stays, so that it cannot come back longer.
       if (!before[list]) continue;
-      if (!entries) errors.push(`${allowedFile}: the list "${list}" is missing; restore it, empty when nothing is on it`);
-      for (const entry of missing(entries ?? [], before[list])) errors.push(`${allowedFile}: ${entry} was added to "${list}"; the list may only shrink`);
+      if (!entries) errors.push(`${allowedFile}:${WHOLE_FILE.line}: the list "${list}" is missing; restore it, empty when nothing is on it (${WHOLE_FILE.near})`);
+      // The same entry twice has two lines: each one that is added takes the last line that is still free.
+      let free = [...(entries ?? []).entries()];
+      for (const entry of missing(entries ?? [], before[list]).reverse()) {
+        const [index] = free.findLast(([, text]) => text === entry);
+        free = free.filter(([at]) => at !== index);
+        errors.push(`${allowedFile}:${lineAt([list, index])}: ${entry} was added to "${list}"; the list may only shrink`);
+      }
     }
   }
 }
@@ -393,6 +404,38 @@ function nearNumber(link, groups, { values }) {
   return near.size === wrong.size ? ` ${near.name} has the same number.` : ` The nearest number is ${near.name}.`;
 }
 
+// `undecided` is for motion only: the `motion` line of the defaults, and the CSS fields of a transition or an animation.
+// This is a rule of the gate, not of the reader: the engine reads its drafts with that word in them.
+// The files are read as they are typed, so the word that the reader puts for a wrong shape block is not seen.
+function undecidedLines(folder) {
+  const out = [];
+  const names = path.join(folder, 'css-properties.txt');
+  // A missing list has its refusal from the reader. With no list, no field is a CSS field.
+  const css = new Set(existsSync(names) ? readFileSync(names, 'utf8').split(/\s+/).filter(Boolean) : []);
+  const skipped = [SHAPES, WORD_LIST, path.basename(allowedFile), path.basename(scopesFile)];
+  for (const file of readdirSync(folder).filter((name) => name.endsWith('.yaml') && !skipped.includes(name)).sort()) {
+    if (!lstatSync(path.join(folder, file)).isFile()) continue;
+    const { data, problems, lineAt } = parseYaml(readFileSync(path.join(folder, file), 'utf8'));
+    if (problems.length) continue;
+    const walk = (value, key, steps) => {
+      if (typeof value === 'string') {
+        const motion = (css.has(key) && /^(transition|animation)/.test(key)) || (file === 'defaults.yaml' && steps.join() === 'motion');
+        // The reader has its own refusal for the platform line.
+        if (value.trim() === 'undecided' && !motion && steps.join() !== 'platform') {
+          const where = steps.filter((step) => typeof step === 'string').join(' > ');
+          out.push(`recipes/${file}:${lineAt(steps)}: ${where}: undecided is for motion only. Ask Daniel for the value`);
+        }
+      } else if (Array.isArray(value)) value.forEach((item, index) => walk(item, key, [...steps, index]));
+      // A slot of a shape block has its refusal from the reader.
+      else if (value && typeof value === 'object' && !(css.has(key) && Object.hasOwn(value, 'shape'))) {
+        for (const [name, item] of Object.entries(value)) walk(item, name, [...steps, name]);
+      }
+    };
+    walk(data, null, []);
+  }
+  return out;
+}
+
 // What to do about a message of the reader. The reader says where and what is wrong; the first line that fits says the next step.
 const STEPS = [
   [/([^\s:]+):? (?:is )?not a word in our list$/, ([, word], { context }) => `${nearest(word, [...CARD_LINES, ...context.words])} ` +
@@ -408,7 +451,7 @@ const STEPS = [
   [/is not a W3C (?:role|ARIA name)$/, () => '. Use a name from recipes/aria-names.txt'],
   [/^this file of the format is missing$/, () => '. Restore it. When you did not take it away, the branch is old: bring the branch up to date with main'],
   [/: missing$/, () => '. Every card has all of its lines. Copy the shape of a card that passes, such as recipes/controls.shared.button.yaml'],
-  [/ is empty$/, () => '. Write a value, none or undecided'],
+  [/ is empty$/, () => '. Write a value or none'],
   [/states [^:]+: \S+ is missing$/, () => '. A card names a look for every state that it has. Name one from recipes/layerStyles.yaml'],
   [/is not a state of this card$/, () => '. The states are default, hover, focus and pressed, and one for each on and off prop, such as disabled'],
   [/links up a tier, to .*$/, () => '. A card links only to its own tier or a lower one. Link the lower value that it is made of'],
@@ -457,6 +500,7 @@ export function checkCards(values) {
       const where = file === 'token_catalog' ? file : `recipes/${file}${line ? `:${line}` : ''}`;
       errors.push(`${where}: ${message}${nextStep(message, read)}${near ? ` (${near})` : ''}`);
     }
+    errors.push(...undecidedLines(path.join(context.candidate, 'recipes')));
   }
 
   const older = checkOlderRecipes({
