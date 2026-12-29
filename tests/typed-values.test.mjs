@@ -262,8 +262,8 @@ test('the reader names each wrong slot with its line, and reads the rest of the 
   writeFileSync(path.join(directory, file), text);
   const at = (wanted) => text.split('\n').findIndex((line) => line.includes(wanted)) + 1;
   const problems = read(directory);
-  assert.deepEqual(problems.filter(({ line }) => line).map(({ line }) => line).sort((a, b) => a - b), [at('block: 8px'), at('inline: 16px')]);
-  assert.deepEqual(problems.filter(({ line }) => !line).map(({ message }) => message), [`controls.shared.button: root: colr is not a CSS name`]);
+  assert.deepEqual(problems.map(({ line }) => line).sort((a, b) => a - b), [at('colr: inline-flex'), at('block: 8px'), at('inline: 16px')]);
+  assert.equal(problems.find(({ line }) => line === at('colr: inline-flex')).message, 'controls.shared.button: root: colr is not a CSS name');
 });
 
 test('the same wrong block in two rules of one card is two problems', (t) => {

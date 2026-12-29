@@ -73,7 +73,7 @@ test('the repository as it is passes, and says how many older recipes are left',
 test('a wrong card is refused', (t) => {
   const fixture = candidate(t);
   appendFileSync(fixture.file(card), 'colour: red\n');
-  refused(fixture, /recipes\/controls\.shared\.button-answer\.yaml: .*colour: not a word in our list/);
+  refused(fixture, /recipes\/controls\.shared\.button-answer\.yaml:\d+: .*colour: not a word in our list/);
 });
 
 // Each refusal says where, what is wrong, and what to do next.
@@ -114,13 +114,13 @@ test('a half-written card gets the advice for a card, not for a shared piece', (
 test('YAML that cannot be read is refused with its line', (t) => {
   const fixture = candidate(t);
   fixture.write('recipes/controls.shared.thing.yaml', 'id: controls.shared.thing\ntier: 2\nprops: [\n');
-  refused(fixture, /controls\.shared\.thing\.yaml: not readable YAML at line \d+: /);
+  refused(fixture, /controls\.shared\.thing\.yaml:\d+: not readable YAML at line \d+: /);
 });
 
 test('a card in JSON is refused', (t) => {
   const fixture = candidate(t);
   fixture.write('recipes/controls.shared.thing.json', '{"id":"controls.shared.thing"}\n');
-  refused(fixture, /recipes\/controls\.shared\.thing\.json: not part of the recipe format/);
+  refused(fixture, /recipes\/controls\.shared\.thing\.json:1: not part of the recipe format/);
 });
 
 test('a new card with a new id is found and checked with no code change', (t) => {
@@ -129,7 +129,7 @@ test('a new card with a new id is found and checked with no code change', (t) =>
   fixture.write('recipes/controls.shared.other-answer.yaml', text);
   passes(fixture);
   fixture.write('recipes/controls.shared.other-answer.yaml', `${text}colour: red\n`);
-  refused(fixture, /recipes\/controls\.shared\.other-answer\.yaml: /);
+  refused(fixture, /recipes\/controls\.shared\.other-answer\.yaml:\d+: /);
 });
 
 test('a new older-shape recipe field in the catalog is refused', (t) => {
@@ -194,7 +194,7 @@ test('a card for an older recipe that builds a component is refused', (t) => {
   const fixture = candidate(t, { before: ({ cwd }) => giveOlderButton(cwd) });
   passes(fixture);
   fixture.edit(list, (data) => { delete data.entries['controls.shared.button'].card; });
-  refused(fixture, /recipes\/controls\.shared\.button\.yaml: .*has both a card and an older recipe/);
+  refused(fixture, /recipes\/controls\.shared\.button\.yaml:\d+: .*has both a card and an older recipe/);
 });
 
 const notBuilt = 'token_catalog/cards-not-built.json';
@@ -252,10 +252,10 @@ test('a changed rule file needs an allowance that the base already holds', (t) =
   appendFileSync(fixture.file(rules), 'roundness\n');
   const sha256 = createHash('sha256').update(readFileSync(fixture.file(rules))).digest('hex');
   const allowance = { file: rules, sha256, words: 'Yes, add it.', date: '2026-12-25' };
-  refused(fixture, /recipes\/css-properties\.txt: .*changed/, new RegExp(sha256));
+  refused(fixture, /recipes\/css-properties\.txt:1: .*changed/, new RegExp(sha256));
 
   fixture.write(allowances, `${JSON.stringify([allowance])}\n`);
-  refused(fixture, /recipes\/css-properties\.txt: /);
+  refused(fixture, /recipes\/css-properties\.txt:1: /);
 
   const allowed = candidate(t, { before: (base) => base.write(allowances, `${JSON.stringify([allowance])}\n`) });
   appendFileSync(allowed.file(rules), 'roundness\n');
@@ -266,7 +266,7 @@ test('the shapes and the word list are rule files: a change of either needs an a
   for (const rules of ['recipes/shapes.yaml', 'recipes/field-words.yaml']) {
     const fixture = candidate(t);
     appendFileSync(fixture.file(rules), '# one more line\n');
-    refused(fixture, new RegExp(`${rules.replaceAll('.', '\\.')}: the rule file changed and the base does not allow it\\. Ask Daniel`));
+    refused(fixture, new RegExp(`${rules.replaceAll('.', '\\.')}:1: the rule file changed and the base does not allow it\\. Ask Daniel`));
 
     const sha256 = createHash('sha256').update(readFileSync(fixture.file(rules))).digest('hex');
     const allowed = candidate(t, allowing([{ file: rules, sha256, words: 'Yes.', date: '2026-12-28' }]));
@@ -303,7 +303,7 @@ test('the scopes may arrive with their list of exceptions, and from then on they
 
   const changed = candidate(t);
   appendFileSync(changed.file(scopes), '# one more line\n');
-  refused(changed, /recipes\/scopes\.yaml: the rule file changed and the base does not allow it\. Ask Daniel/);
+  refused(changed, /recipes\/scopes\.yaml:1: the rule file changed and the base does not allow it\. Ask Daniel/);
 
   const row = '  - card: controls.shared.button-answer\n    property: font-size\n    link: base.space.px-12\n    reason: because\n';
   const longer = candidate(t);
@@ -357,7 +357,7 @@ test('a value in a place that it is not made for is refused with the next step, 
   ]) {
     const fixture = candidate(t);
     rewrite(fixture, card, from, to);
-    refused(fixture, new RegExp(`recipes/controls\\.shared\\.button-answer\\.yaml: controls\\.shared\\.button-answer: .*${expected}\\.\\n`));
+    refused(fixture, new RegExp(`recipes/controls\\.shared\\.button-answer\\.yaml:\\d+: controls\\.shared\\.button-answer: .*${expected}\\.\\n`));
   }
 });
 
@@ -405,11 +405,11 @@ test('the review mark in the README never causes a refusal, any other change doe
   rewrite(fixture, readme, '**Daniel reviewed:** no', '**Daniel reviewed:** yes, 2026-12-26 (read it all)');
   passes(fixture);
   rewrite(fixture, readme, 'A card links only to its own tier or lower.', 'A card links to any tier.');
-  refused(fixture, /recipes\/README\.md: the rule file changed/);
+  refused(fixture, /recipes\/README\.md:1: the rule file changed/);
 
   const second = candidate(t);
   appendFileSync(second.file(readme), '**Daniel reviewed:** yes. A card links to any tier.\n');
-  refused(second, /recipes\/README\.md: the rule file changed/);
+  refused(second, /recipes\/README\.md:1: the rule file changed/);
 });
 
 test('an allowed README change still passes after the review mark changes', (t) => {
