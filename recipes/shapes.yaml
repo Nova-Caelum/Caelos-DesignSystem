@@ -1,11 +1,11 @@
-# DRAFT 2 of recipes/shapes.yaml. Author: chief-pm, 2026-12-28. Daniel reviewed: no. Not in the repository.
+# recipes/shapes.yaml: the closed list of named shapes (the formulas that a recipe may use).
 #
-# The named formulas. A recipe never types a formula. It writes `shape: <name>` and one link for each slot.
+# A recipe never types a formula. It writes `shape: <name>` and one link for each slot.
 # `text` is the formula, written one time. A name in braces is a slot.
 # `slots` says the kind of token that each slot takes: a group of recipes/scopes.yaml, or `host` (a number that the app passes).
-# A new shape, or a change of one, needs Daniel's sign-off.
-# Daniel's rulings of 2026-12-28 are in: all shapes are flat; no zero is typed (a zero is the token base.space.px-0);
-# the ceiling is 30 shapes and only he raises it.
+# The ceiling is 30 shapes, and only Daniel raises it.
+# A change of this file, a new shape included, needs Daniel's recorded yes.
+# Daniel's rulings of 2026-12-28 are in: all shapes are flat; no zero is typed (a zero is the token base.space.px-0).
 
 ceiling: 30
 
