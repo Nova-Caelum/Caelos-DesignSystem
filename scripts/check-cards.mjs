@@ -8,7 +8,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
 import { PLATFORMS, serves } from '../atelier-engine/lib/catalog-platform.mjs';
-import { CARD_LINES, csvRows, foundation, loadCatalog, loadRecipes, parseYaml } from '../atelier-engine/lib/recipe.mjs';
+import { CARD_LINES, csvRows, foundation, loadCatalog, loadRecipes, parseYaml, SHAPES, WORD_LIST } from '../atelier-engine/lib/recipe.mjs';
 import {
   baseTree, createContext, guardBaseNone, object, options, readCandidateJson, readTreeJson, schemaFile, treeFiles,
 } from './check-recipes.mjs';
@@ -21,7 +21,8 @@ const readmeFile = 'recipes/README.md';
 const wordsFile = 'recipes/words.csv';
 const allowedFile = 'recipes/allowed.yaml';
 const scopesFile = 'recipes/scopes.yaml';
-const ruleFiles = [readmeFile, 'recipes/aria-names.txt', 'recipes/css-properties.txt', scopesFile];
+const ruleFiles = [readmeFile, 'recipes/aria-names.txt', 'recipes/css-properties.txt', scopesFile,
+  `recipes/${SHAPES}`, `recipes/${WORD_LIST}`];
 const rules = 'The rules are in recipes/README.md.';
 
 // The catalog fields that are status, provenance or plain values. Every other field on a catalog node
@@ -445,8 +446,9 @@ export function checkCards(values) {
     owed = read.context.owed.size;
     outside = read.context.outside.size;
     byHand = [...read.context.byHand.values()].flat().length;
-    for (const { file, message } of read.problems) {
-      errors.push(`${file === 'token_catalog' ? file : `recipes/${file}`}: ${message}${nextStep(message, read)}`);
+    for (const { file, message, line } of read.problems) {
+      const where = file === 'token_catalog' ? file : `recipes/${file}${line ? `:${line}` : ''}`;
+      errors.push(`${where}: ${message}${nextStep(message, read)}`);
     }
   }
 

@@ -7,7 +7,7 @@ import path from 'node:path';
 import { PLATFORMS } from './catalog-platform.mjs';
 
 // createRequire, not import: the commit hook runs a snapshot that finds packages through NODE_PATH.
-const { isAlias, LineCounter, parseDocument, visit } = createRequire(import.meta.url)('yaml');
+const { isAlias, isMap, isSeq, LineCounter, parseDocument, visit } = createRequire(import.meta.url)('yaml');
 
 const EXTENSION = 'app.caelos';
 const LOOKS = 'primitives.shared.layerStyles.';
@@ -17,6 +17,10 @@ const DEFAULTS = 'defaults.yaml';
 const ALLOWED = 'allowed.yaml';
 const SCOPES = 'scopes.yaml';
 const SCOPES_FILE = `recipes/${SCOPES}`;
+// The named formulas. A recipe names one and gives a link for each slot; nobody types a formula in a recipe.
+export const SHAPES = 'shapes.yaml';
+// The words that a CSS field takes. It is data of atelier-engine/lib/typed-values.mjs, and no recipe.
+export const WORD_LIST = 'field-words.yaml';
 // The lines a shared piece may hold. A piece is not a second way to write a component.
 const PIECE = ['id', 'description', 'tier', 'styles', 'needs-from-host'];
 
@@ -55,7 +59,24 @@ export function parseYaml(text) {
   });
   if (aliases) problems.push('YAML aliases are not allowed. Write the value where it is used');
   if (tags) problems.push('YAML tags are not allowed. Write the plain value');
-  return { data: problems.length ? undefined : document.toJS(), problems };
+  // The line of the key or item at `path`, or of the last step of it that the text has.
+  const lineAt = (steps) => {
+    let node = document.contents;
+    let at = node?.range?.[0] ?? 0;
+    for (const step of steps) {
+      if (isMap(node)) {
+        const pair = node.items.find((item) => String(item.key?.value ?? item.key) === String(step));
+        if (!pair) break;
+        at = pair.key.range[0];
+        node = pair.value;
+      } else if (isSeq(node) && node.items[step]) {
+        node = node.items[step];
+        at = node.range[0];
+      } else break;
+    }
+    return lineCounter.linePos(at).line;
+  };
+  return { data: problems.length ? undefined : document.toJS(), problems, lineAt, document, lineCounter };
 }
 
 // ---------------------------------------------------------------- the catalog
@@ -463,18 +484,138 @@ function checkScope(text, place, source, outside, say) {
   }
 }
 
-// Every written value in a card, look or piece, with the name of its line.
-function* written(object, key = null) {
+// A formula in a recipe is a block in a CSS field: `shape: <name>` and one link for each slot of that shape.
+// This checks the block and writes the formula of recipes/shapes.yaml in its place, so that every later check and the builder read one text.
+const SLOT = /\{([a-z][a-z0-9-]*)\}/g;
+export const ONE_LINK = /^\{(?:[\w-]+\.[\w.-]+|aria-[\w-]+)\}$/;
+const slotsOf = (text) => [...new Set([...text.matchAll(SLOT)].map(([, name]) => name).filter((name) => !name.startsWith('aria-')))];
+
+// Each fault of one shape block. `slot` is the line of the block that is wrong, or null when it is the block itself.
+export function shapeFaults(data, book) {
+  const shape = book.shapes.get(data.shape);
+  if (!shape) return [{ slot: 'shape', message: `no shape named ${show(data.shape)} in recipes/${SHAPES}. The shapes are: ${[...book.shapes.keys()].join(', ')}` }];
+  const faults = [];
+  const say = (slot, message) => faults.push({ slot, message });
+  const slots = Object.keys(shape.slots);
+  for (const slot of slots) {
+    const link = data[slot];
+    if (!has(data, slot)) say(null, `the shape ${data.shape} needs ${slot}`);
+    else if (typeof link !== 'string' || !ONE_LINK.test(link)) say(slot, `${slot} of the shape ${data.shape} takes one link, and ${show(link, true)} is typed by hand`);
+    else {
+      const kind = book.kindOf(link.slice(1, -1));
+      if (kind && !list(shape.slots[slot]).some((group) => kind === group || kind.startsWith(`${group}.`))) {
+        say(slot, `${slot} of the shape ${data.shape} takes ${shape.slots[slot].join(' or ')}, and ${link} is ${kind}`);
+      }
+    }
+  }
+  for (const name of Object.keys(data)) if (name !== 'shape' && !slots.includes(name)) say(name, `the shape ${data.shape} has no slot named ${name}`);
+  return faults;
+}
+
+// A wrong block is named and becomes `undecided`, so that the rest of its file is still read.
+export function expandShapes(data, book, say, path = [], key = null) {
+  if (Array.isArray(data)) return data.map((item, index) => expandShapes(item, book, say, [...path, index], key));
+  if (!isObject(data)) return data;
+  // `shape` is also a prop name of the format. It names a formula only as the value of a CSS field.
+  if (!has(data, 'shape') || !book.css.has(key)) {
+    return Object.fromEntries(Object.entries(data).map(([name, item]) => [name, expandShapes(item, book, say, [...path, name], name)]));
+  }
+  const faults = shapeFaults(data, book);
+  const where = path.filter((step) => typeof step === 'string').join(' > ');
+  for (const { slot, message } of faults) say(`${where}: ${message}`, slot === null ? path : [...path, slot]);
+  if (faults.length) return 'undecided';
+  book.used.add(data.shape);
+  const shape = book.shapes.get(data.shape);
+  return shape.text.replace(SLOT, (whole, name) => (Object.hasOwn(shape.slots, name) ? data[name] : whole));
+}
+
+// The text of a shape holds no design value: these numbers are layout, and a zero has its own message.
+const LAYOUT_NUMBERS = new Set(['0', '1', '-1', '50%', '100%', '100vh']);
+const COLOUR_CODE = /#[0-9a-f]{3,8}\b|(?<![\w-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/i;
+// The named colours of CSS. `transparent` and `currentColor` hold no colour of their own.
+const COLOUR_NAMES = new Set(('aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood '
+  + 'cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey '
+  + 'darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey '
+  + 'darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite '
+  + 'gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon '
+  + 'lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue '
+  + 'lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid '
+  + 'mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin '
+  + 'navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff '
+  + 'peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver '
+  + 'skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen').split(' '));
+function typedInShape(bare) {
+  const numbers = bare.match(/(?<![\w.#])-?\d*\.?\d+(?:%|[a-z]+)?/gi) ?? [];
+  return [
+    ...numbers.filter((number) => !LAYOUT_NUMBERS.has(number)),
+    ...[COLOUR_CODE.exec(bare)?.[0]].filter(Boolean),
+    ...(bare.match(/(?<![\w#-])[a-z]+(?![\w(-])/gi) ?? []).filter((word) => COLOUR_NAMES.has(word.toLowerCase())),
+  ];
+}
+
+// The shapes file: a ceiling that Daniel sets, and the shapes. Each fault of the file has its own message.
+// `say` also gets the name of the shape, when the fault is in one. `isKind` says if a slot can take that kind.
+export function readShapes(data, say, isKind) {
+  const shapes = new Map();
+  const ceiling = data?.ceiling;
+  if (!Number.isInteger(ceiling)) say('ceiling is missing. It is the largest number of shapes, and Daniel sets it');
+  const seen = new Map();
+  for (const [name, shape] of Object.entries(or(data?.shapes, {}))) {
+    const fault = (message) => say(`${name}: ${message}`, name);
+    if (typeof shape?.text !== 'string' || !isObject(shape.slots) || typeof shape['made-for'] !== 'string') { fault('a shape has made-for, text and slots'); continue; }
+    const inText = slotsOf(shape.text);
+    for (const slot of inText) if (!Array.isArray(shape.slots[slot]) || !shape.slots[slot].length) fault(`the slot ${slot} does not say which kind of token it takes`);
+    for (const [slot, kinds] of Object.entries(shape.slots)) {
+      if (!inText.includes(slot)) fault(`the slot ${slot} is not in the text`);
+      for (const kind of list(or(kinds, []))) if (!isKind(kind)) fault(`the slot ${slot} takes ${show(kind)}, which is not a group of the catalog or host`);
+    }
+    if (!inText.length) fault('a shape with no slot is a fixed value. It belongs in the catalog or in the words of a field');
+    const bare = shape.text.replace(SLOT, '{}');
+    if (/(?<![\w.%-])0(?![\w.%])/.test(bare)) fault('a zero is typed in the text. A zero is a slot that takes {base.space.px-0}');
+    for (const value of typedInShape(bare)) fault(`${value} is typed in the text. A design value is a slot`);
+    if (seen.has(bare)) fault(`the same formula as ${seen.get(bare)}`); else seen.set(bare, name);
+    shapes.set(name, shape);
+  }
+  if (Number.isInteger(ceiling) && shapes.size > ceiling) say(`${shapes.size} shapes, and the ceiling is ${ceiling}. Only Daniel raises the ceiling`);
+  return shapes;
+}
+
+// What a shape block is judged by: the CSS names, the shapes of `file` and the catalog. `say` gets each fault of the file and its line.
+export function shapeBook(folder, { catalog, file = path.join(folder, SHAPES), say }) {
+  const read = (name) => (lstatSync(name, { throwIfNoEntry: false })?.isFile() ? readFileSync(name, 'utf8') : null);
+  const book = {
+    css: new Set((read(path.join(folder, 'css-properties.txt')) ?? '').split(/\s+/).filter(Boolean)),
+    shapes: new Map(),
+    used: new Set(),
+    kindOf: (link) => (link.startsWith('host.') ? 'host'
+      : catalog.groups.has(link) && !catalog.values.has(link) ? link : foundation(link, catalog.values)),
+  };
+  const text = read(file);
+  if (text === null) return book;
+  const parsed = parseYaml(text);
+  parsed.problems.forEach((message) => say(message));
+  if (!parsed.problems.length) {
+    book.shapes = readShapes(parsed.data, (message, name) => say(message, name === undefined ? undefined : parsed.lineAt(['shapes', name])),
+      (kind) => kind === 'host' || catalog.groups.has(kind));
+  }
+  return book;
+}
+
+// Every written value in a card, look or piece, with the name of its line. With `css`, a value inside a CSS field
+// that holds a map, such as a slot of a wrong block, keeps the name of the field.
+function* written(object, key = null, css = null) {
   if (Array.isArray(object)) {
-    for (const item of object) yield* written(item, key);
+    for (const item of object) yield* written(item, key, css);
   } else if (isObject(object)) {
     for (const [name, item] of Object.entries(object)) {
       // The sentence, not the part with that name.
       if (name === 'description' && typeof item === 'string') continue;
       // `max` of the space around the card is a max-width.
       if (key === 'when' && name === 'container' && isObject(item)) {
-        for (const [edge, size] of Object.entries(item)) yield* written(size, `${edge}-width`);
-      } else if (!['id', 'textContent', 'props', 'slots', 'contains', 'component', 'layerStyle', 'trigger'].includes(name)) yield* written(item, name);
+        for (const [edge, size] of Object.entries(item)) yield* written(size, `${edge}-width`, css);
+      } else if (!['id', 'textContent', 'props', 'slots', 'contains', 'component', 'layerStyle', 'trigger'].includes(name)) {
+        yield* written(item, css?.has(key) && !css.has(name) ? key : name, css);
+      }
     }
   } else if (typeof object === 'string' || typeof object === 'number') yield [key, String(object)];
 }
@@ -574,7 +715,7 @@ function follow(id, source, opened, out) {
   if (context.scopes) {
     // Behavior and accessibility are sentences, not properties.
     const { 'needs-from-host': given, ...looks } = without(or(object.fixed, object), 'behavior', 'accessibility');
-    for (const [key, value] of written(looks)) {
+    for (const [key, value] of written(looks, null, context.css)) {
       const broken = /\{[^{}]*\}?/.exec(value.replace(LINK, ''))?.[0];
       if (broken) say(`${key}: ${broken} is not a link`);
       const outside = (link) => context.outside.has(`${id} ${key} ${link}`);
@@ -644,7 +785,7 @@ export function csvRows(text) {
 
 // A card has `fixed`, a shared piece has `styles`, and a file of looks is a map of maps with no id.
 // Anything else is read as a card, so that its faults are named.
-function kindOf(file, data) {
+export function kindOf(file, data) {
   if (file === DEFAULTS) return 'defaults';
   if (file === ALLOWED) return 'allowed';
   if (file === SCOPES) return 'scopes';
@@ -656,8 +797,10 @@ function kindOf(file, data) {
 
 export function loadRecipes(folder, { catalog = loadCatalog(path.join(folder, '..', 'token_catalog')) } = {}) {
   const problems = [];
-  const report = (file, message) => {
-    if (!problems.some((problem) => problem.file === file && problem.message === message)) problems.push({ file, message });
+  const report = (file, message, line) => {
+    if (!problems.some((problem) => problem.file === file && problem.message === message && problem.line === line)) {
+      problems.push({ file, message, ...(line !== undefined && { line }) });
+    }
   };
   const cards = new Map();
   const looks = new Map();
@@ -701,15 +844,18 @@ export function loadRecipes(folder, { catalog = loadCatalog(path.join(folder, '.
       families.set(family, reasons);
     }
   };
+  // The shapes and the CSS names come first: every other file may use them.
+  const book = shapeBook(folder, { catalog, say: (message, line) => report(SHAPES, message, line) });
   for (const entry of entries) {
     const file = entry.name;
+    if (file === SHAPES || file === WORD_LIST) continue;
     if (file === '.DS_Store') continue;
     if (!entry.isFile()) { report(file, `${entry.isSymbolicLink() ? 'a symlink' : 'a folder'} is not allowed in the recipes folder`); continue; }
     if (SUPPORT.includes(file)) { support.set(file, readFileSync(path.join(folder, file), 'utf8')); continue; }
     if (!file.endsWith('.yaml')) { report(file, 'not part of the recipe format; a card is one YAML file named <id>.yaml'); continue; }
     const parsed = parseYaml(readFileSync(path.join(folder, file), 'utf8'));
     if (parsed.problems.length) { parsed.problems.forEach((message) => report(file, message)); continue; }
-    const { data } = parsed;
+    const data = expandShapes(parsed.data, book, (message, steps) => report(file, message, parsed.lineAt(steps)));
     const kind = kindOf(file, data);
     if (kind === 'defaults') { defaults = data; files.set('defaults', file); } else if (kind === 'allowed') allow(file, data);
     else if (kind === 'scopes') scopes = readScopes(data);
@@ -722,6 +868,7 @@ export function loadRecipes(folder, { catalog = loadCatalog(path.join(folder, '.
       add(cards, data.id, file, data, 'cards');
     }
   }
+  for (const name of book.shapes.keys()) if (!book.used.has(name) && !problems.length) report(SHAPES, `${name}: no recipe uses this shape`);
   if (entries.length) {
     for (const file of [...SUPPORT, DEFAULTS, ALLOWED, SCOPES]) if (!entries.some((entry) => entry.name === file)) report(file, 'this file of the format is missing');
   }
