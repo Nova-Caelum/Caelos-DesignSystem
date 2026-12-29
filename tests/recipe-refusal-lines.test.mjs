@@ -3,7 +3,7 @@
 // The wrong files are written here, so that each expected line is found in the text and never typed by hand.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -475,4 +475,24 @@ test('a changed or missing rule file and a card that an older recipe builds are 
     ...lists.map((name) => [`${name} changed`, name, null, 'the rule file changed', WHOLE]),
     ['a card and an older recipe', 'controls.shared.button.yaml', 'id: controls.shared.button', 'has both a card and an older recipe'],
   ]);
+});
+
+test('a refusal about a file that is not there is given no line in another file', (t) => {
+  const fixture = candidate(t);
+  rmSync(fixture.file('recipes/defaults.yaml'));
+  const found = fixture.run().filter((line) => line.includes(': defaults: the line '));
+  assert.ok(found.length);
+  assert.deepEqual(found.filter((line) => /^recipes\/[^:]+:\d/.test(line)), []);
+});
+
+test('a card under a wrong file name that an older recipe builds is still reported with the rest', (t) => {
+  const fixture = candidate(t);
+  renameSync(fixture.file('recipes/controls.shared.button.yaml'), fixture.file('recipes/wrong-name.yaml'));
+  const older = 'token_catalog/02-controls.tokens.json';
+  const data = JSON.parse(fixture.read(older));
+  data.controls.shared.button.$extensions['app.caelos'].kind = 'button';
+  fixture.write(older, JSON.stringify(data));
+  const output = fixture.run().join('\n');
+  assert.match(output, /recipes\/controls\.shared\.button\.yaml: controls\.shared\.button has both a card and an older recipe/);
+  assert.match(output, /recipes\/wrong-name\.yaml:\d+: the file must be named/);
 });
