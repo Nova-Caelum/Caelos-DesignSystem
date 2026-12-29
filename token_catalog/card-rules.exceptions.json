@@ -51,5 +51,11 @@
     "sha256": "6ca1848b8905d468193a2abc2f5cd499490132cf83b8b429d90739f2725aaa58",
     "words": "Yes to the changed rule text, shapes file and word list of the follow-up, as described.",
     "date": "2026-12-29"
+  },
+  {
+    "file": "recipes/README.md",
+    "sha256": "72d92b21afc1ad13b916c79d2d75668c3cc7f6872bb4c2755531b0f11ff0c8cb",
+    "words": "the rule test on main: you have my explicit yes",
+    "date": "2026-12-29"
   }
 ]
