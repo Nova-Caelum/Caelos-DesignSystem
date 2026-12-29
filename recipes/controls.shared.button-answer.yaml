@@ -33,7 +33,7 @@ fixed:                      # the same on every answer
         right: "{base.space.px-16}"
         bottom: "{base.space.px-8}"
         left: "{base.space.px-24}"
-      gap: "{base.space.px-15}"
+      gap: 12px
       border:
         shape: border-clear
         width: "{base.border.px-1}"
