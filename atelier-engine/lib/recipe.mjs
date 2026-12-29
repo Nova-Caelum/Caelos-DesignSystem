@@ -7,7 +7,7 @@ import path from 'node:path';
 import { PLATFORMS } from './catalog-platform.mjs';
 
 // createRequire, not import: the commit hook runs a snapshot that finds packages through NODE_PATH.
-const { isAlias, LineCounter, parseDocument, visit } = createRequire(import.meta.url)('yaml');
+const { isAlias, isMap, isSeq, LineCounter, parseDocument, visit } = createRequire(import.meta.url)('yaml');
 
 const EXTENSION = 'app.caelos';
 const LOOKS = 'primitives.shared.layerStyles.';
@@ -17,6 +17,10 @@ const DEFAULTS = 'defaults.yaml';
 const ALLOWED = 'allowed.yaml';
 const SCOPES = 'scopes.yaml';
 const SCOPES_FILE = `recipes/${SCOPES}`;
+// The named formulas. A recipe names one and gives a link for each slot; nobody types a formula in a recipe.
+export const SHAPES = 'shapes.yaml';
+// The words that a CSS field takes. It is data of atelier-engine/lib/typed-values.mjs, and no recipe.
+export const WORD_LIST = 'field-words.yaml';
 // The lines a shared piece may hold. A piece is not a second way to write a component.
 const PIECE = ['id', 'description', 'tier', 'styles', 'needs-from-host'];
 
@@ -45,17 +49,57 @@ function show(value, quoted = false) {
 export function parseYaml(text) {
   const lineCounter = new LineCounter();
   const document = parseDocument(text, { prettyErrors: false, lineCounter });
-  const problems = [...document.errors, ...document.warnings]
-    .map((error) => `not readable YAML at line ${lineCounter.linePos(error.pos[0]).line}: ${error.message}`);
-  let aliases = false;
-  let tags = false;
+  const lineOf = (offset) => lineCounter.linePos(offset).line;
+  const errors = [...document.errors, ...document.warnings];
+  const problems = errors.map((error) => `not readable YAML at line ${lineOf(error.pos[0])}: ${error.message}`);
+  // The line of each problem, in the same order.
+  const problemLines = errors.map((error) => lineOf(error.pos[0]));
+  let alias;
+  let tag;
   visit(document, (_, node) => {
-    if (isAlias(node)) aliases = true;
-    else if (node && typeof node === 'object' && node.tag) tags = true;
+    if (isAlias(node)) alias ??= node.range[0];
+    else if (node && typeof node === 'object' && node.tag) tag ??= node.range[0];
   });
-  if (aliases) problems.push('YAML aliases are not allowed. Write the value where it is used');
-  if (tags) problems.push('YAML tags are not allowed. Write the plain value');
-  return { data: problems.length ? undefined : document.toJS(), problems };
+  if (alias !== undefined) { problems.push('YAML aliases are not allowed. Write the value where it is used'); problemLines.push(lineOf(alias)); }
+  if (tag !== undefined) { problems.push('YAML tags are not allowed. Write the plain value'); problemLines.push(lineOf(tag)); }
+  // The line of the key or item at `steps`, or of the last step of it that the text has, and how many steps it has.
+  // Inside a shape block, a link that `message` names is on the line of its slot.
+  const locate = (steps, message = '') => {
+    let node = document.contents;
+    let at = node?.range?.[0] ?? 0;
+    let found = 0;
+    for (const step of steps) {
+      if (isMap(node)) {
+        const pair = node.items.find((item) => String(item.key?.value ?? item.key) === String(step));
+        if (!pair) break;
+        at = pair.key.range[0];
+        node = pair.value;
+      } else if (isSeq(node) && node.items[step]) {
+        node = node.items[step];
+        at = node.range[0];
+      } else break;
+      found += 1;
+    }
+    if (isMap(node) && node.has('shape')) {
+      const slot = node.items.find((item) => {
+        const link = /^\{([\w.-]+)\}$/.exec(item.value?.value)?.[1];
+        return link && message.split(/[^\w.-]+/).includes(link);
+      });
+      if (slot) at = slot.key.range[0];
+    }
+    return { line: lineOf(at), found };
+  };
+  const lineAt = (steps) => locate(steps).line;
+  return { data: problems.length ? undefined : document.toJS(), problems, problemLines, locate, lineAt, document, lineCounter };
+}
+
+// A refusal with no line of its own names line 1, or the line of the parent key, and says which.
+export const WHOLE_FILE = { line: 1, near: 'no line of its own: line 1' };
+
+function placeOf(parsed, steps, message) {
+  const { line, found } = parsed.locate(steps, message);
+  if (!found) return WHOLE_FILE;
+  return found === steps.length ? { line } : { line, near: `no line of its own: the line of "${steps.slice(0, found).join(' > ')}"` };
 }
 
 // ---------------------------------------------------------------- the catalog
@@ -108,6 +152,17 @@ const HOST = /\{host\.([\w-]+)\}/g;
 
 const hostNames = (value) => [...new Set([...JSON.stringify(value).matchAll(HOST)].map((match) => match[1]))].sort();
 
+// The steps to the first value that asks the host for `name`.
+function hostSteps(value, name, steps = []) {
+  if (typeof value === 'string') return value.includes(`{host.${name}}`) ? steps : null;
+  if (!value || typeof value !== 'object') return null;
+  for (const [key, item] of Object.entries(value)) {
+    const found = hostSteps(item, name, [...steps, key]);
+    if (found) return found;
+  }
+  return null;
+}
+
 // A slot that takes whatever the screen puts in it.
 const takesFreeContent = (slot) => Array.isArray(slot.accepts) && slot.accepts.includes('free-content');
 // The slots that live inside another slot.
@@ -118,10 +173,11 @@ const must = (card) => [
   ...Object.entries(isObject(card.props) ? card.props : {}).filter(([, prop]) => truthy(prop.required)).map(([name]) => name),
 ];
 
-export function checkCard(card, context) {
+// `place` also gets each message and the steps in the card to the thing that it names.
+export function checkCard(card, context, place = () => {}) {
   const { cards, styles, recipeIds, words, css, aria, glyphs } = context;
   const bad = [];
-  const say = (message) => bad.push(message);
+  const say = (message, steps = []) => { bad.push(message); place(message, steps); };
   const fixed = or(card.fixed, {});
   const anatomy = or(fixed.anatomy, {});
   const slots = isObject(card.slots) ? card.slots : {};
@@ -130,137 +186,142 @@ export function checkCard(card, context) {
 
   const missing = TOP.filter((name) => !has(card, name));
   if (missing.length) say(`${missing.join(', ')}: missing`);
-  for (const key of Object.keys(card)) if (!TOP.includes(key)) say(`${key}: not a word in our list`);
-  for (const key of Object.keys(fixed)) if (!FIXED.includes(key)) say(`${key}: not a word in our list`);
+  for (const key of Object.keys(card)) if (!TOP.includes(key)) say(`${key}: not a word in our list`, [key]);
+  for (const key of Object.keys(fixed)) if (!FIXED.includes(key)) say(`${key}: not a word in our list`, ['fixed', key]);
   const oneOf = (key, allowed) => {
-    if (truthy(card[key]) && !allowed.includes(card[key])) say(`${key}: ${show(card[key])} is not one of ${allowed.join(', ')}`);
+    if (truthy(card[key]) && !allowed.includes(card[key])) say(`${key}: ${show(card[key])} is not one of ${allowed.join(', ')}`, [key]);
   };
   oneOf('platform', [...PLATFORMS, 'undecided']);
   oneOf('lifecycle', ['draft', 'promoted']);
   const sibling = card.isVariantOf ?? null;
-  if (sibling !== null && sibling !== 'none' && !recipeIds.has(sibling)) say(`isVariantOf: no recipe named ${show(sibling)}`);
+  if (sibling !== null && sibling !== 'none' && !recipeIds.has(sibling)) say(`isVariantOf: no recipe named ${show(sibling)}`, ['isVariantOf']);
 
-  const blank = (value, where) => {
-    if (value === null) say(`${where}: empty. Write a value, none or undecided`);
-    else if (Array.isArray(value)) value.forEach((item) => blank(item, where));
-    else if (isObject(value)) Object.entries(value).forEach(([key, item]) => blank(item, `${where}.${key}`));
+  const blank = (value, where, steps) => {
+    if (value === null) say(`${where}: empty. Write a value, none or undecided`, steps);
+    else if (Array.isArray(value)) value.forEach((item, index) => blank(item, where, [...steps, index]));
+    else if (isObject(value)) Object.entries(value).forEach(([key, item]) => blank(item, `${where}.${key}`, [...steps, key]));
   };
-  blank(without(card, 'fixed'), 'card');
-  blank(without(fixed, 'anatomy'), 'fixed');
+  blank(without(card, 'fixed'), 'card', []);
+  blank(without(fixed, 'anatomy'), 'fixed', ['fixed']);
   // A part with nothing at all has its own message, below.
-  for (const [name, object] of Object.entries(anatomy)) if (object !== null) blank(object, name);
+  for (const [name, object] of Object.entries(anatomy)) if (object !== null) blank(object, name, ['fixed', 'anatomy', name]);
 
   // Two values multiplied outside calc() is not CSS. An icon line in px does not follow the frame.
-  const math = (value, property) => {
-    if (Array.isArray(value)) value.forEach((item) => math(item, property));
+  const math = (value, property, steps) => {
+    if (Array.isArray(value)) value.forEach((item, index) => math(item, property, [...steps, index]));
     else if (isObject(value)) {
-      Object.entries(value).forEach(([key, item]) => { if (key !== 'description' && key !== 'behavior') math(item, key); });
+      Object.entries(value).forEach(([key, item]) => { if (key !== 'description' && key !== 'behavior') math(item, key, [...steps, key]); });
     } else if (typeof value === 'string') {
-      if (/ [*/] /.test(value.replace(/calc\((?:[^()]|\([^()]*\))*\)/g, ''))) say(`${property}: ${value} needs calc()`);
-      if (property === 'stroke-width' && !value.includes('%')) say(`${property}: ${value} does not follow the size of the icon`);
+      if (/ [*/] /.test(value.replace(/calc\((?:[^()]|\([^()]*\))*\)/g, ''))) say(`${property}: ${value} needs calc()`, steps);
+      if (property === 'stroke-width' && !value.includes('%')) say(`${property}: ${value} does not follow the size of the icon`, steps);
     }
   };
-  math(fixed, '');
+  math(fixed, '', ['fixed']);
 
   const filled = new Set(Object.values(slots).filter((slot) => truthy(slot.part)).map((slot) => slot.part));
   for (const [name, slot] of Object.entries(slots)) {
-    if (!part(slot.part)) say(`slot ${name}: no part called ${show(slot.part)}`);
+    if (!part(slot.part)) say(`slot ${name}: no part called ${show(slot.part)}`, ['slots', name, 'part']);
     for (const key of Object.keys(slot)) {
-      if (!['part', 'accepts', 'min', 'max'].includes(key)) say(`slot ${name}: ${key} is not a word in our list`);
+      if (!['part', 'accepts', 'min', 'max'].includes(key)) say(`slot ${name}: ${key} is not a word in our list`, ['slots', name, key]);
     }
     const accepts = or(slot.accepts, []);
-    for (const accepted of accepts) {
+    for (const [index, accepted] of [...accepts].entries()) {
       if (!(accepted === 'text' || accepted === 'free-content' || has(slots, accepted) || (accepted.startsWith('component:') && cards.has(accepted.slice(10))))) {
-        say(`slot ${name}: accepts ${accepted}, which is not text, free-content, a component or a slot`);
+        say(`slot ${name}: accepts ${accepted}, which is not text, free-content, a component or a slot`, ['slots', name, 'accepts', index]);
       }
     }
     if (takesFreeContent(slot)) {
-      if (accepts.length > 1) say(`slot ${name}: free-content takes whatever the screen gives, so it must be the only thing that the slot accepts`);
-      if (truthy(get(get(anatomy, slot.part), 'component'))) say(`slot ${name}: ${slot.part} is another card, and free-content needs a part of this card`);
+      if (accepts.length > 1) say(`slot ${name}: free-content takes whatever the screen gives, so it must be the only thing that the slot accepts`, ['slots', name, 'accepts']);
+      if (truthy(get(get(anatomy, slot.part), 'component'))) say(`slot ${name}: ${slot.part} is another card, and free-content needs a part of this card`, ['slots', name, 'part']);
     }
   }
   for (const name of [...Object.keys(slots), ...Object.keys(props)]) {
-    if (!words.has(name) && !aria.has(name)) say(`${name}: not a word in our list`);
+    if (!words.has(name) && !aria.has(name)) say(`${name}: not a word in our list`, [has(slots, name) ? 'slots' : 'props', name]);
   }
   for (const [name, prop] of Object.entries(props)) {
     for (const key of Object.keys(prop)) {
-      if (!['enum', 'type', 'default', 'required'].includes(key)) say(`prop ${name}: ${key} is not a word in our list`);
+      if (!['enum', 'type', 'default', 'required'].includes(key)) say(`prop ${name}: ${key} is not a word in our list`, ['props', name, key]);
     }
   }
 
-  const lines = (where, object, isPart = false) => {
+  const lines = (where, object, steps, isPart = false) => {
     const target = isPart ? cards.get(object.component) : undefined;
     for (const [key, value] of Object.entries(object)) {
       if (key === 'textContent') {
         for (const [, counted] of show(value).matchAll(/\{([^}]*)\}/g)) {
-          if (counted !== 'aria-posinset' && counted !== 'aria-setsize') say(`${where}: {${counted}} is not something the card can count`);
+          if (counted !== 'aria-posinset' && counted !== 'aria-setsize') say(`${where}: {${counted}} is not something the card can count`, [...steps, key]);
         }
       }
       if (['component', 'layerStyle', 'contains', 'slots', 'props', 'textContent'].includes(key)) continue;
       if (key === 'when') {
-        for (const name of Object.keys(value)) if (!has(props, name)) say(`${where}: when ${name} is not a prop`);
+        for (const name of Object.keys(value)) if (!has(props, name)) say(`${where}: when ${name} is not a prop`, [...steps, key, name]);
         continue;
       }
-      if (!css.has(key)) { say(`${where}: ${key} is not a CSS name`); continue; }
+      if (!css.has(key)) { say(`${where}: ${key} is not a CSS name`, [...steps, key]); continue; }
       if (target) {
         const open = [...PLACE, ...(target.tier === 1 ? SIZE : target.id.endsWith('menu-row') ? ROW : [])];
-        if (!open.includes(key)) say(`${where}: ${key} is fixed on ${target.id}`);
+        if (!open.includes(key)) say(`${where}: ${key} is fixed on ${target.id}`, [...steps, key]);
       }
     }
-    for (const look of list(or(object.layerStyle, []))) if (!styles.has(look)) say(`${where}: no recipe named ${show(look)}`);
+    for (const [index, look] of list(or(object.layerStyle, [])).entries()) {
+      if (!styles.has(look)) say(`${where}: no recipe named ${show(look)}`, [...steps, 'layerStyle', ...(Array.isArray(object.layerStyle) ? [index] : [])]);
+    }
   };
 
   // What the screen puts in a slot that takes free content is not on a card. A plain word stands for it.
-  const standIn = (where, name, value) => {
+  const standIn = (where, name, value, steps) => {
     if (!list(value).every((item) => ['string', 'number'].includes(typeof item))) {
-      say(`${where}: ${name} takes whatever the screen gives. Write one plain word for each thing`);
+      say(`${where}: ${name} takes whatever the screen gives. Write one plain word for each thing`, steps);
     }
   };
 
-  const fill = (where, object, target) => {
+  const fill = (where, object, target, steps) => {
     for (const [key, value] of Object.entries(or(object.props, {}))) {
       const prop = get(target.props, key);
-      if (prop === undefined) { say(`${where}: ${key} is not a prop`); continue; }
+      if (prop === undefined) { say(`${where}: ${key} is not a prop`, [...steps, 'props', key]); continue; }
       if (Array.isArray(prop.enum) && !prop.enum.includes(value) && !/^\{host\.[\w-]+\}$/.test(show(value))) {
-        say(`${where}: ${key} ${show(value)} is not one of ${show(prop.enum)}`);
+        say(`${where}: ${key} ${show(value)} is not one of ${show(prop.enum)}`, [...steps, 'props', key]);
       }
-      if (prop.type === 'boolean' && typeof value !== 'boolean') say(`${where}: ${key} must be true or false`);
-      if (key === 'glyph' && !glyphs.has(value)) say(`${where}: glyph ${show(value)} is not in the catalog`);
+      if (prop.type === 'boolean' && typeof value !== 'boolean') say(`${where}: ${key} must be true or false`, [...steps, 'props', key]);
+      if (key === 'glyph' && !glyphs.has(value)) say(`${where}: glyph ${show(value)} is not in the catalog`, [...steps, 'props', key]);
     }
     for (const [key, value] of Object.entries(or(object.slots, {}))) {
       const slot = get(target.slots, key);
-      if (slot === undefined) { say(`${where}: ${key} is not a slot`); continue; }
-      if (takesFreeContent(slot)) standIn(where, key, value);
+      if (slot === undefined) { say(`${where}: ${key} is not a slot`, [...steps, 'slots', key]); continue; }
+      if (takesFreeContent(slot)) standIn(where, key, value, [...steps, 'slots', key]);
       else if (!slot.accepts.includes('text') && value !== 'none') {
-        for (const glyph of list(value)) if (!glyphs.has(glyph)) say(`${where}: glyph ${show(glyph)} is not in the catalog`);
+        for (const glyph of list(value)) if (!glyphs.has(glyph)) say(`${where}: glyph ${show(glyph)} is not in the catalog`, [...steps, 'slots', key]);
       }
     }
     // A Button shows its icon then, and a text field its placeholder.
     const instead = has(target.slots, 'placeholder') ? 'placeholder' : 'icon';
-    if (object.props?.isLabelHidden === true && !truthy(object.slots?.[instead])) say(`${where}: the words are hidden and there is no ${instead}`);
+    if (object.props?.isLabelHidden === true && !truthy(object.slots?.[instead])) say(`${where}: the words are hidden and there is no ${instead}`, [...steps, 'props', 'isLabelHidden']);
     if (part(where) && !filled.has(where)) {
       for (const [name, slot] of Object.entries(isObject(target.slots) ? target.slots : {})) {
-        if (truthy(slot.min) && !has(or(object.slots, {}), name)) say(`${where}: slot ${name} needs content`);
+        if (truthy(slot.min) && !has(or(object.slots, {}), name)) say(`${where}: slot ${name} needs content`, [...steps, 'slots', name]);
       }
       for (const [name, prop] of Object.entries(isObject(target.props) ? target.props : {})) {
-        if (truthy(prop.required) && !has(or(object.props, {}), name)) say(`${where}: ${name} must be given`);
+        if (truthy(prop.required) && !has(or(object.props, {}), name)) say(`${where}: ${name} must be given`, [...steps, 'props', name]);
       }
     }
   };
 
   for (const [name, object] of Object.entries(anatomy)) {
-    if (object === null) { say(`${name}: empty part`); continue; }
-    if (!words.has(name) && !has(slots, name)) say(`part ${name}: not a word in our list`);
-    for (const child of or(object.contains, [])) if (!part(child)) say(`${name}: contains ${child}, which is not a part`);
+    const steps = ['fixed', 'anatomy', name];
+    if (object === null) { say(`${name}: empty part`, steps); continue; }
+    if (!words.has(name) && !has(slots, name)) say(`part ${name}: not a word in our list`, steps);
+    for (const [index, child] of [...or(object.contains, [])].entries()) {
+      if (!part(child)) say(`${name}: contains ${child}, which is not a part`, [...steps, 'contains', index]);
+    }
     if (truthy(object.component)) {
       const target = cards.get(object.component);
-      if (!target) say(`${name}: no recipe named ${show(object.component)}`);
-      else { lines(name, object, true); fill(name, object, target); }
-    } else lines(name, object);
+      if (!target) say(`${name}: no recipe named ${show(object.component)}`, [...steps, 'component']);
+      else { lines(name, object, steps, true); fill(name, object, target, steps); }
+    } else lines(name, object, steps);
   }
   const children = Object.values(anatomy).flatMap((object) => (truthy(object) ? or(object.contains, []) : []));
   for (const name of Object.keys(anatomy)) {
-    if (name !== 'root' && children.filter((child) => child === name).length !== 1) say(`part ${name}: in no other part`);
+    if (name !== 'root' && children.filter((child) => child === name).length !== 1) say(`part ${name}: in no other part`, ['fixed', 'anatomy', name]);
   }
 
   const states = or(fixed.states, {});
@@ -268,95 +329,98 @@ export function checkCard(card, context) {
     ...(has(props, 'confirm') ? ['confirming'] : [])];
   const variants = get(get(props, 'variant'), 'enum') ?? [];
   for (const [variant, row] of Object.entries(has(states, 'default') ? { '': states } : states)) {
-    if (variant && !variants.includes(variant) && !has(props, variant)) say(`states: ${variant} is not a variant or a prop`);
-    for (const state of needed) if (!has(row, state)) say(`states ${variant}: ${state} is missing`);
+    const steps = ['fixed', 'states', ...(variant ? [variant] : [])];
+    if (variant && !variants.includes(variant) && !has(props, variant)) say(`states: ${variant} is not a variant or a prop`, steps);
+    for (const state of needed) if (!has(row, state)) say(`states ${variant}: ${state} is missing`, [...steps, state]);
     for (const state of Object.keys(row)) {
-      if (!needed.includes(state) && state !== 'precedence') say(`states ${variant}: ${state} is not a state of this card`);
+      if (!needed.includes(state) && state !== 'precedence') say(`states ${variant}: ${state} is not a state of this card`, [...steps, state]);
     }
     for (const [state, look] of Object.entries(row)) {
-      if (state !== 'precedence' && !styles.has(look.layerStyle)) say(`states ${variant} ${state}: no recipe named ${show(look.layerStyle)}`);
+      if (state !== 'precedence' && !styles.has(look.layerStyle)) say(`states ${variant} ${state}: no recipe named ${show(look.layerStyle)}`, [...steps, state, 'layerStyle']);
     }
     if (has(row, 'precedence') && [...row.precedence].sort().join() !== [...needed].sort().join()) {
-      say(`states ${variant}: precedence must name each state once`);
+      say(`states ${variant}: precedence must name each state once`, [...steps, 'precedence']);
     }
   }
 
-  for (const rule of or(fixed.rules, [])) {
+  for (const [index, rule] of [...or(fixed.rules, [])].entries()) {
     const id = show(rule.id);
+    const steps = ['fixed', 'rules', index];
     for (const [key, value] of Object.entries(rule)) {
       if (key === 'id') continue;
       if (key === 'when') {
         for (const name of Object.keys(value)) {
-          if (!has(props, name) && !['state', 'container', 'first', 'last'].includes(name)) say(`rule ${id}: ${name} is not a prop, state or container`);
+          if (!has(props, name) && !['state', 'container', 'first', 'last'].includes(name)) say(`rule ${id}: ${name} is not a prop, state or container`, [...steps, key, name]);
         }
-        for (const name of ['first', 'last']) if (has(value, name) && !part(value[name])) say(`rule ${id}: no part called ${show(value[name])}`);
-        if (has(value, 'state') && !needed.includes(value.state)) say(`rule ${id}: ${show(value.state)} is not a state of this card`);
+        for (const name of ['first', 'last']) if (has(value, name) && !part(value[name])) say(`rule ${id}: no part called ${show(value[name])}`, [...steps, key, name]);
+        if (has(value, 'state') && !needed.includes(value.state)) say(`rule ${id}: ${show(value.state)} is not a state of this card`, [...steps, key, 'state']);
         continue;
       }
-      if (!part(key)) { say(`rule ${id}: no part called ${key}`); continue; }
-      lines(`rule ${id}`, value);
+      if (!part(key)) { say(`rule ${id}: no part called ${key}`, [...steps, key]); continue; }
+      lines(`rule ${id}`, value, [...steps, key]);
       if (truthy(anatomy[key]) && truthy(anatomy[key].component)) {
         const target = cards.get(anatomy[key].component);
-        if (target) fill(`rule ${id}`, value, target);
+        if (target) fill(`rule ${id}`, value, target, [...steps, key]);
       }
     }
   }
   for (const key of Object.keys(or(fixed.behavior, {}))) {
-    if (!part(key) && !has(props, key) && !words.has(key)) say(`behavior: ${key} is not a part, a prop or a word in our list`);
+    if (!part(key) && !has(props, key) && !words.has(key)) say(`behavior: ${key} is not a part, a prop or a word in our list`, ['fixed', 'behavior', key]);
   }
-  const access = (object) => {
+  const access = (object, steps) => {
     for (const [key, value] of Object.entries(object)) {
       if (isObject(value)) {
-        if (part(key)) access(value);
-        else say(`accessibility: no part called ${key}`);
+        if (part(key)) access(value, [...steps, key]);
+        else say(`accessibility: no part called ${key}`, [...steps, key]);
       } else if (key === 'role') {
-        if (!aria.has(`role ${show(value)}`)) say(`accessibility: ${show(value)} is not a W3C role`);
-      } else if (!aria.has(key)) say(`accessibility: ${key} is not a W3C ARIA name`);
+        if (!aria.has(`role ${show(value)}`)) say(`accessibility: ${show(value)} is not a W3C role`, [...steps, key]);
+      } else if (!aria.has(key)) say(`accessibility: ${key} is not a W3C ARIA name`, [...steps, key]);
     }
   };
-  access(or(fixed.accessibility, {}));
+  access(or(fixed.accessibility, {}), ['fixed', 'accessibility']);
   const given = or(fixed['needs-from-host'], {});
-  for (const name of hostNames(fixed)) if (!has(given, name)) say(`{host.${name}}: not listed under needs-from-host`);
+  for (const name of hostNames(fixed)) if (!has(given, name)) say(`{host.${name}}: not listed under needs-from-host`, ['fixed', ...hostSteps(fixed, name) ?? []]);
 
   const inner = innerSlots(slots);
-  const example = (where, object, names) => {
-    if (!isObject(object)) { say(`${where}: write the name of each thing`); return; }
+  const example = (where, object, names, steps) => {
+    if (!isObject(object)) { say(`${where}: write the name of each thing`, steps); return; }
     for (const key of Object.keys(object)) {
-      if (!names.includes(key) && !(where.split(' ').length === 2 && has(props, key))) say(`${where}: ${key} is not a slot or a prop`);
+      if (!names.includes(key) && !(where.split(' ').length === 2 && has(props, key))) say(`${where}: ${key} is not a slot or a prop`, [...steps, key]);
     }
     for (const key of names) {
       const slot = slots[key];
       const value = get(object, key) ?? null;
       if (value === null) {
-        if (truthy(slot.min)) say(`${where}: ${key} is missing`);
+        if (truthy(slot.min)) say(`${where}: ${key} is missing`, [...steps, key]);
         continue;
       }
       const many = list(value);
-      if (many.length < (slot.min ?? 0) || many.length > (slot.max ?? 99)) say(`${where}: wrong number of ${key}`);
-      if (takesFreeContent(slot)) standIn(where, key, value);
+      if (many.length < (slot.min ?? 0) || many.length > (slot.max ?? 99)) say(`${where}: wrong number of ${key}`, [...steps, key]);
+      if (takesFreeContent(slot)) standIn(where, key, value, [...steps, key]);
       const nested = or(slot.accepts, []).filter((name) => has(slots, name));
       // An item does not say which of two cards it fills, so it is tested only when the slot takes one card. The writer
       // refuses a slot that takes more.
       const named = or(slot.accepts, []).filter((accepted) => accepted.startsWith('component:'));
       const target = named.length === 1 ? cards.get(named[0].slice(10)) : undefined;
-      for (const item of target ? many : []) {
+      const itemSteps = (index) => [...steps, key, ...(Array.isArray(value) ? [index] : [])];
+      for (const [index, item] of (target ? many : []).entries()) {
         if (!isObject(item) && must(target).length !== 1) {
-          say(`${where}: ${key} ${show(item)} fills one thing, and ${target.id} needs ${show(must(target))}`);
+          say(`${where}: ${key} ${show(item)} fills one thing, and ${target.id} needs ${show(must(target))}`, itemSteps(index));
         }
-        if (isObject(item)) for (const need of must(target)) if (!has(item, need)) say(`${where}: ${key} needs ${need}`);
+        if (isObject(item)) for (const need of must(target)) if (!has(item, need)) say(`${where}: ${key} needs ${need}`, itemSteps(index));
       }
-      if (nested.length) many.forEach((item, index) => example(`${where}, ${key} ${index + 1}`, item, nested));
+      if (nested.length) many.forEach((item, index) => example(`${where}, ${key} ${index + 1}`, item, nested, itemSteps(index)));
     }
   };
-  if (truthy(card.examples) && !isObject(card.examples)) say(`examples: ${show(card.examples)} is not a map. Write each example under a name, such as default: {}`);
+  if (truthy(card.examples) && !isObject(card.examples)) say(`examples: ${show(card.examples)} is not a map. Write each example under a name, such as default: {}`, ['examples']);
   for (const [name, object] of Object.entries(isObject(card.examples) ? card.examples : {})) {
-    example(`example ${name}`, object, Object.keys(slots).filter((slot) => !inner.has(slot)));
+    example(`example ${name}`, object, Object.keys(slots).filter((slot) => !inner.has(slot)), ['examples', name]);
     for (const [key, prop] of Object.entries(props)) {
-      if (truthy(prop.required) && !has(object, key)) say(`example ${name}: ${key} must be given`);
+      if (truthy(prop.required) && !has(object, key)) say(`example ${name}: ${key} must be given`, ['examples', name, key]);
     }
     for (const [key, prop] of Object.entries(props)) {
       if (has(object, key) && Array.isArray(prop.enum) && !prop.enum.includes(object[key])) {
-        say(`example ${name}: ${key} ${show(object[key])} is not one of ${show(prop.enum)}`);
+        say(`example ${name}: ${key} ${show(object[key])} is not one of ${show(prop.enum)}`, ['examples', name, key]);
       }
     }
   }
@@ -463,40 +527,167 @@ function checkScope(text, place, source, outside, say) {
   }
 }
 
-// Every written value in a card, look or piece, with the name of its line.
-function* written(object, key = null) {
+// A formula in a recipe is a block in a CSS field: `shape: <name>` and one link for each slot of that shape.
+// This checks the block and writes the formula of recipes/shapes.yaml in its place, so that every later check and the builder read one text.
+const SLOT = /\{([a-z][a-z0-9-]*)\}/g;
+export const ONE_LINK = /^\{(?:[\w-]+\.[\w.-]+|aria-[\w-]+)\}$/;
+const slotsOf = (text) => [...new Set([...text.matchAll(SLOT)].map(([, name]) => name).filter((name) => !name.startsWith('aria-')))];
+
+// Each fault of one shape block. `slot` is the line of the block that is wrong, or null when it is the block itself.
+export function shapeFaults(data, book) {
+  const shape = book.shapes.get(data.shape);
+  if (!shape) return [{ slot: 'shape', message: `no shape named ${show(data.shape)} in recipes/${SHAPES}. The shapes are: ${[...book.shapes.keys()].join(', ')}` }];
+  const faults = [];
+  const say = (slot, message) => faults.push({ slot, message });
+  const slots = Object.keys(shape.slots);
+  for (const slot of slots) {
+    const link = data[slot];
+    if (!has(data, slot)) say(null, `the shape ${data.shape} needs ${slot}`);
+    else if (typeof link !== 'string' || !ONE_LINK.test(link)) say(slot, `${slot} of the shape ${data.shape} takes one link, and ${show(link, true)} is typed by hand`);
+    else {
+      const kind = book.kindOf(link.slice(1, -1));
+      if (kind && !list(shape.slots[slot]).some((group) => kind === group || kind.startsWith(`${group}.`))) {
+        say(slot, `${slot} of the shape ${data.shape} takes ${shape.slots[slot].join(' or ')}, and ${link} is ${kind}`);
+      }
+    }
+  }
+  for (const name of Object.keys(data)) if (name !== 'shape' && !slots.includes(name)) say(name, `the shape ${data.shape} has no slot named ${name}`);
+  return faults;
+}
+
+// A wrong block is named and becomes `undecided`, so that the rest of its file is still read.
+export function expandShapes(data, book, say, path = [], key = null) {
+  if (Array.isArray(data)) return data.map((item, index) => expandShapes(item, book, say, [...path, index], key));
+  if (!isObject(data)) return data;
+  // `shape` is also a prop name of the format. It names a formula only as the value of a CSS field.
+  if (!has(data, 'shape') || !book.css.has(key)) {
+    return Object.fromEntries(Object.entries(data).map(([name, item]) => [name, expandShapes(item, book, say, [...path, name], name)]));
+  }
+  const faults = shapeFaults(data, book);
+  const where = path.filter((step) => typeof step === 'string').join(' > ');
+  for (const { slot, message } of faults) say(`${where}: ${message}`, slot === null ? path : [...path, slot]);
+  if (faults.length) return 'undecided';
+  book.used.add(data.shape);
+  const shape = book.shapes.get(data.shape);
+  return shape.text.replace(SLOT, (whole, name) => (Object.hasOwn(shape.slots, name) ? data[name] : whole));
+}
+
+// The text of a shape holds no design value: these numbers are layout, and a zero has its own message.
+const LAYOUT_NUMBERS = new Set(['0', '1', '-1', '50%', '100%', '100vh']);
+const COLOUR_CODE = /#[0-9a-f]{3,8}\b|(?<![\w-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/i;
+// The named colours of CSS. `transparent` and `currentColor` hold no colour of their own.
+const COLOUR_NAMES = new Set(('aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood '
+  + 'cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey '
+  + 'darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey '
+  + 'darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite '
+  + 'gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon '
+  + 'lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue '
+  + 'lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid '
+  + 'mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin '
+  + 'navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff '
+  + 'peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver '
+  + 'skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen').split(' '));
+function typedInShape(bare) {
+  const numbers = bare.match(/(?<![\w.#])-?\d*\.?\d+(?:%|[a-z]+)?/gi) ?? [];
+  return [
+    ...numbers.filter((number) => !LAYOUT_NUMBERS.has(number)),
+    ...[COLOUR_CODE.exec(bare)?.[0]].filter(Boolean),
+    ...(bare.match(/(?<![\w#-])[a-z]+(?![\w(-])/gi) ?? []).filter((word) => COLOUR_NAMES.has(word.toLowerCase())),
+  ];
+}
+
+// The shapes file: a ceiling that Daniel sets, and the shapes. Each fault of the file has its own message.
+// `say` also gets the name of the shape, when the fault is in one. `isKind` says if a slot can take that kind.
+export function readShapes(data, say, isKind) {
+  const shapes = new Map();
+  const ceiling = data?.ceiling;
+  if (!Number.isInteger(ceiling)) say('ceiling is missing. It is the largest number of shapes, and Daniel sets it');
+  const seen = new Map();
+  for (const [name, shape] of Object.entries(or(data?.shapes, {}))) {
+    const fault = (message) => say(`${name}: ${message}`, name);
+    if (typeof shape?.text !== 'string' || !isObject(shape.slots) || typeof shape['made-for'] !== 'string') { fault('a shape has made-for, text and slots'); continue; }
+    const inText = slotsOf(shape.text);
+    for (const slot of inText) if (!Array.isArray(shape.slots[slot]) || !shape.slots[slot].length) fault(`the slot ${slot} does not say which kind of token it takes`);
+    for (const [slot, kinds] of Object.entries(shape.slots)) {
+      if (!inText.includes(slot)) fault(`the slot ${slot} is not in the text`);
+      for (const kind of list(or(kinds, []))) if (!isKind(kind)) fault(`the slot ${slot} takes ${show(kind)}, which is not a group of the catalog or host`);
+    }
+    if (!inText.length) fault('a shape with no slot is a fixed value. It belongs in the catalog or in the words of a field');
+    const bare = shape.text.replace(SLOT, '{}');
+    if (/(?<![\w.%-])0(?![\w.%])/.test(bare)) fault('a zero is typed in the text. A zero is a slot that takes {base.space.px-0}');
+    for (const value of typedInShape(bare)) fault(`${value} is typed in the text. A design value is a slot`);
+    if (seen.has(bare)) fault(`the same formula as ${seen.get(bare)}`); else seen.set(bare, name);
+    shapes.set(name, shape);
+  }
+  if (Number.isInteger(ceiling) && shapes.size > ceiling) say(`${shapes.size} shapes, and the ceiling is ${ceiling}. Only Daniel raises the ceiling`);
+  return shapes;
+}
+
+// What a shape block is judged by: the CSS names, the shapes of `file` and the catalog. `say` gets each fault of the file and its line.
+export function shapeBook(folder, { catalog, file = path.join(folder, SHAPES), say }) {
+  const read = (name) => (lstatSync(name, { throwIfNoEntry: false })?.isFile() ? readFileSync(name, 'utf8') : null);
+  const book = {
+    css: new Set((read(path.join(folder, 'css-properties.txt')) ?? '').split(/\s+/).filter(Boolean)),
+    shapes: new Map(),
+    used: new Set(),
+    kindOf: (link) => (link.startsWith('host.') ? 'host'
+      : catalog.groups.has(link) && !catalog.values.has(link) ? link : foundation(link, catalog.values)),
+  };
+  const text = read(file);
+  if (text === null) return book;
+  const parsed = parseYaml(text);
+  parsed.problems.forEach((message, index) => say(message, parsed.problemLines[index]));
+  book.lineOf = (name) => parsed.lineAt(['shapes', name]);
+  if (!parsed.problems.length) {
+    // A fault that is in no one shape is about the ceiling.
+    const fault = (message, name) => {
+      const { line, near } = name === undefined ? placeOf(parsed, ['ceiling']) : { line: book.lineOf(name) };
+      say(message, line, near);
+    };
+    book.shapes = readShapes(parsed.data, fault,
+      (kind) => kind === 'host' || catalog.groups.has(kind));
+  }
+  return book;
+}
+
+// Every written value in a card, look or piece, with the name of its line. With `css`, a value inside a CSS field
+// that holds a map, such as a slot of a wrong block, keeps the name of the field.
+function* written(object, key = null, css = null, steps = []) {
   if (Array.isArray(object)) {
-    for (const item of object) yield* written(item, key);
+    for (const [index, item] of object.entries()) yield* written(item, key, css, [...steps, index]);
   } else if (isObject(object)) {
     for (const [name, item] of Object.entries(object)) {
       // The sentence, not the part with that name.
       if (name === 'description' && typeof item === 'string') continue;
       // `max` of the space around the card is a max-width.
       if (key === 'when' && name === 'container' && isObject(item)) {
-        for (const [edge, size] of Object.entries(item)) yield* written(size, `${edge}-width`);
-      } else if (!['id', 'textContent', 'props', 'slots', 'contains', 'component', 'layerStyle', 'trigger'].includes(name)) yield* written(item, name);
+        for (const [edge, size] of Object.entries(item)) yield* written(size, `${edge}-width`, css, [...steps, name, edge]);
+      } else if (!['id', 'textContent', 'props', 'slots', 'contains', 'component', 'layerStyle', 'trigger'].includes(name)) {
+        yield* written(item, css?.has(key) && !css.has(name) ? key : name, css, [...steps, name]);
+      }
     }
-  } else if (typeof object === 'string' || typeof object === 'number') yield [key, String(object)];
+  } else if (typeof object === 'string' || typeof object === 'number') yield [key, String(object), steps];
 }
 
-// Every card or look that this one links to.
-function* targets(object) {
+// Every card or look that this one links to, with the steps to the link.
+function* targets(object, steps = []) {
   if (Array.isArray(object)) {
-    for (const item of object) yield* targets(item);
+    for (const [index, item] of object.entries()) yield* targets(item, [...steps, index]);
   } else if (isObject(object)) {
     for (const [name, item] of Object.entries(object)) {
-      if (name === 'component' || name === 'layerStyle') yield* list(item);
-      else if (name !== 'examples') yield* targets(item);
+      if (name === 'component' || name === 'layerStyle') {
+        for (const [index, target] of list(item).entries()) yield [target, [...steps, name, ...(Array.isArray(item) ? [index] : [])]];
+      } else if (name !== 'examples') yield* targets(item, [...steps, name]);
     }
   }
 }
 
 // The name of every line in a look, a piece or the defaults, as pieces.csv writes it.
-function* lineNames(object, prefix = '') {
+function* lineNames(object, prefix = '', steps = []) {
   for (const [name, item] of Object.entries(object)) {
     const line = `${prefix} > ${name}`.replace(/^[ >]+/, '');
-    if (isObject(item)) yield* lineNames(item, line);
-    else yield line;
+    if (isObject(item)) yield* lineNames(item, line, [...steps, name]);
+    else yield [line, [...steps, name]];
   }
 }
 
@@ -504,99 +695,115 @@ const bodyOf = (object) => without(object, 'examples', 'slots', 'props');
 
 // The defaults have no props and no states, so their rules can ask one thing: the platform that a card is written for.
 function checkDefaultRules(defaults, say) {
-  for (const { id, when, ...groups } of or(defaults.rules, [])) {
+  for (const [index, { id, when, ...groups }] of [...or(defaults.rules, [])].entries()) {
     if (!isObject(when) || Object.keys(when).join() !== 'platform' || !['mobile', 'desktop'].includes(when.platform)) {
-      say(`rule ${show(id)}: when must say platform: mobile or platform: desktop`);
+      say(`rule ${show(id)}: when must say platform: mobile or platform: desktop`, ['rules', index, 'when']);
     }
     for (const [group, lines] of Object.entries(groups)) {
       for (const name of Object.keys(lines)) {
-        if (!['text', 'surface', 'spacing'].includes(group) || !has(defaults[group], name)) say(`rule ${show(id)}: ${group} ${name} is not a line of the defaults`);
+        if (!['text', 'surface', 'spacing'].includes(group) || !has(defaults[group], name)) say(`rule ${show(id)}: ${group} ${name} is not a line of the defaults`, ['rules', index, group, name]);
       }
     }
   }
 }
 
-function follow(id, source, opened, out) {
+// `at` says, for each message, which recipe holds the thing that it names and the steps to it. `from` is the link that led here.
+function follow(id, source, opened, out, at, from) {
   if (opened.has(id)) return;
   opened.add(id);
   const { lib, values, context } = source;
   const object = lib.get(id);
-  if (object === undefined) { out.push(`no recipe named ${show(id)}`); return; }
-  const say = (message) => out.push(`${id}: ${message}`);
-  if (context.cards.has(id)) checkCard(object, context).forEach(say);
+  const note = (message, place) => { if (place && !at.has(message)) at.set(message, place); };
+  if (object === undefined) {
+    const message = `no recipe named ${show(id)}`;
+    out.push(message);
+    note(message, from);
+    return;
+  }
+  const say = (message, steps = []) => {
+    const text = `${id}: ${message}`;
+    out.push(text);
+    note(text, { id, steps });
+  };
+  if (context.cards.has(id)) checkCard(object, context, (message, steps) => note(`${id}: ${message}`, { id, steps })).forEach((message) => out.push(`${id}: ${message}`));
   else {
-    const blank = (value, where) => {
-      if (value === null) say(`${where} is empty`);
-      else if (Array.isArray(value)) value.forEach((item) => blank(item, where));
-      else if (isObject(value)) Object.entries(value).forEach(([key, item]) => blank(item, `${where}.${key}`.replace(/^\.+/, '')));
+    const blank = (value, where, steps) => {
+      if (value === null) say(`${where} is empty`, steps);
+      else if (Array.isArray(value)) value.forEach((item, index) => blank(item, where, [...steps, index]));
+      else if (isObject(value)) Object.entries(value).forEach(([key, item]) => blank(item, `${where}.${key}`.replace(/^\.+/, ''), [...steps, key]));
     };
-    blank(object, '');
-    const now = new Set(lineNames(object));
+    blank(object, '', []);
+    const now = new Map(lineNames(object));
     const approved = context.pieceLines.get(id) ?? new Set();
-    for (const line of [...approved].filter((name) => !now.has(name)).sort()) say(`the line "${line}" is gone`);
-    for (const line of [...now].filter((name) => !approved.has(name)).sort()) say(`the line "${line}" is new, and is not in pieces.csv`);
+    for (const line of [...approved].filter((name) => !now.has(name)).sort()) say(`the line "${line}" is gone`, line.split(' > '));
+    for (const line of [...now.keys()].filter((name) => !approved.has(name)).sort()) say(`the line "${line}" is new, and is not in pieces.csv`, now.get(line));
     if (has(object, 'look')) {
-      if (!has(or(object.look, {}), 'color')) say('the look does not say its colour');
+      if (!has(or(object.look, {}), 'color')) say('the look does not say its colour', ['look', 'color']);
     } else if (id !== 'defaults') {
-      for (const key of Object.keys(object)) if (!PIECE.includes(key)) say(`${key}: not a word in our list`);
-      for (const key of ['id', 'description', 'tier', 'styles']) if (!has(object, key)) say(`${key} is missing`);
-      if (has(object, 'id') && object.id !== null && object.id !== id) say(`the file calls itself ${show(object.id)}`);
+      for (const key of Object.keys(object)) if (!PIECE.includes(key)) say(`${key}: not a word in our list`, [key]);
+      for (const key of ['id', 'description', 'tier', 'styles']) if (!has(object, key)) say(`${key} is missing`, [key]);
+      if (has(object, 'id') && object.id !== null && object.id !== id) say(`the file calls itself ${show(object.id)}`, ['id']);
     }
-    const css = (rules) => {
+    const css = (rules, steps) => {
       for (const [name, value] of Object.entries(or(rules, {}))) {
-        if (name === '::before' || name.startsWith('@media (') || name.startsWith('@supports ')) css(value);
-        else if (name !== 'layerStyle' && !context.css.has(name)) say(`${name} is not a CSS name`);
+        if (name === '::before' || name.startsWith('@media (') || name.startsWith('@supports ')) css(value, [...steps, name]);
+        else if (name !== 'layerStyle' && !context.css.has(name)) say(`${name} is not a CSS name`, [...steps, name]);
       }
     };
     const given = or(object['needs-from-host'], {});
-    for (const name of hostNames(or(object.styles, {}))) if (!has(given, name)) say(`{host.${name}} is not listed under needs-from-host`);
+    for (const name of hostNames(or(object.styles, {}))) if (!has(given, name)) say(`{host.${name}} is not listed under needs-from-host`, ['styles', ...hostSteps(object.styles, name) ?? []]);
     if (id === 'defaults') checkDefaultRules(object, say);
-    css(id === 'defaults' ? null : object.styles);
-    css(object.look);
+    css(id === 'defaults' ? null : object.styles, ['styles']);
+    css(object.look, ['look']);
   }
   const tier = has(object, 'tier') ? object.tier : has(object, 'look') ? 1 : 0;
   const body = bodyOf(object);
-  for (const [key, value] of written(body)) {
+  for (const [key, value, steps] of written(body)) {
     for (const link of links(value)) {
       if (link.startsWith('host.') || link.startsWith('aria-')) continue;
       if (context.groups.has(link) && !values.has(link)) {
         for (const name of values.keys()) {
           const problem = name.startsWith(`${link}.`) ? end(name, values) : null;
-          if (problem) say(problem);
+          if (problem) say(problem, steps);
         }
         continue;
       }
       const problem = end(link, values);
-      if (problem) { say(problem); continue; }
-      if (id !== 'defaults' && TIER[link.split('.')[0]] > tier && !context.owed.has(`${id} ${link}`)) say(`${show(key)} links up a tier, to ${link}`);
+      if (problem) { say(problem, steps); continue; }
+      if (id !== 'defaults' && TIER[link.split('.')[0]] > tier && !context.owed.has(`${id} ${link}`)) say(`${show(key)} links up a tier, to ${link}`, steps);
     }
   }
   if (context.scopes) {
     // Behavior and accessibility are sentences, not properties.
     const { 'needs-from-host': given, ...looks } = without(or(object.fixed, object), 'behavior', 'accessibility');
-    for (const [key, value] of written(looks)) {
+    for (const [key, value, inLooks] of written(looks, null, context.css)) {
+      const steps = object.fixed ? ['fixed', ...inLooks] : inLooks;
       const broken = /\{[^{}]*\}?/.exec(value.replace(LINK, ''))?.[0];
-      if (broken) say(`${key}: ${broken} is not a link`);
+      if (broken) say(`${key}: ${broken} is not a link`, steps);
       const outside = (link) => context.outside.has(`${id} ${key} ${link}`);
       const host = /^\{host\.([\w-]+)\}$/.exec(value)?.[1];
       if (host) {
         // What our app gives today stands in the place of the whole value.
         for (const [, today] of written({ [host]: given?.[host] })) {
-          if (links(today).length) checkScope(today, key, source, outside, (message) => say(`${key}, needs-from-host ${host}: ${message}`));
+          if (links(today).length) {
+            const hostLine = [...(object.fixed ? ['fixed'] : []), 'needs-from-host', host];
+            checkScope(today, key, source, outside, (message) => say(`${key}, needs-from-host ${host}: ${message}`, hostLine));
+          }
         }
-      } else if (links(value).length) checkScope(value, key, source, outside, (message) => say(`${key}: ${message}`));
+      } else if (links(value).length) checkScope(value, key, source, outside, (message) => say(`${key}: ${message}`, steps));
     }
   }
-  for (const target of targets(body)) follow(target, source, opened, out);
+  for (const [target, steps] of targets(body)) follow(target, source, opened, out, at, { id, steps, root: from?.root ?? { id, steps } });
 }
 
 // `source` is { lib, values, context }: everything that can be linked to, the catalog values, and the card context.
 export function followLinks(id, source) {
   const problems = [];
   const opened = new Set();
-  follow(id, source, opened, problems);
-  follow('defaults', source, opened, problems);
-  return { problems, opened };
+  const at = new Map();
+  follow(id, source, opened, problems, at);
+  follow('defaults', source, opened, problems, at);
+  return { problems, opened, at };
 }
 
 // A value that the catalog gives a linked group, that no card uses and that has no written reason.
@@ -644,7 +851,7 @@ export function csvRows(text) {
 
 // A card has `fixed`, a shared piece has `styles`, and a file of looks is a map of maps with no id.
 // Anything else is read as a card, so that its faults are named.
-function kindOf(file, data) {
+export function kindOf(file, data) {
   if (file === DEFAULTS) return 'defaults';
   if (file === ALLOWED) return 'allowed';
   if (file === SCOPES) return 'scopes';
@@ -656,9 +863,13 @@ function kindOf(file, data) {
 
 export function loadRecipes(folder, { catalog = loadCatalog(path.join(folder, '..', 'token_catalog')) } = {}) {
   const problems = [];
-  const report = (file, message) => {
-    if (!problems.some((problem) => problem.file === file && problem.message === message)) problems.push({ file, message });
+  // `near` says that the message has no line of its own. `byLine` keeps the same message on two lines as two problems.
+  const report = (file, message, { line, near } = {}, byLine = false) => {
+    if (!problems.some((problem) => problem.file === file && problem.message === message && (!byLine || problem.line === line))) {
+      problems.push({ file, message, ...(line !== undefined && { line }), ...(near && { near }) });
+    }
   };
+  const texts = new Map();
   const cards = new Map();
   const looks = new Map();
   const pieces = new Map();
@@ -679,49 +890,58 @@ export function loadRecipes(folder, { catalog = loadCatalog(path.join(folder, '.
   } catch {
     report('', 'no recipes folder here (a folder, not a symlink)');
   }
-  const add = (map, id, file, value, what) => {
-    if (cards.has(id) || pieces.has(id) || looks.has(id)) report(file, `two ${what} have the id ${id}: this file and ${files.get(id)}`);
+  const add = (map, id, file, value, what, steps = ['id']) => {
+    if (cards.has(id) || pieces.has(id) || looks.has(id)) report(file, `two ${what} have the id ${id}: this file and ${files.get(id)}`, placeOf(texts.get(file), steps));
     else { map.set(id, value); files.set(id, file); }
   };
   const allow = (file, data) => {
-    for (const row of or(data?.owed, [])) {
+    const wrong = (message, ...steps) => report(file, message, placeOf(texts.get(file), steps));
+    for (const [index, row] of [...or(data?.owed, [])].entries()) {
       if (truthy(row?.card) && truthy(row.link) && truthy(row.reason)) owed.add(`${row.card} ${row.link}`);
-      else report(file, 'each owed link needs a card, a link and a reason');
+      else wrong('each owed link needs a card, a link and a reason', 'owed', index);
     }
-    for (const row of or(data?.scopes, [])) {
+    for (const [index, row] of [...or(data?.scopes, [])].entries()) {
       if (['card', 'property', 'link', 'reason'].every((line) => truthy(row?.[line]))) outside.add(`${row.card} ${row.property} ${row.link}`);
-      else report(file, 'each use outside its scope needs a card, a property, a link and a reason');
+      else wrong('each use outside its scope needs a card, a property, a link and a reason', 'scopes', index);
     }
-    for (const row of or(data?.['written-by-hand'], [])) {
+    for (const [index, row] of [...or(data?.['written-by-hand'], [])].entries()) {
       if (['card', 'line', 'reason'].every((name) => truthy(row?.[name]))) byHand.set(row.card, [...(byHand.get(row.card) ?? []), row.line]);
-      else report(file, 'each value written by hand needs a card, a line and a reason');
+      else wrong('each value written by hand needs a card, a line and a reason', 'written-by-hand', index);
     }
     for (const [family, reasons] of Object.entries(or(data?.families, {}))) {
-      if (!isObject(reasons) || !Object.values(reasons).every(truthy)) report(file, `${family}: each value that no card uses needs a reason`);
+      if (!isObject(reasons) || !Object.values(reasons).every(truthy)) {
+        const unexplained = isObject(reasons) ? Object.keys(reasons).find((name) => !truthy(reasons[name])) : undefined;
+        wrong(`${family}: each value that no card uses needs a reason`, 'families', family, ...(unexplained === undefined ? [] : [unexplained]));
+      }
       families.set(family, reasons);
     }
   };
+  // The shapes and the CSS names come first: every other file may use them.
+  const book = shapeBook(folder, { catalog, say: (message, line, near) => report(SHAPES, message, { line, near }, true) });
   for (const entry of entries) {
     const file = entry.name;
+    if (file === SHAPES || file === WORD_LIST) continue;
     if (file === '.DS_Store') continue;
     if (!entry.isFile()) { report(file, `${entry.isSymbolicLink() ? 'a symlink' : 'a folder'} is not allowed in the recipes folder`); continue; }
     if (SUPPORT.includes(file)) { support.set(file, readFileSync(path.join(folder, file), 'utf8')); continue; }
-    if (!file.endsWith('.yaml')) { report(file, 'not part of the recipe format; a card is one YAML file named <id>.yaml'); continue; }
+    if (!file.endsWith('.yaml')) { report(file, 'not part of the recipe format; a card is one YAML file named <id>.yaml', WHOLE_FILE); continue; }
     const parsed = parseYaml(readFileSync(path.join(folder, file), 'utf8'));
-    if (parsed.problems.length) { parsed.problems.forEach((message) => report(file, message)); continue; }
-    const { data } = parsed;
+    if (parsed.problems.length) { parsed.problems.forEach((message, index) => report(file, message, { line: parsed.problemLines[index] })); continue; }
+    texts.set(file, parsed);
+    const data = expandShapes(parsed.data, book, (message, steps) => report(file, message, { line: parsed.lineAt(steps) }, true));
     const kind = kindOf(file, data);
     if (kind === 'defaults') { defaults = data; files.set('defaults', file); } else if (kind === 'allowed') allow(file, data);
     else if (kind === 'scopes') scopes = readScopes(data);
     else if (kind === 'looks') {
-      for (const [name, look] of Object.entries(data)) add(looks, `${LOOKS}${name}`, file, { look }, 'looks');
-    } else if (typeof data?.id !== 'string') report(file, `no id. A ${kind} is a map with an id`);
+      for (const [name, look] of Object.entries(data)) add(looks, `${LOOKS}${name}`, file, { look }, 'looks', [name]);
+    } else if (typeof data?.id !== 'string') report(file, `no id. A ${kind} is a map with an id`, placeOf(parsed, ['id']));
     else if (kind === 'piece') add(pieces, data.id, file, data, 'pieces');
     else {
-      if (file !== `${data.id}.yaml`) report(file, `the file must be named ${data.id}.yaml, after the id on the card`);
+      if (file !== `${data.id}.yaml`) report(file, `the file must be named ${data.id}.yaml, after the id on the card`, placeOf(parsed, ['id']));
       add(cards, data.id, file, data, 'cards');
     }
   }
+  for (const name of book.shapes.keys()) if (!book.used.has(name) && !problems.length) report(SHAPES, `${name}: no recipe uses this shape`, { line: book.lineOf(name) });
   if (entries.length) {
     for (const file of [...SUPPORT, DEFAULTS, ALLOWED, SCOPES]) if (!entries.some((entry) => entry.name === file)) report(file, 'this file of the format is missing');
   }
@@ -761,15 +981,32 @@ export function loadRecipes(folder, { catalog = loadCatalog(path.join(folder, '.
       run();
     } catch (error) {
       broken = true;
-      report(file, `cannot be checked, it is not shaped like a card or a piece: ${error.message}`);
+      report(file, `cannot be checked, it is not shaped like a card or a piece: ${error.message}`, WHOLE_FILE);
     }
+  };
+  // The line of a thing in the file of the recipe `id`. A look stands in its file under its own name, not under `look`.
+  const placeIn = (id, steps, message) => {
+    const text = texts.get(files.get(id));
+    if (!text) return {};
+    const inFile = looks.has(id) ? [id.slice(LOOKS.length), ...(steps[0] === 'look' ? steps.slice(1) : steps)] : steps;
+    return placeOf(text, inFile, message);
+  };
+  // A message that names a recipe of another file is given the line of the link that leads there.
+  const placeFor = (place, file, message) => {
+    // A recipe that has no file, such as a missing defaults.yaml, has no line anywhere.
+    if (!place || !files.has(place.id)) return {};
+    if (files.get(place.id) === file) return placeIn(place.id, place.steps, message);
+    if (!place.root || files.get(place.root.id) !== file) return WHOLE_FILE;
+    return { line: placeIn(place.root.id, place.root.steps, message).line, near: 'no line of its own: the line of the link that leads there' };
   };
   // Every card, look and piece is followed, linked or not.
   for (const id of lib.keys()) {
     guarded(files.get(id) ?? DEFAULTS, () => {
-      for (const message of followLinks(id, source).problems) {
+      const { problems: found, at } = followLinks(id, source);
+      for (const message of found) {
         const named = message.slice(0, message.indexOf(': '));
-        report(files.get(named) ?? files.get(id) ?? '', message);
+        const file = files.get(named) ?? files.get(id) ?? '';
+        report(file, message, placeFor(at.get(message), file, message));
       }
     });
   }
@@ -777,15 +1014,20 @@ export function loadRecipes(folder, { catalog = loadCatalog(path.join(folder, '.
   for (const [id, card] of cards) {
     const file = files.get(id);
     if (card.tier !== null && !(Number.isInteger(card.tier) && card.tier >= 0 && card.tier <= 6)) {
-      report(file, `tier must be a number from 0 to 6, not ${show(card.tier)}`);
+      report(file, `tier must be a number from 0 to 6, not ${show(card.tier)}`, placeIn(id, ['tier']));
     }
     guarded(file, () => {
-      for (const target of targets(bodyOf(card))) {
-        if (cards.get(target)?.tier > card.tier) report(file, `${id}: links up a tier, to the card ${target}`);
+      for (const [target, steps] of targets(bodyOf(card))) {
+        if (cards.get(target)?.tier > card.tier) report(file, `${id}: links up a tier, to the card ${target}`, placeIn(id, steps));
       }
     });
   }
-  if (!broken) guarded(ALLOWED, () => unusedValues(source).forEach((message) => report(ALLOWED, message)));
+  if (!broken) {
+    guarded(ALLOWED, () => unusedValues(source).forEach((message) => {
+      const [, family, name] = /^(.*?): the catalog value (.*) is not used$/.exec(message);
+      report(ALLOWED, message, placeOf(texts.get(ALLOWED), ['families', family, name]));
+    }));
+  }
   return result;
 }
 

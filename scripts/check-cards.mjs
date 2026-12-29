@@ -8,7 +8,9 @@ import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
 import { PLATFORMS, serves } from '../atelier-engine/lib/catalog-platform.mjs';
-import { CARD_LINES, csvRows, foundation, loadCatalog, loadRecipes, parseYaml } from '../atelier-engine/lib/recipe.mjs';
+import {
+  CARD_LINES, csvRows, foundation, loadCatalog, loadRecipes, parseYaml, SHAPES, WHOLE_FILE, WORD_LIST,
+} from '../atelier-engine/lib/recipe.mjs';
 import {
   baseTree, createContext, guardBaseNone, object, options, readCandidateJson, readTreeJson, schemaFile, treeFiles,
 } from './check-recipes.mjs';
@@ -21,7 +23,8 @@ const readmeFile = 'recipes/README.md';
 const wordsFile = 'recipes/words.csv';
 const allowedFile = 'recipes/allowed.yaml';
 const scopesFile = 'recipes/scopes.yaml';
-const ruleFiles = [readmeFile, 'recipes/aria-names.txt', 'recipes/css-properties.txt', scopesFile];
+const ruleFiles = [readmeFile, 'recipes/aria-names.txt', 'recipes/css-properties.txt', scopesFile,
+  `recipes/${SHAPES}`, `recipes/${WORD_LIST}`];
 const rules = 'The rules are in recipes/README.md.';
 
 // The catalog fields that are status, provenance or plain values. Every other field on a catalog node
@@ -266,7 +269,11 @@ function checkOlderRecipes({ context, tree, atBase, requireList, cards }, errors
   }
   for (const name of cards.keys()) {
     if (actual.get(name)?.has('kind') && !listed.get(name)?.card) {
-      errors.push(`recipes/${name}.yaml: ${name} has both a card and an older recipe that builds a component ` +
+      // A card under a wrong file name has no file here, so no line. A symlink is not read.
+      const card = path.join(context.candidate, `recipes/${name}.yaml`);
+      const line = lstatSync(card, { throwIfNoEntry: false })?.isFile()
+        ? `:${parseYaml(readFileSync(card, 'utf8')).lineAt(['id'])}` : '';
+      errors.push(`recipes/${name}.yaml${line}: ${name} has both a card and an older recipe that builds a component ` +
         `("kind" in ${actual.get(name).get('kind').file}); a component exists once`);
     }
   }
@@ -325,8 +332,9 @@ function checkAgainstBase({ context, tree, atBase }, errors) {
     if (text === ruleText(file, old(file))) continue;
     const sha256 = createHash('sha256').update(text, 'latin1').digest('hex');
     if (!allowed.some((entry) => entry.file === file && entry.sha256 === sha256)) {
-      errors.push(`${file}: the rule file changed and the base does not allow it. ${ask} ` +
-        `{"file": "${file}", "sha256": "${sha256}", "words": "...", "date": "YYYY-MM-DD"}`);
+      // The fingerprint is of the whole file, so no one line is the change.
+      errors.push(`${file}:${WHOLE_FILE.line}: the rule file changed and the base does not allow it. ${ask} ` +
+        `{"file": "${file}", "sha256": "${sha256}", "words": "...", "date": "YYYY-MM-DD"} (${WHOLE_FILE.near})`);
     }
   }
 
@@ -445,8 +453,9 @@ export function checkCards(values) {
     owed = read.context.owed.size;
     outside = read.context.outside.size;
     byHand = [...read.context.byHand.values()].flat().length;
-    for (const { file, message } of read.problems) {
-      errors.push(`${file === 'token_catalog' ? file : `recipes/${file}`}: ${message}${nextStep(message, read)}`);
+    for (const { file, message, line, near } of read.problems) {
+      const where = file === 'token_catalog' ? file : `recipes/${file}${line ? `:${line}` : ''}`;
+      errors.push(`${where}: ${message}${nextStep(message, read)}${near ? ` (${near})` : ''}`);
     }
   }
 

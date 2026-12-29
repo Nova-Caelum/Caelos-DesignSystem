@@ -245,7 +245,8 @@ for (const [name, file, from, to, message] of [
     'font-size: base.size.px-16 is made for a width or a height, and font-size takes the size of text (base.type.size)'],
   ['a function in a property that does not take it', `${answer}.yaml`, 'height: auto', `height: "${mix('base.opacity.fraction-0-5')}"`,
     'height: height does not take color-mix(). It takes a width or a height (base.size), the space between things (base.space) or a share of a size (base.ratio)'],
-  ['a function that has no line', 'primitives.shared.menuFeather.yaml', 'blur({primitives.shared.menuFeather.blur})', 'blur({primitives.shared.menuFeather.blur}) brightness({base.opacity.fraction-0-5})',
+  // No shape writes this function, so the test types the whole formula, on a card, as an author would have to.
+  ['a function that has no line', `${answer}.yaml`, 'height: auto', 'height: auto\n      filter: "blur({base.blur.px-12}) brightness({base.opacity.fraction-0-5})"',
     'filter: filter does not take brightness(). It takes blur() or saturate()'],
   ['a property that has no line', `${answer}.yaml`, 'height: auto', 'height: auto\n      rotate: "{base.angle.degrees-100}"',
     'rotate: recipes/scopes.yaml does not say which values rotate takes'],
