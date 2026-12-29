@@ -5924,32 +5924,15 @@
           "value": 9,
           "unit": "px"
         },
-        "$description": "Reusable blur value. Original applications and evidence are retained in provenance.",
         "$extensions": {
           "app.caelos": {
             "lifecycle": "promoted",
             "status": "canon",
             "decision": "Daniel 2026-12-28: \"lets fix the glow and blur to remove the exception all together\" (four_rulings_on_shapes_2026_12_28). The focus glow is a blur of 9px.",
-            "formerPaths": [
-              "base.motion.arrival.final-blur"
-            ],
-            "figmaPreviousNames": [
-              "base/motion/arrival/final-blur"
-            ],
+            "formerPaths": [],
             "figmaName": "blur/px-9",
             "family": "base.blur",
-            "provenance": [
-              {
-                "path": "base.motion.arrival.final-blur",
-                "description": "Measured landing entrance reference for new conversations. Product element assignment awaits visual review.",
-                "record": {
-                  "status": "provisional",
-                  "decision": "D36"
-                }
-              }
-            ],
-            "statusBefore": "provisional",
-            "statusRuling": "Daniel 2026-12-04",
+            "statusBefore": "canon",
             "platform": "shared"
           }
         }

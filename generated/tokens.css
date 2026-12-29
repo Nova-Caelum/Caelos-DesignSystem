@@ -170,7 +170,7 @@
   --base-blur-px-31: 31px; /** Reusable blur value. */
   --base-blur-px-53: 53px; /** Reusable blur value. */
   --base-blur-px-18: 18px;
-  --base-blur-px-9: 9px; /** Reusable blur value. Original applications and evidence are retained in provenance. */
+  --base-blur-px-9: 9px;
   --base-opacity-fraction-0-55: 0.55; /** Reusable opacity value. Original applications and evidence are retained in provenance. */
   --base-opacity-fraction-0-15: 0.15; /** Reusable opacity value. Original applications and evidence are retained in provenance. */
   --base-opacity-fraction-0-8: 0.8; /** Reusable opacity value. Original applications and evidence are retained in provenance. */
