@@ -269,9 +269,11 @@ function checkOlderRecipes({ context, tree, atBase, requireList, cards }, errors
   }
   for (const name of cards.keys()) {
     if (actual.get(name)?.has('kind') && !listed.get(name)?.card) {
+      // A card under a wrong file name has no file here, so no line. A symlink is not read.
       const card = path.join(context.candidate, `recipes/${name}.yaml`);
-      const line = parseYaml(readFileSync(card, 'utf8')).lineAt(['id']);
-      errors.push(`recipes/${name}.yaml:${line}: ${name} has both a card and an older recipe that builds a component ` +
+      const line = lstatSync(card, { throwIfNoEntry: false })?.isFile()
+        ? `:${parseYaml(readFileSync(card, 'utf8')).lineAt(['id'])}` : '';
+      errors.push(`recipes/${name}.yaml${line}: ${name} has both a card and an older recipe that builds a component ` +
         `("kind" in ${actual.get(name).get('kind').file}); a component exists once`);
     }
   }

@@ -993,7 +993,8 @@ export function loadRecipes(folder, { catalog = loadCatalog(path.join(folder, '.
   };
   // A message that names a recipe of another file is given the line of the link that leads there.
   const placeFor = (place, file, message) => {
-    if (!place) return {};
+    // A recipe that has no file, such as a missing defaults.yaml, has no line anywhere.
+    if (!place || !files.has(place.id)) return {};
     if (files.get(place.id) === file) return placeIn(place.id, place.steps, message);
     if (!place.root || files.get(place.root.id) !== file) return WHOLE_FILE;
     return { line: placeIn(place.root.id, place.root.steps, message).line, near: 'no line of its own: the line of the link that leads there' };
