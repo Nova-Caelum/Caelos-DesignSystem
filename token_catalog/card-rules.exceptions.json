@@ -27,5 +27,11 @@
     "sha256": "9f439ca7cf2cccfb35911b7790e542c125acc113b7e06453d1110d771374317a",
     "words": "2)yes [asked: can a width, height or icon line link to a share of a size?]",
     "date": "2026-12-27"
+  },
+  {
+    "file": "recipes/README.md",
+    "sha256": "d2c8de3f302e686216ebf8bceef1b0718c7eeb8abbc0d557ad1fb6fa9d33610f",
+    "words": "the three rules files are approved.",
+    "date": "2026-12-29"
   }
 ]
