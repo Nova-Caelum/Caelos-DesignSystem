@@ -6,7 +6,7 @@
 
 **Changed on 2026-12-28:** the section "What a CSS field holds" and the lines that point to it. Daniel approved it on 2026-12-29.
 
-**Changed on 2026-12-29, after that yes, and waits for Daniel's yes:** `undecided`, `platform`, the fields of a shape, `var()`, and the two lists "Ruled on 2026-12-29" and "Passes until Daniel rules it".
+**Changed on 2026-12-29, after that yes:** `undecided`, `platform`, the fields of a shape, `var()`, and the two lists "Ruled on 2026-12-29" and "Passes until Daniel rules it". Daniel approved it on 2026-12-29.
 
 One file is one component. These rules are the same for every card, so no card repeats them.
 
