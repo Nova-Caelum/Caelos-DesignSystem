@@ -68,7 +68,7 @@
    "card": "base.space.px-9",
    "block": "used-by",
    "figma": "Used by\ncontrols.shared.input.block-inset\noverlays.shared.alert.icon-gap\nprimitives.shared.recipes-focus.glow-blur\nsys.space.action-row\nsys.space.alert.icon-gap\nsys.space.inline-cluster\nunits.chat.composer-root.option-inset",
-   "viewer": "Used by\ncontrols.shared.avatar.status-size.md\ncontrols.shared.avatar.status-size.sm\ncontrols.shared.input.block-inset\noverlays.shared.alert.icon-gap\nprimitives.shared.recipes-focus.glow-blur\nsys.space.action-row\nsys.space.alert.icon-gap\nsys.space.inline-cluster\nunits.chat.composer-root.option-inset",
+   "viewer": "Used by\ncontrols.shared.avatar.status-size.md\ncontrols.shared.avatar.status-size.sm\ncontrols.shared.input.block-inset\noverlays.shared.alert.icon-gap\nsys.space.action-row\nsys.space.alert.icon-gap\nsys.space.inline-cluster\nunits.chat.composer-root.option-inset",
    "reason": "Figma is stale: the alias graph changed after the clean page was drawn (2026-11-13 unified glass replaced sys.material.menu and panel). The catalog is the source of truth (SR#20)."
   },
   {
