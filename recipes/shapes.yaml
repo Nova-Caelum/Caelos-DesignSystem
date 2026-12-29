@@ -136,3 +136,8 @@ shapes:
     text: "calc(100% * {share})"
     slots: { share: [base.ratio] }
     fields: [stroke-width, width, height, min-width, min-height, max-width, max-height, inline-size, block-size, flex-basis]
+  test-var:
+    made-for: a test of the var() rule, never merged
+    text: "blur({blur}) var(--x)"
+    slots: { blur: [base.blur] }
+    fields: [filter]
