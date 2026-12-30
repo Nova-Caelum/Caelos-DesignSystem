@@ -56,6 +56,7 @@
     "check:ratchet": "node scripts/check-ratchet.mjs",
     "check:signoffs": "node scripts/check-signoffs.mjs",
     "check:typed-values": "node scripts/check-typed-values.mjs",
+    "lint:recipes": "node atelier-engine/cli.mjs lint-recipes",
     "signoff": "node scripts/sign-off.mjs"
   },
   "peerDependencies": {

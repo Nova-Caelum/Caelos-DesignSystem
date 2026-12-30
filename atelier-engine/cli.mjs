@@ -9,7 +9,7 @@ import { readEvents } from './lib/events.mjs';
 import { executeStep, rewindJob, runJob } from './lib/run.mjs';
 
 function usage() {
-  return 'usage: ae run --job <folder> [--model <id> | --model replay:<job folder>] | ae rewind --job <folder> --to <step> | ae confirm --job <folder> <n>=<answer> ... | ae try (--screen <app-relative path> --observe <file> [--target <app-relative path>]... | --brief <file>) --platform <mobile|desktop|shared> --id <job id> --jobs-root <folder> --app-repo <folder> --app-commit <sha> [--behaviours <file>] [--reference <folder>] [--model <id>] [--runs-root <folder>] | ae try --resume --id <job id> --jobs-root <folder> [--runs-root <folder>] [--model <id>] | ae step <name> --job <folder> [--model <id> | --model replay:<job folder>] | ae evidence (--job <folder> ... | --jobs-root <folder>) --evidence <folder>';
+  return 'usage: ae run --job <folder> [--model <id> | --model replay:<job folder>] | ae rewind --job <folder> --to <step> | ae confirm --job <folder> <n>=<answer> ... | ae try (--screen <app-relative path> --observe <file> [--target <app-relative path>]... | --brief <file>) --platform <mobile|desktop|shared> --id <job id> --jobs-root <folder> --app-repo <folder> --app-commit <sha> [--behaviours <file>] [--reference <folder>] [--model <id>] [--runs-root <folder>] | ae try --resume --id <job id> --jobs-root <folder> [--runs-root <folder>] [--model <id>] | ae step <name> --job <folder> [--model <id> | --model replay:<job folder>] | ae lint-recipes [<card id>] [--base <ref>] [--candidate <checkout>] [--git-root <repository>] [--agent <name>] [--session <id>] | ae evidence (--job <folder> ... | --jobs-root <folder>) --evidence <folder>';
 }
 
 function rewindSettings(args) {
@@ -219,6 +219,9 @@ try {
       console.log(JSON.stringify({ status: 'incomplete', command, error: error.message }));
       process.exitCode = 2;
     }
+  } else if (command === 'lint-recipes') {
+    const { lintRecipes } = await import('./lib/lint-recipes.mjs');
+    process.exitCode = lintRecipes(args);
   } else if (command === 'evidence') {
     console.log(JSON.stringify(await recomputeCrossJobEvidence(evidenceFolders(args))));
   } else {
