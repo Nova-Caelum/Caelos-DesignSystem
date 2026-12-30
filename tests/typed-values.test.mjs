@@ -2,7 +2,7 @@
 // Everything else is typed by hand, and it is named with its file and its line.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -129,7 +129,7 @@ test('states, rules and the space around the card hold CSS fields', (t) => {
 });
 
 test('a look, a piece with its blocks and the defaults hold CSS fields', (t) => {
-  names(t, 'looks.yaml', `one:
+  names(t, 'layerStyles.yaml', `one:
   color: "#101418"          # n
 two:
   opacity: 0.9          # n
@@ -303,7 +303,7 @@ for (const [what, text, slots] of shapeFaults) {
 
 test('the reader judges a value inside a block with no shape as a value of its field', (t) => {
   const directory = copyOfRecipes(t);
-  writeFileSync(path.join(directory, 'bare.yaml'),
+  appendFileSync(path.join(directory, 'layerStyles.yaml'),
     'one:\n  color: \'{sys.color.ready}\'\n  padding: { block: "{base.space.px-8}", inline: "{base.radius.px-10}" }\n');
   const messages = read(directory).map(({ message }) => message);
   assert.deepEqual(messages.filter((message) => message.includes('does not say which values')), []);

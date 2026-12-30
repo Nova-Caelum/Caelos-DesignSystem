@@ -2,14 +2,15 @@
 // Refuses every recipe format but the recipe card (recipes/README.md). The candidate is read as data.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
 import { PLATFORMS, serves } from '../atelier-engine/lib/catalog-platform.mjs';
 import {
-  CARD_LINES, csvRows, foundation, loadCatalog, loadRecipes, parseYaml, SHAPES, WHOLE_FILE, WORD_LIST,
+  ARIA_NAMES, CARD_LINES, CSS_NAMES, cssNames, foundation, LISTS, loadCatalog, loadRecipes, OLDER_LISTS, parseYaml, readList, SHAPES,
+  WHOLE_FILE, WORD_LIST, WORDS,
 } from '../atelier-engine/lib/recipe.mjs';
 import {
   baseTree, createContext, guardBaseNone, object, options, readCandidateJson, readTreeJson, schemaFile, treeFiles,
@@ -23,7 +24,9 @@ const readmeFile = 'recipes/README.md';
 const wordsFile = 'recipes/words.csv';
 const allowedFile = 'recipes/allowed.yaml';
 const scopesFile = 'recipes/scopes.yaml';
-const ruleFiles = [readmeFile, 'recipes/aria-names.txt', 'recipes/css-properties.txt', scopesFile,
+// The two rule files that still have an older file on main, and that file.
+const olderRules = new Map([ARIA_NAMES, CSS_NAMES].map((name) => [`recipes/${OLDER_LISTS.get(name).file}`, name]));
+const ruleFiles = [readmeFile, ...olderRules.keys(), `recipes/${ARIA_NAMES}`, `recipes/${CSS_NAMES}`, scopesFile,
   `recipes/${SHAPES}`, `recipes/${WORD_LIST}`];
 const rules = 'The rules are in recipes/README.md.';
 
@@ -286,11 +289,12 @@ const ruleText = (file, bytes) => {
   return file === readmeFile ? text.replace(/^\*\*Daniel reviewed:\*\*.*$/m, '') : text;
 };
 
-// The words that no published format has: the last column of words.csv starts with "ours".
-const ownWords = (text) => new Set(csvRows(text).slice(1)
-  .filter((row) => /^\s*ours/i.test(row.at(-1))).map(([word]) => word));
-// The line of the row of a word. csvRows drops empty lines, so its count of rows is not the line.
-const rowLine = (text, word) => text.split('\n').findIndex((line, at) => at > 0 && csvRows(line)[0]?.[0] === word) + 1;
+// The words that no published format has: their status starts with "ours".
+const ownWords = (words) => new Set(Object.entries(words?.data?.words ?? {})
+  .filter(([, about]) => /^\s*ours/i.test(about?.status)).map(([word]) => word));
+// The line of a word. In the older file a word is the first cell of its line.
+const wordLine = ({ parsed, text }, word) => (parsed ? parsed.lineAt(['words', word])
+  : text.split('\n').findIndex((line, at) => at > 0 && line.split(',')[0].replaceAll('"', '') === word) + 1);
 
 // The lines that `others` does not have. The same line twice counts twice.
 export function missing(lines, others) {
@@ -326,7 +330,19 @@ function checkAgainstBase({ context, tree, atBase }, errors) {
     ? parseAllowances(readTreeJson(allowancesFile, tree, context), `${allowancesFile} at base ${tree}`) : [];
   const ask = `Ask Daniel, then merge an entry in ${allowancesFile} first:`;
 
+  // A list from the folder of the base or of the candidate.
+  const listAtBase = (name) => readList(name, (file) => (atBase.has(`recipes/${file}`) ? old(`recipes/${file}`).toString('utf8') : undefined));
+  const listNow = (name) => readList(name, (file) => (isFile(`recipes/${file}`) ? current(`recipes/${file}`).toString('utf8') : undefined));
+
   for (const file of ruleFiles.filter((name) => atBase.has(name))) {
+    // A list becomes YAML with the same entries in the same order. That is no change of a rule.
+    const name = olderRules.get(file);
+    if (name && !present(file) && isFile(`recipes/${name}`)) {
+      if (!isDeepStrictEqual(listNow(name).data, listAtBase(name).data)) {
+        errors.push(`recipes/${name}:${WHOLE_FILE.line}: the entries are not the same as in ${file}, which it replaces. Write the same entries in the same order (${WHOLE_FILE.near})`);
+      }
+      continue;
+    }
     if (!isFile(file)) {
       errors.push(`${file}: the rule file is missing; restore it`);
       continue;
@@ -341,12 +357,13 @@ function checkAgainstBase({ context, tree, atBase }, errors) {
     }
   }
 
-  if (atBase.has(wordsFile) && isFile(wordsFile)) {
-    const before = ownWords(old(wordsFile).toString('utf8'));
-    const text = current(wordsFile).toString('utf8');
-    for (const word of ownWords(text)) {
+  const wordsAtBase = listAtBase(WORDS);
+  const wordsNow = listNow(WORDS);
+  if (wordsAtBase && wordsNow) {
+    const before = ownWords(wordsAtBase);
+    for (const word of ownWords(wordsNow)) {
       if (!before.has(word) && !allowed.some((entry) => entry.word === word)) {
-        errors.push(`${wordsFile}:${rowLine(text, word)}: "${word}" is a word of our own, which needs Daniel's yes. ${ask} ` +
+        errors.push(`recipes/${wordsNow.file}:${wordLine(wordsNow, word)}: "${word}" is a word of our own, which needs Daniel's yes. ${ask} ` +
           `{"word": "${word}", "words": "...", "date": "YYYY-MM-DD"}`);
       }
     }
@@ -409,10 +426,9 @@ function nearNumber(link, groups, { values }) {
 // The files are read as they are typed, so the word that the reader puts for a wrong shape block is not seen.
 function undecidedLines(folder) {
   const out = [];
-  const names = path.join(folder, 'css-properties.txt');
   // A missing list has its refusal from the reader. With no list, no field is a CSS field.
-  const css = new Set(existsSync(names) ? readFileSync(names, 'utf8').split(/\s+/).filter(Boolean) : []);
-  const skipped = [SHAPES, WORD_LIST, path.basename(allowedFile), path.basename(scopesFile)];
+  const css = cssNames(folder);
+  const skipped = LISTS.filter((name) => name !== 'defaults.yaml');
   for (const file of readdirSync(folder).filter((name) => name.endsWith('.yaml') && !skipped.includes(name)).sort()) {
     if (!lstatSync(path.join(folder, file)).isFile()) continue;
     const { data, problems, lineAt } = parseYaml(readFileSync(path.join(folder, file), 'utf8'));

@@ -11,8 +11,8 @@ const { isAlias, isMap, isSeq, LineCounter, parseDocument, visit } = createRequi
 
 const EXTENSION = 'app.caelos';
 const LOOKS = 'primitives.shared.layerStyles.';
-// The files of the format that are not YAML. Every other file in the folder is a card, a look or a piece.
-const SUPPORT = ['README.md', 'words.csv', 'pieces.csv', 'aria-names.txt', 'css-properties.txt'];
+const README = 'README.md';
+const LOOKS_FILE = 'layerStyles.yaml';
 const DEFAULTS = 'defaults.yaml';
 const ALLOWED = 'allowed.yaml';
 const SCOPES = 'scopes.yaml';
@@ -21,6 +21,12 @@ const SCOPES_FILE = `recipes/${SCOPES}`;
 export const SHAPES = 'shapes.yaml';
 // The words that a CSS field takes. It is data of atelier-engine/lib/typed-values.mjs, and no recipe.
 export const WORD_LIST = 'field-words.yaml';
+export const WORDS = 'words.yaml';
+const PIECES = 'pieces.yaml';
+export const ARIA_NAMES = 'aria-names.yaml';
+export const CSS_NAMES = 'css-properties.yaml';
+// The reference lists. A new list gets its name here and in recipes/README.md, and takes the layout of listFaults.
+export const LISTS = [DEFAULTS, SHAPES, WORD_LIST, SCOPES, ALLOWED, PIECES, WORDS, ARIA_NAMES, CSS_NAMES];
 // The lines a shared piece may hold. A piece is not a second way to write a component.
 const PIECE = ['id', 'description', 'tier', 'styles', 'needs-from-host'];
 
@@ -474,6 +480,61 @@ function readScopes(data) {
   return { made: new Map(Object.entries(or(data?.['made-for'], {}))), takes };
 }
 
+// ---------------------------------------------------------------- the reference lists
+
+const LAYOUT = 'A list starts with a comment that says what it is for and who can change it: Daniel, or anyone. ' +
+  'Then come the entries, under named headings, such as words:';
+
+// The one layout of a list. `parsed` is its text from parseYaml.
+function listFaults(text, parsed) {
+  const top = /^(?:#.*(?:\n|$))*/.exec(text)[0];
+  const faults = [];
+  if (!top) faults.push(`the list does not start with a comment. ${LAYOUT}`);
+  else if (!/\b(?:Daniel|anyone)\b/i.test(top)) faults.push(`the comment at the top does not say who can change the list. ${LAYOUT}`);
+  if (!isObject(parsed.data) || !Object.keys(parsed.data).length) faults.push(`the entries are not under named headings. ${LAYOUT}`);
+  return faults;
+}
+
+const lineList = (text) => text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+// The four lists that are not YAML on main yet: the older file of each, and what it holds in the layout of the new one.
+export const OLDER_LISTS = new Map([
+  [WORDS, { file: 'words.csv', read: (text) => {
+    const words = {};
+    // A word on two rows is ours when one of them says so. In YAML the same word twice cannot be read.
+    for (const row of csvRows(text).slice(1)) {
+      if (!/^\s*ours/i.test(words[row[0]]?.status)) words[row[0]] = { where: row[1], source: row[2], status: row.at(-1) };
+    }
+    return { words };
+  } }],
+  [PIECES, { file: 'pieces.csv', read: (text) => {
+    const pieces = {};
+    for (const [piece, line] of csvRows(text).slice(1)) (pieces[piece] ??= []).push(line);
+    return { pieces };
+  } }],
+  [ARIA_NAMES, { file: 'aria-names.txt', read: (text) => ({
+    names: lineList(text).filter((line) => !line.startsWith('role ')),
+    roles: lineList(text).filter((line) => line.startsWith('role ')).map((line) => line.slice('role '.length)),
+  }) }],
+  [CSS_NAMES, { file: 'css-properties.txt', read: (text) => ({ properties: lineList(text) }) }],
+]);
+
+// One of those four lists, from its YAML file or else from the older one. `textOf` gives the text of a file, or nothing.
+export function readList(name, textOf) {
+  const text = textOf(name);
+  if (typeof text === 'string') {
+    const parsed = parseYaml(text);
+    return { file: name, text, parsed, data: parsed.data };
+  }
+  const older = OLDER_LISTS.get(name);
+  const olderText = textOf(older.file);
+  return typeof olderText === 'string' ? { file: older.file, text: olderText, data: older.read(olderText) } : undefined;
+}
+const plainFile = (folder) => (name) => {
+  const file = path.join(folder, name);
+  return lstatSync(file, { throwIfNoEntry: false })?.isFile() ? readFileSync(file, 'utf8') : undefined;
+};
+export const cssNames = (folder) => new Set(list(or(readList(CSS_NAMES, plainFile(folder))?.data?.properties, [])));
+
 // Follow a link to the foundation value that it stands for. Null when it is more than one link, or has a number of its own.
 export function foundation(link, values) {
   if (link.startsWith('base.')) return link;
@@ -634,7 +695,7 @@ export function readShapes(data, say, isKind, css) {
 export function shapeBook(folder, { catalog, file = path.join(folder, SHAPES), say }) {
   const read = (name) => (lstatSync(name, { throwIfNoEntry: false })?.isFile() ? readFileSync(name, 'utf8') : null);
   const book = {
-    css: new Set((read(path.join(folder, 'css-properties.txt')) ?? '').split(/\s+/).filter(Boolean)),
+    css: cssNames(folder),
     shapes: new Map(),
     used: new Set(),
     kindOf: (link) => (link.startsWith('host.') ? 'host'
@@ -689,7 +750,7 @@ function* targets(object, steps = []) {
   }
 }
 
-// The name of every line in a look, a piece or the defaults, as pieces.csv writes it.
+// The name of every line in a look, a piece or the defaults, as the list of the pieces writes it.
 function* lineNames(object, prefix = '', steps = []) {
   for (const [name, item] of Object.entries(object)) {
     const line = `${prefix} > ${name}`.replace(/^[ >]+/, '');
@@ -856,15 +917,14 @@ export function csvRows(text) {
   return rows.filter((row) => row.length);
 }
 
-// A card has `fixed`, a shared piece has `styles`, and a file of looks is a map of maps with no id.
-// Anything else is read as a card, so that its faults are named.
+// A card has `fixed` and a shared piece has `styles`. Anything else is read as a card, so that its faults are named.
 export function kindOf(file, data) {
   if (file === DEFAULTS) return 'defaults';
   if (file === ALLOWED) return 'allowed';
   if (file === SCOPES) return 'scopes';
   if (!isObject(data) || has(data, 'fixed')) return 'card';
   if (has(data, 'styles')) return 'piece';
-  if (!has(data, 'id') && Object.keys(data).length && Object.values(data).every(isObject)) return 'looks';
+  if (file === LOOKS_FILE && Object.keys(data).length && Object.values(data).every(isObject)) return 'looks';
   return 'card';
 }
 
@@ -881,7 +941,6 @@ export function loadRecipes(folder, { catalog = loadCatalog(path.join(folder, '.
   const looks = new Map();
   const pieces = new Map();
   const files = new Map();
-  const support = new Map();
   const owed = new Set();
   const outside = new Set();
   const byHand = new Map();
@@ -927,13 +986,20 @@ export function loadRecipes(folder, { catalog = loadCatalog(path.join(folder, '.
   const book = shapeBook(folder, { catalog, say: (message, line, near) => report(SHAPES, message, { line, near }, true) });
   for (const entry of entries) {
     const file = entry.name;
-    if (file === SHAPES || file === WORD_LIST) continue;
-    if (file === '.DS_Store') continue;
+    if (file === '.DS_Store' || file === README) continue;
     if (!entry.isFile()) { report(file, `${entry.isSymbolicLink() ? 'a symlink' : 'a folder'} is not allowed in the recipes folder`); continue; }
-    if (SUPPORT.includes(file)) { support.set(file, readFileSync(path.join(folder, file), 'utf8')); continue; }
-    if (!file.endsWith('.yaml')) { report(file, 'not part of the recipe format; a card is one YAML file named <id>.yaml', WHOLE_FILE); continue; }
-    const parsed = parseYaml(readFileSync(path.join(folder, file), 'utf8'));
+    if ([...OLDER_LISTS.values()].some((older) => older.file === file)) continue;
+    if (!file.endsWith('.yaml')) {
+      report(file, `not part of the recipe format; a card is one YAML file named <id>.yaml, and a list is YAML too. ${LAYOUT}`, WHOLE_FILE);
+      continue;
+    }
+    const text = readFileSync(path.join(folder, file), 'utf8');
+    const parsed = parseYaml(text);
+    if (LISTS.includes(file) && !parsed.problems.length) listFaults(text, parsed).forEach((message) => report(file, message, WHOLE_FILE));
+    // The book of shapes and the value checker name what is wrong inside these two.
+    if (file === SHAPES || file === WORD_LIST) continue;
     if (parsed.problems.length) { parsed.problems.forEach((message, index) => report(file, message, { line: parsed.problemLines[index] })); continue; }
+    if (OLDER_LISTS.has(file)) continue;
     texts.set(file, parsed);
     const data = expandShapes(parsed.data, book, (message, steps) => report(file, message, { line: parsed.lineAt(steps) }, true));
     const kind = kindOf(file, data);
@@ -941,8 +1007,11 @@ export function loadRecipes(folder, { catalog = loadCatalog(path.join(folder, '.
     else if (kind === 'scopes') scopes = readScopes(data);
     else if (kind === 'looks') {
       for (const [name, look] of Object.entries(data)) add(looks, `${LOOKS}${name}`, file, { look }, 'looks', [name]);
-    } else if (typeof data?.id !== 'string') report(file, `no id. A ${kind} is a map with an id`, placeOf(parsed, ['id']));
-    else if (kind === 'piece') add(pieces, data.id, file, data, 'pieces');
+    } else if (typeof data?.id !== 'string') {
+      const isList = kind === 'card' && !has(data, 'fixed');
+      report(file, `no id. A ${kind} is a map with an id${isList ? '. A new list needs its name in LISTS of atelier-engine/lib/recipe.mjs and in recipes/README.md' : ''}`,
+        placeOf(parsed, ['id']));
+    } else if (kind === 'piece') add(pieces, data.id, file, data, 'pieces');
     else {
       if (file !== `${data.id}.yaml`) report(file, `the file must be named ${data.id}.yaml, after the id on the card`, placeOf(parsed, ['id']));
       add(cards, data.id, file, data, 'cards');
@@ -950,26 +1019,27 @@ export function loadRecipes(folder, { catalog = loadCatalog(path.join(folder, '.
   }
   for (const name of book.shapes.keys()) if (!book.used.has(name) && !problems.length) report(SHAPES, `${name}: no recipe uses this shape`, { line: book.lineOf(name) });
   if (entries.length) {
-    for (const file of [...SUPPORT, DEFAULTS, ALLOWED, SCOPES]) if (!entries.some((entry) => entry.name === file)) report(file, 'this file of the format is missing');
+    const present = (name) => entries.some((entry) => entry.name === name);
+    for (const file of [README, DEFAULTS, ALLOWED, SCOPES]) if (!present(file)) report(file, 'this file of the format is missing');
+    for (const [file, older] of OLDER_LISTS) {
+      if (present(file) && present(older.file)) report(older.file, `the same list is in ${file}. Take this file away`, WHOLE_FILE);
+      if (!present(file) && !present(older.file)) report(older.file, 'this file of the format is missing');
+    }
   }
 
-  const rows = (file) => csvRows(support.get(file) ?? '').slice(1);
-  const pieceLines = new Map();
-  for (const [piece, line] of rows('pieces.csv')) {
-    if (!pieceLines.has(piece)) pieceLines.set(piece, new Set());
-    pieceLines.get(piece).add(line);
-  }
+  const listed = (name) => or(readList(name, plainFile(folder))?.data, {});
+  const aria = listed(ARIA_NAMES);
   const entryIds = [...catalog.groups].filter((name) => name.split('.').length === 3);
   const context = {
     cards,
     styles: new Set([...looks.keys(), ...pieces.keys()]),
     recipeIds: new Set([...cards.keys(), ...pieces.keys(), ...entryIds]),
-    words: new Set(rows('words.csv').map(([word]) => word)),
-    css: new Set((support.get('css-properties.txt') ?? '').split(/\s+/).filter(Boolean)),
-    aria: new Set((support.get('aria-names.txt') ?? '').split('\n')),
+    words: new Set(Object.keys(or(listed(WORDS).words, {}))),
+    css: book.css,
+    aria: new Set([...list(or(aria.names, [])), ...list(or(aria.roles, [])).map((role) => `role ${role}`)]),
     glyphs: catalog.glyphs,
     groups: catalog.groups,
-    pieceLines,
+    pieceLines: new Map(Object.entries(or(listed(PIECES).pieces, {})).map(([piece, lines]) => [piece, new Set(list(lines))])),
     owed,
     outside,
     byHand,

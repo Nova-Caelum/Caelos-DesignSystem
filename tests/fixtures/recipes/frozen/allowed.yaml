@@ -1,4 +1,5 @@
 # Two lists of allowed exceptions, each with its reason. Read by atelier-engine/lib/recipe.mjs.
+# To add an entry, ask Daniel.
 
 # Links that point up a tier today. Agreed with Daniel to move down.
 owed:
