@@ -29,7 +29,7 @@ fixed:                      # the same on every row
       width: 100%
       min-height: "{base.size.px-44}"
       padding: "{base.space.px-12}"
-      gap: "{base.space.px-12}"
+      gap: 12px
       border-radius: "{base.radius.md}"
     icon:              # slot
       component: primitives.shared.icon
