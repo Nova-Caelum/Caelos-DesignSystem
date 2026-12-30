@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 import * as recipes from '../scripts/check-recipes.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
+// The commit hook names the folder of the commit's own index here. Each folder in these tests has an index of its own.
+delete process.env.CAELOS_CATALOG_GIT_ROOT;
 const checker = path.join(root, 'scripts/check-recipes.mjs');
 const catalog = 'token_catalog';
 const pattern = 'patterns.shared.notice';
@@ -110,6 +112,8 @@ function trustedFixture(t, requiredFields) {
   mkdirSync(path.join(trusted, 'templates'), { recursive: true });
   symlinkSync(path.join(root, 'node_modules'), path.join(trusted, 'node_modules'), 'dir');
   copyFileSync(checker, path.join(trusted, 'scripts/check-recipes.mjs'));
+  mkdirSync(path.join(trusted, 'atelier-engine/lib'), { recursive: true });
+  copyFileSync(path.join(root, 'atelier-engine/lib/git-candidate.mjs'), path.join(trusted, 'atelier-engine/lib/git-candidate.mjs'));
   for (const file of ['recipe.schema.json', 'paint-families.json']) {
     copyFileSync(path.join(root, catalog, file), path.join(trusted, catalog, file));
   }

@@ -7,6 +7,8 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
+// The commit hook names the folder of the commit's own index here. Each folder in these tests has an index of its own.
+delete process.env.CAELOS_CATALOG_GIT_ROOT;
 const sourceChecker = path.join(root, 'scripts/check-recipes.mjs');
 
 function aggregateFixture(t) {
@@ -15,6 +17,8 @@ function aggregateFixture(t) {
   mkdirSync(path.join(cwd, 'scripts'));
   mkdirSync(path.join(cwd, 'bin'));
   copyFileSync(sourceChecker, path.join(cwd, 'scripts/check-recipes.mjs'));
+  mkdirSync(path.join(cwd, 'atelier-engine/lib'), { recursive: true });
+  copyFileSync(path.join(root, 'atelier-engine/lib/git-candidate.mjs'), path.join(cwd, 'atelier-engine/lib/git-candidate.mjs'));
   const log = path.join(cwd, 'calls.log');
   writeFileSync(path.join(cwd, 'bin/npm'), [
     '#!/usr/bin/env node',
