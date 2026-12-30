@@ -59,12 +59,31 @@ export function* written(node, key, css) {
   } else if (typeof node.value === 'string' || typeof node.value === 'number') yield { key, node, text: String(node.value) };
 }
 
+// The value with the nearest number in the groups that a place takes, copied from scripts/check-cards.mjs. Nothing
+// when no number is within a quarter of it.
+function nearNumber(link, groups, { values }) {
+  const number = (name) => {
+    const { t, v } = values.get(name);
+    return t === 'dimension' ? { size: v.value, unit: v.unit } : { size: v, unit: t };
+  };
+  const base = foundation(link, values);
+  const wrong = number(base ?? link);
+  if (typeof wrong.size !== 'number') return '';
+  const [near] = groups.flatMap((group) => [...values.keys()].filter((name) => name.startsWith(`${group}.`)))
+    .map((name) => ({ name, ...number(name) }))
+    .filter(({ size, unit }) => unit === wrong.unit && Math.abs(size - wrong.size) <= Math.abs(wrong.size) / 4)
+    .sort((a, b) => Math.abs(a.size - wrong.size) - Math.abs(b.size - wrong.size));
+  if (!near) return '';
+  return near.size === wrong.size ? ` ${near.name} has the same number.` : ` The nearest number is ${near.name}.`;
+}
+
 // `say(steps, what)` gets each link of `text` that is not made for `place`.
 function scope(text, place, where, context, outside) {
   const { values, groups, scopes, report } = context;
   const { made, takes } = scopes;
   const say = (what, name) => {
-    if (context.exceptions) report('scope', where(name), what, 'Link a value that is made for this place. recipes/scopes.yaml has the list.');
+    const near = name && values.has(name) ? nearNumber(name, taken, context) : '';
+    if (context.exceptions) report('scope', where(name), what, `Link a value that is made for this place. recipes/scopes.yaml has the list.${near}`);
   };
   const taken = takes.get(place);
   if (!taken) { say(`recipes/scopes.yaml does not say which values ${place} takes.`); return; }

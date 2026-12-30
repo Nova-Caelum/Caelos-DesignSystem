@@ -72,7 +72,7 @@ export function readFolder(folder, report) {
     }
   }
   for (const file of [README, ...LISTS]) {
-    if (!found.files.has(file)) report(file, null)('file-missing', [], `${file} is not there.`, 'Every list, and the README, must be in the recipes folder.');
+    if (!found.files.has(file)) report(file, null)('file-missing', [], `${file} is not there.`, 'Every list, and the README, must be in the recipes folder.', null);
   }
   return found;
 }
@@ -108,9 +108,10 @@ export function heading(lists, file, name, kind, report) {
     report(file, root)('list-heading-missing', [name], `${file} has no ${kind} under "${name}".`, `Write the entries under "${name}:".`);
     return null;
   }
-  for (const item of kind === 'list' ? node.items : []) {
-    if (typeof scalar(item) !== 'string' || !item.value.trim()) report(file, root)('list-entry', item.steps, `An entry under "${name}" is not a name.`, 'Write one name, or take the line out.');
-  }
+  // With an entry that is no name, the list is not known in full, so nothing is looked up in it.
+  const bad = kind === 'list' ? node.items.filter((item) => typeof scalar(item) !== 'string' || !item.value.trim()) : [];
+  for (const item of bad) report(file, root)('list-entry', item.steps, `An entry under "${name}" is not a name.`, 'Write one name, or take the line out.');
+  if (bad.length) return null;
   return kind === 'map' ? node.entries : new Set(node.items.map(scalar));
 }
 

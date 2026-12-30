@@ -45,7 +45,8 @@ function onlyCard(slot, cards) {
   return named.length === 1 ? cards.get(named[0].slice('component:'.length)) : undefined;
 }
 const enumValues = (prop) => listed(get(prop, 'enum')).map(scalar);
-const inEnum = (prop, value) => get(prop, 'enum')?.kind !== 'list' || enumValues(prop).includes(scalar(value));
+// Without a list of plain values, no value is judged against it.
+const inEnum = (prop, value) => get(prop, 'enum')?.kind !== 'list' || enumValues(prop).includes(undefined) || enumValues(prop).includes(scalar(value));
 
 export function checkCard(card, context, report, { draft = false, alsoStyles = false } = {}) {
   const fixed = get(card, 'fixed');
@@ -160,10 +161,10 @@ function whenValue({ props, report }, name, value, steps) {
   }
 }
 
-// The lines that a part, or a rule for a part, gives. `inside` is the card that the part holds.
-function partLines(read, part, inside) {
+// The lines that a part, or a rule for a part, gives. `inside` is the card that the part holds, and `held` the name that the part links it by.
+function partLines(read, part, inside, held) {
   const { context, report, props } = read;
-  const open = inside && [...PLACE, ...(RIGHTS.get(scalar(get(inside, 'id'))) ?? [])];
+  const open = inside && [...PLACE, ...(RIGHTS.get(held) ?? [])];
   for (const [key, value] of entries(part)) {
     const at = [...part.steps, key];
     if (inside && NEVER_INSIDE.has(key)) report('set-on-card-inside', at, `"${key}" cannot be set on a card inside this card.`, 'Take the line out.');
@@ -182,7 +183,7 @@ function partLines(read, part, inside) {
     }
     if (!context.css) continue;
     if (!context.css.has(key)) report('not-a-css-name', at, `"${key}" is not a CSS name.`, `${nearest(key, context.css)}Use a CSS name, or take the line out.`);
-    else if (inside && !open.includes(key)) report('set-on-card-inside', at, `"${key}" is fixed on ${show(get(inside, 'id'))}.`, `On this card you can set only: ${open.join(', ')}.`);
+    else if (inside && !open.includes(key)) report('set-on-card-inside', at, `"${key}" is fixed on ${held}.`, `On this card you can set only: ${open.join(', ')}.`);
   }
   const look = get(part, 'layerStyle');
   itemsOf(look).forEach((item, index) => context.look(report, item, [...part.steps, 'layerStyle', ...(look.kind === 'list' ? [index] : [])]));
@@ -199,7 +200,9 @@ const glyph = ({ context, report }, value, steps) => {
   if (!context.glyphs.has(scalar(value))) report('glyph-unknown', steps, `"${show(value)}" is not in the icon list.`, `${nearest(show(value), context.glyphs)}Use a name from the icon list.`);
 };
 // A slot whose word stands for an icon: it is there, can be read, takes no words and no free content.
-const takesGlyph = (slot) => get(slot, 'accepts')?.kind === 'list' && !takes(slot).includes('text') && !takesFreeContent(slot);
+// A word that the slot cannot take has its own finding in its card, and says nothing about icons.
+const takesGlyph = (slot) => get(slot, 'accepts')?.kind === 'list' && !takesFreeContent(slot)
+  && takes(slot).every((word) => String(word).startsWith('component:'));
 
 // What a part, or a rule for a part, gives to the card that the part holds.
 function fill(read, object, target) {
@@ -273,7 +276,7 @@ function partRules(read) {
       report('component-unknown', [...steps, 'component'], `Part "${name}" holds the card "${show(component)}": ${context.whyNot(scalar(component))}`, 'Name a card that can be read.');
       continue;
     }
-    partLines(read, object, target);
+    partLines(read, object, target, scalar(component));
     fill(read, object, target);
     if (slotParts && !slotParts.has(name)) fillsAll(read, object, target);
   }
@@ -328,7 +331,7 @@ function stateRules(read) {
       lookLines(look, context, report);
     }
     const order = row.entries.get('precedence');
-    if (props && order?.kind === 'list' && order.items.map(scalar).sort().join() !== [...needed].sort().join()) {
+    if (props && order?.kind === 'list' && order.items.every((item) => item.kind === 'value') && order.items.map(scalar).sort().join() !== [...needed].sort().join()) {
       report('precedence', [...steps, 'precedence'], `"precedence"${where} does not name each state one time.`, `Name each of these one time: ${needed.join(', ')}.`);
     }
   }
@@ -363,7 +366,7 @@ function ruleRules(read) {
       if (!anatomy.has(key)) { report('rule-part-unknown', [...at, key], `Rule "${id}" changes "${key}", which is not a part.`, `${nearest(key, anatomy.keys())}A rule takes only id, when and the parts that it changes.`); continue; }
       const component = get(anatomy.get(key), 'component');
       const target = filled(component) ? context.cards.get(scalar(component)) : undefined;
-      partLines(read, value, target);
+      partLines(read, value, target, target && scalar(component));
       if (target) fill(read, value, target);
     }
   });

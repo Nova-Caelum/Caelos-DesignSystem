@@ -74,7 +74,8 @@ export const names = (node) => (node?.kind === 'map' ? node.entries : scalar(nod
 // True when the node is there and cannot be read as a map.
 export const unreadable = (node) => Boolean(node) && node.kind !== 'map';
 
-// The likely names for a wrong one, as a sentence to put before the rest of a `fix`. Empty when none is near.
+// The likely names for a wrong one, copied from scripts/check-cards.mjs. Only the sentence differs: it stands before
+// the rest of a `fix`, and is empty when no name is near.
 export function nearest(wrong, known) {
   const distance = (a, b) => {
     let row = [...Array(b.length + 1).keys()];

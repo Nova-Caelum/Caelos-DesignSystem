@@ -41,13 +41,15 @@ export function checkShapes(root, { css, groups }, report) {
     const inText = new Set([...text.matchAll(SLOT)].map(([, slot]) => slot).filter((slot) => !slot.startsWith('aria-')));
     const textAt = [...shape.steps, 'text'];
     if (/\bvar\s*\(/i.test(text)) fault('shape-var', textAt, 'var() is typed in the text.', 'A value from outside the catalog is a slot.');
-    for (const slot of inText) {
-      if (!slots.entries.has(slot)) fault('shape-slot-without-kind', textAt, `the slot ${slot} does not say which kind of token it takes.`, `${nearest(slot, slots.entries.keys())}Name it under "slots".`);
-    }
+    // One finding for the slots of a shape that do not match its text: one wrong line makes all of them.
+    const unnamed = [...inText].filter((slot) => !slots.entries.has(slot));
+    const unused = [...slots.entries.keys()].filter((slot) => !inText.has(slot));
+    if (unnamed.length) fault('shape-slot-without-kind', textAt, `no kind of token is named for: ${unnamed.join(', ')}.`, `${nearest(unnamed[0], slots.entries.keys())}Name each slot of the text under "slots".`);
+    if (unused.length) fault('shape-slot-not-in-text', slots.entries.get(unused[0]).steps, `not in the text: ${unused.join(', ')}.`, `${nearest(unused[0], inText)}Put it in the text, or take it out.`);
     for (const [slot, kinds] of slots.entries) {
       found.slots.set(slot, kinds.kind === 'list' ? kinds.items.map(scalar) : []);
-      if (!inText.has(slot)) fault('shape-slot-not-in-text', kinds.steps, `the slot ${slot} is not in the text.`, `${nearest(slot, inText)}Put it in the text, or take it out.`);
-      else if (kinds.kind !== 'list' || !kinds.items.length) fault('shape-slot-without-kind', kinds.steps, `the slot ${slot} does not say which kind of token it takes.`, 'Write a list of groups of the catalog.');
+      if (!inText.has(slot)) continue;
+      if (kinds.kind !== 'list' || !kinds.items.length) fault('shape-slot-without-kind', kinds.steps, `the slot ${slot} does not say which kind of token it takes.`, 'Write a list of groups of the catalog.');
       else {
         for (const kind of kinds.items) {
           if (kind.value !== 'host' && !groups.has(kind.value)) fault('shape-slot-kind-unknown', kind.steps, `the slot ${slot} takes "${show(kind)}", which is not a group of the catalog or host.`, `${nearest(show(kind), [...groups, 'host'])}Write a group of the catalog.`);

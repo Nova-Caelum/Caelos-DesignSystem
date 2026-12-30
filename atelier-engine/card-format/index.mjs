@@ -9,6 +9,13 @@ import { checkDefaults, checkLook, checkPiece, emptyValues, listedLines, undecid
 import { checkShapes } from './shapes.mjs';
 import { checkValues, LINK, rankOf, readScopes } from './values.mjs';
 
+// A thing of the wrong kind, or an empty one, is the fault. What another rule says at that place, or under it, follows.
+const UNREADABLE = new Set(['wrong-kind', 'empty-value']);
+function follows(finding, findings) {
+  return !UNREADABLE.has(finding.rule) && findings.some((other) => UNREADABLE.has(other.rule) && other.file === finding.file
+    && other.steps.length > 0 && other.steps.every((step, at) => finding.steps[at] === step));
+}
+
 // The cards and looks that a document links to, with the line of each link. Examples are not followed.
 function* targets(node) {
   if (node.kind === 'list') for (const item of node.items) yield* targets(item);
@@ -35,9 +42,10 @@ export function checkFormat(folder, { draft = false, catalog = loadCatalog(path.
   const said = new Set();
   // The report function of one file. A thing that is there gives its line, a thing that is missing its parent's.
   const report = (file, root) => (rule, steps, what, fix, line) => {
-    const finding = { rule, file, line: line ?? (root ? lineAt(root, steps) : 1), what, fix };
+    // `null`: a file that is not there has no line.
+    const finding = { rule, file, line: line === undefined ? (root ? lineAt(root, steps) : 1) : line, what, fix };
     const key = `${rule} ${file} ${finding.line} ${what}`;
-    if (!said.has(key)) findings.push(finding);
+    if (!said.has(key)) findings.push(Object.defineProperty(finding, 'steps', { value: steps.map(String) }));
     said.add(key);
   };
   for (const message of catalog.problems ?? []) report('token_catalog', null)('token-catalog', [], message, 'Correct the token catalog.');
@@ -68,9 +76,12 @@ export function checkFormat(folder, { draft = false, catalog = loadCatalog(path.
   const cards = new Map();
   const styles = new Set();
   for (const { file, kind, id, node } of documents) {
-    if (kind !== 'card') { styles.add(id); continue; }
-    // A card with a wrong id is still found under the name of its file, so that the fault is named once.
-    for (const name of [id, file.slice(0, -'.yaml'.length)]) if (!cards.has(name)) cards.set(name, node);
+    // A card or a piece with a wrong id is still found under the name of its file, so that the fault is named once.
+    const known = kind === 'look' ? [id] : [id, file.slice(0, -'.yaml'.length)];
+    for (const name of known) {
+      if (kind !== 'card') styles.add(name);
+      else if (!cards.has(name)) cards.set(name, node);
+    }
   }
   const whyNot = (id) => {
     if (broken.has(`${id}.yaml`)) return 'the file of that card cannot be read.';
@@ -139,7 +150,7 @@ export function checkFormat(folder, { draft = false, catalog = loadCatalog(path.
   // ---- what nothing uses. Not judged while a recipe has a fault: that fault can be why nothing uses it.
   const recipeFiles = new Set([...documents.map(({ file }) => file), ...broken, ...notRecipes, DEFAULTS]);
   if (!findings.some((finding) => recipeFiles.has(finding.file))) unused({ documents, defaults, cards, families, shapes, catalog }, say);
-  return findings.sort((a, b) => (a.file === b.file ? a.line - b.line : a.file < b.file ? -1 : 1));
+  return findings.filter((finding) => !follows(finding, findings)).sort((a, b) => (a.file === b.file ? a.line - b.line : a.file < b.file ? -1 : 1));
 }
 
 function unused({ documents, defaults, cards, families, shapes, catalog }, say) {

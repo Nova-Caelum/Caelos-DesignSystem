@@ -266,10 +266,11 @@ for (const [rule, row] of Object.entries(FOLDER_BAD)) {
   const [changes, file, mark] = row;
   test(`${rule}: the fault is named in its file and on its line`, () => {
     const { findings, text } = damaged(changes);
-    const line = mark === null ? 1 : lineOf(text(file), mark);
+    // A file that is not there is the one finding with no line.
+    const line = rule === 'file-missing' ? null : mark === null ? 1 : lineOf(text(file), mark);
     assert.ok(findings.some((finding) => finding.rule === rule && finding.file === file && finding.line === line),
       `expected ${file}:${line}, got ${JSON.stringify(rows(findings).slice(0, 8))}`);
-    for (const finding of findings) assert.ok(finding.what && finding.fix && finding.line);
+    for (const finding of findings) assert.ok(finding.what && finding.fix && (finding.line || finding.rule === 'file-missing'));
   });
 }
 
@@ -285,7 +286,8 @@ test('a symlink is refused', () => {
 // ---------------------------------------------------------------- one fault gives one finding
 
 const BUTTON = 'controls.shared.button.yaml';
-// Each container of the Button card, with a list in its place. Its holders give it values; they add no finding.
+// Each container of the Button card, with a list in its place. Two other cards hold the Button and give it values;
+// they add no finding.
 for (const [name, from] of [['anatomy', '\n  anatomy:'], ['slots', '\nslots:'], ['props', '\nprops:'], ['states', '\n  states:']]) {
   test(`a list in the place of ${name} on the Button card gives one finding`, () => {
     const copy = damaged({});
@@ -326,19 +328,8 @@ test('a card that cannot be read, held by two other cards, gives one finding for
 
 test('a link to a card says why: misspelled, not there, not a card', () => {
   const change1 = (to) => damaged({ [ICON]: null, 'overlays.shared.alert.yaml': [], ...to }).findings.filter((finding) => finding.rule === 'component-unknown');
-  assert.ok(change1({}).every((finding) => /card/.test(finding.what)));
+  assert.match(change1({})[0].what, /no card has that name|that card is not there/);
   assert.match(change1({ [ICON]: 'name: 1\n' })[0].what, /not a card/);
-});
-
-test('a list in the place of props on a card that two cards hold gives one finding', () => {
-  const card = 'controls.shared.button-answer.yaml';
-  const lines = damaged({}).text(card).split('\n');
-  const start = lines.findIndex((line) => line.startsWith('props:'));
-  assert.ok(start >= 0);
-  let end = start + 1;
-  while (!lines[end].trim() || lines[end].startsWith(' ')) end += 1;
-  lines.splice(start, end - start, 'props: [one]', '');
-  assert.deepEqual(rows(damaged({ [card]: lines.join('\n') }).findings), [['wrong-kind', card, start + 1]]);
 });
 
 test('a line of a look in a state of a card takes CSS names', () => {
@@ -356,9 +347,54 @@ test('each file of a wrong tier, a lost shape line and a broken list is named al
   assert.deepEqual(rows(damaged({ 'shapes.yaml': [['    made-for: a colour at a strength, on nothing\n', '']] }).findings).map(([rule, file]) => [rule, file]),
     [['shape-line-missing', 'shapes.yaml']]);
   for (const file of ['shapes.yaml', 'words.yaml', 'scopes.yaml', 'allowed.yaml', 'pieces.yaml', 'css-properties.yaml', 'aria-names.yaml', 'layerStyles.yaml']) {
-    const found = damaged({ [file]: 'a: [\n' }).findings;
-    assert.deepEqual([...new Set(found.map((finding) => finding.file))], [file], `${file}: ${JSON.stringify(rows(found).slice(0, 5))}`);
+    assert.deepEqual(rows(damaged({ [file]: 'a: [\n' }).findings), [['not-readable', file, 2]], file);
   }
+});
+
+test('the frozen folder of the reader test lacks two lists of today, and gives no other finding', () => {
+  assert.deepEqual(rows(checkFormat(path.join(repo, 'tests/fixtures/recipes/frozen'), { catalog })),
+    [['file-missing', 'field-words.yaml', null], ['file-missing', 'shapes.yaml', null]]);
+});
+
+test('findings come in order: by file, then by line', () => {
+  const { findings } = damaged({ 'glass.yaml': [['  backdrop-filter:\n', '  zzz: 1\n  backdrop-filter:\n'], ['tier: 1', 'tier: 9']], [ICON]: [['tier: 1', 'tier: 9']] });
+  const order = findings.map(({ file, line }) => [file, line]);
+  assert.ok(order.length >= 3);
+  assert.deepEqual(order, [...order].sort(([a, one], [b, two]) => (a === b ? one - two : a < b ? -1 : 1)));
+});
+
+test('a value in a wrong place gets the value with the nearest number', () => {
+  const found = damaged({ 'glass.yaml': [['  backdrop-filter:\n', '  font-size: "{base.space.px-13}"\n  backdrop-filter:\n']] }).findings;
+  assert.match(found.find((finding) => finding.rule === 'scope').fix, /(has the same number|The nearest number is)/);
+});
+
+// [what is changed, the card, the one finding that it must give]
+const ONE_OF_A_KIND = [
+  ['a map in the place of platform', 'platform: shared', 'platform: { a: b }', 'wrong-kind'],
+  ['an empty item in contains', 'allow, tag]', 'allow, tag, ""]', 'empty-value'],
+  ['a map in the place of an accepted thing', 'accepts: [text]', 'accepts: [{ a: b }]', 'wrong-kind'],
+  ['an empty part under accessibility', 'aria-label: label }', 'aria-label: label, zzz: }', 'empty-value'],
+  ['a map in the place of a state of precedence', '[disabled, pressed, hover, focus, default]', '[disabled, pressed, hover, focus, { a: b }]', 'wrong-kind'],
+  ['a map in the place of a value of an enum', 'enum: [md, lg]', 'enum: [md, lg, { a: b }]', 'wrong-kind'],
+];
+for (const [name, from, to, rule] of ONE_OF_A_KIND) {
+  test(`${name} gives one finding`, () => assert.deepEqual(findings(change(GOOD, from, to)).map((finding) => finding.rule), [rule]));
+}
+
+test('a list with an entry that is no name is named alone', () => {
+  for (const [file, from, to] of [['css-properties.yaml', '  - align-content', '  - 7'], ['pieces.yaml', '    - "styles > isolation"', '    - [a]']]) {
+    assert.deepEqual(damaged({ [file]: [[from, to]] }).findings.map((finding) => [finding.rule, finding.file]), [['list-entry', file]]);
+  }
+});
+
+test('a piece with a wrong id is still found under the name of its file', () => {
+  const found = damaged({ [CLOUD]: [['id: controls.shared.input.cloud', 'id: controls.shared.input.zzz']] }).findings;
+  assert.ok(!found.some((finding) => finding.rule === 'look-unknown'), JSON.stringify(rows(found)));
+});
+
+test('the slots that do not match the text of a shape give one finding', () => {
+  const found = damaged({ 'shapes.yaml': [['slots: { colour: [base.color], strength: [base.opacity] }', 'slots: { zzz: [base.color] }']] }).findings;
+  assert.deepEqual(found.map((finding) => finding.rule), ['shape-slot-without-kind', 'shape-slot-not-in-text']);
 });
 
 test('undecided passes only for motion', () => {
@@ -371,7 +407,7 @@ test('each rule name of the unit has a bad file', () => {
   const unit = path.join(repo, 'atelier-engine/card-format');
   const source = readdirSync(unit).filter((file) => file !== 'rules.mjs').map((file) => readFileSync(path.join(unit, file), 'utf8')).join('\n');
   const named = [...source.matchAll(/(?:(?:report|say|fault|whole\(file,|report1|report\([^()]*\))\(|rule: |oneOf\('\w+', (?:PLATFORMS|\[[^\]]*\]), )'([a-z]+-[a-z-]+|[a-z]+)'/g)].map((match) => match[1]);
-  assert.deepEqual([...new Set(named)].filter((rule) => RULES.has(rule) && !Object.hasOwn(BAD, rule) && !Object.hasOwn(FOLDER_BAD, rule)), []);
+  assert.deepEqual([...new Set(named)].filter((rule) => (rule.includes('-') || RULES.has(rule)) && !Object.hasOwn(BAD, rule) && !Object.hasOwn(FOLDER_BAD, rule)), []);
 });
 
 test('each rule name points to words of the README', () => {
