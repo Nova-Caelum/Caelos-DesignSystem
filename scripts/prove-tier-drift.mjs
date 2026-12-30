@@ -507,6 +507,16 @@ function write(file,body) {
   writeFileSync(dest,body);
 }
 const git=(...args)=>ok('git',args);
+// The runner starts every check of its list, also after a red one. The first violation goes through the whole list, as
+// a real commit does. The others need only the check that this file proves, so the scratch list keeps that one entry.
+function keepOnlyTierDrift() {
+  const file='scripts/catalog-checks.json';
+  const checks=JSON.parse(readFileSync(path.join(scratch,file),'utf8')).checks.filter((check)=>check.tierDrift);
+  assert.equal(checks.length,1,file+' must have one tier drift entry');
+  write(file,JSON.stringify({checks}));
+  git('add','--',file);
+  git('commit','--quiet','-m','Only the tier drift check');
+}
 function ci() { return command('sh',[path.join(project,'scripts/check-tier-index.sh'),scratch]); }
 function runLegacyProof() {
 temp = mkdtempSync(path.join(tmpdir(), 'caelos-tier-proof-'));
@@ -538,9 +548,9 @@ try {
   const clean=ci();
   assert.equal(clean.status,0,clean.stderr+clean.stdout);
   git('commit','--quiet','-m','Clean lower-tier reference and import');
-  const initial=git('rev-parse','HEAD');
+  let initial=git('rev-parse','HEAD');
   console.log('ACCEPT · lower-tier import, source token, CSS token and clean catalog · hook + CI');
-  for (const [label,ext,body,reason] of cases) {
+  for (const [index,[label,ext,body,reason]] of cases.entries()) {
     const file=ext.includes('.') ? ext : probe+'.'+ext;
     if (file===catalog) {
       const obj=JSON.parse(readFileSync(path.join(scratch,file)));
@@ -557,6 +567,10 @@ try {
     assert.equal(git('rev-parse','HEAD'),initial);
     console.log('REJECT · '+label+' · '+reason+' · hook + CI');
     git('restore','--source=HEAD','--staged','--worktree','--',file);
+    if (index===0) {
+      keepOnlyTierDrift();
+      initial=git('rev-parse','HEAD');
+    }
   }
   assert.equal(git('status','--porcelain'),'');
   console.log(cases.length+' violations rejected twice; clean commit accepted.');
