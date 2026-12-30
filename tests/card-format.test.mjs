@@ -416,6 +416,11 @@ test('a link that two slots of a shape give is named on both lines', () => {
   assert.equal(new Set(broken.map((finding) => finding.line)).size, 2, JSON.stringify(rows(broken)));
 });
 
+test('a name in the place of the variants gives one finding on its line', () => {
+  const found = damaged({ 'controls.shared.button.yaml': [['enum: [tonal, primary, text]', 'enum: zzz']] }).findings;
+  assert.deepEqual(found.map((finding) => finding.rule), ['wrong-kind'], JSON.stringify(rows(found)));
+});
+
 test('undecided passes only for motion', () => {
   assert.deepEqual(damaged({ 'glass.yaml': [['  backdrop-filter:\n', '  transition: undecided\n  backdrop-filter:\n']], 'pieces.yaml': [['  primitives.shared.glass:\n', '  primitives.shared.glass:\n    - "styles > transition"\n']] }).findings, []);
   const found = damaged({ 'defaults.yaml': [['  text-shadow: none', '  text-shadow: undecided']] }).findings;
