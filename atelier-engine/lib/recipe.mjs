@@ -498,8 +498,14 @@ function listFaults(text, parsed) {
 const lineList = (text) => text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
 // The four lists that are not YAML on main yet: the older file of each, and what it holds in the layout of the new one.
 export const OLDER_LISTS = new Map([
-  [WORDS, { file: 'words.csv', read: (text) => ({ words: Object.fromEntries(csvRows(text).slice(1)
-    .map((row) => [row[0], { where: row[1], source: row[2], status: row.at(-1) }])) }) }],
+  [WORDS, { file: 'words.csv', read: (text) => {
+    const words = {};
+    // A word on two rows is ours when one of them says so. In YAML the same word twice cannot be read.
+    for (const row of csvRows(text).slice(1)) {
+      if (!/^\s*ours/i.test(words[row[0]]?.status)) words[row[0]] = { where: row[1], source: row[2], status: row.at(-1) };
+    }
+    return { words };
+  } }],
   [PIECES, { file: 'pieces.csv', read: (text) => {
     const pieces = {};
     for (const [piece, line] of csvRows(text).slice(1)) (pieces[piece] ??= []).push(line);
@@ -916,9 +922,9 @@ export function kindOf(file, data) {
   if (file === DEFAULTS) return 'defaults';
   if (file === ALLOWED) return 'allowed';
   if (file === SCOPES) return 'scopes';
-  if (file === LOOKS_FILE) return 'looks';
   if (!isObject(data) || has(data, 'fixed')) return 'card';
   if (has(data, 'styles')) return 'piece';
+  if (file === LOOKS_FILE && Object.keys(data).length && Object.values(data).every(isObject)) return 'looks';
   return 'card';
 }
 

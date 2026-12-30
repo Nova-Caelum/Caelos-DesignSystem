@@ -65,7 +65,24 @@ test('a new list in another file type is refused, and so is a YAML list that the
   for (const name of ['fonts.yaml', 'tones.yaml']) refuses(repo, `recipes/${name}:1: `, 'A new list needs its name in LISTS');
 });
 
+test('a file of looks that is empty, or that holds a line and no look, is named', (t) => {
+  const repo = repository(t);
+  for (const text of ['', '# Nothing yet.\n', 'ink-rest: 3\n']) {
+    repo.write('layerStyles.yaml', text);
+    refuses(repo, 'recipes/layerStyles.yaml:1: ', 'no id.');
+  }
+});
+
 // Until the four older files are gone.
+test('a word of our own that is on two rows of words.csv needs a yes, in each order of the rows', { skip: !existsSync(path.join(root, 'recipes/words.csv')) }, (t) => {
+  const repo = repository(t);
+  const before = repo.read('words.csv');
+  for (const rows of [['ours: new', 'W3C'], ['W3C', 'ours: new']]) {
+    repo.write('words.csv', `${before}${rows.map((status) => `zzword,part,x,${status}\n`).join('')}`);
+    refuses(repo, 'recipes/words.csv:', '"zzword" is a word of our own');
+  }
+});
+
 for (const [name, older] of [...OLDER_LISTS].filter(([, { file }]) => existsSync(path.join(root, 'recipes', file)))) {
   test(`${older.file} becomes ${name} with the same entries, and one of the two is there`, (t) => {
     const repo = repository(t);
