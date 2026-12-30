@@ -1,6 +1,6 @@
 # How to read a recipe card
 
-**Daniel reviewed:** no
+**Daniel reviewed:** yes, 2026-12-30
 
 **Locked by Daniel, 2026-12-25.** chief-pm · 2026-12-24. This is the only recipe format. It covers every component at every tier. The default values in `defaults.yaml` are not part of the lock. To change a rule here, ask Daniel.
 
