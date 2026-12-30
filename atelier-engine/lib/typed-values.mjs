@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 
 import { writtenByHand } from './draft-check.mjs';
-import { kindOf, loadCatalog, ONE_LINK, parseYaml, shapeBook, shapeFaults, SHAPES, WORD_LIST } from './recipe.mjs';
+import { kindOf, loadCatalog, OLDER_LISTS, ONE_LINK, parseYaml, shapeBook, shapeFaults, SHAPES, WORD_LIST } from './recipe.mjs';
 
 const { isMap, isScalar, isSeq } = createRequire(import.meta.url)('yaml');
 
@@ -120,7 +120,7 @@ export function typedValues(folder, {
   const list = readWords(words, (message, line) => report(WORD_LIST, message, line));
   if (problems.some(({ file }) => file === WORD_LIST)) return problems;
 
-  const skipped = new Set([SHAPES, WORD_LIST]);
+  const skipped = new Set([SHAPES, WORD_LIST, ...OLDER_LISTS.keys()]);
   for (const file of readdirSync(folder).filter((name) => name.endsWith('.yaml') && !skipped.has(name)).sort()) {
     if (!lstatSync(path.join(folder, file)).isFile()) { report(file, 'not a plain file, so it cannot be read'); continue; }
     const parsed = parseYaml(readFileSync(path.join(folder, file), 'utf8'));

@@ -63,5 +63,11 @@
     "sha256": "bebd295c0e139a91def6906f46787ecfec965db01a5fe6bcb66d7ae9e0002a9c",
     "words": "okay! i've looked through and other than number 11 you have my sign off.",
     "date": "2026-12-30"
+  },
+  {
+    "file": "recipes/README.md",
+    "sha256": "698c8d26580b7a61b137e50ac9727c8682851e4966cdfc0740c26f5177cf2d09",
+    "words": "okay, signing off on that new 11. can you just implement the conversions now, and make sure the mechanism is in place to make sure all new reference lists follow the same format",
+    "date": "2026-12-30"
   }
 ]
