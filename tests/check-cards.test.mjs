@@ -549,8 +549,8 @@ test('an unused catalog value says what to do next', (t) => {
   refused(fixture, /primitives\.shared\.icon: the catalog value spare is not used\. Use it on a card, or name it in recipes\/allowed\.yaml with the reason/);
 });
 
-// check:catalog stops at the first refusal. The older checks tell an agent how to complete an older recipe.
+// The older checks tell an agent how to complete an older recipe, so the words of check:cards come first.
 test('check:catalog runs check:cards before every other recipe check', () => {
-  const { scripts } = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
-  assert.equal(scripts['check:catalog'].match(/\bcheck:[a-z]+/g)[0], 'check:cards');
+  const { checks } = JSON.parse(readFileSync(path.join(root, 'scripts/catalog-checks.json'), 'utf8'));
+  assert.equal(checks.find(({ npm }) => npm).npm, 'check:cards');
 });
