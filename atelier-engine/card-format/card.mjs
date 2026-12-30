@@ -33,6 +33,10 @@ function must(card) {
   const slots = names(get(card, 'slots'));
   const props = names(get(card, 'props'));
   if (!slots || !props) return null;
+  // A `min` or a `required` that cannot be read has its own finding, and then what the card needs is not known.
+  const unread = [...slots.values()].some((slot) => get(slot, 'min') && whole(get(slot, 'min')) === null)
+    || [...props.values()].some((prop) => get(prop, 'required') && typeof scalar(get(prop, 'required')) !== 'boolean');
+  if (unread) return null;
   const inner = innerSlots(slots);
   return [
     ...[...slots].filter(([name, slot]) => whole(get(slot, 'min')) > 0 && !inner.has(name)).map(([name]) => name),
@@ -142,6 +146,9 @@ function propRules({ props, report, draft }) {
     if (scalar(type) !== undefined && !['boolean', 'string'].includes(type.value)) report('prop-type', ['props', name, 'type'], `"${show(type)}" is not a type of a prop.`, `${nearest(show(type), ['boolean', 'string'])}Write boolean or string.`);
     const needed = get(prop, 'required');
     if (scalar(needed) !== undefined && typeof needed.value !== 'boolean') report('prop-required-not-boolean', ['props', name, 'required'], `The "required" of "${name}" is not true or false.`, 'Write true or false.');
+    const values = get(prop, 'enum');
+    // A word names a group of the catalog. Any other single value is no list of values.
+    if (scalar(values) !== undefined && typeof values.value !== 'string') report('wrong-kind', ['props', name, 'enum'], `The "enum" of "${name}" is not a list or a name.`, 'Write a list of values.');
     const value = get(prop, 'default');
     // A draft of the engine can leave its default open.
     if (scalar(value) === undefined || (draft && value.value === 'undecided')) continue;
@@ -313,7 +320,8 @@ function stateRules(read) {
   const states = names(get(fixed, 'states')) ?? EMPTY;
   // Without the props, or the values of `variant`, a row name cannot be judged.
   const variant = props?.get('variant');
-  const variants = !props || (variant && get(variant, 'enum')?.kind !== 'list') ? null : enumValues(variant);
+  const list = get(variant, 'enum');
+  const variants = !props || (list && list.kind !== 'list') ? null : enumValues(variant);
   const rows = states.has('default') ? [['', get(fixed, 'states')]] : [...states];
   for (const [name, row] of rows) {
     if (row.kind !== 'map') continue;
@@ -390,7 +398,7 @@ function accessibilityRules({ fixed, anatomy, context, report }) {
         else if (anatomy) report('accessibility-part', steps, `There is no part called "${key}".`, `${nearest(key, anatomy.keys())}Name a part of this card.`);
       } else if (!context.aria) continue;
       else if (key === 'role') {
-        if (value.kind === 'value' && !context.aria.has(`role ${value.value}`)) report('aria-role', steps, `"${show(value)}" is not a W3C role.`, `${nearest(`role ${value.value}`, context.aria)}Use a role of W3C ARIA.`);
+        if (value.kind !== 'empty' && !context.aria.has(`role ${value.value}`)) report('aria-role', steps, `"${show(value)}" is not a W3C role.`, `${nearest(`role ${value.value}`, context.aria)}Use a role of W3C ARIA.`);
       } else if (!context.aria.has(key)) report('aria-name', steps, `"${key}" is not a W3C ARIA name.`, `${nearest(key, context.aria)}Use a name of W3C ARIA.`);
     }
   };

@@ -109,17 +109,11 @@ function* lineNames(node, prefix, css) {
 }
 
 // pieces.yaml names each line of the pieces, the looks and the defaults. `lists` is the map under `pieces`.
-export function listedLines({ id, node, prefix = '' }, { lists, css, inList }, report) {
+export function listedLines({ id, node, prefix = '' }, { lists, css }, report) {
   if (node.kind !== 'map') return;
   const entry = lists.get(id);
   if (!entry) {
     report('pieces-entry-missing', node.steps, `pieces.yaml has no lines for ${id}.`, `Add "${id}" with its lines to pieces.yaml.`);
-    return;
-  }
-  // An entry that cannot be read is named in pieces.yaml, and no line is compared with it.
-  const unread = entry.kind !== 'list' ? entry : entry.items.find((item) => typeof scalar(item) !== 'string');
-  if (unread) {
-    inList(unread.steps, `An entry under "${id}" is not the name of a line.`);
     return;
   }
   const approved = new Set(entry.items.map((item) => String(scalar(item))));

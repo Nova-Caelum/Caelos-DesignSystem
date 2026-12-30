@@ -109,8 +109,10 @@ export function heading(lists, file, name, kind, report) {
     return null;
   }
   // With an entry that is no name, the list is not known in full, so nothing is looked up in it.
-  const bad = kind === 'list' ? node.items.filter((item) => typeof scalar(item) !== 'string' || !item.value.trim()) : [];
-  for (const item of bad) report(file, root)('list-entry', item.steps, `An entry under "${name}" is not a name.`, 'Write one name, or take the line out.');
+  // An entry of pieces.yaml is a list of lines. Any other map is judged by its own rules.
+  const bad = kind === 'list' ? node.items.filter((item) => typeof scalar(item) !== 'string' || !item.value.trim())
+    : name === 'pieces' ? [...node.entries.values()].filter((entry) => entry.kind !== 'list' || entry.items.some((item) => typeof scalar(item) !== 'string')) : [];
+  for (const item of bad) report(file, root)('list-entry', item.steps, `An entry under "${name}" is not ${kind === 'list' ? 'a name' : 'a list of names'}.`, 'Write one name, or take the line out.');
   if (bad.length) return null;
   return kind === 'map' ? node.entries : new Set(node.items.map(scalar));
 }
@@ -119,7 +121,7 @@ export function heading(lists, file, name, kind, report) {
 export function checkWords(words, say) {
   for (const about of words?.values() ?? []) {
     const lines = names(about);
-    const clear = lines?.size === 3 && ['where', 'source', 'status'].every((line) => String(scalar(lines.get(line)) ?? '').trim())
+    const clear = lines?.size === 3 && ['where', 'source', 'status'].every((line) => typeof scalar(lines.get(line)) === 'string' && lines.get(line).value.trim())
       && /^\s*(?:standard|ours)\b/i.test(lines.get('status').value);
     if (!clear) say('word-entry', about.steps, `The entry "${about.steps.at(-1)}" is not { where, source, status }.`, 'Write where, source and status. The status is standard or ours.');
   }
@@ -143,7 +145,9 @@ export function readAllowed(root, say) {
   rows('owed', ['card', 'link', 'reason'], ([card, link]) => owed.add(`${card} ${link}`));
   rows('scopes', ['card', 'property', 'link', 'reason'], ([card, property, link]) => outside.add(`${card} ${property} ${link}`));
   rows('written-by-hand', ['card', 'line', 'reason']);
-  for (const [family, reasons] of entries(get(root, 'families'))) {
+  const byFamily = get(root, 'families');
+  if (byFamily && byFamily.kind !== 'map' && byFamily.kind !== 'empty') say('wrong-kind', ['families'], 'families is not a map.', 'Write each family with its values and reasons.');
+  for (const [family, reasons] of entries(byFamily)) {
     const unexplained = reasons.kind === 'map' ? [...reasons.entries.values()].find((reason) => !scalar(reason)) : reasons;
     if (unexplained) say('allowed-entry', unexplained.steps, `${family}: each value that no card uses needs a reason.`, 'Write the reason.');
     families.set(family, { node: reasons, short: names(reasons) ?? new Map() });

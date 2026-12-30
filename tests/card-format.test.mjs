@@ -397,6 +397,25 @@ test('the slots that do not match the text of a shape give one finding', () => {
   assert.deepEqual(found.map((finding) => finding.rule), ['shape-slot-without-kind', 'shape-slot-not-in-text']);
 });
 
+test('a value of a kind that the old check refused is still named', () => {
+  const only = (changes) => damaged(changes).findings.map((finding) => [finding.rule, finding.file]);
+  assert.deepEqual(only({ 'words.yaml': [['id: { where: "top"', 'id: { where: 7']] }), [['word-entry', 'words.yaml']]);
+  assert.deepEqual(only({ [ICON]: [['enum: primitives.shared.icon.glossary', 'enum: 7']] }), [['wrong-kind', ICON]]);
+  assert.deepEqual(only({ 'allowed.yaml': [['families:\n', 'families: zzz\nold:\n']] }).filter(([rule]) => rule === 'wrong-kind'), [['wrong-kind', 'allowed.yaml']]);
+  assert.deepEqual(findings(change(GOOD, 'aria-label: label }', 'aria-label: label, root: { role: [button] } }')).map((finding) => finding.rule), ['aria-role']);
+});
+
+test('a "min" or a "required" that cannot be read is judged in its card only', () => {
+  const slot = damaged({ [ICON]: [['required: true }', 'required: yes }']] }).findings;
+  assert.deepEqual(slot.map((finding) => [finding.rule, finding.file]), [['prop-required-not-boolean', ICON]], JSON.stringify(rows(slot)));
+});
+
+test('a link that two slots of a shape give is named on both lines', () => {
+  const twice = ['button.glow-offset}"', 'button.glow-offsex}"'];
+  const broken = damaged({ 'layerStyles.yaml': [twice, twice] }).findings.filter((finding) => finding.rule === 'link-broken');
+  assert.equal(new Set(broken.map((finding) => finding.line)).size, 2, JSON.stringify(rows(broken)));
+});
+
 test('undecided passes only for motion', () => {
   assert.deepEqual(damaged({ 'glass.yaml': [['  backdrop-filter:\n', '  transition: undecided\n  backdrop-filter:\n']], 'pieces.yaml': [['  primitives.shared.glass:\n', '  primitives.shared.glass:\n    - "styles > transition"\n']] }).findings, []);
   const found = damaged({ 'defaults.yaml': [['  text-shadow: none', '  text-shadow: undecided']] }).findings;

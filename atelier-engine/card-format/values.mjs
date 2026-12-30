@@ -83,7 +83,8 @@ function scope(text, place, where, context, outside) {
   const { made, takes } = scopes;
   const say = (what, name) => {
     const near = name && values.has(name) ? nearNumber(name, taken, context) : '';
-    if (context.exceptions) report('scope', where(name), what, `Link a value that is made for this place. recipes/scopes.yaml has the list.${near}`);
+    if (!context.exceptions) return;
+    for (const at of where(name)) report('scope', at, what, `Link a value that is made for this place. recipes/scopes.yaml has the list.${near}`);
   };
   const taken = takes.get(place);
   if (!taken) { say(`recipes/scopes.yaml does not say which values ${place} takes.`); return; }
@@ -158,20 +159,24 @@ export function checkValues({ id, rank, node, card = false }, context) {
     for (const found of written(item, key, css)) {
       let { text } = found;
       let steps = found.node?.steps;
-      let linkSteps = () => steps;
+      // The lines that give one link: each slot of a block that holds it.
+      let linesOf = () => [steps];
       if (found.block) {
         text = checkBlock(found.block, found.key, context, report);
         if (text === null) continue;
         steps = found.block.steps;
-        const slots = new Map([...found.block.entries].map(([, slot]) => [String(scalar(slot)).slice(1, -1), slot.steps]));
-        linkSteps = (name) => slots.get(name) ?? steps;
+        const slots = [...found.block.entries.values()];
+        linesOf = (name) => {
+          const given = slots.filter((slot) => scalar(slot) === `{${name}}`).map((slot) => slot.steps);
+          return given.length ? given : [steps];
+        };
       }
       // Two values multiplied outside calc() is not CSS. An icon line in px does not follow the frame.
       if (strict) {
         if (!found.block && needsCalc(text)) report('needs-calc', steps, `"${text}" multiplies or divides outside calc().`, 'Use a shape: only the text of a shape can hold this.');
         if (found.key === 'stroke-width' && !text.includes('%')) report('stroke-width', steps, `"${text}" does not follow the size of the icon.`, 'Write a share of the icon frame.');
       }
-      for (const name of linksIn(text)) link(name, found.key, linkSteps(name), document, context);
+      for (const name of linksIn(text)) for (const at of linesOf(name)) link(name, found.key, at, document, context);
       if (quiet || !scopes) continue;
       const broken = /\{[^{}]*\}?/.exec(text.replace(LINK, ''))?.[0];
       if (broken && !found.block) report('link-braces', steps, `"${broken}" is not a link.`, 'Write one link between braces, such as {base.space.px-8}.');
@@ -180,9 +185,9 @@ export function checkValues({ id, rank, node, card = false }, context) {
       if (given) {
         // What our app gives today stands in the place of the whole value.
         for (const today of written(host?.get(given), given, null)) {
-          if (today.text !== undefined && linksIn(today.text).length) scope(today.text, found.key, () => today.node.steps, context, allowed);
+          if (today.text !== undefined && linksIn(today.text).length) scope(today.text, found.key, () => [today.node.steps], context, allowed);
         }
-      } else if (linksIn(text).length) scope(text, found.key, (name) => (name ? linkSteps(name) : steps), context, allowed);
+      } else if (linksIn(text).length) scope(text, found.key, (name) => (name ? linesOf(name) : [steps]), context, allowed);
     }
   };
   for (const [name, item] of node.entries) {

@@ -62,8 +62,7 @@ export function checkFormat(folder, { draft = false, catalog = loadCatalog(path.
   const ariaNames = list(ARIA_NAMES, 'names', 'list');
   const ariaRoles = list(ARIA_NAMES, 'roles', 'list');
   const pieceLines = list(PIECES, 'pieces', 'map');
-  const inList = (steps, what) => say(PIECES)('list-entry', steps, what, 'Write the name of one line.');
-  const lineLists = { lists: pieceLines, css, inList };
+  const lineLists = { lists: pieceLines, css };
   const shapes = lists.has(SHAPES) ? checkShapes(lists.get(SHAPES), { css, groups: catalog.groups }, say(SHAPES)) : null;
   // Without the CSS names, no line is known to be a CSS field, so no rule of a field is judged.
   const scopes = css && lists.has(SCOPES) ? readScopes(lists.get(SCOPES), catalog.groups, say(SCOPES)) : null;
@@ -90,7 +89,7 @@ export function checkFormat(folder, { draft = false, catalog = loadCatalog(path.
     return near ? `no card has that name. ${near.trim()}` : 'that card is not there.';
   };
   // A look can stand in a file that cannot be read. Then no name of a look is known to be wrong.
-  const unsure = broken.has(LOOKS_FILE) || [...broken].some((file) => rankOf(file) === undefined);
+  const unsure = [...broken, ...notRecipes].some((file) => file === LOOKS_FILE || rankOf(file) === undefined);
   const look = (sayHere, item, steps) => {
     const name = String(scalar(item));
     if (styles.has(name) || unsure || broken.has(`${name}.yaml`)) return;
