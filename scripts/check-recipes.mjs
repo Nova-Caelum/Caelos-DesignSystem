@@ -1,15 +1,10 @@
-import { spawnSync } from 'node:child_process';
-import {
-  cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync,
-} from 'node:fs';
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import {
-  baseTree, createContext, git, guardBaseNone, object, options, readCandidateJson, readTreeJson, regularCandidatePath,
-  treeFiles,
+  baseTree, createContext, guardBaseNone, object, options, readCandidateJson, readTreeJson, regularCandidatePath, treeFiles,
 } from '../atelier-engine/lib/git-candidate.mjs';
 
 export {
@@ -665,80 +660,9 @@ async function checkRecipes(values) {
   console.log('Recipe schema and paint line passed.');
 }
 
-function run(command, args, cwd = trustedRoot) {
-  const result = spawnSync(command, args, { stdio: 'inherit', cwd });
-  if (result.error) throw result.error;
-  if (result.status === null) throw new Error(`${command} stopped by ${result.signal}`);
-  return result.status;
-}
-
-function tierDrift(script, candidate, context) {
-  const trustedScript = path.resolve(trustedRoot, script);
-  if (candidate) return run(process.execPath, [trustedScript, path.resolve(candidate)]);
-  if (process.env.CAELOS_CATALOG_GIT_ROOT) return run(process.execPath, [trustedScript, process.cwd()]);
-  const snapshot = mkdtempSync(path.join(tmpdir(), 'caelos-catalog-check-'));
-  try {
-    const root = realpathSync(trustedRoot);
-    const tracked = new Set(git(context, ['ls-files', '--cached', '-z']).split('\0').filter(Boolean));
-    const files = new Set(git(context, ['ls-files', '--cached', '--others', '--exclude-standard', '-z']).split('\0').filter(Boolean));
-    for (const file of files) {
-      let stat;
-      try {
-        const absolute = path.resolve(root, file);
-        const parent = path.dirname(absolute);
-        if (realpathSync(parent) !== parent) {
-          if (tracked.has(file)) throw new Error(`${file}: tracked path uses a symlinked directory; replace it with a regular directory`);
-          continue;
-        }
-        stat = lstatSync(absolute);
-        if (stat.isSymbolicLink()) {
-          if (!tracked.has(file)) continue;
-          if (statSync(absolute).isDirectory()) {
-            throw new Error(`${file}: tracked symlinked directory is unsupported; replace it with a regular directory`);
-          }
-        }
-      } catch (error) {
-        if (error.code === 'ENOENT') continue;
-        throw error;
-      }
-      if (stat.isDirectory()) throw new Error(`${file}: expected a tracked file; cannot snapshot a directory entry`);
-      const dest = path.join(snapshot, file);
-      mkdirSync(path.dirname(dest), { recursive: true });
-      cpSync(path.join(root, file), dest, { verbatimSymlinks: true });
-    }
-    return run(process.execPath, [trustedScript, snapshot]);
-  } finally {
-    rmSync(snapshot, { recursive: true, force: true });
-  }
-}
-
-function checkCatalog(args) {
-  const separator = args.indexOf('--');
-  const drift = args[0];
-  const checks = separator < 0 ? [] : args.slice(1, separator);
-  if (!drift || !checks.length || separator < 0) throw new Error('check:catalog: missing configured checks');
-  const values = options(args.slice(separator + 1), ['--base', '--candidate', '--paired', '--baseline', '--git-root']);
-  const context = createContext(values);
-  const candidate = values.provided.has('--candidate') ? values.candidate : undefined;
-  let status = tierDrift(drift, candidate, context);
-  if (status) return status;
-  for (const check of checks) {
-    const checkArgs = ['--base', values.base];
-    if (candidate) checkArgs.push('--candidate', values.candidate);
-    if (values.provided.has('--git-root')) checkArgs.push('--git-root', values.gitRoot);
-    if (check === 'check:recipes' && values.paired) checkArgs.push('--paired', values.paired);
-    if (check === 'check:ratchet' && values.baseline) checkArgs.push('--baseline', values.baseline);
-    status = run('npm', ['run', check, '--', ...checkArgs]);
-    if (status) return status;
-  }
-  return 0;
-}
-
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    const args = process.argv.slice(2);
-    if (args[0] === '--catalog') process.exitCode = checkCatalog(args.slice(1));
-    else await checkRecipes(options(args, ['--base', '--candidate', '--paired', '--git-root']));
+    await checkRecipes(options(process.argv.slice(2), ['--base', '--candidate', '--paired', '--git-root']));
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

@@ -515,7 +515,8 @@ test('the command prints each refusal and fails, and it says what holds when it 
 test('check:catalog runs it after the check of the built files, and every other check accepts a log with real entries', () => {
   const { scripts } = JSON.parse(main.read('package.json'));
   assert.equal(scripts['check:signoffs'], 'node scripts/check-signoffs.mjs');
-  assert.match(scripts['check:catalog'], / check:generated check:signoffs /);
+  const names = JSON.parse(main.read('scripts/catalog-checks.json')).checks.map(({ npm }) => npm);
+  assert.equal(names[names.indexOf('check:generated') + 1], 'check:signoffs');
   const whole = path.join(main.work, 'whole');
   cpSync(main.folder, whole, { recursive: true, filter: (from) => path.basename(from) !== '.git' });
   // Every component that is built, on each platform, so that each kind of entry is in the log.

@@ -66,19 +66,19 @@ function forgedCandidateWorkspace(t) {
   const work = materializedLiveCatalog(t);
   mkdirSync(path.join(work.cwd, 'scripts'), { recursive: true });
   mkdirSync(path.join(work.cwd, 'src/tier-2'), { recursive: true });
-  for (const file of ['build-lock.mjs', 'check-duplicates.mjs', 'check-recipes.mjs']) {
+  for (const file of ['build-lock.mjs', 'check-duplicates.mjs', 'check-recipes.mjs', 'run-checks.mjs']) {
     cpSync(path.join(root, 'scripts', file), path.join(work.cwd, 'scripts', file));
   }
+  cpSync(path.join(root, 'atelier-engine/lib/git-candidate.mjs'), path.join(work.cwd, 'atelier-engine/lib/git-candidate.mjs'));
   cpSync(
     path.join(root, 'src/tier-2/control-catalog.mjs'),
     path.join(work.cwd, 'src/tier-2/control-catalog.mjs'),
   );
-  cpSync(path.join(root, 'atelier-engine/lib/git-candidate.mjs'), path.join(work.cwd, 'atelier-engine/lib/git-candidate.mjs'));
-  writeFileSync(path.join(work.cwd, 'scripts/pass.mjs'), 'process.exitCode = 0;\n');
+  writeFileSync(path.join(work.cwd, 'scripts/catalog-checks.json'), '{ "checks": [{ "npm": "check:duplicates" }] }\n');
   writeFileSync(path.join(work.cwd, 'package.json'), `${JSON.stringify({
     private: true,
     scripts: {
-      'check:catalog': 'node scripts/check-recipes.mjs --catalog scripts/pass.mjs check:duplicates --',
+      'check:catalog': 'node scripts/run-checks.mjs',
       'check:duplicates': 'node scripts/check-duplicates.mjs',
     },
   }, null, 2)}\n`);
@@ -570,5 +570,6 @@ test('a markerless base lock bootstraps madeOf as non-empty content', (t) => {
 test('check:catalog configures the duplicate check', () => {
   const packageJson = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
   assert.equal(packageJson.scripts['check:duplicates'], 'node scripts/check-duplicates.mjs');
-  assert.match(packageJson.scripts['check:catalog'], /\bcheck:duplicates\b/u);
+  const { checks } = JSON.parse(readFileSync(path.join(root, 'scripts/catalog-checks.json'), 'utf8'));
+  assert.ok(checks.some(({ npm }) => npm === 'check:duplicates'));
 });

@@ -82,7 +82,7 @@ const NOT_CSS = `recipes/${ID}.yaml: root: color: any is not a value that CSS ha
 const BY_HAND = (line) => `recipes/${ID}.yaml: ${line} is written by hand. Link the catalog value that says the same. When there is none, name the missing value to Daniel.`;
 // The line of the root part in the card of panel(), where a test writes its values.
 const ROOT_LINE = panel().split('\n').findIndex((line) => line.startsWith('    root:')) + 1;
-// check:typed-values runs before check:landing, so a value typed on a card is named there, with its line.
+// A value typed on a card is named two times: by check:typed-values with its line, then by check:landing (BY_HAND).
 const TYPED = (field, value, takes) => `recipes/${ID}.yaml:${ROOT_LINE}: fixed > anatomy > root > ${field}: ${value} is typed by hand. ${field} takes one link, one shape or ${takes}`;
 const NEW = `recipes/${ID}.yaml: ${ID} is new to the design system, and it has no yes from Daniel. Ask him. Then add his answer to ${allowances}: ` +
   `{ "component": "${ID}", "words": "<what Daniel said>", "date": "YYYY-MM-DD" }.`;
@@ -94,7 +94,8 @@ for (const [name, files, ...expected] of [
   // The link fits height, so no check before check:landing refuses it. A number with no unit is not a height.
   ['a value that CSS does not have is refused', { ...card(NO_UNIT), ...yes() }, NOT_CSS.replace('color: any', 'height: {base.ratio.fraction-0-56}')],
   ['a design value written by hand is refused', { ...card('padding: 13px, opacity: 0.37'), ...yes() },
-    TYPED('padding', '13px', 'no plain word'), TYPED('opacity', '0.37', 'no plain word')],
+    TYPED('padding', '13px', 'no plain word'), TYPED('opacity', '0.37', 'no plain word'),
+    BY_HAND('fixed anatomy root padding: 13px'), BY_HAND('fixed anatomy root opacity: 0.37')],
   ['a component that is new, without a yes, is refused', card(), NEW],
 ]) {
   test(`check:catalog, as GitHub runs it: ${name}`, () => {
@@ -119,11 +120,13 @@ test('check:catalog, as GitHub runs it: a value typed into a recipe of the repos
   assert.ok(line, 'the test changed nothing in recipes/defaults.yaml');
   const folder = candidate({ 'recipes/defaults.yaml': changed });
   const { status, text } = said(spawnSync('npm', ['run', 'check:catalog', '--', '--candidate', folder, '--base', 'HEAD', '--git-root', base], {
-    cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
+    cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: { ...process.env, CAELOS_CHECK_ENGINE_SKIP: 'this test is about the cards' },
   }));
   assert.equal(status, 1, text);
-  assert.deepEqual(linesAbout(text),
-    [`recipes/defaults.yaml:${line}: spacing > margin: 3px is typed by hand. margin takes one link, one shape or no plain word`]);
+  assert.deepEqual(linesAbout(text), [
+    `recipes/defaults.yaml:${line}: spacing > margin: 3px is typed by hand. margin takes one link, one shape or no plain word`,
+    BY_HAND('defaults spacing margin: 3px').replace(`${ID}.yaml`, 'defaults.yaml'),
+  ]);
 });
 
 // ---------------------------------------------------------------- values that CSS does not have
