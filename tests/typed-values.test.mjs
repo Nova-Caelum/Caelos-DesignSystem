@@ -34,7 +34,7 @@ function folder(t, files) {
   const directory = path.join(top, 'recipes');
   mkdirSync(directory);
   symlinkSync(path.join(root, 'token_catalog'), path.join(top, 'token_catalog'));
-  for (const name of ['css-properties.txt', 'shapes.yaml']) {
+  for (const name of ['css-properties.yaml', 'shapes.yaml']) {
     copyFileSync(path.join(root, 'recipes', name), path.join(directory, name));
   }
   writeFileSync(path.join(directory, 'field-words.yaml'), WORDS);

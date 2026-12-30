@@ -46,7 +46,7 @@ Each step beats the steps before it.
 - Looks and layout use CSS names. `accessibility` uses W3C ARIA names. Any name from those two lists is allowed.
 - A part name under `accessibility` means the words that the part shows now, in the copy that shows.
 - `role` says what the thing is. `button` is pressed, `switch` is on or off, `textbox` is a field that people type in. What a person types is not a slot. It belongs to the app.
-- Every other word must be in `words.csv`, with the published format it comes from. When a new component needs a new name for a part or a prop, add the word there first. A word that no published format has needs Daniel's yes.
+- Every other word must be in `words.yaml`, with the published format it comes from. When a new component needs a new name for a part or a prop, add the word there first. A word that no published format has needs Daniel's yes.
 
 ## Behavior
 - `behavior` is plain sentences. They do not turn into code by script. An agent writes the code, and a test must check each sentence.

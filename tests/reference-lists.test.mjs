@@ -2,15 +2,13 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { LISTS, OLDER_LISTS } from '../atelier-engine/lib/recipe.mjs';
+import { LISTS } from '../atelier-engine/lib/recipe.mjs';
 
-const { stringify } = createRequire(import.meta.url)('yaml');
 const root = fileURLToPath(new URL('..', import.meta.url));
 const checker = path.join(root, 'scripts/check-cards.mjs');
 const HEADER = '# For a test. Daniel changes this list.\n';
@@ -29,7 +27,6 @@ function repository(t) {
     file,
     read: (name) => readFileSync(file(name), 'utf8'),
     write: (name, text) => writeFileSync(file(name), text),
-    remove: (name) => rmSync(file(name)),
     run: () => {
       const result = spawnSync(process.execPath, [checker, '--candidate', cwd, '--git-root', cwd, '--base', 'HEAD'], { encoding: 'utf8' });
       return `${result.stdout}${result.stderr}`.split('\n');
@@ -43,7 +40,7 @@ const refuses = (repo, start, text) => {
 const withoutHeader = (text) => text.replace(/^(?:#.*\n|\n)+/, '');
 
 test('each YAML list needs the comment at the top, the name of who can change it, and headings', (t) => {
-  for (const name of LISTS.filter((list) => existsSync(path.join(root, 'recipes', list)))) {
+  for (const name of LISTS) {
     const repo = repository(t);
     const bare = withoutHeader(repo.read(name));
     repo.write(name, bare);
@@ -73,39 +70,21 @@ test('a file of looks that is empty, or that holds a line and no look, is named'
   }
 });
 
-// Until the four older files are gone.
-test('a word of our own that is on two rows of words.csv needs a yes, in each order of the rows', { skip: !existsSync(path.join(root, 'recipes/words.csv')) }, (t) => {
+test('a word says where it is used, its source and its status, so that a word of our own is always seen', (t) => {
   const repo = repository(t);
-  const before = repo.read('words.csv');
-  for (const rows of [['ours: new', 'W3C'], ['W3C', 'ours: new']]) {
-    repo.write('words.csv', `${before}${rows.map((status) => `zzword,part,x,${status}\n`).join('')}`);
-    refuses(repo, 'recipes/words.csv:', '"zzword" is a word of our own');
+  const before = repo.read('words.yaml');
+  const line = before.split('\n').length;
+  for (const about of ['"ours: new"', '[part, x, "ours: new"]', '{ where: part, source: x, Status: "ours: new" }', '{ where: part, source: x }',
+    '{ where: part, source: x, status: [ours] }', '{ where: part, source: x, status: "" }', '{ where: part, source: x, status: standard, note: ours }',
+    '{ where: part, source: x, status: our own }', '']) {
+    repo.write('words.yaml', `${before}  zzword: ${about}\n`);
+    refuses(repo, `recipes/words.yaml:${line}: `, 'zzword: write the entry as');
   }
 });
 
-for (const [name, older] of [...OLDER_LISTS].filter(([, { file }]) => existsSync(path.join(root, 'recipes', file)))) {
-  test(`${older.file} becomes ${name} with the same entries, and one of the two is there`, (t) => {
-    const repo = repository(t);
-    const data = older.read(repo.read(older.file));
-    repo.write(name, HEADER + stringify(data));
-    refuses(repo, `recipes/${older.file}:1: `, `the same list is in ${name}`);
-    repo.remove(older.file);
-    assert.deepEqual(repo.run().filter((line) => line.startsWith('recipes/')), []);
-    repo.remove(name);
-    refuses(repo, `recipes/${older.file}: `, 'this file of the format is missing');
-  });
-}
-
-for (const name of ['aria-names.yaml', 'css-properties.yaml'].filter((list) => !existsSync(path.join(root, 'recipes', list)))) {
-  test(`${name} with one entry more, one less or another order is refused`, (t) => {
-    const older = OLDER_LISTS.get(name);
-    for (const change of [(all) => [...all, 'zz'], (all) => all.slice(0, -1), (all) => [all[1], all[0], ...all.slice(2)]]) {
-      const repo = repository(t);
-      const data = older.read(repo.read(older.file));
-      const [heading] = Object.keys(data);
-      repo.write(name, HEADER + stringify({ ...data, [heading]: change(data[heading]) }));
-      repo.remove(older.file);
-      refuses(repo, `recipes/${name}:1: `, `the entries are not the same as in recipes/${older.file}`);
-    }
-  });
-}
+test('recipes/README.md names the lists that the code knows, and no other', () => {
+  const line = readFileSync(path.join(root, 'recipes/README.md'), 'utf8').split('\n').find((text) => text.startsWith('- The lists are '));
+  const [names] = line.split('. All of them must be there.');
+  assert.deepEqual([...names.matchAll(/`([^`]+)`/g)].map(([, name]) => name).sort(), [...LISTS].sort());
+  assert.deepEqual(LISTS.filter((name) => !existsSync(path.join(root, 'recipes', name))), []);
+});

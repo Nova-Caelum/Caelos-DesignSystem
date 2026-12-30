@@ -1,0 +1,184 @@
+# Each line of the shared pieces, the looks and the defaults. Read by atelier-engine/lib/recipe.mjs.
+# One such line can change many cards, so a line that is added or removed there is also added or removed here.
+# Anyone can change this list, together with the piece.
+
+pieces:
+  controls.shared.input.cloud:
+    - description
+    - id
+    - "styles > ::before > background-image"
+    - "styles > ::before > border-radius"
+    - "styles > ::before > content"
+    - "styles > ::before > inset"
+    - "styles > ::before > opacity"
+    - "styles > ::before > pointer-events"
+    - "styles > ::before > position"
+    - "styles > ::before > z-index"
+    - "styles > background-color"
+    - "styles > background-image"
+    - "styles > isolation"
+    - "styles > position"
+    - tier
+  controls.shared.input.cloud-focus:
+    - description
+    - id
+    - "styles > ::before > opacity"
+    - tier
+  controls.shared.input.cloud-hover:
+    - description
+    - id
+    - "styles > ::before > opacity"
+    - tier
+  defaults:
+    - "behavior > cursor"
+    - "behavior > keyboard > Enter"
+    - "behavior > keyboard > Space"
+    - motion
+    - rules
+    - "spacing > box-sizing"
+    - "spacing > display"
+    - "spacing > gap"
+    - "spacing > margin"
+    - "spacing > padding"
+    - "states > disabled > description"
+    - "states > disabled > trigger"
+    - "states > focus > description"
+    - "states > focus > trigger"
+    - "states > hover > description"
+    - "states > hover > trigger"
+    - "states > precedence"
+    - "states > pressed > description"
+    - "states > pressed > trigger"
+    - "states > selected > description"
+    - "states > selected > trigger"
+    - "states > success > description"
+    - "states > success > trigger"
+    - "surface > backdrop-filter"
+    - "surface > background-color"
+    - "surface > background-image"
+    - "surface > border"
+    - "surface > box-shadow"
+    - "surface > outline"
+    - "text > color"
+    - "text > font-family"
+    - "text > font-size"
+    - "text > font-weight"
+    - "text > letter-spacing"
+    - "text > line-height"
+    - "text > text-decoration-line"
+    - "text > text-shadow"
+    - "text > word-spacing"
+  overlays.shared.alert:
+    - description
+    - id
+    - "styles > border"
+    - "styles > border-radius"
+    - "styles > padding"
+    - "styles > width"
+    - tier
+  primitives.shared.glass:
+    - description
+    - id
+    - "needs-from-host > overlap"
+    - "styles > @media (prefers-reduced-transparency: reduce) > backdrop-filter"
+    - "styles > @media (prefers-reduced-transparency: reduce) > background-color"
+    - "styles > @media (prefers-reduced-transparency: reduce) > background-image"
+    - "styles > @supports not (backdrop-filter: none) > backdrop-filter"
+    - "styles > @supports not (backdrop-filter: none) > background-color"
+    - "styles > @supports not (backdrop-filter: none) > background-image"
+    - "styles > backdrop-filter"
+    - "styles > background-color"
+    - "styles > background-image"
+    - tier
+  primitives.shared.layerStyles.accent-engaged:
+    - "look > background-color"
+    - "look > background-image"
+    - "look > box-shadow"
+    - "look > color"
+    - "look > text-shadow"
+  primitives.shared.layerStyles.accent-pressed:
+    - "look > background-color"
+    - "look > background-image"
+    - "look > box-shadow"
+    - "look > color"
+  primitives.shared.layerStyles.accent-rest:
+    - "look > background-color"
+    - "look > background-image"
+    - "look > box-shadow"
+    - "look > color"
+    - "look > text-shadow"
+  primitives.shared.layerStyles.accent-success:
+    - "look > background-color"
+    - "look > color"
+  primitives.shared.layerStyles.cloud-engaged:
+    - "look > background-color"
+    - "look > background-image"
+    - "look > box-shadow"
+    - "look > color"
+  primitives.shared.layerStyles.cloud-rest:
+    - "look > background-color"
+    - "look > background-image"
+    - "look > color"
+  primitives.shared.layerStyles.cloud-success:
+    - "look > background-color"
+    - "look > background-image"
+    - "look > color"
+  primitives.shared.layerStyles.danger-engaged:
+    - "look > background-color"
+    - "look > border-color"
+    - "look > box-shadow"
+    - "look > color"
+  primitives.shared.layerStyles.danger-rest:
+    - "look > background-color"
+    - "look > color"
+  primitives.shared.layerStyles.glass-pressed:
+    - "look > color"
+    - "look > layerStyle"
+  primitives.shared.layerStyles.highlight-engaged:
+    - "look > color"
+    - "look > layerStyle"
+  primitives.shared.layerStyles.highlight-pressed:
+    - "look > color"
+  primitives.shared.layerStyles.ink-disabled:
+    - "look > color"
+  primitives.shared.layerStyles.ink-engaged:
+    - "look > color"
+    - "look > text-shadow"
+  primitives.shared.layerStyles.ink-pressed:
+    - "look > color"
+    - "look > text-decoration-line"
+  primitives.shared.layerStyles.ink-rest:
+    - "look > color"
+  primitives.shared.layerStyles.ink-success:
+    - "look > color"
+  primitives.shared.layerStyles.surface-disabled:
+    - "look > background-color"
+    - "look > color"
+  primitives.shared.menuFeather:
+    - description
+    - id
+    - "styles > ::before > background-image"
+    - "styles > ::before > border-radius"
+    - "styles > ::before > content"
+    - "styles > ::before > filter"
+    - "styles > ::before > inset"
+    - "styles > ::before > pointer-events"
+    - "styles > ::before > position"
+    - "styles > ::before > z-index"
+    - "styles > isolation"
+    - "styles > position"
+    - tier
+  primitives.shared.surface.command:
+    - description
+    - id
+    - "styles > background-color"
+    - "styles > border-radius"
+    - "styles > color"
+    - "styles > font-family"
+    - "styles > font-size"
+    - "styles > max-width"
+    - "styles > overflow-wrap"
+    - "styles > padding"
+    - "styles > white-space"
+    - "styles > width"
+    - tier
