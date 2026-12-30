@@ -359,5 +359,87 @@
       "drawings": {},
       "values": "beadc03db524a5c837c0f6a138fb4734b792c66d0c05a0cb970ae9afa8beb08f"
     }
+  },
+  {
+    "card": "controls.shared.button",
+    "platform": "desktop",
+    "lifecycle": "promoted",
+    "date": "2026-12-29",
+    "words": "My sign-off for the Button in the new recipe format: Button = pr269, Answer Button = pr269.\n\nbutton sign off confirmed",
+    "agent": "chief-pm",
+    "session": "42364791-8a2d-4513-be90-cb675839c378",
+    "commit": "42a5a8a453c4fd88f932f67ddc75b57cf23b50c0",
+    "pull_request": "https://github.com/Nova-Caelum/Caelos-DesignSystem/pull/269",
+    "evidence": [
+      {
+        "where": "AgentSecretBase/workspace/caelos-launch/component-systemization/build/canon/ButtonNewFormat_SignOff_2026-12-29.html",
+        "shows": "Daniel saw the two cards on this page at d033aaa127c174ee8d34f7f932bd5328c2c7d67c (pull request 269)"
+      },
+      {
+        "where": "https://github.com/Nova-Caelum/Caelos-DesignSystem/compare/d033aaa127c174ee8d34f7f932bd5328c2c7d67c..42a5a8a453c4fd88f932f67ddc75b57cf23b50c0",
+        "shows": "both card files and all built files are byte-identical between d033aaa and 42a5a8a (git diff is empty for those paths)"
+      },
+      {
+        "where": "AgentSecretBase/workspace/caelos-launch/component-systemization/misc/daniel-picks.json",
+        "shows": "his sign-off words, key button_new_format_signoff_2026_12_29"
+      },
+      {
+        "where": "AgentSecretBase/workspace/caelos-launch/component-systemization/BUILD_LEDGER.md",
+        "shows": "Daniel accepted the record on main's commit on 2026-12-29: 'the main, your recommendation is acceptable.' (section: 2026-12-29, CTO: Daniel's decision on the Button sign-off record, and the record's evidence)"
+      }
+    ],
+    "fingerprint": {
+      "card": "e862fc61bc495e19dbd2b8aa97cfbeda12b29b14cd0edbc7a84101c50ddb22fd",
+      "files": {
+        "generated/components/desktop/Button.css": "67791edcc4e9b04fe61a772bf9c5da48f674bd14589466512a66fcab3787f929",
+        "generated/components/desktop/Button.tsx": "eb2dfb47e178fa820b37070b20845fb5b5d7ec81f2202c3f0e0f90d53a09914b",
+        "generated/components/desktop/Icon.css": "5c1669d21188e57ad290465123cff28f9d9ca11915b0061c39078660b57282a6",
+        "generated/components/desktop/Icon.tsx": "48a092f8bb11c503c606534cc7b6fe2cae058955e4b13332eead64841d7a3152"
+      },
+      "drawings": {},
+      "values": "f93ddfa9af5445c9816676555d6d5a83cb277a8024b908783862653b7b945d8f"
+    }
+  },
+  {
+    "card": "controls.shared.button-answer",
+    "platform": "desktop",
+    "lifecycle": "promoted",
+    "date": "2026-12-29",
+    "words": "My sign-off for the Button in the new recipe format: Button = pr269, Answer Button = pr269.\n\nbutton sign off confirmed",
+    "agent": "chief-pm",
+    "session": "42364791-8a2d-4513-be90-cb675839c378",
+    "commit": "42a5a8a453c4fd88f932f67ddc75b57cf23b50c0",
+    "pull_request": "https://github.com/Nova-Caelum/Caelos-DesignSystem/pull/269",
+    "evidence": [
+      {
+        "where": "AgentSecretBase/workspace/caelos-launch/component-systemization/build/canon/ButtonNewFormat_SignOff_2026-12-29.html",
+        "shows": "Daniel saw the two cards on this page at d033aaa127c174ee8d34f7f932bd5328c2c7d67c (pull request 269)"
+      },
+      {
+        "where": "https://github.com/Nova-Caelum/Caelos-DesignSystem/compare/d033aaa127c174ee8d34f7f932bd5328c2c7d67c..42a5a8a453c4fd88f932f67ddc75b57cf23b50c0",
+        "shows": "both card files and all built files are byte-identical between d033aaa and 42a5a8a (git diff is empty for those paths)"
+      },
+      {
+        "where": "AgentSecretBase/workspace/caelos-launch/component-systemization/misc/daniel-picks.json",
+        "shows": "his sign-off words, key button_new_format_signoff_2026_12_29"
+      },
+      {
+        "where": "AgentSecretBase/workspace/caelos-launch/component-systemization/BUILD_LEDGER.md",
+        "shows": "Daniel accepted the record on main's commit on 2026-12-29: 'the main, your recommendation is acceptable.' (section: 2026-12-29, CTO: Daniel's decision on the Button sign-off record, and the record's evidence)"
+      }
+    ],
+    "fingerprint": {
+      "card": "fc4c23524879fb080d7df32b190c3c46cf59f5f668a0cbaba7d7cb4af0f6a2e0",
+      "files": {
+        "generated/components/desktop/ButtonAnswer.css": "445b089a41ba40112b8de1f2e0f1b9fa8dc06794946f81e85e669417fd1e9cbb",
+        "generated/components/desktop/ButtonAnswer.tsx": "900bdc2ad10c77b932956cc73cbd8308c62dd43fc74d5c6dbcd98b36b70310ca",
+        "generated/components/desktop/Icon.css": "5c1669d21188e57ad290465123cff28f9d9ca11915b0061c39078660b57282a6",
+        "generated/components/desktop/Icon.tsx": "48a092f8bb11c503c606534cc7b6fe2cae058955e4b13332eead64841d7a3152"
+      },
+      "drawings": {
+        "Check": "4c2f538449f6c4cc615de78ecdf00036ae2353b235e2b9b7c5df090d0688f8e0"
+      },
+      "values": "3f2cead449a14cc91a51a1c63bf6e64676b3ad52bbe7a0d743b730d73526f3e2"
+    }
   }
 ]

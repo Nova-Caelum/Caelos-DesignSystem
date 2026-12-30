@@ -85,7 +85,7 @@ for (const [name, from, to, ...expected] of [
   ['a misspelled section', 'behavior:', 'behaviour:', /behaviour: not a word in our list\. Did you mean behavior\? .*A new word needs Daniel's yes/],
   ['a look that does not exist', 'layerStyles.cloud-rest ', 'layerStyles.cloud-rust ', /no recipe named primitives\.shared\.layerStyles\.cloud-rust\. Did you mean primitives\.shared\.layerStyles\.cloud-rest/],
   ['a platform that does not exist', 'platform: shared', 'platform: tablet', /platform: tablet is not a platform\. platform: write desktop, mobile or shared\. If you do not know which, ask Daniel/],
-  ['a lifecycle that does not exist', 'lifecycle: draft', 'lifecycle: banana', /lifecycle: banana is not one of draft, promoted/],
+  ['a lifecycle that does not exist', /^lifecycle: \w+/m, 'lifecycle: banana', /lifecycle: banana is not one of draft, promoted/],
   ['no platform', 'platform: shared\n', '', /platform: missing\. Every card has all of its lines/],
 ]) {
   test(`${name} is refused with the next step`, (t) => {
@@ -394,7 +394,7 @@ const words = 'recipes/words.csv';
 const allowed = 'recipes/allowed.yaml';
 const rewrite = (fixture, name, from, to) => {
   const text = readFileSync(fixture.file(name), 'utf8');
-  assert.ok(text.includes(from), `${name} holds ${from}`);
+  assert.ok(from instanceof RegExp ? from.test(text) : text.includes(from), `${name} holds ${from}`);
   writeFileSync(fixture.file(name), text.replace(from, to));
 };
 const allowing = (entries) => ({ before: (base) => base.write(allowances, `${JSON.stringify(entries)}\n`) });
