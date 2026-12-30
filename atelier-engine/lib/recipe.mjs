@@ -27,6 +27,8 @@ export const ARIA_NAMES = 'aria-names.yaml';
 export const CSS_NAMES = 'css-properties.yaml';
 // The reference lists. A new list gets its name here and in recipes/README.md, and takes the layout of listFaults.
 export const LISTS = [DEFAULTS, SHAPES, WORD_LIST, SCOPES, ALLOWED, PIECES, WORDS, ARIA_NAMES, CSS_NAMES];
+// The lists that are names only: no link and no value of a card is in them.
+export const NAMES = [PIECES, WORDS, ARIA_NAMES, CSS_NAMES];
 // The lines a shared piece may hold. A piece is not a second way to write a component.
 const PIECE = ['id', 'description', 'tier', 'styles', 'needs-from-host'];
 
@@ -495,45 +497,12 @@ function listFaults(text, parsed) {
   return faults;
 }
 
-const lineList = (text) => text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-// The four lists that are not YAML on main yet: the older file of each, and what it holds in the layout of the new one.
-export const OLDER_LISTS = new Map([
-  [WORDS, { file: 'words.csv', read: (text) => {
-    const words = {};
-    // A word on two rows is ours when one of them says so. In YAML the same word twice cannot be read.
-    for (const row of csvRows(text).slice(1)) {
-      if (!/^\s*ours/i.test(words[row[0]]?.status)) words[row[0]] = { where: row[1], source: row[2], status: row.at(-1) };
-    }
-    return { words };
-  } }],
-  [PIECES, { file: 'pieces.csv', read: (text) => {
-    const pieces = {};
-    for (const [piece, line] of csvRows(text).slice(1)) (pieces[piece] ??= []).push(line);
-    return { pieces };
-  } }],
-  [ARIA_NAMES, { file: 'aria-names.txt', read: (text) => ({
-    names: lineList(text).filter((line) => !line.startsWith('role ')),
-    roles: lineList(text).filter((line) => line.startsWith('role ')).map((line) => line.slice('role '.length)),
-  }) }],
-  [CSS_NAMES, { file: 'css-properties.txt', read: (text) => ({ properties: lineList(text) }) }],
-]);
-
-// One of those four lists, from its YAML file or else from the older one. `textOf` gives the text of a file, or nothing.
-export function readList(name, textOf) {
-  const text = textOf(name);
-  if (typeof text === 'string') {
-    const parsed = parseYaml(text);
-    return { file: name, text, parsed, data: parsed.data };
-  }
-  const older = OLDER_LISTS.get(name);
-  const olderText = textOf(older.file);
-  return typeof olderText === 'string' ? { file: older.file, text: olderText, data: older.read(olderText) } : undefined;
-}
-const plainFile = (folder) => (name) => {
+// What a list holds: a map of its headings. Empty when the file is not there or cannot be read, which has its own message.
+function readList(folder, name) {
   const file = path.join(folder, name);
-  return lstatSync(file, { throwIfNoEntry: false })?.isFile() ? readFileSync(file, 'utf8') : undefined;
-};
-export const cssNames = (folder) => new Set(list(or(readList(CSS_NAMES, plainFile(folder))?.data?.properties, [])));
+  return lstatSync(file, { throwIfNoEntry: false })?.isFile() ? or(parseYaml(readFileSync(file, 'utf8')).data, {}) : {};
+}
+export const cssNames = (folder) => new Set(list(or(readList(folder, CSS_NAMES).properties, [])));
 
 // Follow a link to the foundation value that it stands for. Null when it is more than one link, or has a number of its own.
 export function foundation(link, values) {
@@ -750,7 +719,7 @@ function* targets(object, steps = []) {
   }
 }
 
-// The name of every line in a look, a piece or the defaults, as the list of the pieces writes it.
+// The name of every line in a look, a piece or the defaults, as pieces.yaml writes it.
 function* lineNames(object, prefix = '', steps = []) {
   for (const [name, item] of Object.entries(object)) {
     const line = `${prefix} > ${name}`.replace(/^[ >]+/, '');
@@ -804,7 +773,7 @@ function follow(id, source, opened, out, at, from) {
     const now = new Map(lineNames(object));
     const approved = context.pieceLines.get(id) ?? new Set();
     for (const line of [...approved].filter((name) => !now.has(name)).sort()) say(`the line "${line}" is gone`, line.split(' > '));
-    for (const line of [...now.keys()].filter((name) => !approved.has(name)).sort()) say(`the line "${line}" is new, and is not in pieces.csv`, now.get(line));
+    for (const line of [...now.keys()].filter((name) => !approved.has(name)).sort()) say(`the line "${line}" is new, and is not in pieces.yaml`, now.get(line));
     if (has(object, 'look')) {
       if (!has(or(object.look, {}), 'color')) say('the look does not say its colour', ['look', 'color']);
     } else if (id !== 'defaults') {
@@ -897,26 +866,6 @@ export function unusedValues(source) {
 
 // ---------------------------------------------------------------- the folder
 
-export function csvRows(text) {
-  const rows = [[]];
-  let cell = '';
-  let quoted = false;
-  for (let index = 0; index < text.length; index += 1) {
-    const character = text[index];
-    if (quoted) {
-      if (character !== '"') cell += character;
-      else if (text[index + 1] === '"') { cell += '"'; index += 1; } else quoted = false;
-    } else if (character === '"') quoted = true;
-    else if (character === ',') { rows.at(-1).push(cell); cell = ''; } else if (character === '\n') {
-      rows.at(-1).push(cell);
-      rows.push([]);
-      cell = '';
-    } else if (character !== '\r') cell += character;
-  }
-  if (cell || rows.at(-1).length) rows.at(-1).push(cell);
-  return rows.filter((row) => row.length);
-}
-
 // A card has `fixed` and a shared piece has `styles`. Anything else is read as a card, so that its faults are named.
 export function kindOf(file, data) {
   if (file === DEFAULTS) return 'defaults';
@@ -988,7 +937,6 @@ export function loadRecipes(folder, { catalog = loadCatalog(path.join(folder, '.
     const file = entry.name;
     if (file === '.DS_Store' || file === README) continue;
     if (!entry.isFile()) { report(file, `${entry.isSymbolicLink() ? 'a symlink' : 'a folder'} is not allowed in the recipes folder`); continue; }
-    if ([...OLDER_LISTS.values()].some((older) => older.file === file)) continue;
     if (!file.endsWith('.yaml')) {
       report(file, `not part of the recipe format; a card is one YAML file named <id>.yaml, and a list is YAML too. ${LAYOUT}`, WHOLE_FILE);
       continue;
@@ -999,7 +947,7 @@ export function loadRecipes(folder, { catalog = loadCatalog(path.join(folder, '.
     // The book of shapes and the value checker name what is wrong inside these two.
     if (file === SHAPES || file === WORD_LIST) continue;
     if (parsed.problems.length) { parsed.problems.forEach((message, index) => report(file, message, { line: parsed.problemLines[index] })); continue; }
-    if (OLDER_LISTS.has(file)) continue;
+    if (NAMES.includes(file)) continue;
     texts.set(file, parsed);
     const data = expandShapes(parsed.data, book, (message, steps) => report(file, message, { line: parsed.lineAt(steps) }, true));
     const kind = kindOf(file, data);
@@ -1019,27 +967,21 @@ export function loadRecipes(folder, { catalog = loadCatalog(path.join(folder, '.
   }
   for (const name of book.shapes.keys()) if (!book.used.has(name) && !problems.length) report(SHAPES, `${name}: no recipe uses this shape`, { line: book.lineOf(name) });
   if (entries.length) {
-    const present = (name) => entries.some((entry) => entry.name === name);
-    for (const file of [README, DEFAULTS, ALLOWED, SCOPES]) if (!present(file)) report(file, 'this file of the format is missing');
-    for (const [file, older] of OLDER_LISTS) {
-      if (present(file) && present(older.file)) report(older.file, `the same list is in ${file}. Take this file away`, WHOLE_FILE);
-      if (!present(file) && !present(older.file)) report(older.file, 'this file of the format is missing');
-    }
+    for (const file of [README, DEFAULTS, ALLOWED, SCOPES, ...NAMES]) if (!entries.some((entry) => entry.name === file)) report(file, 'this file of the format is missing');
   }
 
-  const listed = (name) => or(readList(name, plainFile(folder))?.data, {});
-  const aria = listed(ARIA_NAMES);
+  const aria = readList(folder, ARIA_NAMES);
   const entryIds = [...catalog.groups].filter((name) => name.split('.').length === 3);
   const context = {
     cards,
     styles: new Set([...looks.keys(), ...pieces.keys()]),
     recipeIds: new Set([...cards.keys(), ...pieces.keys(), ...entryIds]),
-    words: new Set(Object.keys(or(listed(WORDS).words, {}))),
+    words: new Set(Object.keys(or(readList(folder, WORDS).words, {}))),
     css: book.css,
     aria: new Set([...list(or(aria.names, [])), ...list(or(aria.roles, [])).map((role) => `role ${role}`)]),
     glyphs: catalog.glyphs,
     groups: catalog.groups,
-    pieceLines: new Map(Object.entries(or(listed(PIECES).pieces, {})).map(([piece, lines]) => [piece, new Set(list(lines))])),
+    pieceLines: new Map(Object.entries(or(readList(folder, PIECES).pieces, {})).map(([piece, lines]) => [piece, new Set(list(lines))])),
     owed,
     outside,
     byHand,

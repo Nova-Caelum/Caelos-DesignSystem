@@ -9,8 +9,8 @@ import { fileURLToPath } from 'node:url';
 
 import { PLATFORMS, serves } from '../atelier-engine/lib/catalog-platform.mjs';
 import {
-  ARIA_NAMES, CARD_LINES, CSS_NAMES, cssNames, foundation, LISTS, loadCatalog, loadRecipes, OLDER_LISTS, parseYaml, readList, SHAPES,
-  WHOLE_FILE, WORD_LIST, WORDS,
+  ARIA_NAMES, CARD_LINES, CSS_NAMES, cssNames, foundation, LISTS, loadCatalog, loadRecipes, parseYaml, SHAPES, WHOLE_FILE,
+  WORD_LIST, WORDS,
 } from '../atelier-engine/lib/recipe.mjs';
 import {
   baseTree, createContext, guardBaseNone, object, options, readCandidateJson, readTreeJson, schemaFile, treeFiles,
@@ -21,12 +21,10 @@ const olderFile = `${catalog}/older-recipes.json`;
 export const allowancesFile = `${catalog}/card-rules.exceptions.json`;
 const notBuiltFile = `${catalog}/cards-not-built.json`;
 const readmeFile = 'recipes/README.md';
-const wordsFile = 'recipes/words.csv';
+const wordsFile = `recipes/${WORDS}`;
 const allowedFile = 'recipes/allowed.yaml';
 const scopesFile = 'recipes/scopes.yaml';
-// The two rule files that still have an older file on main, and that file.
-const olderRules = new Map([ARIA_NAMES, CSS_NAMES].map((name) => [`recipes/${OLDER_LISTS.get(name).file}`, name]));
-const ruleFiles = [readmeFile, ...olderRules.keys(), `recipes/${ARIA_NAMES}`, `recipes/${CSS_NAMES}`, scopesFile,
+const ruleFiles = [readmeFile, `recipes/${ARIA_NAMES}`, `recipes/${CSS_NAMES}`, scopesFile,
   `recipes/${SHAPES}`, `recipes/${WORD_LIST}`];
 const rules = 'The rules are in recipes/README.md.';
 
@@ -290,11 +288,8 @@ const ruleText = (file, bytes) => {
 };
 
 // The words that no published format has: their status starts with "ours".
-const ownWords = (words) => new Set(Object.entries(words?.data?.words ?? {})
+const ownWords = ({ data }) => new Set(Object.entries(data?.words ?? {})
   .filter(([, about]) => /^\s*ours/i.test(about?.status)).map(([word]) => word));
-// The line of a word. In the older file a word is the first cell of its line.
-const wordLine = ({ parsed, text }, word) => (parsed ? parsed.lineAt(['words', word])
-  : text.split('\n').findIndex((line, at) => at > 0 && line.split(',')[0].replaceAll('"', '') === word) + 1);
 
 // The lines that `others` does not have. The same line twice counts twice.
 export function missing(lines, others) {
@@ -330,19 +325,7 @@ function checkAgainstBase({ context, tree, atBase }, errors) {
     ? parseAllowances(readTreeJson(allowancesFile, tree, context), `${allowancesFile} at base ${tree}`) : [];
   const ask = `Ask Daniel, then merge an entry in ${allowancesFile} first:`;
 
-  // A list from the folder of the base or of the candidate.
-  const listAtBase = (name) => readList(name, (file) => (atBase.has(`recipes/${file}`) ? old(`recipes/${file}`).toString('utf8') : undefined));
-  const listNow = (name) => readList(name, (file) => (isFile(`recipes/${file}`) ? current(`recipes/${file}`).toString('utf8') : undefined));
-
   for (const file of ruleFiles.filter((name) => atBase.has(name))) {
-    // A list becomes YAML with the same entries in the same order. That is no change of a rule.
-    const name = olderRules.get(file);
-    if (name && !present(file) && isFile(`recipes/${name}`)) {
-      if (!isDeepStrictEqual(listNow(name).data, listAtBase(name).data)) {
-        errors.push(`recipes/${name}:${WHOLE_FILE.line}: the entries are not the same as in ${file}, which it replaces. Write the same entries in the same order (${WHOLE_FILE.near})`);
-      }
-      continue;
-    }
     if (!isFile(file)) {
       errors.push(`${file}: the rule file is missing; restore it`);
       continue;
@@ -357,13 +340,12 @@ function checkAgainstBase({ context, tree, atBase }, errors) {
     }
   }
 
-  const wordsAtBase = listAtBase(WORDS);
-  const wordsNow = listNow(WORDS);
-  if (wordsAtBase && wordsNow) {
-    const before = ownWords(wordsAtBase);
-    for (const word of ownWords(wordsNow)) {
+  if (atBase.has(wordsFile) && isFile(wordsFile)) {
+    const before = ownWords(parseYaml(old(wordsFile).toString('utf8')));
+    const now = parseYaml(current(wordsFile).toString('utf8'));
+    for (const word of ownWords(now)) {
       if (!before.has(word) && !allowed.some((entry) => entry.word === word)) {
-        errors.push(`recipes/${wordsNow.file}:${wordLine(wordsNow, word)}: "${word}" is a word of our own, which needs Daniel's yes. ${ask} ` +
+        errors.push(`${wordsFile}:${now.lineAt(['words', word])}: "${word}" is a word of our own, which needs Daniel's yes. ${ask} ` +
           `{"word": "${word}", "words": "...", "date": "YYYY-MM-DD"}`);
       }
     }
@@ -456,7 +438,7 @@ function undecidedLines(folder) {
 const STEPS = [
   [/([^\s:]+):? (?:is )?not a word in our list$/, ([, word], { context }) => `${nearest(word, [...CARD_LINES, ...context.words])} ` +
     `The lines of a card are in recipes/README.md; the words for its parts, slots and props are in ${wordsFile}. Use one of those. A new word needs Daniel's yes`],
-  [/([^\s:]+) is not a CSS name$/, ([, word], { context }) => `${nearest(word, context.css)} Use a property from recipes/css-properties.txt`],
+  [/([^\s:]+) is not a CSS name$/, ([, word], { context }) => `${nearest(word, context.css)} Use a property from recipes/css-properties.yaml`],
   [/no value named (\S+)$/, ([, name], { catalog: { values } }) => `${nearest(name, values.keys())} Link a value that ${catalog}/ has. ` +
     'If none is right, do not make one up: name the missing value to Daniel'],
   [/no recipe named (\S+)$/, ([, name], { context }) => `${nearest(name, [...context.recipeIds, ...context.styles])} ` +
@@ -464,15 +446,15 @@ const STEPS = [
   [/glyph (\S+) is not in the catalog$/, ([, name], { context }) => `${nearest(name, context.glyphs)} The glyphs are in assets/icons/manifest.json`],
   [/: contains (\S+), which is not a part$/, () => '. Each name under contains needs its own part under anatomy. Correct the name, or add the part'],
   [/part \S+: in no other part$/, () => '. Every part but root is named under contains of exactly one part'],
-  [/is not a W3C (?:role|ARIA name)$/, () => '. Use a name from recipes/aria-names.txt'],
+  [/is not a W3C (?:role|ARIA name)$/, () => '. Use a name from recipes/aria-names.yaml'],
   [/^this file of the format is missing$/, () => '. Restore it. When you did not take it away, the branch is old: bring the branch up to date with main'],
   [/: missing$/, () => '. Every card has all of its lines. Copy the shape of a card that passes, such as recipes/controls.shared.button.yaml'],
   [/ is empty$/, () => '. Write a value or none'],
   [/states [^:]+: \S+ is missing$/, () => '. A card names a look for every state that it has. Name one from recipes/layerStyles.yaml'],
   [/is not a state of this card$/, () => '. The states are default, hover, focus and pressed, and one for each on and off prop, such as disabled'],
   [/links up a tier, to .*$/, () => '. A card links only to its own tier or a lower one. Link the lower value that it is made of'],
-  [/is new, and is not in pieces\.csv$/, () => '. A line on a shared look changes every card that uses it. Add it to recipes/pieces.csv, or put it on the card'],
-  [/the line ".*" is gone$/, () => '. Put it back, or take its line out of recipes/pieces.csv'],
+  [/is new, and is not in pieces\.yaml$/, () => '. A line on a shared look changes every card that uses it. Add it to recipes/pieces.yaml, or put it on the card'],
+  [/the line ".*" is gone$/, () => '. Put it back, or take its line out of recipes/pieces.yaml'],
   [/(\S+) (?:is (?:\S+, )?made for|has a value of its own and no foundation,) .* takes (.*)$/, ([, link, takes], { catalog: { values } }) =>
     `.${nearNumber(link, [...takes.matchAll(/\((base\.[\w.-]+)\)/g)].map(([, group]) => group), { values })} ` +
     'Link the value that is made for this place. If none is right, do not bend another one: name the missing value to Daniel'],

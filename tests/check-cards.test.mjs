@@ -80,7 +80,7 @@ test('a wrong card is refused', (t) => {
 const button = 'recipes/controls.shared.button.yaml';
 for (const [name, from, to, ...expected] of [
   ['an empty value on a part', 'display: inline-flex', 'width:\n      display: inline-flex', /root\.width: empty\. Write a value or none/],
-  ['a property that CSS does not have', 'gap: ', 'gapp: ', /root: gapp is not a CSS name\. Did you mean gap\? Use a property from recipes\/css-properties\.txt/],
+  ['a property that CSS does not have', 'gap: ', 'gapp: ', /root: gapp is not a CSS name\. Did you mean gap\? Use a property from recipes\/css-properties\.yaml/],
   ['a misspelled part', 'contains: [icon, label,', 'contains: [icon, lable,', /root: contains lable, which is not a part\. Each name under contains needs its own part/],
   ['a misspelled section', 'behavior:', 'behaviour:', /behaviour: not a word in our list\. Did you mean behavior\? .*A new word needs Daniel's yes/],
   ['a look that does not exist', 'layerStyles.cloud-rest ', 'layerStyles.cloud-rust ', /no recipe named primitives\.shared\.layerStyles\.cloud-rust\. Did you mean primitives\.shared\.layerStyles\.cloud-rest/],
@@ -248,17 +248,17 @@ test('a new template is refused, a changed one is not', (t) => {
 
 test('a changed rule file needs an allowance that the base already holds', (t) => {
   const fixture = candidate(t);
-  const rules = 'recipes/css-properties.txt';
-  appendFileSync(fixture.file(rules), 'roundness\n');
+  const rules = 'recipes/css-properties.yaml';
+  appendFileSync(fixture.file(rules), '  - roundness\n');
   const sha256 = createHash('sha256').update(readFileSync(fixture.file(rules))).digest('hex');
   const allowance = { file: rules, sha256, words: 'Yes, add it.', date: '2026-12-25' };
-  refused(fixture, /recipes\/css-properties\.txt:1: .*changed/, new RegExp(sha256));
+  refused(fixture, /recipes\/css-properties\.yaml:1: .*changed/, new RegExp(sha256));
 
   fixture.write(allowances, `${JSON.stringify([allowance])}\n`);
-  refused(fixture, /recipes\/css-properties\.txt:1: /);
+  refused(fixture, /recipes\/css-properties\.yaml:1: /);
 
   const allowed = candidate(t, { before: (base) => base.write(allowances, `${JSON.stringify([allowance])}\n`) });
-  appendFileSync(allowed.file(rules), 'roundness\n');
+  appendFileSync(allowed.file(rules), '  - roundness\n');
   passes(allowed);
 });
 
@@ -283,8 +283,8 @@ test('an allowance with no words or date is refused', (t) => {
 
 test('a removed rule file is refused', (t) => {
   const fixture = candidate(t);
-  renameSync(fixture.file('recipes/aria-names.txt'), fixture.file('aria-names.txt'));
-  refused(fixture, /recipes\/aria-names\.txt: /);
+  renameSync(fixture.file('recipes/aria-names.yaml'), fixture.file('aria-names.yaml'));
+  refused(fixture, /recipes\/aria-names\.yaml: /);
 });
 
 test('the scopes may arrive with their list of exceptions, and from then on they are a rule file and that list may only shrink', (t) => {
@@ -390,7 +390,7 @@ test('a candidate from before the cards passes, unless it adds an older recipe',
 
 const readme = 'recipes/README.md';
 const primitives = 'token_catalog/01-primitives.tokens.json';
-const words = 'recipes/words.csv';
+const words = 'recipes/words.yaml';
 const allowed = 'recipes/allowed.yaml';
 const rewrite = (fixture, name, from, to) => {
   const text = readFileSync(fixture.file(name), 'utf8');
@@ -462,21 +462,21 @@ test('the fields of a landed value still count on a node without a value', (t) =
 });
 
 test('a made-up word is refused unless the base allows it', (t) => {
-  const row = 'fanciness,prop name,me,ours: I like it\n';
+  const row = '  fanciness: { where: prop name, source: me, status: "ours: I like it" }\n';
   const added = candidate(t);
   appendFileSync(added.file(words), row);
-  refused(added, /recipes\/words\.csv:\d+: "fanciness" is a word of our own/);
+  refused(added, /recipes\/words\.yaml:\d+: "fanciness" is a word of our own/);
 
   const changed = candidate(t);
-  rewrite(changed, words, 'id,top,Tokens Studio; Adobe,standard', 'id,top,Tokens Studio; Adobe,ours: mine now');
-  refused(changed, /recipes\/words\.csv:\d+: "id" is a word of our own/);
+  rewrite(changed, words, '  id: { where: "top", source: "Tokens Studio; Adobe", status: "standard" }', '  id: { where: "top", source: "Tokens Studio; Adobe", status: "ours: mine now" }');
+  refused(changed, /recipes\/words\.yaml:\d+: "id" is a word of our own/);
 
   const allowedByBase = candidate(t, allowing([{ word: 'fanciness', words: 'Yes, that word.', date: '2026-12-25' }]));
   appendFileSync(allowedByBase.file(words), row);
   passes(allowedByBase);
 
   const standard = candidate(t);
-  appendFileSync(standard.file(words), 'fanciness,prop name,ARIA,standard\n');
+  appendFileSync(standard.file(words), '  fanciness: { where: prop name, source: ARIA, status: standard }\n');
   passes(standard);
 });
 

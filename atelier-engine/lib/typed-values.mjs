@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 
 import { writtenByHand } from './draft-check.mjs';
-import { kindOf, loadCatalog, OLDER_LISTS, ONE_LINK, parseYaml, shapeBook, shapeFaults, SHAPES, WORD_LIST } from './recipe.mjs';
+import { CSS_NAMES, kindOf, loadCatalog, NAMES, ONE_LINK, parseYaml, shapeBook, shapeFaults, SHAPES, WORD_LIST } from './recipe.mjs';
 
 const { isMap, isScalar, isSeq } = createRequire(import.meta.url)('yaml');
 
@@ -115,12 +115,12 @@ export function typedValues(folder, {
   // Without the catalog a link cannot be judged by its kind.
   catalog.problems?.forEach((message) => report('token_catalog', message));
   const book = shapeBook(folder, { catalog, file: shapes, say: (message, line) => report(SHAPES, message, line) });
-  if (!book.css.size) report('css-properties.txt', 'the list of CSS names is missing or empty, so no field can be told from another line');
+  if (!book.css.size) report(CSS_NAMES, 'the list of CSS names is missing or empty, so no field can be told from another line');
   if (!lstatSync(shapes, { throwIfNoEntry: false })?.isFile()) report(SHAPES, `no shapes file at ${shapes}`);
   const list = readWords(words, (message, line) => report(WORD_LIST, message, line));
   if (problems.some(({ file }) => file === WORD_LIST)) return problems;
 
-  const skipped = new Set([SHAPES, WORD_LIST, ...OLDER_LISTS.keys()]);
+  const skipped = new Set([SHAPES, WORD_LIST, ...NAMES]);
   for (const file of readdirSync(folder).filter((name) => name.endsWith('.yaml') && !skipped.has(name)).sort()) {
     if (!lstatSync(path.join(folder, file)).isFile()) { report(file, 'not a plain file, so it cannot be read'); continue; }
     const parsed = parseYaml(readFileSync(path.join(folder, file), 'utf8'));

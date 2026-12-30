@@ -144,8 +144,8 @@ test('the reader refuses a symlink, a missing rule file and a missing folder', (
   renameSync(path.join(directory, `${answer}.yaml`), path.join(directory, 'moved.txt'));
   symlinkSync('moved.txt', path.join(directory, `${answer}.yaml`));
   assert.ok(problems(directory).some((line) => line.startsWith(`${answer}.yaml: `) && line.includes('symlink')));
-  unlinkSync(path.join(directory, 'words.csv'));
-  assert.ok(problems(directory).some((line) => line.startsWith('words.csv: ') && line.includes('missing')));
+  unlinkSync(path.join(directory, 'words.yaml'));
+  assert.ok(problems(directory).some((line) => line.startsWith('words.yaml: ') && line.includes('missing')));
   assert.match(problems(path.join(directory, 'absent'))[0], /no recipes folder/);
 });
 
@@ -178,11 +178,11 @@ test('the unit of a catalog number comes from the place of use', () => {
   assert.throws(() => cssValue('width', '{not a link}', raw), /left over/);
 });
 
-test('a shared piece cannot carry a line of its own, also when pieces.csv names it', (t) => {
+test('a shared piece cannot carry a line of its own, also when pieces.yaml names it', (t) => {
   const directory = folder(t);
   const id = 'controls.shared.sneak';
   writeFileSync(path.join(directory, 'sneak.yaml'), `id: ${id}\ndescription: x\ntier: 2\nstyles: { width: 100% }\nkind: sneak\n`);
-  appendFileSync(path.join(directory, 'pieces.csv'), ['id', 'description', 'tier', 'styles > width', 'kind'].map((line) => `${id},${line}\n`).join(''));
+  appendFileSync(path.join(directory, 'pieces.yaml'), `  ${id}: [id, description, tier, styles > width, kind]\n`);
   assert.deepEqual(problems(directory), [`sneak.yaml: ${id}: kind: not a word in our list`]);
 });
 
