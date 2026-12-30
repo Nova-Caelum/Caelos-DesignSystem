@@ -73,6 +73,7 @@ function forgedCandidateWorkspace(t) {
     path.join(root, 'src/tier-2/control-catalog.mjs'),
     path.join(work.cwd, 'src/tier-2/control-catalog.mjs'),
   );
+  cpSync(path.join(root, 'atelier-engine/lib/git-candidate.mjs'), path.join(work.cwd, 'atelier-engine/lib/git-candidate.mjs'));
   writeFileSync(path.join(work.cwd, 'scripts/pass.mjs'), 'process.exitCode = 0;\n');
   writeFileSync(path.join(work.cwd, 'package.json'), `${JSON.stringify({
     private: true,
