@@ -8,11 +8,36 @@
 
 **Changed on 2026-12-29, after that yes:** `undecided`, `platform`, the fields of a shape, `var()`, and the two lists "Ruled on 2026-12-29" and "Passes until Daniel rules it". Daniel approved it on 2026-12-29.
 
+**Changed on 2026-12-30:** rules that only the checker knew are now written here, with five rules for props and the exact list of what a card can set on a card inside it. Daniel's yes is in `token_catalog/card-rules.exceptions.json`.
+
 One file is one component. These rules are the same for every card, so no card repeats them.
 
+## The files of this folder
+- Each file is a card, a shared piece, `layerStyles.yaml`, a list or this file. A card has `fixed`, a piece has `styles`, and no file has both. Any other file, a folder and a symlink are refused.
+- A card file is named after its `id`: `<id>.yaml`. No two cards, pieces or looks have the same `id`.
+- The first word of an `id` matches its `tier`: `primitives` 1, `controls` 2, `overlays` 3, `patterns` 4, `units` 5, `regions` 6.
+- YAML aliases and tags are refused. Write the value where it is used.
+- `pieces.csv` names each line of the shared pieces, the looks and the defaults. When you add or remove such a line, change the list too: the line can change many cards.
+- `allowed.yaml` holds the exceptions, each with its reason: `owed` for links that point up a tier, `scopes` for values in a place that they are not made for, `written-by-hand` for typed values, and `families` for catalog values that no card uses. The first three can only get shorter.
+
+## The lines of a card
+- A card has all of these lines: `id`, `isVariantOf`, `description`, `tier`, `platform`, `lifecycle`, `slots`, `props`, `examples` and `fixed`. It has no other line.
+- `fixed` takes only `anatomy`, `states`, `rules`, `behavior`, `accessibility` and `needs-from-host`.
+- A shared piece has `id`, `description`, `tier` and `styles`, and can have `needs-from-host`. `styles` and a look take CSS names, `layerStyle`, `::before`, `@media (...)` and `@supports ...`. A look always says its `color`.
+- `isVariantOf` is `none` or names the family of the card: another card, a shared piece or a catalog entry. It never names the card itself.
+- A part takes only CSS names, `contains`, `component`, `slots`, `props`, `layerStyle`, `textContent` and `when`.
+- A slot takes only `part`, `accepts`, `min` and `max`. `part` names a part of this card. `accepts` lists `text`, `free-content`, `component:` with a card, or another slot of this card.
+- A prop takes only `enum`, `type`, `default` and `required`. A default is one of the values of its `enum`. The default of a `boolean` is `true` or `false`.
+- An example, or a part that holds another card, gives only slots and props that the card has, and only values that they take. A part can also give a prop a `{host.name}` value. An example and a part give each slot that has a `min` and each prop that is `required`. When a slot fills the part, the app gives them. A rule gives only what it changes. A `glyph` is a name from the icon list of the catalog.
+- Each example has a name. The number of things that it puts in a slot is from `min` to `max`.
+- A card that sets `isLabelHidden: true` on a card inside it also gives that card an icon, or a placeholder when it is a text field.
+- A card can leave out `states`. It is one row of looks, or rows that each have the name of a variant or a prop. A row has a look for each state of the card and for no other: `default`, `hover`, `focus`, `pressed`, each of `disabled`, `success` and `selected` that is a prop of the card, and `confirming` when `confirm` is a prop.
+- A rule takes only `id`, `when` and the parts that it changes. No two rules of a card have the same `id`.
+
 ## What the values mean
-- `none` means that we decided it has none. In a CSS field it is a word of the list, so it passes only where the list has it. `undecided` means that we left it open on purpose. It is a value for motion only: see "`undecided` is for motion only". An empty value is a mistake. `{}` on a part is not empty: it means that the defaults are enough.
+- `none` means that we decided it has none. In a CSS field it is a word of the list, so it passes only where the list has it. `undecided` means that we left it open on purpose. It is a value for motion only: see "`undecided` is for motion only". An empty value is a mistake. On a card or a shared piece, no value, `""`, only spaces and `[]` are all empty. `{}` on a part is not empty: it means that the defaults are enough.
 - `{name}` is a link to a value in the token catalog. `component:` and `layerStyle:` are links to another card or look. A CSS field takes nothing else that is typed by hand: see the next section.
+- A link to a card that cannot be read gives one error, on the line of the link. The error says why: the name is misspelled (it gives the likely name), the card is not there, the file is broken, or the file is not a card. The checker never changes a card.
 - `{aria-posinset}` and `{aria-setsize}` are numbers that the card counts by itself: this one, and how many there are.
 - `{host.name}` is a value that the app around the card supplies. `needs-from-host` lists them, with what our app gives today.
 - When a card says nothing about something, `defaults.yaml` decides. When that also says nothing, it is the normal CSS starting value, not the browser's own look for a button.
@@ -41,6 +66,7 @@ padding:
 ```
 
 - Each shape lists the fields that take it, under `fields` in `shapes.yaml`. In any other field the shape is refused.
+- Each shape has `made-for`, `text`, `slots` and `fields`. It has a slot, each of its slots is in the text, and a recipe uses it. A multiplication or a division in the text is inside `calc()`.
 - A shape block is read as a shape only when it is the value of a CSS field. `shape` is also a prop name, and a prop with that name stays a prop.
 - Each slot takes one link. `shapes.yaml` says which kind of link it takes.
 - All shapes are flat. No slot holds a shape.
@@ -67,8 +93,8 @@ A component can ship before we design its motion.
 
 Outside motion, give each field and each slot its value. If you do not know it, ask Daniel.
 
-### Changes of the two lists
-A change of `shapes.yaml`, of `field-words.yaml` or of this file needs Daniel's yes. His yes is an entry in `token_catalog/card-rules.exceptions.json` that is on main before the change.
+### Changes of the locked files
+A change of `shapes.yaml`, `field-words.yaml`, `scopes.yaml`, `css-properties.txt`, `aria-names.txt` or this file needs Daniel's yes. His yes is an entry in `token_catalog/card-rules.exceptions.json` that is on main before the change.
 
 ### Ruled on 2026-12-29
 These pass:
@@ -93,23 +119,24 @@ These are refused:
 - A font is a name. The design system loads the font file.
 
 ## Parts and slots
-- `contains` gives the parts in order. A slot with more than one thing makes one copy of its part for each thing.
+- `contains` gives the parts in order. The parts are one tree from `root`: each other part is in the `contains` of exactly one part. A slot with more than one thing makes one copy of its part for each thing.
 - A slot that gets nothing is not there, and neither is a part that holds only empty slots. They take no space. Every other part is there, even with nothing inside, such as a thin line. A part with a `when` line is there only when that is true.
 - When a slot takes another card, one plain word fills the one thing that card must have. For an icon that is `glyph`. For an answer that is `label`. When a card must have more than one thing, write their names.
-- `free-content` means that the screen decides what goes in this part. It can be text, plain HTML such as a paragraph or a list, or our own components for the same platform. When we have a component for something, use it and never a hand-made copy. When the part always takes the same thing, name that thing instead.
+- `free-content` means that the screen decides what goes in this part. It can be text, plain HTML such as a paragraph or a list, or our own components for the same platform. Its slot accepts nothing else, and its part is not another card. On a card, one plain word stands for each thing. When we have a component for something, use it and never a hand-made copy. When the part always takes the same thing, name that thing instead.
 - Text defaults go on the component's `root`. The parts inside inherit them.
 
 ## Which line wins
 Each step beats the steps before it.
 1. The defaults.
 2. The part.
-3. The look of its state. When more than one state is true, `precedence` decides. A row of looks without its own `precedence` uses the one in the defaults.
+3. The look of its state. When more than one state is true, `precedence` decides. In a card, it names each state of the card one time. A row of looks without its own `precedence` uses the one in the defaults.
 4. The rules, from top to bottom. A later rule beats an earlier one. `state` in a rule is true whenever that state is true, even when another state gives the look: a Button that shows success still shrinks while you hold it down. While something is disabled, hover and pressed are never true.
-5. The card that holds this one. It can set the place, the props, the slots and what a screen reader hears. On an icon it can also set the size, colour and strength. On a menu row it can also set the height and the text size. What it sets replaces what was there.
+5. The card that holds this one. It can set the props, the slots, what a screen reader hears, and the place: `justify-self`, `align-self`, `margin-left`, `margin-top` and `grid-column`. On `primitives.shared.icon` it can also set `width`, `height`, `color` and `opacity`, but never the stroke. On `controls.shared.button-menu-row` it can also set `min-height`, `font-size` and `line-height`. It sets no other CSS name, and no `contains`, `layerStyle` or `textContent`. What it sets replaces what was there.
 
 ## When
 - `container` is the space that the app gives the card, not the space inside the card's edge.
 - `first` and `last` are the first and last copy of a part.
+- On a part, `when` names props only. In a rule of a card, it names props, `state`, `container`, `first` or `last`. The value of a prop is one that the prop can take, and `state` is a state of the card.
 
 ## Names
 - Looks and layout use CSS names. `accessibility` uses W3C ARIA names. Any name from those two lists is allowed.
@@ -118,7 +145,7 @@ Each step beats the steps before it.
 - Every other word must be in `words.csv`, with the published format it comes from. When a new component needs a new name for a part or a prop, add the word there first. A word that no published format has needs Daniel's yes.
 
 ## Behavior
-- `behavior` is plain sentences. They do not turn into code by script. An agent writes the code, and a test must check each sentence.
+- `behavior` is plain sentences. Each one is under the name of a part, a prop or a word of `words.csv`. They do not turn into code by script. An agent writes the code, and a test must check each sentence.
 
 ## Canon
 - `lifecycle: draft` means that the card is still in flux. `lifecycle: promoted` means that Daniel signed the component off. It is canon.
@@ -139,3 +166,4 @@ Most rules here come from CSS, W3C ARIA or Tokens Studio. These do not:
 - A CSS field holds a link, a shape block or a listed word, and the two lists are closed. See "What a CSS field holds".
 - `undecided` is for motion only, and `platform` does not take it. Daniel ruled this.
 - `promoted` needs an entry in `token_catalog/signoffs.json`. Daniel ruled this.
+- The files of this folder, what `pieces.csv` and `allowed.yaml` hold, and the first word of an `id`.

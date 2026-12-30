@@ -343,7 +343,7 @@ test('a wrong shared piece, look and card link are named on their lines', async 
   const piece = 'primitives.shared.lines.yaml';
   fixture.write(`recipes/${piece}`, PIECE);
   appendFileSync(fixture.file('recipes/pieces.csv'), 'primitives.shared.lines,styles > gone\n');
-  fixture.write('recipes/zz-looks.yaml', '# looks\nzzlook:\n  width: "{base.color.zz}"\n');
+  appendFileSync(fixture.file('recipes/layerStyles.yaml'), 'zzlook:\n  width: "{base.color.zz}"\n');
   fixture.write('recipes/controls.shared.up.yaml', QUIET.replaceAll('controls.shared.quiet', 'controls.shared.up')
     .replace('tier: 2', 'tier: 1').replace('      display: flex', '      contains: [inner]\n    inner:\n      component: controls.shared.button'));
   const output = fixture.run();
@@ -362,9 +362,9 @@ test('a wrong shared piece, look and card link are named on their lines', async 
     ['a function that the place does not take', piece, 'filter: "blur(', 'blur()'],
     ['a new line', piece, 'gapp: 1px', 'the line "styles > gapp" is new'],
     ['a line that is gone', piece, 'styles:', 'the line "styles > gone" is gone', under('styles')],
-    ['a look with no colour', 'zz-looks.yaml', 'zzlook:', 'the look does not say its colour', under('zzlook')],
-    ['a value that a look does not have', 'zz-looks.yaml', 'width: "{base.color.zz}"', 'no value named base.color.zz'],
-    ['a line of a look that is new', 'zz-looks.yaml', 'width: "{base.color.zz}"', 'the line "look > width" is new'],
+    ['a look with no colour', 'layerStyles.yaml', 'zzlook:', 'the look does not say its colour', under('zzlook')],
+    ['a value that a look does not have', 'layerStyles.yaml', 'width: "{base.color.zz}"', 'no value named base.color.zz'],
+    ['a line of a look that is new', 'layerStyles.yaml', 'width: "{base.color.zz}"', 'the line "look > width" is new'],
     ['a card that links up to a card', 'controls.shared.up.yaml', 'component: controls.shared.button', 'links up a tier, to the card'],
   ]);
 });
@@ -447,7 +447,7 @@ test('a wrong shapes file is named', async (t) => {
     for (const name of readdirSync(fixture.file('recipes'))) {
       if (name.endsWith('.yaml') && !['defaults.yaml', 'allowed.yaml', 'scopes.yaml'].includes(name)) rmSync(fixture.file(`recipes/${name}`));
     }
-    fixture.write('recipes/shapes.yaml', `# c\nceiling: 99\nshapes:\n${SHAPE('zz-unused')}`);
+    fixture.write('recipes/shapes.yaml', `# Daniel changes this list.\nceiling: 99\nshapes:\n${SHAPE('zz-unused')}`);
     await named(inner, fixture, fixture.run(), [['its name line', 'shapes.yaml', 'zz-unused:', 'no recipe uses this shape']]);
   });
 });
@@ -455,8 +455,8 @@ test('a wrong shapes file is named', async (t) => {
 test('a wrong link inside a shape block is named on the line of its slot', async (t) => {
   const fixture = candidate(t);
   fixture.write('recipes/shapes.yaml', `ceiling: 99\nshapes:\n${SHAPE('zz')}`);
-  fixture.write('recipes/zz-looks.yaml', 'zzlook:\n  color:\n    shape: zz\n    colour: "{base.color.zz}"\n');
-  await named(t, fixture, fixture.run(), [['the slot line', 'zz-looks.yaml', 'colour: "{base.color.zz}"', 'no value named base.color.zz']]);
+  appendFileSync(fixture.file('recipes/layerStyles.yaml'), 'zzlook:\n  color:\n    shape: zz\n    colour: "{base.color.zz}"\n');
+  await named(t, fixture, fixture.run(), [['the slot line', 'layerStyles.yaml', 'colour: "{base.color.zz}"', 'no value named base.color.zz']]);
 });
 
 test('a changed or missing rule file and a card that an older recipe builds are named', async (t) => {

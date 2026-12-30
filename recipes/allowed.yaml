@@ -1,4 +1,5 @@
 # Four lists of allowed exceptions, each with its reason. Read by atelier-engine/lib/recipe.mjs.
+# The first three can only get shorter. Anyone can add to `families`, with the reason.
 
 # Links that point up a tier today. Agreed with Daniel to move down.
 owed:
