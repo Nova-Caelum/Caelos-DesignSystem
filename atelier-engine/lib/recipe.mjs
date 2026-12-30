@@ -497,6 +497,11 @@ function listFaults(text, parsed) {
   return faults;
 }
 
+// An entry of words.yaml says where the word is used, its source and its status. Any other entry could hide a word of ours.
+const isClearWord = (about) => isObject(about) && Object.keys(about).length === 3
+  && ['where', 'source', 'status'].every((line) => typeof about[line] === 'string' && about[line].trim())
+  && /^\s*(?:standard|ours)\b/i.test(about.status);
+
 // What a list holds: a map of its headings. Empty when the file is not there or cannot be read, which has its own message.
 function readList(folder, name) {
   const file = path.join(folder, name);
@@ -947,6 +952,11 @@ export function loadRecipes(folder, { catalog = loadCatalog(path.join(folder, '.
     // The book of shapes and the value checker name what is wrong inside these two.
     if (file === SHAPES || file === WORD_LIST) continue;
     if (parsed.problems.length) { parsed.problems.forEach((message, index) => report(file, message, { line: parsed.problemLines[index] })); continue; }
+    if (file === WORDS) {
+      for (const [word, about] of Object.entries(or(parsed.data?.words, {}))) {
+        if (!isClearWord(about)) report(file, `${word}: write the entry as { where: ..., source: ..., status: ... }. The status is standard or ours`, { line: parsed.lineAt(['words', word]) });
+      }
+    }
     if (NAMES.includes(file)) continue;
     texts.set(file, parsed);
     const data = expandShapes(parsed.data, book, (message, steps) => report(file, message, { line: parsed.lineAt(steps) }, true));

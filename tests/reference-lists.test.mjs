@@ -70,6 +70,18 @@ test('a file of looks that is empty, or that holds a line and no look, is named'
   }
 });
 
+test('a word says where it is used, its source and its status, so that a word of our own is always seen', (t) => {
+  const repo = repository(t);
+  const before = repo.read('words.yaml');
+  const line = before.split('\n').length;
+  for (const about of ['"ours: new"', '[part, x, "ours: new"]', '{ where: part, source: x, Status: "ours: new" }', '{ where: part, source: x }',
+    '{ where: part, source: x, status: [ours] }', '{ where: part, source: x, status: "" }', '{ where: part, source: x, status: standard, note: ours }',
+    '{ where: part, source: x, status: our own }', '']) {
+    repo.write('words.yaml', `${before}  zzword: ${about}\n`);
+    refuses(repo, `recipes/words.yaml:${line}: `, 'zzword: write the entry as');
+  }
+});
+
 test('recipes/README.md names the lists that the code knows, and no other', () => {
   const line = readFileSync(path.join(root, 'recipes/README.md'), 'utf8').split('\n').find((text) => text.startsWith('- The lists are '));
   const [names] = line.split('. All of them must be there.');
