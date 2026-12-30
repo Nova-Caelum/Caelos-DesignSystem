@@ -6,17 +6,18 @@ import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { options } from './git-candidate.mjs';
+import { report, writeRecord } from './findings-record.mjs';
+import { createContext, git, options } from './git-candidate.mjs';
 
 const script = (name) => fileURLToPath(new URL(`../../scripts/${name}`, import.meta.url));
-// `closing` is the last line of a red check, which is not a fault.
+// `kind` is the name in the record. `closing` is the last line of a red check, which is not a fault.
 const CHECKS = [
-  { name: 'check:cards', script: script('check-cards.mjs'), closing: /^The rules are in recipes\/README\.md\.$/ },
-  { name: 'check:typed-values', script: script('check-typed-values.mjs'), closing: /^\d+ typed values or faults\. / },
+  { name: 'check:cards', kind: 'format', script: script('check-cards.mjs'), closing: /^The rules are in recipes\/README\.md\.$/ },
+  { name: 'check:typed-values', kind: 'value', script: script('check-typed-values.mjs'), closing: /^\d+ typed values or faults\. / },
 ];
 const shared = ['--base', '--candidate', '--git-root'];
 const who = ['--agent', '--session'];
-const usage = `usage: ae lint-recipes [<card id>] ${[...shared, ...who].map((flag) => `[${flag} <value>]`).join(' ')}`;
+const usage = `usage: ae lint-recipes [<card id>] ${[...shared, ...who].map((flag) => `[${flag} <value>]`).join(' ')} | ae lint-recipes --report`;
 // `file:line: message`. Only a file in recipes/ can have a space in its name.
 const FINDING = /^(recipes\/[^:]+|[^\s:]+):(\d+): /;
 
@@ -69,26 +70,61 @@ function runCheck(check, args) {
   const lines = result.stderr ? result.stderr.replace(/\n$/, '').split('\n') : [];
   const findings = lines.flatMap((text) => {
     const match = FINDING.exec(text);
-    return match ? [{ text, file: match[1], line: Number(match[2]) }] : [];
+    return match ? [{ text, file: match[1], line: Number(match[2]), kind: check.kind }] : [];
   });
   const rest = reason ? lines.filter((text) => !FINDING.test(text)) : [];
   return { name: check.name, reason, findings, rest, other: rest.filter((text) => !check.closing.test(text)).length };
 }
 
+function headOf(values) {
+  try {
+    return git(createContext(values), ['rev-parse', 'HEAD']).trim();
+  } catch {
+    return 'unknown';
+  }
+}
+
+function countByFile(findings) {
+  const files = new Map();
+  for (const { file, kind } of findings) {
+    if (!files.has(file)) files.set(file, { format: 0, value: 0 });
+    files.get(file)[kind] += 1;
+  }
+  return Object.fromEntries(files);
+}
+
 // Prints the result and gives the exit code.
 export function lintRecipes(args) {
+  if (args.length === 1 && args[0] === '--report') {
+    console.log(report());
+    return 0;
+  }
   const { values, id, forward } = readArguments(args);
   const card = id !== undefined && cardFile(id, values.candidate);
   const results = CHECKS.map((check) => runCheck(check, forward));
   const findings = results.flatMap((result) => result.findings)
     .sort((a, b) => (a.file === b.file ? a.line - b.line : a.file < b.file ? -1 : 1));
   const other = results.reduce((sum, result) => sum + result.other, 0);
+  const files = countByFile(findings);
   const red = results.filter(({ reason }) => reason);
   // A caller that shows only stderr still shows everything of a red run.
   const say = red.length ? console.error : console.log;
   const shown = card ? findings.filter(({ file }) => file === card) : findings;
   for (const text of [...shown.map((finding) => finding.text), ...results.flatMap(({ rest }) => rest)]) say(text);
-  const counts = `lint-recipes: findings: ${findings.length}, files with a finding: ${new Set(findings.map(({ file }) => file)).size}, other error lines: ${other}.${
+  try {
+    writeRecord({
+      time: new Date().toISOString(),
+      agent: values.agent || process.env.NC_AGENT?.trim() || 'unknown',
+      session: values.session || process.env.CLAUDE_CODE_SESSION_ID?.trim() || 'unknown',
+      commit: headOf(values),
+      total: findings.length,
+      other,
+      files,
+    });
+  } catch (error) {
+    console.error(`lint-recipes: the findings record could not be written, and the result stays the same: ${error.message}`);
+  }
+  const counts = `lint-recipes: findings: ${findings.length}, files with a finding: ${Object.keys(files).length}, other error lines: ${other}.${
     card ? ` In other files than ${card}: ${findings.length - shown.length}; the command without a name shows them.` : ''}`;
   say(red.length
     ? `${counts} FAILED: ${red.map(({ name, reason }) => `${name} (${reason})`).join(', ')}.`

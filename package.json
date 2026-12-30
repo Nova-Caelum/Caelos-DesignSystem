@@ -57,6 +57,7 @@
     "check:signoffs": "node scripts/check-signoffs.mjs",
     "check:typed-values": "node scripts/check-typed-values.mjs",
     "lint:recipes": "node atelier-engine/cli.mjs lint-recipes",
+    "lint:recipes:report": "node atelier-engine/cli.mjs lint-recipes --report",
     "signoff": "node scripts/sign-off.mjs"
   },
   "peerDependencies": {
