@@ -29,6 +29,7 @@ One file is one component. These rules are the same for every card, so no card r
 - A part takes only CSS names, `contains`, `component`, `slots`, `props`, `layerStyle`, `textContent` and `when`.
 - A slot takes only `part`, `accepts`, `min` and `max`. `part` names a part of this card. `accepts` lists `text`, `free-content`, `component:` with a card, or another slot of this card.
 - A prop takes only `enum`, `type`, `default` and `required`. A default is one of the values of its `enum`. The default of a `boolean` is `true` or `false`.
+- Each line holds the kind of value that this page gives it: one value, a list or a map. The `min` and `max` of a slot are whole numbers, 0 or more, and `max` is not below `min`. The `type` of a prop is `boolean` or `string`, and its `required` is `true` or `false`.
 - An example, or a part that holds another card, gives only slots and props that the card has, and only values that they take. A part can also give a prop a `{host.name}` value. An example and a part give each slot that has a `min` and each prop that is `required`. When a slot fills the part, the app gives them. A rule gives only what it changes. A `glyph` is a name from the icon list of the catalog.
 - Each example has a name. The number of things that it puts in a slot is from `min` to `max`.
 - A card that sets `isLabelHidden: true` on a card inside it also gives that card an icon, or a placeholder when it is a text field.
