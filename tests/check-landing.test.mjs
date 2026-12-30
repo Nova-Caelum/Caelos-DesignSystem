@@ -294,10 +294,11 @@ test('a shared look has no design value that is written by hand', () => {
   const recipe = (name) => readFileSync(path.join(root, 'recipes', name), 'utf8');
   const look = (file, change, ...lines) => {
     assert.notEqual(change(recipe(file)), recipe(file), file);
-    return { [`recipes/${file}`]: change(recipe(file)), 'recipes/pieces.csv': `${recipe('pieces.csv').trimEnd()}\n${lines.map((line) => `${line}\n`).join('')}` };
+    return { [`recipes/${file}`]: change(recipe(file)), 'recipes/pieces.yaml': lines.reduce((text, [piece, line]) =>
+      text.replace(`  ${piece}:\n`, `  ${piece}:\n    - ${line}\n`), recipe('pieces.yaml')) };
   };
-  const glass = (value) => look('glass.yaml', (text) => text.replace('styles:\n', `styles:\n  padding: ${value}\n`), 'primitives.shared.glass,styles > padding');
-  const ink = (value) => look('layerStyles.yaml', (text) => text.replace('ink-rest:\n', `ink-rest:\n  padding: ${value}\n`), 'primitives.shared.layerStyles.ink-rest,look > padding');
+  const glass = (value) => look('glass.yaml', (text) => text.replace('styles:\n', `styles:\n  padding: ${value}\n`), ['primitives.shared.glass', 'styles > padding']);
+  const ink = (value) => look('layerStyles.yaml', (text) => text.replace('ink-rest:\n', `ink-rest:\n  padding: ${value}\n`), ['primitives.shared.layerStyles.ink-rest', 'look > padding']);
   const margin = (value) => look('defaults.yaml', (text) => text.replace('  margin: "{base.space.px-0}"\n', `  margin: ${value}\n`));
   const byHand = (file, line) => `recipes/${file}: ${line} is written by hand. Link the catalog value that says the same. When there is none, name the missing value to Daniel.`;
   refused(glass('13px'), byHand('glass.yaml', 'primitives.shared.glass styles padding: 13px'));

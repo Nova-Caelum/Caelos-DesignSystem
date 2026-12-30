@@ -2,7 +2,7 @@
 
 `card-needs.json` holds one component that needs a card: its id, tier and platform; `needs`, every place on this screen that uses it; and `inside`, the components that sit in it. Write one card that serves every place in `needs`.
 
-A card is one YAML file in the format of `recipes/README.md`. Read that file in full first. Then read the cards in `recipes/` that are closest to yours, `recipes/pieces.csv` (every line that a card may have), `recipes/words.csv` (every word of ours) and `recipes/defaults.yaml` (what a card need not say).
+A card is one YAML file in the format of `recipes/README.md`. Read that file in full first. Then read the cards in `recipes/` that are closest to yours, `recipes/pieces.yaml` (every line that a card may have), `recipes/words.yaml` (every word of ours) and `recipes/defaults.yaml` (what a card need not say).
 
 ## A card describes the component, not this screen
 - Write what is true in every place that uses it. What differs from place to place is a slot or a prop. The words, numbers and data of this screen appear only under `examples`.
@@ -13,7 +13,7 @@ A card is one YAML file in the format of `recipes/README.md`. Read that file in 
 
 ## Words
 - Use a word only for what it means. `previous` is the control that goes back, not a tab that comes first.
-- When no word in `words.csv` and no ARIA name says what a part or prop is, leave it out and add a gap: `line` is `word`, `shown` is what the thing is. Never borrow a word.
+- When no word in `words.yaml` and no ARIA name says what a part or prop is, leave it out and add a gap: `line` is `word`, `shown` is what the thing is. Never borrow a word.
 
 ## What is already decided
 Read the component's own entry in `token_catalog/` first. A `canon` entry holds decisions.

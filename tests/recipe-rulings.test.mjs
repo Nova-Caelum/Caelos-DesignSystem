@@ -15,7 +15,7 @@ import { typedValues } from '../atelier-engine/lib/typed-values.mjs';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const catalog = loadCatalog(path.join(root, 'token_catalog'));
 const real = (name) => readFileSync(path.join(root, 'recipes', name), 'utf8');
-const cssNames = real('css-properties.txt').split(/\s+/).filter(Boolean);
+const cssNames = parseYaml(real('css-properties.yaml')).data.properties;
 const MOTION = /^(transition|animation)/;
 
 // The recipes folder of the repository with its own rules, and the files of the test.
@@ -25,7 +25,7 @@ function folder(t, files) {
   const directory = path.join(top, 'recipes');
   mkdirSync(directory);
   symlinkSync(path.join(root, 'token_catalog'), path.join(top, 'token_catalog'));
-  for (const name of ['css-properties.txt', 'shapes.yaml', 'field-words.yaml', 'scopes.yaml']) {
+  for (const name of ['css-properties.yaml', 'shapes.yaml', 'field-words.yaml', 'scopes.yaml']) {
     copyFileSync(path.join(root, 'recipes', name), path.join(directory, name));
   }
   for (const [name, text] of Object.entries(files)) writeFileSync(path.join(directory, name), text);
@@ -185,12 +185,12 @@ test('a list that is gone from allowed.yaml is named at line 1, and the message 
   oneLine(repo.cards(), 'recipes/allowed.yaml:1: ', 'the list "owed" is missing; restore it, empty when nothing is on it (no line of its own: line 1)');
 });
 
-test('a new word of our own is named at its row of words.csv, also after an empty line', (t) => {
+test('a new word of our own is named at its line of words.yaml, also after an empty line', (t) => {
   const repo = repository(t);
-  const before = repo.read('recipes/words.csv').replace(/\n*$/, '\n');
-  const text = `${before}\n"fanciness",part,ours\n`;
-  repo.write('recipes/words.csv', text);
-  oneLine(repo.cards(), `recipes/words.csv:${text.split('\n').length - 1}: `, '"fanciness" is a word of our own');
+  const before = repo.read('recipes/words.yaml').replace(/\n*$/, '\n');
+  const text = `${before}\n  fanciness: { where: part, source: none, status: ours }\n`;
+  repo.write('recipes/words.yaml', text);
+  oneLine(repo.cards(), `recipes/words.yaml:${text.split('\n').length - 1}: `, '"fanciness" is a word of our own');
 });
 
 test('the value checker names the line of unreadable YAML, in a card and in the word list', (t) => {
@@ -240,8 +240,8 @@ test('undecided passes on the motion line of the defaults, and a wrong shape blo
 
 test('a missing list of CSS names is refused with its message and no crash', (t) => {
   const repo = repository(t);
-  repo.remove('recipes/css-properties.txt');
+  repo.remove('recipes/css-properties.yaml');
   const output = repo.cards().join('\n');
   assert.doesNotMatch(output, /ENOENT/);
-  assert.match(output, /css-properties\.txt.*missing/);
+  assert.match(output, /css-properties\.yaml.*missing/);
 });

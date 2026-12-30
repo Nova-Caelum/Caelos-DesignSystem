@@ -9,6 +9,8 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { LISTS } from '../atelier-engine/lib/recipe.mjs';
+
 const root = fileURLToPath(new URL('..', import.meta.url));
 const checker = path.join(root, 'scripts/check-cards.mjs');
 
@@ -342,7 +344,7 @@ test('a wrong shared piece, look and card link are named on their lines', async 
   const fixture = candidate(t);
   const piece = 'primitives.shared.lines.yaml';
   fixture.write(`recipes/${piece}`, PIECE);
-  appendFileSync(fixture.file('recipes/pieces.csv'), 'primitives.shared.lines,styles > gone\n');
+  appendFileSync(fixture.file('recipes/pieces.yaml'), '  primitives.shared.lines:\n    - styles > gone\n');
   appendFileSync(fixture.file('recipes/layerStyles.yaml'), 'zzlook:\n  width: "{base.color.zz}"\n');
   fixture.write('recipes/controls.shared.up.yaml', QUIET.replaceAll('controls.shared.quiet', 'controls.shared.up')
     .replace('tier: 2', 'tier: 1').replace('      display: flex', '      contains: [inner]\n    inner:\n      component: controls.shared.button'));
@@ -405,8 +407,8 @@ test('a file that cannot be read as a recipe is named', async (t) => {
   fixture.write('recipes/controls.shared.copy.yaml', `${fixture.read('recipes/controls.shared.button-answer.yaml')}`);
   fixture.write('recipes/null-slot.yaml', 'id: null-slot\ntier: 2\nfixed: {}\nslots:\n  a:\n');
   mkdirSync(fixture.file('recipes/folder'));
-  symlinkSync('words.csv', fixture.file('recipes/link'));
-  rmSync(fixture.file('recipes/aria-names.txt'));
+  symlinkSync('words.yaml', fixture.file('recipes/link'));
+  rmSync(fixture.file('recipes/aria-names.yaml'));
   const output = fixture.run();
   await named(t, fixture, output, [
     ['YAML that cannot be read', 'broken.yaml', 'props: [\n', 'not readable YAML'],
@@ -422,7 +424,7 @@ test('a file that cannot be read as a recipe is named', async (t) => {
   // A folder, a symlink and a file that is not there have no line to name.
   await t.test('a thing with no text has no line', () => {
     for (const start of ['recipes/folder: a folder is not allowed', 'recipes/link: a symlink is not allowed',
-      'recipes/aria-names.txt: this file of the format is missing']) {
+      'recipes/aria-names.yaml: this file of the format is missing']) {
       assert.ok(output.some((text) => text.startsWith(start)), `${start}\n${output.join('\n')}`);
     }
   });
@@ -445,7 +447,7 @@ test('a wrong shapes file is named', async (t) => {
   await t.test('a shape that no recipe uses', async (inner) => {
     const fixture = candidate(inner);
     for (const name of readdirSync(fixture.file('recipes'))) {
-      if (name.endsWith('.yaml') && !['defaults.yaml', 'allowed.yaml', 'scopes.yaml'].includes(name)) rmSync(fixture.file(`recipes/${name}`));
+      if (name.endsWith('.yaml') && !LISTS.includes(name)) rmSync(fixture.file(`recipes/${name}`));
     }
     fixture.write('recipes/shapes.yaml', `# Daniel changes this list.\nceiling: 99\nshapes:\n${SHAPE('zz-unused')}`);
     await named(inner, fixture, fixture.run(), [['its name line', 'shapes.yaml', 'zz-unused:', 'no recipe uses this shape']]);

@@ -14,10 +14,11 @@ One file is one component. These rules are the same for every card, so no card r
 
 ## The files of this folder
 - Each file is a card, a shared piece, `layerStyles.yaml`, a list or this file. A card has `fixed`, a piece has `styles`, and no file has both. Any other file, a folder and a symlink are refused.
+- The lists are `defaults.yaml`, `shapes.yaml`, `field-words.yaml`, `scopes.yaml`, `allowed.yaml`, `pieces.yaml`, `words.yaml`, `aria-names.yaml` and `css-properties.yaml`. All of them must be there. Each list is YAML in one layout: a comment at the top that says what the list is for and who can change it, then the entries under named headings. A list in any other file type is refused.
 - A card file is named after its `id`: `<id>.yaml`. No two cards, pieces or looks have the same `id`.
 - The first word of an `id` matches its `tier`: `primitives` 1, `controls` 2, `overlays` 3, `patterns` 4, `units` 5, `regions` 6.
 - YAML aliases and tags are refused. Write the value where it is used.
-- `pieces.csv` names each line of the shared pieces, the looks and the defaults. When you add or remove such a line, change the list too: the line can change many cards.
+- `pieces.yaml` names each line of the shared pieces, the looks and the defaults. When you add or remove such a line, change the list too: the line can change many cards.
 - `allowed.yaml` holds the exceptions, each with its reason: `owed` for links that point up a tier, `scopes` for values in a place that they are not made for, `written-by-hand` for typed values, and `families` for catalog values that no card uses. The first three can only get shorter.
 
 ## The lines of a card
@@ -94,7 +95,7 @@ A component can ship before we design its motion.
 Outside motion, give each field and each slot its value. If you do not know it, ask Daniel.
 
 ### Changes of the locked files
-A change of `shapes.yaml`, `field-words.yaml`, `scopes.yaml`, `css-properties.txt`, `aria-names.txt` or this file needs Daniel's yes. His yes is an entry in `token_catalog/card-rules.exceptions.json` that is on main before the change.
+A change of `shapes.yaml`, `field-words.yaml`, `scopes.yaml`, `css-properties.yaml`, `aria-names.yaml` or this file needs Daniel's yes. His yes is an entry in `token_catalog/card-rules.exceptions.json` that is on main before the change.
 
 ### Ruled on 2026-12-29
 These pass:
@@ -142,10 +143,10 @@ Each step beats the steps before it.
 - Looks and layout use CSS names. `accessibility` uses W3C ARIA names. Any name from those two lists is allowed.
 - A part name under `accessibility` means the words that the part shows now, in the copy that shows.
 - `role` says what the thing is. `button` is pressed, `switch` is on or off, `textbox` is a field that people type in. What a person types is not a slot. It belongs to the app.
-- Every other word must be in `words.csv`, with the published format it comes from. When a new component needs a new name for a part or a prop, add the word there first. A word that no published format has needs Daniel's yes.
+- Every other word must be in `words.yaml`, with the published format it comes from. When a new component needs a new name for a part or a prop, add the word there first. A word that no published format has needs Daniel's yes.
 
 ## Behavior
-- `behavior` is plain sentences. Each one is under the name of a part, a prop or a word of `words.csv`. They do not turn into code by script. An agent writes the code, and a test must check each sentence.
+- `behavior` is plain sentences. Each one is under the name of a part, a prop or a word of `words.yaml`. They do not turn into code by script. An agent writes the code, and a test must check each sentence.
 
 ## Canon
 - `lifecycle: draft` means that the card is still in flux. `lifecycle: promoted` means that Daniel signed the component off. It is canon.
@@ -166,4 +167,4 @@ Most rules here come from CSS, W3C ARIA or Tokens Studio. These do not:
 - A CSS field holds a link, a shape block or a listed word, and the two lists are closed. See "What a CSS field holds".
 - `undecided` is for motion only, and `platform` does not take it. Daniel ruled this.
 - `promoted` needs an entry in `token_catalog/signoffs.json`. Daniel ruled this.
-- The files of this folder, what `pieces.csv` and `allowed.yaml` hold, and the first word of an `id`.
+- The files of this folder, what `pieces.yaml` and `allowed.yaml` hold, and the first word of an `id`.

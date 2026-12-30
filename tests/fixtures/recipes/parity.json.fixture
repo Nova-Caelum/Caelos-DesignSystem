@@ -9663,7 +9663,7 @@
    },
    "values": {},
    "messages": [
-    "primitives.shared.glass: the line \"styles > opacity\" is new, and is not in pieces.csv"
+    "primitives.shared.glass: the line \"styles > opacity\" is new, and is not in pieces.yaml"
    ]
   },
   {
@@ -10190,7 +10190,7 @@
    },
    "values": {},
    "messages": [
-    "primitives.shared.surface.command: the line \"styles > roundness\" is new, and is not in pieces.csv",
+    "primitives.shared.surface.command: the line \"styles > roundness\" is new, and is not in pieces.yaml",
     "primitives.shared.surface.command: roundness is not a CSS name"
    ]
   },

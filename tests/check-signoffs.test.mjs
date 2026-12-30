@@ -208,7 +208,7 @@ test('a card that cannot be read is no pass', () => {
 
 // The card format grows: a new checker asks for files and rules that an older commit does not have. check:cards judges that.
 test('a card that breaks a rule of the format, or a missing file of the format, does not stop the check', () => {
-  passes((files) => files.remove('recipes/words.csv'));
+  passes((files) => files.remove('recipes/words.yaml'));
   refused((files) => files.edit(recipe(FIELD), (text) => `${text}colour: red\n`), [CHANGED(FIELD, recipe(FIELD))]);
 });
 

@@ -1,0 +1,99 @@
+# The words for parts, slots, props, states and the other lines of a card. Read by atelier-engine/lib/recipe.mjs.
+# Each word says where it is used, the published format that it comes from, and if it is standard.
+# Anyone can add a word that a published format has. A word of our own (status: ours) needs Daniel's yes.
+
+words:
+  id: { where: "top", source: "Tokens Studio; Adobe", status: "standard" }
+  description: { where: "top", source: "Tokens Studio; Adobe", status: "standard" }
+  tier: { where: "top", source: "Daniel", status: "ours: Daniel's word" }
+  platform: { where: "top", source: "Daniel (design system rule)", status: "ours: Daniel's word" }
+  lifecycle: { where: "top", source: "Adobe (Tokens Studio says status)", status: "standard" }
+  slots: { where: "top", source: "W3C HTML slot; Tokens Studio; Adobe; Figma", status: "standard" }
+  props: { where: "top", source: "Tokens Studio; Figma (Adobe says options)", status: "standard" }
+  examples: { where: "top", source: "Tokens Studio", status: "standard" }
+  fixed: { where: "top", source: "none", status: "ours: Daniel allowed it 24 Dec" }
+  styles: { where: "top", source: "Tokens Studio; W3C CSS", status: "standard" }
+  part: { where: "slots", source: "Tokens Studio; Adobe; W3C CSS ::part", status: "standard" }
+  accepts: { where: "slots", source: "Tokens Studio; Adobe", status: "standard" }
+  min: { where: "slots; when", source: "Tokens Studio; Adobe", status: "standard" }
+  max: { where: "slots; when", source: "Tokens Studio; Adobe", status: "standard" }
+  enum: { where: "props", source: "Tokens Studio; JSON Schema", status: "standard" }
+  type: { where: "props", source: "Tokens Studio; JSON Schema", status: "standard" }
+  default: { where: "props; states", source: "Tokens Studio; Adobe", status: "standard" }
+  anatomy: { where: "fixed", source: "Tokens Studio; Adobe", status: "standard" }
+  contains: { where: "anatomy", source: "Tokens Studio; Adobe", status: "standard" }
+  component: { where: "anatomy", source: "Tokens Studio; Adobe", status: "standard" }
+  layerStyle: { where: "anatomy; states", source: "Panda CSS", status: "standard" }
+  textContent: { where: "anatomy; rules", source: "W3C DOM", status: "standard" }
+  text: { where: "slots", source: "Tokens Studio", status: "standard" }
+  glyph: { where: "icon prop", source: "our icon catalog", status: "ours: already in the catalog" }
+  states: { where: "fixed", source: "Adobe", status: "standard" }
+  hover: { where: "states", source: "W3C CSS", status: "standard" }
+  focus: { where: "states", source: "W3C CSS; Adobe alias", status: "standard" }
+  pressed: { where: "states", source: "Adobe alias (W3C CSS says active; Tokens Studio keeps it for on/off buttons)", status: "standard: the standards disagree" }
+  disabled: { where: "states; props", source: "W3C HTML; Tokens Studio; Adobe", status: "standard" }
+  success: { where: "states; props", source: "none", status: "ours: already in the catalog" }
+  precedence: { where: "states", source: "Adobe", status: "standard: Adobe uses it only between hover focus and pressed" }
+  trigger: { where: "states", source: "Adobe", status: "standard" }
+  interaction: { where: "trigger value", source: "Adobe", status: "standard" }
+  prop: { where: "trigger value", source: "Adobe", status: "standard" }
+  rules: { where: "fixed", source: "Tokens Studio", status: "standard" }
+  when: { where: "rules; anatomy", source: "Tokens Studio", status: "standard" }
+  state: { where: "when", source: "Tokens Studio", status: "standard" }
+  container: { where: "when", source: "Tokens Studio; W3C CSS @container", status: "standard" }
+  behavior: { where: "fixed", source: "Daniel (24 Dec)", status: "ours: Daniel's word" }
+  keyboard: { where: "behavior", source: "none as a key (W3C ARIA Practices uses it as a heading)", status: "ours: a plain word" }
+  accessibility: { where: "fixed", source: "Adobe", status: "standard" }
+  role: { where: "accessibility", source: "W3C ARIA", status: "standard" }
+  aria-labelledby: { where: "accessibility", source: "W3C ARIA", status: "standard" }
+  aria-describedby: { where: "accessibility", source: "W3C ARIA", status: "standard" }
+  needs-from-host: { where: "fixed", source: "none", status: "ours: Daniel said good 24 Dec" }
+  variant: { where: "prop name", source: "Tokens Studio; Panda CSS", status: "standard" }
+  size: { where: "prop name", source: "Tokens Studio; Panda CSS", status: "standard" }
+  danger: { where: "prop name", source: "the approved app code", status: "ours: already in the approved code" }
+  root: { where: "part", source: "Tokens Studio; the catalog (Adobe says container)", status: "standard: the standards disagree" }
+  header: { where: "part", source: "W3C HTML; Adobe", status: "standard" }
+  body: { where: "part", source: "Adobe", status: "standard" }
+  icon: { where: "part", source: "Tokens Studio; Adobe", status: "standard" }
+  label: { where: "part", source: "Tokens Studio; Adobe", status: "standard" }
+  keyboard-shortcut: { where: "part", source: "Adobe", status: "standard" }
+  key: { where: "part", source: "W3C UI Events (KeyboardEvent.key)", status: "standard" }
+  title: { where: "part", source: "Adobe", status: "standard" }
+  tag: { where: "part", source: "Adobe", status: "standard" }
+  command: { where: "part", source: "the catalog", status: "ours: already in the catalog" }
+  actions: { where: "part", source: "Adobe; the catalog", status: "standard" }
+  deny: { where: "part", source: "the catalog", status: "ours: already in the catalog" }
+  clarify: { where: "part", source: "the catalog", status: "ours: already in the catalog" }
+  allow: { where: "part", source: "the catalog", status: "ours: already in the catalog" }
+  isVariantOf: { where: "top", source: "Schema.org (Daniel chose it 24 Dec)", status: "standard: here it is only a link and nothing is copied. Schema.org lets a variant take over the values of the other one" }
+  required: { where: "props", source: "Tokens Studio; Adobe; JSON Schema", status: "standard" }
+  string: { where: "props type", source: "Tokens Studio; JSON Schema", status: "standard" }
+  boolean: { where: "props type", source: "Tokens Studio; JSON Schema", status: "standard" }
+  isLabelHidden: { where: "prop name", source: "Adobe", status: "standard" }
+  selected: { where: "states; props", source: "Adobe; W3C ARIA (aria-selected)", status: "standard" }
+  confirm: { where: "prop name", source: "the phone code", status: "ours: already in the phone code" }
+  confirming: { where: "states", source: "the catalog (flowItemCrest)", status: "ours: already in the catalog" }
+  first: { where: "when", source: "Tokens Studio; W3C CSS :first-child", status: "standard" }
+  last: { where: "when", source: "Tokens Studio; W3C CSS :last-child", status: "standard" }
+  question: { where: "part", source: "the approved app code", status: "ours: already in the approved code" }
+  aria-posinset: { where: "textContent", source: "W3C ARIA (place in the set)", status: "standard: ARIA has it as an attribute. We use it inside a sentence" }
+  aria-setsize: { where: "textContent", source: "W3C ARIA (size of the set)", status: "standard: ARIA has it as an attribute. We use it inside a sentence" }
+  aria-label: { where: "accessibility; props", source: "W3C ARIA", status: "standard" }
+  aria-hidden: { where: "accessibility", source: "W3C ARIA", status: "standard" }
+  aria-pressed: { where: "accessibility", source: "W3C ARIA", status: "standard" }
+  aria-disabled: { where: "accessibility", source: "W3C ARIA", status: "standard" }
+  "::before": { where: "styles", source: "W3C CSS", status: "standard" }
+  checkmark: { where: "part", source: "Adobe", status: "standard" }
+  pagination: { where: "part", source: "Adobe", status: "standard" }
+  previous: { where: "part", source: "W3C HTML (rel=prev); Tokens Studio", status: "standard" }
+  next: { where: "part", source: "W3C HTML (rel=next); Tokens Studio", status: "standard" }
+  answer: { where: "part", source: "the catalog", status: "ours: already in the catalog" }
+  answers: { where: "part", source: "the approved app code", status: "ours: already in the approved code" }
+  other: { where: "part", source: "the approved app code", status: "ours: already in the approved code" }
+  group: { where: "part", source: "W3C ARIA", status: "standard" }
+  heading: { where: "part", source: "W3C ARIA; Adobe", status: "standard" }
+  row: { where: "part", source: "Adobe; the catalog", status: "standard" }
+  separator: { where: "part", source: "W3C ARIA; Adobe", status: "standard" }
+  activate: { where: "behavior", source: "Tokens Studio; W3C ARIA", status: "standard" }
+  open: { where: "behavior", source: "W3C HTML; the catalog", status: "standard" }
+  close: { where: "behavior", source: "W3C HTML; Adobe", status: "standard" }
