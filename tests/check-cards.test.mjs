@@ -402,7 +402,7 @@ const value = (extension) => ({ $type: 'number', $value: 0.5, $extensions: { 'ap
 
 test('the review mark in the README never causes a refusal, any other change does', (t) => {
   const fixture = candidate(t);
-  rewrite(fixture, readme, '**Daniel reviewed:** no', '**Daniel reviewed:** yes, 2026-12-26 (read it all)');
+  rewrite(fixture, readme, /^\*\*Daniel reviewed:\*\*.*$/m, '**Daniel reviewed:** yes, 2026-12-26 (read it all)');
   passes(fixture);
   rewrite(fixture, readme, 'A card links only to its own tier or lower.', 'A card links to any tier.');
   refused(fixture, /recipes\/README\.md:1: the rule file changed/);
@@ -417,7 +417,7 @@ test('an allowed README change still passes after the review mark changes', (t) 
   const sha256 = createHash('sha256').update(`${changed}One more rule.\n`).digest('hex');
   const fixture = candidate(t, allowing([{ file: readme, sha256, words: 'Yes.', date: '2026-12-25' }]));
   appendFileSync(fixture.file(readme), 'One more rule.\n');
-  rewrite(fixture, readme, '**Daniel reviewed:** no', '**Daniel reviewed:** yes');
+  rewrite(fixture, readme, /^\*\*Daniel reviewed:\*\*.*$/m, '**Daniel reviewed:** yes');
   passes(fixture);
 });
 

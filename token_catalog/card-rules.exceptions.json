@@ -69,5 +69,11 @@
     "sha256": "698c8d26580b7a61b137e50ac9727c8682851e4966cdfc0740c26f5177cf2d09",
     "words": "okay, signing off on that new 11. can you just implement the conversions now, and make sure the mechanism is in place to make sure all new reference lists follow the same format",
     "date": "2026-12-30"
+  },
+  {
+    "file": "recipes/README.md",
+    "sha256": "9dd75bdd0db1609204777ca2a0a0ecad560e7fa24f04cb90112e06fd74281b8e",
+    "words": "Each line holds the kind of value that this page gives it: one value, a list or a map. The min and max of a slot are whole numbers, 0 or more, and max is not below min. The type of a prop is boolean or string, and its required is true or false.\n\n^you have my yes.",
+    "date": "2026-12-30"
   }
 ]
