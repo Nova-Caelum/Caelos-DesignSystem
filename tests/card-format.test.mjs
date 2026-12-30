@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -149,6 +149,10 @@ const BAD = {
   'example-slot-count': ['label: Allow, size: md', 'label: [One, Two]', '[One, Two]'],
   'example-item-needs': ['accepts: [free-content] }', 'accepts: [component:controls.shared.button-menu-row] }', null],
   'not-readable': ['tier: 2', 'tier: 2\ntier: 3', 'tier: 3'],
+  'slot-count-not-whole': ['min: 1, max: 1 }', 'min: one, max: 1 }', 'min: one'],
+  'slot-max-below-min': ['min: 1, max: 1 }', 'min: 2, max: 1 }', 'min: 2'],
+  'prop-type': ['{ enum: [md, lg], default: lg }', '{ enum: [md, lg], type: text, default: lg }', 'type: text'],
+  'prop-required-not-boolean': ['default: false }', 'default: false, required: yes }', 'required: yes'],
 };
 // Cases that need a second change, or a line that is not a mark in the text.
 const ALSO = {
@@ -175,17 +179,204 @@ for (const [rule, [from, to, mark]] of Object.entries(BAD)) {
   });
 }
 
-test('each rule name of the unit has a bad card', () => {
-  const source = readFileSync(path.join(repo, 'atelier-engine/card-format/card.mjs'), 'utf8')
-    + readFileSync(path.join(repo, 'atelier-engine/card-format/kinds.mjs'), 'utf8')
-    + readFileSync(path.join(repo, 'atelier-engine/card-format/index.mjs'), 'utf8');
-  const named = [...source.matchAll(/(?:report\(|rule: |oneOf\('\w+', (?:PLATFORMS|\[[^\]]*\]), )'([a-z][a-z-]+)'/g)].map((match) => match[1]);
-  assert.deepEqual(named.filter((rule) => !Object.hasOwn(BAD, rule)), []);
+// ---------------------------------------------------------------- the folder
+
+// A copy of the real folder with one thing changed. Its token catalog is the real one.
+function damaged(changes) {
+  const copy = path.join(mkdtempSync(path.join(tmpdir(), 'card-format-')), 'recipes');
+  cpSync(realpathSync(path.join(repo, 'recipes')), copy, { recursive: true });
+  for (const [file, how] of Object.entries(changes)) {
+    const at = path.join(copy, file);
+    if (how === null) unlinkSync(at);
+    else if (how === 'folder') mkdirSync(at);
+    else if (how === 'symlink') symlinkSync(path.join(copy, 'words.yaml'), at);
+    else if (typeof how === 'string') writeFileSync(at, how);
+    else writeFileSync(at, how.reduce((text, [from, to]) => change(text, from, to), readFileSync(at, 'utf8')));
+  }
+  return { findings: checkFormat(copy, { catalog }), text: (file) => readFileSync(path.join(copy, file), 'utf8') };
+}
+const rows = (findings) => findings.map(({ rule, file, line }) => [rule, file, line]);
+
+const INPUT = 'controls.shared.input.yaml';
+const CLOUD = 'controls.shared.input.cloud.yaml';
+const ICON = 'primitives.shared.icon.yaml';
+const PIECE = `id: controls.shared.extra
+description: A piece for the tests.
+tier: 2
+styles:
+  opacity: "{base.opacity.full}"
+`;
+// rule name: [the changes, the file of the finding, a mark of its line (null: line 1)]
+const FOLDER_BAD = {
+  'not-a-file': [{ extra: 'folder' }, 'extra', null],
+  'file-type': [{ 'note.md': 'x\n' }, 'note.md', null],
+  'file-kind': [{ 'zzz.yaml': 'name: 1\n' }, 'zzz.yaml', null],
+  'fixed-and-styles': [{ [ICON]: [['\nfixed:', '\nstyles: {}\nfixed:']] }, ICON, 'styles: {}'],
+  'file-missing': [{ 'words.yaml': null }, 'words.yaml', null],
+  'list-layout': [{ 'words.yaml': 'words:\n  id: { where: top, source: x, status: standard }\n' }, 'words.yaml', null],
+  'list-heading-missing': [{ 'css-properties.yaml': [['properties:', 'names:']] }, 'css-properties.yaml', null],
+  'list-entry': [{ 'css-properties.yaml': [['  - accent-color', '  - [accent-color]']] }, 'css-properties.yaml', '[accent-color]'],
+  'word-entry': [{ 'words.yaml': [['id: { where: "top", source: "Tokens Studio; Adobe", status: "standard" }', 'id: standard']] }, 'words.yaml', 'id: standard'],
+  'allowed-entry': [{ 'allowed.yaml': [['reason: agreed with Daniel to move down to the Button', 'reason: ""']] }, 'allowed.yaml', '- card: controls.shared.button'],
+  'value-unused': [{ 'allowed.yaml': [['families:\n', 'families:\n  base.size: {}\n']] }, 'allowed.yaml', 'base.size: {}'],
+  'id-not-a-name': [{ [ICON]: [['id: primitives.shared.icon', 'id: 7']] }, ICON, 'id: 7'],
+  'file-name': [{ [ICON]: [['id: primitives.shared.icon', 'id: primitives.shared.other']] }, ICON, 'id: primitives.shared.other'],
+  'id-twice': [{ 'zzz.yaml': PIECE.replace('controls.shared.extra', 'primitives.shared.icon').replace('tier: 2', 'tier: 1') }, 'zzz.yaml', 'id:'],
+  'tier-number': [{ [ICON]: [['tier: 1', 'tier: 9']] }, ICON, 'tier: 9'],
+  'tier-word': [{ [ICON]: [['tier: 1', 'tier: 2']] }, ICON, 'tier: 2'],
+  'piece-line-unknown': [{ 'zzz.yaml': `${PIECE}colour: red\n` }, 'zzz.yaml', 'colour: red'],
+  'piece-line-missing': [{ 'zzz.yaml': PIECE.replace('description: A piece for the tests.\n', '') }, 'zzz.yaml', null],
+  'look-no-color': [{ 'layerStyles.yaml': [["  color: '{primitives.shared.typography.tone.default}'\n", '']] }, 'layerStyles.yaml', 'cloud-rest:'],
+  'defaults-rule-when': [{ 'defaults.yaml': [['platform: mobile }', 'platform: watch }']] }, 'defaults.yaml', 'phone-text'],
+  'defaults-rule-line': [{ 'defaults.yaml': [['text: { font-size:', 'text: { zzz: 1, font-size:']] }, 'defaults.yaml', 'phone-text'],
+  'pieces-entry-missing': [{ 'zzz.yaml': PIECE }, 'zzz.yaml', null],
+  'pieces-line-gone': [{ 'pieces.yaml': [['    - "styles > isolation"\n', '    - "styles > isolation"\n    - "styles > zoom"\n']] }, CLOUD, 'styles:'],
+  'pieces-line-new': [{ 'pieces.yaml': [['    - "styles > isolation"\n', '']] }, CLOUD, 'isolation:'],
+  'shapes-ceiling': [{ 'shapes.yaml': [['ceiling: 30', 'ceiling: many']] }, 'shapes.yaml', 'ceiling: many'],
+  'shapes-over-ceiling': [{ 'shapes.yaml': [['ceiling: 30', 'ceiling: 2']] }, 'shapes.yaml', 'ceiling: 2'],
+  'shape-line-missing': [{ 'shapes.yaml': [['    made-for: a colour at a strength, on nothing\n', '']] }, 'shapes.yaml', '  tint:'],
+  'shape-no-fields': [{ 'shapes.yaml': [['fields: [color, background-color,', 'field: [color, background-color,']] }, 'shapes.yaml', '  tint:'],
+  'shape-field-not-css': [{ 'shapes.yaml': [['fields: [color, background-color,', 'fields: [zzz, color, background-color,']] }, 'shapes.yaml', 'fields: [zzz'],
+  'shape-var': [{ 'shapes.yaml': [['{strength}, transparent)"', '{strength}, var(--x))"']] }, 'shapes.yaml', 'var(--x)'],
+  'shape-slot-without-kind': [{ 'shapes.yaml': [['slots: { colour: [base.color], strength: [base.opacity] }', 'slots: { colour: [base.color], strength: [] }']] }, 'shapes.yaml', 'strength: []'],
+  'shape-slot-not-in-text': [{ 'shapes.yaml': [['strength: [base.opacity] }', 'strength: [base.opacity], extra: [base.color] }']] }, 'shapes.yaml', 'extra: [base.color]'],
+  'shape-slot-kind-unknown': [{ 'shapes.yaml': [['slots: { colour: [base.color], strength', 'slots: { colour: [base.zzz], strength']] }, 'shapes.yaml', '[base.zzz]'],
+  'shape-no-slot': [{ 'shapes.yaml': [['shapes:\n', 'shapes:\n  zzz:\n    made-for: x\n    text: "none"\n    slots: {}\n    fields: [color]\n']] }, 'shapes.yaml', 'text: "none"'],
+  'shape-typed-value': [{ 'shapes.yaml': [['{strength}, transparent)"', '{strength}, red)"']] }, 'shapes.yaml', ', red)'],
+  'shape-twice': [{ 'shapes.yaml': [['text: "color-mix(in srgb, {colour} {strength}, {onto})"', 'text: "color-mix(in srgb, {colour} {strength}, transparent)"   # twice']] }, 'shapes.yaml', '# twice'],
+  'shape-unused': [{ 'shapes.yaml': [['shapes:\n', 'shapes:\n  zzz:\n    made-for: x\n    text: "blur({blur})"\n    slots: { blur: [base.blur] }\n    fields: [filter]\n']] }, 'shapes.yaml', '  zzz:'],
+  'shape-unknown': [{ 'glass.yaml': [['shape: tint', 'shape: tone']] }, 'glass.yaml', 'shape: tone'],
+  'shape-field-refused': [{ 'glass.yaml': [['  backdrop-filter:\n    shape: glass-blur', '  width:\n    shape: glass-blur']] }, 'glass.yaml', '  width:'],
+  'shape-slot-missing': [{ 'glass.yaml': [['    strength: "{primitives.shared.glass.base-alpha}"\n', '']] }, 'glass.yaml', 'background-color:'],
+  'shape-slot-not-link': [{ 'glass.yaml': [['"{primitives.shared.glass.base-alpha}"', 'undecided']] }, 'glass.yaml', 'strength: undecided'],
+  'shape-slot-kind': [{ 'glass.yaml': [['"{primitives.shared.glass.base-alpha}"', '"{primitives.shared.glass.body}"']] }, 'glass.yaml', 'strength: "{primitives.shared.glass.body}"'],
+  'shape-slot-unknown': [{ 'glass.yaml': [['    strength: "{primitives.shared.glass.base-alpha}"\n', '    strength: "{primitives.shared.glass.base-alpha}"\n    extra: 1\n']] }, 'glass.yaml', 'extra: 1'],
+  'needs-calc': [{ [ICON]: [['      flex-shrink: 0\n', '      flex-shrink: 0\n      top: "{base.space.px-8} * 2"\n']] }, ICON, 'px-8} * 2'],
+  'stroke-width': [{ [ICON]: [['stroke-width:   #', 'stroke-width: "{base.space.px-8}"   #'], ['        shape: share-of-box\n        share: "{base.ratio.fraction-1-of-12}"\n', '']] }, ICON, 'stroke-width: "{base'],
+  scope: [{ 'glass.yaml': [['  backdrop-filter:\n', '  font-size: "{base.space.px-8}"\n  backdrop-filter:\n']] }, 'glass.yaml', 'font-size:'],
+  'link-broken': [{ [INPUT]: [['{controls.shared.input.radius}', '{controls.shared.input.radios}']] }, INPUT, 'input.radios'],
+  'link-braces': [{ 'glass.yaml': [['  backdrop-filter:\n', '  color: "{base.space"\n  backdrop-filter:\n']] }, 'glass.yaml', 'color: "{base.space"'],
+  'link-up-tier': [{ 'glass.yaml': [['  backdrop-filter:\n', '  width: "{overlays.shared.alert.hint-size}"\n  backdrop-filter:\n']] }, 'glass.yaml', 'alert.hint-size'],
+  'card-up-tier': [{ [ICON]: [['    root:\n', '    root:\n      component: controls.shared.button\n']] }, ICON, 'component: controls.shared.button'],
+  'token-catalog': null,
+};
+
+for (const [rule, row] of Object.entries(FOLDER_BAD)) {
+  if (!row) continue;
+  const [changes, file, mark] = row;
+  test(`${rule}: the fault is named in its file and on its line`, () => {
+    const { findings, text } = damaged(changes);
+    const line = mark === null ? 1 : lineOf(text(file), mark);
+    assert.ok(findings.some((finding) => finding.rule === rule && finding.file === file && finding.line === line),
+      `expected ${file}:${line}, got ${JSON.stringify(rows(findings).slice(0, 8))}`);
+    for (const finding of findings) assert.ok(finding.what && finding.fix && finding.line);
+  });
+}
+
+test('token-catalog: a broken token catalog is named', () => {
+  const found = checkFormat(path.join(repo, 'recipes'), { catalog: { ...catalog, problems: ['broken'] } });
+  assert.deepEqual(rows(found), [['token-catalog', 'token_catalog', 1]]);
+});
+
+test('a symlink is refused', () => {
+  assert.deepEqual(rows(damaged({ 'other.yaml': 'symlink' }).findings), [['not-a-file', 'other.yaml', 1]]);
+});
+
+// ---------------------------------------------------------------- one fault gives one finding
+
+const BUTTON = 'controls.shared.button.yaml';
+// Each container of the Button card, with a list in its place. Its holders give it values; they add no finding.
+for (const [name, from] of [['anatomy', '\n  anatomy:'], ['slots', '\nslots:'], ['props', '\nprops:'], ['states', '\n  states:']]) {
+  test(`a list in the place of ${name} on the Button card gives one finding`, () => {
+    const copy = damaged({});
+    const lines = copy.text(BUTTON).split('\n');
+    const start = lines.findIndex((line) => line.startsWith(from.slice(1)));
+    assert.ok(start >= 0, `no line ${from}`);
+    const indent = from.slice(1).search(/\S/);
+    let end = start + 1;
+    while (end < lines.length && (!lines[end].trim() || lines[end].search(/\S/) > indent)) end += 1;
+    lines.splice(start, end - start, `${lines[start].replace(/ *#.*$/, '')} [one]`, '');
+    assert.deepEqual(rows(damaged({ [BUTTON]: lines.join('\n') }).findings), [['wrong-kind', BUTTON, start + 1]]);
+  });
+}
+
+test('no anatomy on the Button card gives one finding', () => {
+  const lines = damaged({}).text(BUTTON).split('\n');
+  const start = lines.indexOf('  anatomy:');
+  let end = start + 1;
+  while (!lines[end].trim() || lines[end].search(/\S/) > 2) end += 1;
+  lines.splice(start, end - start);
+  const found = damaged({ [BUTTON]: lines.join('\n') }).findings;
+  assert.equal(found.length, 1, JSON.stringify(rows(found)));
+});
+
+test('a card that cannot be read, held by two other cards, gives one finding for each link to it', () => {
+  const card = 'controls.shared.button.yaml';
+  const holder = 'overlays.shared.alert-question.yaml';
+  const other = 'overlays.shared.alert-permission.yaml';
+  const { findings, text } = damaged({ [card]: 'a: [\n' });
+  const links = [holder, other].flatMap((file) => text(file).split('\n')
+    .flatMap((line, index) => (/component: ?controls\.shared\.button($|[\] ,}])/.test(line) ? [[file, index + 1]] : [])));
+  assert.equal(new Set(links.map(([file]) => file)).size, 2);
+  assert.equal(findings.filter((finding) => finding.file === card).length, 1);
+  assert.deepEqual(findings.filter((finding) => finding.file !== card).map(({ rule, file, line }) => `${rule} ${file}:${line}`).sort(),
+    links.map(([file, line]) => `component-unknown ${file}:${line}`).sort());
+  for (const finding of findings.filter((one) => one.file !== card)) assert.match(finding.what, /cannot be read/);
+});
+
+test('a link to a card says why: misspelled, not there, not a card', () => {
+  const change1 = (to) => damaged({ [ICON]: null, 'overlays.shared.alert.yaml': [], ...to }).findings.filter((finding) => finding.rule === 'component-unknown');
+  assert.ok(change1({}).every((finding) => /card/.test(finding.what)));
+  assert.match(change1({ [ICON]: 'name: 1\n' })[0].what, /not a card/);
+});
+
+test('a list in the place of props on a card that two cards hold gives one finding', () => {
+  const card = 'controls.shared.button-answer.yaml';
+  const lines = damaged({}).text(card).split('\n');
+  const start = lines.findIndex((line) => line.startsWith('props:'));
+  assert.ok(start >= 0);
+  let end = start + 1;
+  while (!lines[end].trim() || lines[end].startsWith(' ')) end += 1;
+  lines.splice(start, end - start, 'props: [one]', '');
+  assert.deepEqual(rows(damaged({ [card]: lines.join('\n') }).findings), [['wrong-kind', card, start + 1]]);
+});
+
+test('a line of a look in a state of a card takes CSS names', () => {
+  const text = change(GOOD, 'pressed:  { layerStyle', 'pressed:  { zzz: 1, layerStyle');
+  assert.deepEqual(findings(text).map(({ rule, line }) => [rule, line]), [['not-a-css-name', lineOf(text, 'zzz: 1')]]);
+});
+
+test('a wrong name gets the likely one', () => {
+  assert.match(findings(change(GOOD, 'component: controls.shared.button', 'component: controls.shared.buton'))[0].what, /Did you mean controls\.shared\.button/);
+  assert.match(findings(change(GOOD, 'platform: shared', 'platform: shred'))[0].fix, /Did you mean shared/);
+});
+
+test('each file of a wrong tier, a lost shape line and a broken list is named alone', () => {
+  assert.deepEqual(rows(damaged({ [ICON]: [['tier: 1', 'tier: 2']] }).findings).map(([rule, file]) => [rule, file]), [['tier-word', ICON]]);
+  assert.deepEqual(rows(damaged({ 'shapes.yaml': [['    made-for: a colour at a strength, on nothing\n', '']] }).findings).map(([rule, file]) => [rule, file]),
+    [['shape-line-missing', 'shapes.yaml']]);
+  for (const file of ['shapes.yaml', 'words.yaml', 'scopes.yaml', 'allowed.yaml', 'pieces.yaml', 'css-properties.yaml', 'aria-names.yaml', 'layerStyles.yaml']) {
+    const found = damaged({ [file]: 'a: [\n' }).findings;
+    assert.deepEqual([...new Set(found.map((finding) => finding.file))], [file], `${file}: ${JSON.stringify(rows(found).slice(0, 5))}`);
+  }
+});
+
+test('undecided passes only for motion', () => {
+  assert.deepEqual(damaged({ 'glass.yaml': [['  backdrop-filter:\n', '  transition: undecided\n  backdrop-filter:\n']], 'pieces.yaml': [['  primitives.shared.glass:\n', '  primitives.shared.glass:\n    - "styles > transition"\n']] }).findings, []);
+  const found = damaged({ 'defaults.yaml': [['  text-shadow: none', '  text-shadow: undecided']] }).findings;
+  assert.deepEqual(rows(found).map(([rule, file]) => [rule, file]), [['undecided-outside-motion', 'defaults.yaml']]);
+});
+
+test('each rule name of the unit has a bad file', () => {
+  const unit = path.join(repo, 'atelier-engine/card-format');
+  const source = readdirSync(unit).filter((file) => file !== 'rules.mjs').map((file) => readFileSync(path.join(unit, file), 'utf8')).join('\n');
+  const named = [...source.matchAll(/(?:(?:report|say|fault|whole\(file,|report1|report\([^()]*\))\(|rule: |oneOf\('\w+', (?:PLATFORMS|\[[^\]]*\]), )'([a-z]+-[a-z-]+|[a-z]+)'/g)].map((match) => match[1]);
+  assert.deepEqual([...new Set(named)].filter((rule) => RULES.has(rule) && !Object.hasOwn(BAD, rule) && !Object.hasOwn(FOLDER_BAD, rule)), []);
 });
 
 test('each rule name points to words of the README', () => {
   const readme = readFileSync(path.join(repo, 'recipes/README.md'), 'utf8');
-  assert.deepEqual([...RULES.keys()].sort(), Object.keys(BAD).sort());
+  assert.deepEqual([...RULES.keys()].sort(), [...Object.keys(BAD), ...Object.keys(FOLDER_BAD)].filter((rule, at, all) => all.indexOf(rule) === at).sort());
   assert.deepEqual([...RULES.values()].filter((words) => words !== null && !readme.includes(words)), []);
 });
 
@@ -227,7 +418,7 @@ test('odd names and odd kinds give findings, not errors', () => {
   }
 });
 
-test('the 8 real cards give no finding', () => {
+test('the real folder gives no finding', () => {
   writeFileSync(path.join(folder, FILE), GOOD);
   assert.deepEqual(checkFormat(path.join(repo, 'recipes'), { catalog }), []);
 });

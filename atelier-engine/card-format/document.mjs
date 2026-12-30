@@ -65,3 +65,28 @@ export function show(node) {
   if (node.kind === 'map') return `{${[...node.entries].map(([name, item]) => `${name}: ${show(item)}`).join(', ')}}`;
   return String(node.value);
 }
+
+// The items of a list. A thing of another kind has its own finding and gives none.
+export const listed = (node) => (node?.kind === 'list' ? node.items : []);
+// The names in a container: its entries when it can be read, none for the word `none`, and null when it cannot be
+// read. A name is looked up only in a container that can be read, so that one fault gives one finding.
+export const names = (node) => (node?.kind === 'map' ? node.entries : scalar(node) === 'none' ? EMPTY : null);
+// True when the node is there and cannot be read as a map.
+export const unreadable = (node) => Boolean(node) && node.kind !== 'map';
+
+// The likely names for a wrong one, as a sentence to put before the rest of a `fix`. Empty when none is near.
+export function nearest(wrong, known) {
+  const distance = (a, b) => {
+    let row = [...Array(b.length + 1).keys()];
+    for (let i = 1; i <= a.length; i += 1) {
+      const next = [i];
+      for (let j = 1; j <= b.length; j += 1) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] !== b[j - 1]));
+      row = next;
+    }
+    return row[b.length];
+  };
+  const all = [...new Set(known)].map((name) => [distance(String(wrong), String(name)), name]).sort(([a], [b]) => a - b);
+  const limit = Math.min(Math.max(2, Math.floor(String(wrong).length / 5)), (all[0]?.[0] ?? 0) + 1);
+  const near = all.filter(([far]) => far <= limit).slice(0, 3).map(([, name]) => name);
+  return near.length ? `Did you mean ${near.join(' or ')}? ` : '';
+}

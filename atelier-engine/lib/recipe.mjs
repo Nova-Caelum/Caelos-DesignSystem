@@ -13,16 +13,16 @@ const EXTENSION = 'app.caelos';
 const LOOKS = 'primitives.shared.layerStyles.';
 const README = 'README.md';
 const LOOKS_FILE = 'layerStyles.yaml';
-const DEFAULTS = 'defaults.yaml';
-const ALLOWED = 'allowed.yaml';
-const SCOPES = 'scopes.yaml';
+export const DEFAULTS = 'defaults.yaml';
+export const ALLOWED = 'allowed.yaml';
+export const SCOPES = 'scopes.yaml';
 const SCOPES_FILE = `recipes/${SCOPES}`;
 // The named formulas. A recipe names one and gives a link for each slot; nobody types a formula in a recipe.
 export const SHAPES = 'shapes.yaml';
 // The words that a CSS field takes. It is data of atelier-engine/lib/typed-values.mjs, and no recipe.
 export const WORD_LIST = 'field-words.yaml';
 export const WORDS = 'words.yaml';
-const PIECES = 'pieces.yaml';
+export const PIECES = 'pieces.yaml';
 export const ARIA_NAMES = 'aria-names.yaml';
 export const CSS_NAMES = 'css-properties.yaml';
 // The reference lists. A new list gets its name here and in recipes/README.md, and takes the layout of listFaults.
@@ -444,7 +444,7 @@ const LINK = /\{([\w.-]+)\}/g;
 const links = (text) => [...text.matchAll(LINK)].map((match) => match[1]);
 
 // Follow one catalog value down to a real number or colour.
-function end(link, values, seen = []) {
+export function end(link, values, seen = []) {
   if (seen.includes(link)) return `${link} links back to itself`;
   if (!values.has(link)) return `no value named ${link}`;
   for (const next of links(JSON.stringify(values.get(link).v) ?? '')) {
@@ -455,7 +455,7 @@ function end(link, values, seen = []) {
 }
 
 // Where the bracket closes that opens just before `start`, or -1.
-function closing(text, start) {
+export function closing(text, start) {
   let depth = 1;
   for (let at = start; at < text.length; at += 1) {
     if (text[at] === '(') depth += 1;
@@ -625,7 +625,7 @@ const COLOUR_NAMES = new Set(('aliceblue antiquewhite aqua aquamarine azure beig
   + 'navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff '
   + 'peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver '
   + 'skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen').split(' '));
-function typedInShape(bare) {
+export function typedInShape(bare) {
   const numbers = bare.match(/(?<![\w.#])-?\d*\.?\d+(?:%|[a-z]+)?/gi) ?? [];
   return [
     ...numbers.filter((number) => !LAYOUT_NUMBERS.has(number)),
@@ -1065,7 +1065,7 @@ export function loadRecipes(folder, { catalog = loadCatalog(path.join(folder, '.
 // A catalog number has no unit. The place where it is used decides the unit (README, "Numbers").
 const plain = (number) => String(Number(Number(number.toFixed(6)).toPrecision(6)));
 
-function splitOutsideBrackets(text, separator) {
+export function splitOutsideBrackets(text, separator) {
   const out = [];
   let depth = 0;
   let item = '';
