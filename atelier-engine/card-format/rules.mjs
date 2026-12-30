@@ -1,8 +1,8 @@
 // Each rule name, and words of the one sentence of recipes/README.md that it holds up. A test finds the words there.
-// `null`: the README has no sentence for it.
+// `null`: the README has no sentence for it. Only a broken token catalog is not a rule of a card.
 export const RULES = new Map([
   ['not-readable', 'YAML aliases and tags are refused'],
-  ['wrong-kind', null],
+  ['wrong-kind', 'Each line holds the kind of value that this page gives it'],
   ['empty-value', 'An empty value is a mistake'],
   ['undecided-outside-motion', '`undecided` on any other line of a card'],
   ['card-line-missing', 'A card has all of these lines'],
@@ -113,11 +113,10 @@ export const RULES = new Map([
   ['link-braces', 'is a link to a value in the token catalog'],
   ['link-up-tier', 'A card links only to its own tier or lower'],
   ['card-up-tier', 'A card links only to its own tier or lower'],
-  // The sentence of these four is on its way to the README (Daniel approved the rule).
-  ['slot-count-not-whole', null],
-  ['slot-max-below-min', null],
-  ['prop-type', null],
-  ['prop-required-not-boolean', null],
+  ['slot-count-not-whole', 'The `min` and `max` of a slot are whole numbers, 0 or more'],
+  ['slot-max-below-min', '`max` is not below `min`'],
+  ['prop-type', 'The `type` of a prop is `boolean` or `string`'],
+  ['prop-required-not-boolean', 'its `required` is `true` or `false`'],
   // Not a rule of a card: a broken token catalog.
   ['token-catalog', null],
 ]);

@@ -438,6 +438,7 @@ test('each rule name points to words of the README', () => {
   const readme = readFileSync(path.join(repo, 'recipes/README.md'), 'utf8');
   assert.deepEqual([...RULES.keys()].sort(), [...Object.keys(BAD), ...Object.keys(FOLDER_BAD)].filter((rule, at, all) => all.indexOf(rule) === at).sort());
   assert.deepEqual([...RULES.values()].filter((words) => words !== null && !readme.includes(words)), []);
+  assert.deepEqual([...RULES].filter(([, words]) => words === null).map(([rule]) => rule), ['token-catalog']);
 });
 
 test('a thing that fills a card inside an example gives what that card takes', () => {
