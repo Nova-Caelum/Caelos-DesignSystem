@@ -1917,9 +1917,11 @@
           "app.caelos": {
             "lifecycle": "promoted",
             "status": "canon",
+            "platform": "shared",
             "decision": "TEST, DO NOT MERGE: added by hand, with no rule and no log line",
             "family": "base.size",
-            "platform": "shared"
+            "figmaName": "size/px-70",
+            "formerPaths": []
           }
         }
       },
