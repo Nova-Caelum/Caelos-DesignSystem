@@ -174,6 +174,8 @@ test("integrate instructions ask for one card, no invented value and an honest n
     "`undecided` is for motion only",
     "A formula is never typed",
     "A `NUMBER` line is no mistake",
+    "A `BUILD` line that says a number needs Daniel's yes is no mistake either: do not choose another number, and add no gap for it.",
+    "Every other `BUILD` line that stays is a gap",
     "Never borrow a word.",
     "`lifecycle` is always `draft`.",
     "`score` is a whole number from 0 to 10",
