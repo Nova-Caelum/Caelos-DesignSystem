@@ -5,8 +5,8 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 
+import { options } from '../atelier-engine/lib/git-candidate.mjs';
 import { typedValues } from '../atelier-engine/lib/typed-values.mjs';
-import { options } from './check-recipes.mjs';
 
 try {
   const { candidate, words, shapes } = options(process.argv.slice(2), ['--base', '--candidate', '--git-root', '--words', '--shapes']);
