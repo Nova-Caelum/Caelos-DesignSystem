@@ -1907,6 +1907,22 @@
           }
         }
       },
+      "px-70": {
+        "$type": "dimension",
+        "$value": {
+          "value": 70,
+          "unit": "px"
+        },
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "decision": "TEST, DO NOT MERGE: added by hand, with no rule and no log line",
+            "family": "base.size",
+            "platform": "shared"
+          }
+        }
+      },
       "px-280": {
         "$type": "dimension",
         "$value": {
