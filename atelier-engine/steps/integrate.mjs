@@ -118,6 +118,7 @@ async function draftRow(jobFolder, id, model) {
       const more = ['correct.md', 'previous.json'].filter((name) => existsSync(file(name)));
       let answer;
       let messages;
+      let typed = false;
       try {
         runCodexStep({
           gitRoot: repositoryRoot, baseCommit: 'HEAD', jobFolder: folder, model, command: process.env.CAELOS_CODEX_COMMAND || 'codex',
@@ -132,13 +133,14 @@ async function draftRow(jobFolder, id, model) {
           ],
         });
         answer = readJson(file('integrate.json'));
-        messages = await wrongIn(answer, row, browser, jobFolder);
+        ({ messages, typed } = await wrongIn(answer, row, browser, jobFolder));
       } catch (error) {
         // A call that gave no answer at all is not a wrong answer. The next run makes it.
         if (!error.wrongAnswer) throw error;
         messages = [error.message];
       }
-      if (!messages.length) {
+      // A card that only has a typed value left is a card: Generate keeps it as a draft, with the reason.
+      if (!messages.length || (last && typed)) {
         const { card, confidence = null } = answer.cards[0];
         writeRecord(jobFolder, row, { request, card, gaps: answer.gaps, confidence, redone });
         return;
@@ -160,11 +162,14 @@ async function linesOf(jobFolder, { id, tier }, card, browser) {
   return (await checkDrafts({ root: repositoryRoot, platform: decisions(jobFolder).platform, drafts: [{ id, tier, card }], browser, beside })).lines;
 }
 
-// What the model has to put right. A card that another row is still drafting is not its mistake.
+// What the model has to put right, and whether that is only a value that it typed. A card that another row is still
+// drafting is not its mistake.
 async function wrongIn({ cards }, row, browser, jobFolder) {
-  if (cards.length !== 1 || cards[0].id !== row.id) return [`Your answer has ${cards.map((card) => card.id).join(', ')}, and this call is for one card, ${row.id}.`];
-  const lines = await linesOf(jobFolder, row, cards[0].card, browser);
-  return lines.filter(({ wrong }) => wrong).map((line) => `${printLine(line)}.`.replace(/\.\.$/u, '.'));
+  if (cards.length !== 1 || cards[0].id !== row.id) {
+    return { messages: [`Your answer has ${cards.map((card) => card.id).join(', ')}, and this call is for one card, ${row.id}.`], typed: false };
+  }
+  const lines = (await linesOf(jobFolder, row, cards[0].card, browser)).filter(({ wrong }) => wrong);
+  return { messages: lines.map((line) => `${printLine(line)}.`.replace(/\.\.$/u, '.')), typed: lines.every(({ kind }) => kind === 'RAW') };
 }
 
 // Does a low card wait for a person or for code? A card that waits only for another card can land in the same run. The

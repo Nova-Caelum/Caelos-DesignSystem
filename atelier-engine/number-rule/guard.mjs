@@ -12,11 +12,9 @@ import { PLATFORMS, platformOf, serves } from '../lib/catalog-platform.mjs';
 import { baseTree, candidateFiles, createContext, git, guardBaseNone, options, readCandidateJson, readTreeJson, regularCandidatePath, treeFiles } from '../lib/git-candidate.mjs';
 import { has, isObject, kindOf, links, parseYaml, SCOPES, SHAPES } from '../lib/recipe-data.mjs';
 import { decide, numberTokens } from './rule.mjs';
-import { readJobs } from './worker.mjs';
+import { FOUNDATION, isDay, LOG, readJobs, today, valueText } from './worker.mjs';
 
 const EXTENSION = 'app.caelos';
-const FOUNDATION = 'token_catalog/00-foundations.tokens.json';
-const LOG = 'token_catalog/new-values.json';
 
 // ---------------------------------------------------------------- the words of a refusal
 
@@ -26,8 +24,6 @@ const servesOnly = (platform) => (platform === 'shared' ? 'for both platforms' :
 const measured = ({ nearest, distance }) => (!nearest ? 'no token to measure from' : distance ? `${distance}% from ${nearest}` : `the same number as ${nearest}`);
 
 // ---------------------------------------------------------------- the numbers
-
-const textOf = ({ number, unit }) => `${number}${unit === 'none' ? '' : unit}`;
 
 // Each value of the foundation, also one inside another value, which numberTokens does not see.
 function* valuesOf(node, keys = []) {
@@ -46,7 +42,7 @@ function statusOf(node) {
 // a number that is written as text or as a link, that is inside another token, or that has a key with a point in it. So is all
 // else in a group of numbers. `old` has the numbers of the base.
 function numbersOf(foundations, jobs, old = new Map()) {
-  const numbers = new Map(numberTokens(foundations, []).map((token) => [token.name, { ...token, text: textOf(token) }]));
+  const numbers = new Map(numberTokens(foundations, []).map((token) => [token.name, { ...token, text: valueText(token) }]));
   const groups = [...jobs.groups.map(({ group }) => group), ...[...old.keys()].map((name) => name.slice(0, name.lastIndexOf('.')))];
   for (const { keys, name, node } of valuesOf(foundations)) {
     if (numbers.has(name) && !keys.some((key) => key.includes('.'))) {
@@ -72,9 +68,6 @@ function changeOf(old, now) {
 
 const FIELDS = ['date', 'decision', 'token', 'value', 'platform', 'from', 'nearest', 'distance', 'card', 'field', 'typed', 'agent', 'session'];
 const ONE = ['mobile', 'desktop'];
-// The same day as in worker.mjs.
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
-const isDay = (text) => /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text)) && new Date(text).toISOString().startsWith(text);
 // A sign that nobody can see does not count.
 const filled = (value) => typeof value === 'string' && /[^\s\p{C}]/u.test(value);
 
@@ -192,7 +185,7 @@ function replay({ jobs, foundations, oldLog, added, old, now, changed, context }
     const rule = decision === 'approve' ? exact : ask(line, false);
     const isNear = ['link', 'open', 'wait'].includes(rule.decision) || rule.reason === 'blank-platform';
     if (rule.decision === 'stop' && !isNear) return `the rule adds no token for ${typed} in ${field} (${rule.reason})`;
-    if (decision !== 'open' && exact.decision !== 'stop' && textOf(exact) !== value) return `the card had ${typed}, and that is not ${value}`;
+    if (decision !== 'open' && exact.decision !== 'stop' && valueText(exact) !== value) return `the card had ${typed}, and that is not ${value}`;
     const inHisWords = linesAbout(token).some(({ line: other }) => other.decision === 'approve');
     if (isNew && !inHisWords) {
       const at = [FOUNDATION, token.split('.'), token];

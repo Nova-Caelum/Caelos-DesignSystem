@@ -8,14 +8,14 @@ import { LIMIT, confirmAnswers } from '../atelier-engine/lib/confirm.mjs';
 import { createEventWriter, readEvents } from '../atelier-engine/lib/events.mjs';
 import { kindGate } from '../atelier-engine/steps/kind-gate.mjs';
 import { cloneRepository, run } from './helpers/clone.mjs';
-import { fakeModel, probe, small, sure } from './helpers/fake-model.mjs';
+import { corrected, fakeModel, small, sure } from './helpers/fake-model.mjs';
 import { read, realJob, root, write } from './helpers/real-job.mjs';
 
 const POPOVER = 'overlays.shared.Popover';
 const TAB = 'controls.shared.tabTrigger';
 const LINK = 'controls.shared.Link';
-const popover = { ...probe('popover'), confidence: sure() };
-const tab = { ...probe('tab'), confidence: sure() };
+const popover = { ...corrected('popover'), confidence: sure() };
+const tab = { ...corrected('tab'), confidence: sure() };
 // Both cards of the probe wait for values and for behavior. These two have nothing that waits, so they could land.
 const [box, line] = [small(POPOVER, 3), small(TAB, 2)];
 // This one waits for code, until its behavior has a test.
@@ -95,6 +95,16 @@ test('a row that fails twice is a gap with the messages, and the run goes on', a
   assert.equal(failed.card, null);
   assert.match(failed.problem, /wrong twice[\s\S]*FORMAT[\s\S]*bodies/u);
   assert.equal(rows().get(TAB).card, tab.card);
+});
+
+test('a card with a typed value that stays after the second call is kept, so Generate makes it a draft with the reason', async (t) => {
+  const typed = { ...small(POPOVER, 3, { line: '1rem' }), confidence: sure() };
+  const { model, integrate, rows } = await job(t, [POPOVER], { [POPOVER]: [typed] });
+  ok(integrate());
+  const calls = model.calls();
+  assert.equal(calls.length, 2);
+  assert.match(calls[1].correct, /^- RAW overlays\.shared\.Popover: line \d+: gap 1rem stays typed: gap takes px here/mu);
+  assert.deepEqual(rows().get(POPOVER), { id: POPOVER, card: typed.card, gaps: [], confidence: sure() });
 });
 
 test('an answer for another component, and one that is no JSON, are wrong answers', async (t) => {
@@ -183,6 +193,26 @@ test('a low card that waits for a value or for a behavior is no question: no ans
       assert.deepEqual(rows().get(POPOVER), { id: POPOVER, card: card.card, gaps: card.gaps, confidence: confidence ?? null }, name);
       assert.equal(model.calls().length, 1);
     }
+  }
+});
+
+test('a number that takes its token or becomes one is no wrong answer, and its low card is a question', async (t) => {
+  const numbers = small(POPOVER, 3, { line: '35px, padding: 8.5px' });
+  for (const confidence of LOWS) {
+    const { folder, integrate, model } = await job(t, [POPOVER], { [POPOVER]: [{ ...numbers, confidence }] });
+    assert.match(paused(integrate()), /^1\. overlays\.shared\.Popover: /mu);
+    assert.equal(model.calls().length, 1);
+    await confirmAnswers(folder, ['1=land']);
+    ok(integrate());
+    assert.equal(read(folder, 'integrate.json').rows[0].card, numbers.card, 'the card keeps what the model wrote');
+  }
+  assert.equal(run('git', ['status', '--porcelain'], clone), '');
+});
+
+test('a low card with a number that needs a yes is no question', async (t) => {
+  for (const confidence of LOWS) {
+    const { integrate } = await job(t, [POPOVER], { [POPOVER]: [{ ...small(POPOVER, 3, { line: '60px' }), confidence }] });
+    ok(integrate());
   }
 });
 

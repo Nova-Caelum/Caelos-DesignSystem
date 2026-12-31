@@ -8,7 +8,17 @@ A recipe card holds links, not typed numbers. This folder decides what happens t
 - `guard.mjs`: the check `npm run check:numbers`. It refuses a number that went around the rule.
 - `token_catalog/new-values.json`: the log.
 
-The hook in the engine is not built yet.
+## In the engine
+
+The engine uses the same worker in the six workflows that have a Generate step. The draft check (`atelier-engine/lib/draft-check.mjs`) places the numbers of a card on a copy of the recipes and the catalog, so it changes nothing in the checkout.
+
+- `link` and `add` do not hold a card back. Generate writes the card, the new tokens and their log lines in the one commit of the job. In the log, `agent` is `atelier-engine` and `session` is the id of the job.
+- `open`, `draft` and `wait` need Daniel's yes. The card stays in the `drafts/` of the job with the number as it was typed, and its reason gives the commands to run.
+- A number that stops is a `RAW` line: the model corrects it, or the card stays a draft.
+
+`cards-report.md` of the job lists each new token and each number that took a near value.
+
+The step `faithful-copy` compares the built screen with the source screen. A difference that is exactly a near value of this rule stops nothing: it is accepted, with the rule as its reason. Every other difference is a question for a person, and it names the near values of the card.
 
 ## The decision
 

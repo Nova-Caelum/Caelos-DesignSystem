@@ -19,8 +19,8 @@ import { decide, numberTokens } from './rule.mjs';
 const { isMap, isScalar, isSeq } = createRequire(import.meta.url)('yaml');
 
 const EXTENSION = 'app.caelos';
-const FOUNDATION = 'token_catalog/00-foundations.tokens.json';
-const LOG = 'token_catalog/new-values.json';
+export const FOUNDATION = 'token_catalog/00-foundations.tokens.json';
+export const LOG = 'token_catalog/new-values.json';
 const TYPES = { px: 'dimension', ms: 'duration', none: 'number' };
 
 function readYaml(file, name) {
@@ -77,11 +77,18 @@ function typedNumbers(folder, id, { document, lineAt, text }) {
 
 const away = ({ distance }) => (distance ? `${distance}% away` : 'the same number');
 const noNumber = ({ place }) => `${place} takes no number from the catalog. Remove the line, or ask Daniel`;
+// A 0 is zero in every unit, so a 0% needs no shape and no other unit.
+const PLAIN_ZERO = 'a zero needs no unit. Write a plain 0, then run this command again';
+const isZeroShare = (typed) => typed.endsWith('%') && Number(typed.slice(0, -1)) === 0;
 const WHY = {
-  'needs-shape': () => 'it is not one single number, or it is a share of a size. Write it as a shape of recipes/shapes.yaml with one value in each slot, then run this command again',
+  'needs-shape': ({ typed }) => (isZeroShare(typed) ? PLAIN_ZERO : 'it is not one single number, or it is a share of a size. Write it as a shape of recipes/shapes.yaml with one value in each slot, then run this command again'),
   shadow: () => 'a person names a shadow. Link a shadow of the catalog, or ask Daniel',
   negative: () => 'it is below zero, and a person decides about that. Ask Daniel',
-  unit: ({ place, takes }) => (!takes.length ? noNumber({ place }) : `${place} takes ${takes.map((unit) => (unit === 'none' ? 'a number with no unit' : unit)).join(' or ')} here. Write it that way, then run this command again`),
+  unit({ typed, place, takes }) {
+    if (!takes.length) return noNumber({ place });
+    if (isZeroShare(typed)) return PLAIN_ZERO;
+    return `${place} takes ${takes.map((unit) => (unit === 'none' ? 'a number with no unit' : unit)).join(' or ')} here. Write it that way, then run this command again`;
+  },
   'no-job': noNumber,
   'blank-platform': ({ token }) => declarationFor(token),
   'named-group': () => 'the values of this group have words for names, so a person names a new one. Link a value that is there, or ask Daniel',
@@ -105,7 +112,7 @@ function holderOf(foundations, token) {
 }
 const setInfo = (node, more) => { node.$extensions = { ...node.$extensions, [EXTENSION]: { ...node.$extensions?.[EXTENSION], ...more } }; };
 const SIGNED = { lifecycle: 'promoted', status: 'canon' };
-const valueText = ({ number, unit }) => `${number}${unit === 'none' ? '' : unit}`;
+export const valueText = ({ number, unit }) => `${number}${unit === 'none' ? '' : unit}`;
 
 function newToken(name, { number, unit }, state, platform) {
   return {
@@ -161,7 +168,7 @@ export function placeNumbers({ recipes, id, foundations, log, by, only, jobs = r
       const opens = decision === 'open' || !serves(serving, platform);
       if (!only && ['open', 'draft', 'wait'].includes(decision)) next = `npm run numbers -- --approve ${token}${opens ? ' --platform shared' : ''} --words-file <file> --agent <name> --session <id>`;
     }
-    const say = `${file}:${line} ${place} ${typed} ${SAY[decision]({ reason, token, nearest, distance, from, takes, place })}.`;
+    const say = `${file}:${line} ${place} ${typed} ${SAY[decision]({ reason, token, nearest, distance, from, takes, place, typed })}.`;
     return { range, said: { file, line, field: place, typed, decision, reason, token, distance, nearest, from, say, next } };
   });
   const text = placed.filter(({ said }) => said.decision !== 'stop').sort((a, b) => b.range[0] - a.range[0])
@@ -184,8 +191,8 @@ export function approveToken({ token, platform, words, foundations, log, by }) {
 
 // ---------------------------------------------------------------- the command
 
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
-const isDay = (text) => /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text)) && new Date(text).toISOString().startsWith(text);
+export const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+export const isDay = (text) => /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text)) && new Date(text).toISOString().startsWith(text);
 
 function readLog(context) {
   const log = readCandidateJson(LOG, context);

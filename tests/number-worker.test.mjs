@@ -209,6 +209,18 @@ test('what is no single number stays, and what is no number is not named', (t) =
   assert.deepEqual(kit.state(), before, 'a run with no link writes nothing');
 });
 
+test('the advice for a 0% is a plain 0, and that 0 links where a number can be', (t) => {
+  const at = (zero) => anatomy([`width: ${zero}`, `gap: ${zero}`, `padding: { shape: sides-2, block: ${zero}, inline: 8px }`, `flex-grow: ${zero}`]);
+  const said = scratch(t, at('0%')).place('--card', ID).numbers;
+  assert.deepEqual(said.map(({ field, reason }) => [field, reason]), [
+    ['width', 'needs-shape'], ['gap', 'unit'], ['padding.block', 'unit'], ['padding.inline', null], ['flex-grow', 'unit']]);
+  for (const { field, say } of said.slice(0, 3)) assert.match(say, new RegExp(`:\\d+ ${field} 0% stays typed: .*Write a plain 0, then run this command again\\.$`));
+  assert.match(said.at(-1).say, /flex-grow takes no number from the catalog/, 'a place with no number takes no 0 too');
+  assert.deepEqual(scratch(t, at('0')).place('--card', ID).numbers.slice(0, 3).map(({ decision }) => decision), ['link', 'link', 'link']);
+  // A share that is not zero keeps its advice.
+  assert.match(scratch(t, anatomy(['width: 50%'])).place('--card', ID).numbers[0].say, /Write it as a shape/);
+});
+
 test('a card that Daniel signed is refused, and no file changes', (t) => {
   const kit = scratch(t, anatomy(['width: 54px', 'height: 70px']), { lifecycle: 'promoted' });
   kit.refuses(/recipes\/controls\.shared\.sample\.yaml is promoted/, '--card', ID);
@@ -293,6 +305,14 @@ test('without --json it says each number, what Daniel has to hear, and the comma
   assert.match(lines[3], /:10 max-width 900px gets the draft token base\.size\.px-900/);
   assert.match(lines[4], /Ask Daniel.*base\.size\.px-900.*: npm run numbers -- --approve base\.size\.px-900 --words-file <file> --agent <name> --session <id>$/);
   assert.match(kit.run('--card', ID).stdout, /^No typed number .*recipes\/controls\.shared\.sample\.yaml/);
+
+  // A token in his words is new to the catalog too. One that was there is not.
+  const exact = scratch(t, anatomy(['width: 55px', 'height: 54px']));
+  const words = (line) => exact.run('--card', ID, '--line', line, '--words-file', exact.words).stdout.trimEnd().split('\n');
+  const [, tell, ...rest] = words('8');
+  assert.match(tell, /^ {2}Tell Daniel at the end of your turn that base\.size\.px-55 is a new token/);
+  assert.deepEqual(rest, []);
+  assert.equal(words('9').length, 1);
 });
 
 test('a wrong command or a wrong file is a refusal that says what to correct', (t) => {

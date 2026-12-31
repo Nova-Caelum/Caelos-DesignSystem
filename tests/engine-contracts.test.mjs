@@ -166,14 +166,23 @@ test("integrate instructions ask for one card, no invented value and an honest n
   for (const rule of [
     "Write one card that serves every place in `needs`.",
     "in the format of `recipes/README.md`",
+    // A number is written as the screen has it. Everything else that the catalog does not have is a gap.
     "Never invent a value and never take a near one.",
+    "A number that no catalog value says is written exactly as the screen shows it, with its unit",
+    "Add no gap for it.",
+    "A colour, a font, a shadow or a curve that no catalog value says: do not guess and do not write `undecided`. Leave the line out and add a gap that asks Daniel",
     "`undecided` is for motion only",
-    "do not guess and do not write `undecided`: leave the line out and add a gap that asks Daniel",
+    "A formula is never typed",
+    "A `NUMBER` line is no mistake",
+    "A `BUILD` line that says a number needs Daniel's yes is no mistake either: do not choose another number, and add no gap for it.",
+    "Every other `BUILD` line that stays is a gap",
     "Never borrow a word.",
     "`lifecycle` is always `draft`.",
     "`score` is a whole number from 0 to 10",
     "A person reads every card with 6 or lower before it lands",
   ]) assert.ok(instructions.includes(rule), rule);
+  // The format takes no typed formula, share or factor, so the instructions do not offer one.
+  assert.doesNotMatch(instructions, /Plain layout needs no catalog value|flex factor|`1fr`|calc\(100%/u);
   assert.doesNotMatch(instructions, /template|recipe-requirements|kind-|placeholder/iu);
   // The limit that the instructions name is the limit of the engine.
   const step = readFileSync(path.join(root, "atelier-engine/lib/confirm.mjs"), "utf8");

@@ -27,12 +27,16 @@ test('a card whose every value is approved builds, and there is nothing to say',
   assert.deepEqual(result.builds, [NOTICE_LINE.id]);
 });
 
-test('the cards that Codex wrote have no FORMAT and no RAW line, and each BUILD line has one next step in plain words', async () => {
-  for (const name of ['popover', 'tab']) {
+// Codex wrote both cards before the value check was there.
+test('the cards that Codex wrote have no FORMAT line, a RAW line for each value that the value check refuses, and each line has one next step', async () => {
+  for (const [name, typed] of Object.entries({ popover: ['top calc('], tab: ['flex 1 1 0 ', 'border-radius 50% ', 'box-shadow 0 0 ', 'box-shadow 0 0 ', '> border: ', '> place-items: center ', '> flex: none '] })) {
     const { lines: said, builds } = await check(codex(name));
-    assert.deepEqual([...new Set(said.map(({ kind }) => kind))], ['BUILD'], name);
+    assert.deepEqual([...new Set(said.map(({ kind }) => kind))], ['RAW', 'BUILD'], name);
     assert.deepEqual(builds, []);
-    for (const line of said) assert.ok(line.next && line.waitsFor && !line.wrong, JSON.stringify(line));
+    for (const { kind, next, waitsFor, wrong } of said) assert.ok(next && waitsFor && wrong === (kind === 'RAW'), name);
+    const raw = said.filter(({ kind }) => kind === 'RAW').map(({ message }) => message);
+    assert.equal(raw.length, typed.length, raw.join('\n'));
+    typed.forEach((text, index) => assert.ok(raw[index].includes(text), `${raw[index]} has no ${text}`));
   }
   const { lines: popover } = await check(codex('popover'));
   assert.deepEqual(popover.filter(({ waitsFor }) => waitsFor === 'decision').map(({ message, next }) => [message, next]), [
@@ -47,7 +51,11 @@ test('a value that serves the other platform waits for approval on this one', as
 
 test('RAW: a design value written by hand', async () => {
   const at = async (change) => lines(await check(notice(change), desktop), 'RAW');
-  assert.deepEqual(await at((text) => text.replace('"{base.space.px-8}"', '9px')), ['fixed anatomy root gap: 9px is written by hand']);
+  const more = (line) => (text) => text.replace('  accessibility:', `${line}\n  accessibility:`);
+  assert.deepEqual(await at((text) => text.replace('display: grid', 'display: grid, place-items: center')), [
+    'line 14: fixed > anatomy > root > place-items: center is typed by hand. place-items takes one link, one shape or no plain word'], 'what the commit hook refuses');
+  // The value check reads no sentence, and the check of a landing does.
+  assert.deepEqual(await at(more('  behavior: { open: After 300ms. }')), ['fixed behavior open: After 300ms. is written by hand']);
   assert.equal((await at((text) => text.replace('color: "{sys.color.danger}"', 'z-index: 4'))).length, 1);
   assert.equal((await at((text) => text.replace('color: "{sys.color.danger}"', 'color: "#ff0000"'))).length, 1);
   // Plain layout is no design value, and the words of an example are no style.
@@ -55,10 +63,90 @@ test('RAW: a design value written by hand', async () => {
 });
 
 test('RAW: the advice writes undecided only for motion, and asks Daniel for any other unknown value', async () => {
-  const { lines: said } = await check(notice((text) => text.replace('"{base.space.px-8}"', '9px')), desktop);
+  const { lines: said } = await check(notice((text) => text.replace('"{sys.color.danger}"', '"#ff0000"')), desktop);
   const { next } = said.find(({ kind }) => kind === 'RAW');
   assert.match(next, /asks Daniel/);
   assert.match(next, /do not write undecided/);
+});
+
+// ---- the number rule. The numbers are far from the tokens of today by the share that each decision needs.
+
+const sized = (line) => notice((text) => text.replace('gap: "{base.space.px-8}"', line));
+const LINE = `recipes/${NOTICE_LINE.id}.yaml:14`;
+const FOUNDATION = 'token_catalog/00-foundations.tokens.json';
+const LOG = 'token_catalog/new-values.json';
+
+test('NUMBER: a number that links and one that becomes a token are only told, and the card builds with both', async () => {
+  const { lines: said, builds, numbers, writes } = await check(sized('gap: 8.5px, padding: 35px'), { ...desktop, session: 'a-job' });
+  assert.deepEqual([said, builds], [[], [NOTICE_LINE.id]]);
+  assert.deepEqual(numbers.map(({ id, typed, decision, token, distance, say }) => [id, typed, decision, token, distance, say.startsWith(`${LINE} `)]), [
+    [NOTICE_LINE.id, '8.5px', 'link', 'base.space.px-8', 5.88, true], [NOTICE_LINE.id, '35px', 'add', 'base.space.px-35', 14.29, true]]);
+  // What a card that lands writes: its links, the catalog with the token, and the log with one line more.
+  assert.deepEqual(writes.map(({ file }) => file), [`recipes/${NOTICE_LINE.id}.yaml`, FOUNDATION, LOG]);
+  const [card, foundation, log] = writes.map(({ text }) => text);
+  assert.equal(card, sized('gap: "{base.space.px-8}", padding: "{base.space.px-35}"').card);
+  assert.deepEqual(JSON.parse(foundation).base.space['px-35'].$value, { value: 35, unit: 'px' });
+  const before_ = JSON.parse(readFileSync(path.join(root, LOG), 'utf8'));
+  assert.deepEqual(JSON.parse(log).slice(0, -1), before_);
+  const { decision, token, typed, card: id, agent, session } = JSON.parse(log).at(-1);
+  assert.deepEqual([decision, token, typed, id, agent, session], ['add', 'base.space.px-35', '35px', NOTICE_LINE.id, 'atelier-engine', 'a-job']);
+});
+
+test('a card with only links writes only itself', async () => {
+  assert.deepEqual((await check(sized('gap: 8.5px'), desktop)).writes.map(({ file }) => file), [`recipes/${NOTICE_LINE.id}.yaml`]);
+});
+
+test('BUILD: a number that needs a yes waits for approval, in one line that says what comes next', async () => {
+  for (const [line, message, next] of [
+    ['gap: 60px', 'line 14: gap 60px is 50% away from base.space.px-30, so it becomes the token base.space.px-60 only with Daniel\'s yes', /Show Daniel the number\. After his yes, the driver runs npm run numbers -- --approve base\.space\.px-60 --words-file/],
+    ['border-radius: 44px', 'line 14: border-radius 44px links base.radius.px-44, the same number, and that token waits for Daniel\'s yes', /Show Daniel the number\. After .* --approve base\.radius\.px-44 --platform shared /],
+    ['line-height: 30px', 'line 14: line-height 30px links base.type.line.px-30, the same number, and that token is for mobile only until Daniel opens it', /Show Daniel the number on the built card.* --approve base\.type\.line\.px-30 --platform shared /],
+  ]) {
+    const { lines: said, builds, numbers } = await check(sized(line), desktop);
+    assert.deepEqual([said.length, builds, numbers], [1, [], []], JSON.stringify(said));
+    const [{ next: step, ...rest }] = said;
+    assert.deepEqual(rest, { kind: 'BUILD', id: NOTICE_LINE.id, message, waitsFor: 'approval', wrong: false });
+    assert.match(step, new RegExp(`^Add the card as recipes/${NOTICE_LINE.id}\\.yaml and run npm run numbers -- --card ${NOTICE_LINE.id} --agent <name> --session <id>\\. `));
+    assert.match(step, next);
+  }
+});
+
+test('RAW: a number that stops has the sentence of the worker, once', async () => {
+  for (const [line, message] of [
+    ['gap: 1rem', `line 14: gap 1rem stays typed: gap takes px here. Write it that way, then run this command again.`],
+    ['padding: 8px 12px', `line 14: padding 8px 12px stays typed: it is not one single number, or it is a share of a size. Write it as a shape of recipes/shapes.yaml with one value in each slot, then run this command again.`],
+    ['padding: { shape: sides-2, block: 1rem, inline: 8px }', `line 14: padding.block 1rem stays typed: padding.block takes px here. Write it that way, then run this command again.`],
+    ['margin-left: -8px', `line 14: margin-left -8px stays typed: it is below zero, and a person decides about that. Ask Daniel.`],
+  ]) {
+    const { lines: said, builds, numbers } = await check(sized(line), desktop);
+    assert.deepEqual(said.map(({ kind, message: text, wrong, waitsFor }) => [kind, text, wrong, waitsFor]), [['RAW', message, true, 'correction']]);
+    assert.match(said[0].next, /leave the line out and add a gap/);
+    assert.deepEqual(builds, []);
+    assert.deepEqual(numbers.map(({ typed }) => typed), line.includes('inline: 8px') ? ['8px'] : []);
+  }
+  // Two faults on one line are two lines.
+  const both = lines(await check(sized('gap: 1rem, place-items: center'), desktop), 'RAW');
+  assert.equal(both.length, 2, both.join('\n'));
+});
+
+test('BUILD: a value that is left open where the writer does not look waits for a decision, because the commit hook refuses it', async () => {
+  const { text } = NOTICE_LINE;
+  for (const [card, place] of [
+    [`${text}  needs-from-host: { text-size: undecided }\n`, 'fixed > needs-from-host > text-size'],
+    [text.replace('title: Saved', 'title: undecided'), 'examples > default > title'],
+  ]) {
+    const { lines: said, builds } = await check({ ...sized('gap: 8px'), card }, desktop);
+    assert.deepEqual([said, builds], [[{ kind: 'BUILD', id: NOTICE_LINE.id, message: `${place} is undecided`, next: 'Decide this value', waitsFor: 'decision', wrong: false }], []]);
+  }
+  // Where the writer says it, it is said once.
+  assert.equal((await check(sized('gap: undecided'), desktop)).lines.length, 1);
+});
+
+test('a card that is no draft, or that is for the other platform, gets its FORMAT line and no number is placed', async () => {
+  for (const [from, to] of [['lifecycle: draft', 'lifecycle: promoted'], ['platform: desktop', 'platform: mobile']]) {
+    const { lines: said, numbers, writes } = await check({ ...sized('gap: 8.5px'), card: sized('gap: 8.5px').card.replace(from, to) }, desktop);
+    assert.deepEqual([said.map(({ kind }) => kind), numbers, writes], [['FORMAT'], [], []], JSON.stringify(said));
+  }
 });
 
 test('RAW: the name of a part is never one of the words that are skipped', () => {
@@ -164,14 +252,19 @@ test('a slot that names two cards waits, whatever its examples give: the writer 
 });
 
 test('without a browser it says that the values were not tested, and it never says OK', async () => {
-  const { lines: said, builds, tested } = await check(notice((text) => text.replace('text-align: center', 'text-align: middle')), { ...desktop, browser: undefined });
+  const { lines: said, builds, tested } = await check(notice(), { ...desktop, browser: undefined });
   assert.deepEqual([said, builds, tested], [[], [NOTICE_LINE.id], false]);
+  // The value check knows this one without a browser.
+  const wrong = await check(notice((text) => text.replace('text-align: center', 'text-align: middle')), { ...desktop, browser: undefined });
+  assert.deepEqual([wrong.lines.map(({ kind }) => kind), wrong.builds, wrong.tested], [['RAW'], [], false]);
 });
 
 test('the check writes nothing in the checkout', async () => {
   const bytes = () => bytesOf(root, ['recipes', 'token_catalog', 'generated', 'src']);
   const before_ = bytes();
   await check(codex('tab'));
+  const { writes } = await check(sized('gap: 35px'), desktop);
+  assert.equal(writes.length, 3, 'it adds a token');
   assert.deepEqual(bytes(), before_);
 });
 
@@ -184,6 +277,12 @@ test('as a command it prints the same lines, and its exit code says if something
     };
     const good = run([notice()], 'desktop');
     assert.deepEqual([good.status, good.stdout], [0, `OK ${NOTICE_LINE.id}: builds\n`], good.stderr);
+    const told = run([sized('gap: 8.5px, padding: 35px')], 'desktop');
+    assert.equal(told.status, 0, told.stderr);
+    assert.match(told.stdout, new RegExp(`^NUMBER ${NOTICE_LINE.id}: ${LINE} gap 8\\.5px links .*\\nNUMBER ${NOTICE_LINE.id}: ${LINE} padding 35px gets the new token .*\\nOK ${NOTICE_LINE.id}: builds\\n$`));
+    const stopped = run([sized('gap: 1rem')], 'desktop');
+    assert.equal(stopped.status, 1);
+    assert.match(stopped.stdout, new RegExp(`^RAW ${NOTICE_LINE.id}: line 14: gap 1rem stays typed: `));
     const bad = run([codex('popover')], 'mobile');
     assert.equal(bad.status, 1);
     assert.match(bad.stdout, /^BUILD overlays\.shared\.Popover: root: z-index is undecided\. Decide this value$/mu);

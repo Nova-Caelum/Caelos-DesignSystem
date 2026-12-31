@@ -11,13 +11,14 @@ const sentence = (text) => `${text.replace(/\.$/u, '')}.`;
 const count = (number, one, more) => (number ? [`${number} ${number === 1 ? one : more}`] : []);
 const and = (parts) => [parts.slice(0, -1).join(', '), parts.at(-1)].filter(Boolean).join(' and ');
 const places = (needs) => `In: ${needs.join(', ')}`;
-const section = (title, lines) => (lines.length ? ['', `## ${title} (${lines.filter((line) => line.startsWith('- ')).length})`, '', ...lines] : []);
+const section = (title, lines, intro) => (lines.length
+  ? ['', `## ${title} (${lines.filter((line) => line.startsWith('- ')).length})`, '', ...(intro ? [intro, ''] : []), ...lines] : []);
 
 // The lines of the report, or none when the job has no step that makes components.
 export function cardsReport(jobFolder) {
   const file = path.join(jobFolder, 'generated-components.json');
   if (!existsSync(file)) return [];
-  const { platform, landed, drafts, gaps, needComponents } = readJson(file);
+  const { platform, landed, drafts, gaps, needComponents, numbers = [] } = readJson(file);
   const page = path.join(jobFolder, 'assemble.json');
   const componentFor = new Map(needComponents.filter(({ component }) => component).map(({ need, id }) => [need, id]));
   const unused = existsSync(page) ? readJson(page).keptMarkup.filter(({ need }) => componentFor.has(need)) : [];
@@ -34,16 +35,21 @@ export function cardsReport(jobFolder) {
   const told = new Set(drafts.flatMap(({ id, reasons }) => reasons.flatMap(({ shown }) => (shown ? [`${id} ${shown}`] : []))));
   const notes = [...landed, ...drafts].flatMap(({ id, gaps: noted }) => noted.filter(({ shown }) => !told.has(`${id} ${shown}`)).map(({ line, detail, shown, source }) => (
     `- ${id}, ${line}: ${sentence(detail)}${onScreen({ shown, source })}`)));
+  // What the number rule did to a number of a card that landed.
+  const ruled = (title, kind, say) => section(title, numbers.filter(({ decision }) => decision === kind).map((number) => (
+    `- ${number.id}, ${number.field}: the screen has ${number.typed}. ${say(number)}.`)), 'Tell Daniel about these at the end of your turn.');
   return [
     `The platform is ${platform}.`,
     ...section('Cards that landed', landed.map(({ id, component, needs }) => `- ${id}, as the component ${component}. ${places(needs)}`)),
+    ...ruled('New values in the catalog', 'add', ({ token, nearest, distance }) => `It is the new token ${token}${nearest ? `, ${distance}% away from ${nearest}` : ''}`),
+    ...ruled('Numbers that took a near value', 'link', ({ token, distance }) => `The card has ${token}, ${distance}% away`),
     ...section('Cards that are still drafts', draftLines),
     ...section('Values that wait for a decision', waiting(VALUES)),
     ...section('Behavior that waits for code', waiting(['code'])),
     ...section('Components that are not there yet', gaps.map(({ reason, next, needs }) => `- ${sentence(reason.replace(/\s+/gu, ' '))} Next: ${sentence(next)} ${places(needs)}`)),
     ...section('Components that the page does not use yet', unused.map(({ need, reason }) => `- ${componentFor.get(need)}: ${sentence(reason)} ${places([need])}`)),
     ...section('What the cards do not say', notes),
-    ...section('Differences from the source screen that a person accepted', acceptedDifferences(jobFolder).map(({ component, property, original, rebuilt, reason, needs }) => (
+    ...section('Accepted differences from the source screen', acceptedDifferences(jobFolder).map(({ component, property, original, rebuilt, reason, needs }) => (
       `- ${component}, ${property}: the source screen has ${original}, the built screen has ${rebuilt}. Reason: ${sentence(reason)} ${places(needs)}`))),
   ];
 }

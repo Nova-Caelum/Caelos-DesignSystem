@@ -1,6 +1,6 @@
 // After Verify-diff: a component whose measured style differs from the source screen, with no written reason, stops the
 // run for a person. The answer belongs to one platform, component, property, source value and built value, in every place
-// that has them.
+// that has them. A difference that the number rule made by itself is no question.
 import { existsSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,13 +13,13 @@ import {
 const ACCEPT = /^accept:\s*(\S[\s\S]*)$/u;
 const COUNTS = ['unexplained', 'vanished', 'unrealised', 'changedUnmeasured'];
 const read = (jobFolder, name) => readJson(path.join(jobFolder, name));
+const rowsOf = (jobFolder, name, field) => (existsSync(path.join(jobFolder, name)) ? read(jobFolder, name)[field] : []);
 
 // The component of each place. A place has none where Match found none and no answer gave it a name.
 function componentOf(jobFolder) {
   const named = new Map();
-  const rows = (name, field) => (existsSync(path.join(jobFolder, name)) ? read(jobFolder, name)[field] : []);
-  for (const { need, match } of rows('match.json', 'matches')) if (!match.startsWith('none')) named.set(need, match);
-  for (const { id, needs } of rows('card-decisions.json', 'rows')) if (id !== NONE) needs.forEach((need) => named.set(need, id));
+  for (const { need, match } of rowsOf(jobFolder, 'match.json', 'matches')) if (!match.startsWith('none')) named.set(need, match);
+  for (const { id, needs } of rowsOf(jobFolder, 'card-decisions.json', 'rows')) if (id !== NONE) needs.forEach((need) => named.set(need, id));
   return (need) => named.get(need);
 }
 
@@ -47,22 +47,52 @@ function differences(jobFolder) {
   return [...sets.values()];
 }
 
+// The numbers of the cards of this job that the number rule gave a near token: { id, field, typed, token, value, distance }.
+// A file that an older engine wrote has no numbers, or no `value` in them.
+const nearNumbers = (jobFolder) => (rowsOf(jobFolder, 'generated-components.json', 'numbers') ?? [])
+  .filter(({ decision, distance, value }) => decision === 'link' && distance > 0 && value);
+// The measured properties that a field sets, where the property is not the field itself. Observe measures the top and the left.
+const SETS = {
+  padding: ['padding-top', 'padding-left'], 'padding-block': ['padding-top'], 'padding-inline': ['padding-left'],
+  'padding.block': ['padding-top'], 'padding.inline': ['padding-left'], 'padding.top': ['padding-top'], 'padding.left': ['padding-left'],
+  'border-radius': ['border-top-left-radius'], 'border-width': ['border-top-width'],
+  'border.width': ['border-top-width'], 'border-top.width': ['border-top-width'],
+};
+// Is this difference exactly what the rule did to this number? When it is not sure, a person looks at it.
+const madeBy = ({ id, field, typed, value }, { component, place, property, original, rebuilt }) => !place && id === component
+  && (SETS[field] ?? [field]).includes(property) && original === typed.replace(/^\./u, '0.') && rebuilt === value;
+
+// Each difference, with the `reason` why it is accepted, or none. What a person answered counts first, also a stop. `byRule`
+// says that the number rule made it.
+function judged(jobFolder) {
+  const kept = keptAnswers(jobFolder);
+  const near = nearNumbers(jobFolder);
+  return differences(jobFolder).map((set) => {
+    const number = kept.has(set.key) ? undefined : near.find((one) => madeBy(one, set));
+    const reason = number ? `the number rule gave it ${number.token}, ${number.distance}% away` : ACCEPT.exec(kept.get(set.key) ?? '')?.[1].trim();
+    return { ...set, byRule: Boolean(number), reason };
+  });
+}
+
 const line = ({ property, original, rebuilt }) => `${property}: the source screen has ${original}, the built screen has ${rebuilt}`;
 const many = (count, one, more) => `${count} ${count === 1 ? one : more}`;
 
-// One question for each component, about the differences that nobody accepted yet.
+// One question for each component, about the differences that nobody accepted yet. It names the near values of the component,
+// because a near gap can change a width.
 export function questions(jobFolder) {
-  const kept = keptAnswers(jobFolder);
-  const byComponent = Map.groupBy(differences(jobFolder), ({ component }) => component);
+  const near = nearNumbers(jobFolder);
+  const byComponent = Map.groupBy(judged(jobFolder).filter(({ byRule }) => !byRule), ({ component }) => component);
   return [...byComponent].map(([component, all]) => {
-    const open = all.filter(({ key }) => !ACCEPT.test(kept.get(key) ?? ''));
+    const open = all.filter(({ reason }) => !reason);
     const about = open.length ? open : all;
+    const values = [...new Set(near.filter(({ id }) => id === component && !about[0].place).map(({ field, typed, value }) => `${field} ${typed} is ${value}`))];
     const needs = [...new Set(about.flatMap((set) => set.needs))];
     return {
       keys: about.map(({ key }) => key),
       text: [
         `${component} does not look like the source screen: ${many(new Set(about.map(({ property }) => property)).size, 'property', 'properties')} in ${many(needs.length, 'place', 'places')}`,
         ...about.map((set) => `- ${line(set)}`),
+        ...(values.length ? [`The number rule gave this card near values: ${values.join(', ')}`] : []),
         `Places: ${needs.join(', ')}`,
       ],
       choices: 'accept:<reason> | stop',
@@ -73,21 +103,17 @@ export function questions(jobFolder) {
   });
 }
 
-// The differences that a person accepted, with the reason. Finish reports them. They are no decision about the design.
+// The differences that a person accepted or that the number rule made, with the reason. Finish reports them. They are no
+// decision about the design.
 export function acceptedDifferences(jobFolder) {
   if (!existsSync(path.join(jobFolder, 'verify-diff.json'))) return [];
-  const kept = keptAnswers(jobFolder);
-  return differences(jobFolder).flatMap(({ key, place, ...set }) => {
-    const [, reason] = ACCEPT.exec(kept.get(key) ?? '') ?? [];
-    return reason ? [{ ...set, reason: reason.trim() }] : [];
-  });
+  return judged(jobFolder).flatMap(({ key, place, byRule, ...set }) => (set.reason ? [set] : []));
 }
 
 // Throws while one difference has no accepted answer. Finish and the end of every run ask this, whatever the chain is.
 export function requireFaithfulCopy(jobFolder) {
   if (!existsSync(path.join(jobFolder, 'verify-diff.json'))) return;
-  const kept = keptAnswers(jobFolder);
-  const open = differences(jobFolder).filter(({ key }) => !ACCEPT.test(kept.get(key) ?? ''));
+  const open = judged(jobFolder).filter(({ reason }) => !reason);
   if (open.length) {
     throw new Error(`the built screen differs from the source screen, and nobody accepted it:\n${open
       .map((set) => `- ${set.component}, ${line(set)} (${set.needs.join(', ')})`).join('\n')}`);

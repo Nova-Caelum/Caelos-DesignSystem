@@ -43,10 +43,10 @@ test('the real screen goes from Match to the report, and no card with an open li
   assert.notEqual(broken.card, tab.card);
   model.answer({ [POPOVER]: [{ ...probe('popover'), confidence: sure(7) }], [TAB]: [tab], [LINK]: [broken] });
 
-  // The low card waits for values and for code, so no answer could land it, and the run goes on. The broken card had its
-  // second call, and does not stop anything.
+  // The low card waits for values and for code, so no answer could land it, and the run goes on. Each card of the probe has
+  // values that the format does not take since 2026-12-29, so it had its second call too. Nothing stops the run.
   step('integrate', 0, { model: 'fake-model' });
-  assert.deepEqual(model.calls().map(({ id }) => id).sort(), [LINK, LINK, POPOVER, TAB].sort());
+  assert.deepEqual(model.calls().map(({ id }) => id).sort(), [LINK, LINK, POPOVER, POPOVER, TAB, TAB].sort());
 
   // Neither card of the probe lands: both have values to decide and behavior that no test proves.
   step('generate', 0, { model: null });
@@ -64,7 +64,7 @@ test('the real screen goes from Match to the report, and no card with an open li
   const report = cardsReport(folder).join('\n');
   assert.match(report, /^The platform is mobile\.$/mu);
   assert.doesNotMatch(report, /Cards that landed/u);
-  assert.match(report, new RegExp(`^- ${POPOVER} waits for \\d+ values and \\d+ behaviors\\. The card: drafts/${POPOVER}\\.yaml\\. In: usage-panel$`, 'mu'));
+  assert.match(report, new RegExp(`^- ${POPOVER} waits for \\d+ values, \\d+ behaviors and 1 other thing\\. The card: drafts/${POPOVER}\\.yaml\\. In: usage-panel$`, 'mu'));
   assert.match(report, new RegExp(`^- ${TAB} waits for .+ In: .+, .+, .+, `, 'mu'));
   // The score of the low card is there once, and the card above the limit has none.
   assert.deepEqual(report.match(/The model's confidence is \d+ of 10/gu), ["The model's confidence is 5 of 10"]);

@@ -13,8 +13,10 @@ import { knownComponents, lacksYes } from '../lib/card-needs.mjs';
 import { allowancesFile } from '../lib/catalog-files.mjs';
 import { camel } from '../lib/card-parts.mjs';
 import { inWords, isLow } from '../lib/confirm.mjs';
-import { checkDrafts, openBrowser } from '../lib/draft-check.mjs';
+import { checkDrafts, ENGINE, openBrowser } from '../lib/draft-check.mjs';
 import { loadRecipes } from '../lib/recipe.mjs';
+import { numberTokens } from '../number-rule/rule.mjs';
+import { FOUNDATION, LOG, valueText } from '../number-rule/worker.mjs';
 
 const appExtension = 'app.caelos';
 const repositoryRoot = realpathSync(fileURLToPath(new URL('../..', import.meta.url)));
@@ -284,6 +286,17 @@ function builtCards(jobId, platform) {
 const filesOf = (platform, id, component) => [`recipes/${id}.yaml`, ...['css', 'tsx']
   .map((extension) => `generated/components/${platform}/${component}.${extension}`).filter((file) => existsSync(path.join(repositoryRoot, file)))];
 
+// What the number rule did to the numbers of the cards that landed, for the report: each new token, and each number that took a
+// near one, with the `value` of its token. The log says which tokens this job added, so a second run says it too.
+function ruledNumbers(jobId, numbers) {
+  const [foundations, log] = [FOUNDATION, LOG].map((file) => readJson(path.join(repositoryRoot, file), file));
+  const values = new Map(numberTokens(foundations, log).map((token) => [token.name, valueText(token)]));
+  const row = (id, { field, typed, decision, token, nearest, distance }) => ({ id, field, typed, decision, token, value: values.get(token), nearest, distance });
+  const added = log.filter(({ agent, session, decision }) => agent === ENGINE && session === jobId && decision === 'add');
+  const near = numbers.filter(({ decision, distance }) => decision === 'link' && distance);
+  return [...added.map((line) => row(line.card, line)), ...near.map((number) => row(number.id, number))];
+}
+
 export async function generate(jobFolder) {
   const [job, decisions, integrate] = ['job.json', 'card-decisions.json', 'integrate.json']
     .map((name) => readJson(path.join(jobFolder, name), name));
@@ -298,8 +311,11 @@ export async function generate(jobFolder) {
   const cards = innerFirst(integrate.rows.filter(({ card }) => card));
   const design = knownComponents(repositoryRoot);
   const allowances = readJson(path.join(repositoryRoot, allowancesFile), allowancesFile);
+  const resultFile = path.join(jobFolder, 'generated-components.json');
+  const ours = new Set(existsSync(resultFile) ? readJson(resultFile, 'generated-components.json').landed.map(({ id }) => id) : []);
   const landed = [];
   const drafts = [];
+  const placed = [];
   const restore = cards.length ? remember() : undefined;
   let built;
   try {
@@ -311,14 +327,20 @@ export async function generate(jobFolder) {
         const { tier, yes } = rows.find((row) => row.id === id) ?? {};
         const isNew = lacksYes(id, design, allowances);
         const entry = isNew && yes && { component: id, ...yes };
-        const { lines, builds } = await checkDrafts({ root: repositoryRoot, platform, drafts: [{ id, card, tier }], browser, beside });
-        // Integrate found nothing wrong in this card. So it is wrong now because of a card that it holds, which came later.
+        const { lines, builds, numbers, writes } = await checkDrafts({
+          root: repositoryRoot, platform, drafts: [{ id, card, tier }], browser, beside, session: job.id });
+        // Integrate found nothing wrong in this card but a typed value. So it is wrong now because of a card that it holds, which came later.
         // A rewind to Integrate would draft that landed card again too, and write over it.
         const later = landed.find((done) => holds(card, done.id));
-        const nextOf = ({ wrong, next }) => (wrong && later
+        const nextOf = ({ kind, wrong, next }) => (wrong && kind !== 'RAW' && later
           ? `The card of ${later.id} landed after this one was written. Correct this one by hand, and add it as recipes/${id}.yaml` : next);
         const reasons = lines.map((line) => ({ message: line.message, next: nextOf(line), waitsFor: line.waitsFor, ...shownAt(line.message, gaps) }));
         if (isNew && !yes) reasons.push({ message: `${id} is new to the design system, and no person said yes to it`, next: `Rewind to kind-gate, and answer new:${id}`, waitsFor: 'decision' });
+        // After Daniel's yes to a number, the card of the model builds too. The one that a person added stays.
+        const there = path.join(repositoryRoot, 'recipes', `${id}.yaml`);
+        if (!ours.has(id) && existsSync(there) && readFileSync(there, 'utf8') !== writes[0]?.text) {
+          reasons.push({ message: `recipes/${id}.yaml is there already, and this job did not write it`, next: 'Correct that card until it builds', waitsFor: 'decision' });
+        }
         // Integrate asks nothing about a card that waits, so a low card can come here without an answer.
         const byHand = `Read the card, correct it, and add it as recipes/${id}.yaml`;
         if (answer.answer === 'draft') reasons.push({ message: 'You asked to keep it as a draft', next: byHand, waitsFor: 'decision' });
@@ -329,7 +351,8 @@ export async function generate(jobFolder) {
           drafts.push(keepDraft(jobFolder, platform, answer, reasons, entry));
           continue;
         }
-        writeFileSync(path.join(repositoryRoot, 'recipes', `${id}.yaml`), card);
+        for (const { file, text } of writes) writeFileSync(path.join(repositoryRoot, file), text);
+        placed.push(...numbers);
         giveWayToCard(repositoryRoot, id);
         if (entry) {
           allowances.push(entry);
@@ -356,11 +379,12 @@ export async function generate(jobFolder) {
     landed: landed.map((row) => ({ ...row, component: componentOf.get(row.id), files: filesOf(platform, row.id, componentOf.get(row.id)) })),
     // A card that a person added to recipes/ since is no draft any more.
     drafts: drafts.filter(({ id }) => !componentOf.has(id)).map((draft) => ({ ...draft, needs: needsOf.get(draft.id) ?? [] })),
+    numbers: ruledNumbers(job.id, placed),
     gaps: rows.filter(({ id }) => !componentOf.has(id) && !answers.get(id)?.card).map((row) => gapOf({ ...row, platform }, answers.get(row.id)?.problem, waits.get(row.id))),
     components,
     needComponents: rows.flatMap(({ id, needs }) => needs.map((need) => ({ need, id, ...(componentOf.has(id) && { component: componentOf.get(id) }) }))),
   };
-  writeFileSync(path.join(jobFolder, 'generated-components.json'), `${JSON.stringify(result, null, 2)}\n`);
+  writeFileSync(resultFile, `${JSON.stringify(result, null, 2)}\n`);
   return result;
 }
 

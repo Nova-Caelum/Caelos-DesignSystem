@@ -702,6 +702,9 @@ test('check:catalog runs it after check:typed-values, and the catalog of this re
   // The links of today to a draft stay when something else in their file changes.
   kit.edit('token_catalog/01-primitives.tokens.json', ({ primitives }) => { primitives.$description = 'TEST'; });
   passes(kit);
-  kit.edit(FOUNDATION, ({ base }) => { size(70)(base); });
-  refuses(kit, [['no-log-line', FOUNDATION, 'base.size.px-70']]);
+  // A size that this repository does not have, whatever the rule adds to it.
+  let free = 70;
+  while (Object.hasOwn(JSON.parse(kit.text(FOUNDATION)).base.size, `px-${free}`)) free += 1;
+  kit.edit(FOUNDATION, ({ base }) => { size(free)(base); });
+  refuses(kit, [['no-log-line', FOUNDATION, `base.size.px-${free}`]]);
 });

@@ -62,6 +62,32 @@ test('each low draft has its score and the reason of the model, once', (t) => {
   assert.equal(text.split("The model's confidence").length, 4, text);
 });
 
+test('each new value of the catalog and each number that took a near one has its card, the screen, the token and the distance', (t) => {
+  const number = { id: 'patterns.shared.note', field: 'gap', typed: '35px', decision: 'add', token: 'base.space.px-35', nearest: 'base.space.px-30', distance: 14.29 };
+  const near = { ...number, field: 'padding.block', typed: '8.5px', decision: 'link', token: 'base.space.px-8', nearest: 'base.space.px-8', distance: 5.88 };
+  // The first number of its kind has nothing near.
+  const first = { ...number, field: 'width', typed: '900px', token: 'base.size.px-900', nearest: null, distance: null };
+  const text = cardsReport(job(t, { 'generated-components.json': { ...generated, numbers: [number, first, near] } })).join('\n');
+  assert.equal(section(text, 'New values in the catalog (2)').trim(), ['New values in the catalog (2)', '',
+    'Tell Daniel about these at the end of your turn.', '',
+    '- patterns.shared.note, gap: the screen has 35px. It is the new token base.space.px-35, 14.29% away from base.space.px-30.',
+    '- patterns.shared.note, width: the screen has 900px. It is the new token base.size.px-900.'].join('\n'));
+  assert.equal(section(text, 'Numbers that took a near value (1)').trim(), ['Numbers that took a near value (1)', '',
+    'Tell Daniel about these at the end of your turn.', '',
+    '- patterns.shared.note, padding.block: the screen has 8.5px. The card has base.space.px-8, 5.88% away.'].join('\n'));
+  // A job without such a number, and a file from before the rule, say nothing about it.
+  assert.doesNotMatch(cardsReport(job(t, { 'generated-components.json': generated })).join('\n'), /New values|near value/u);
+});
+
+test('a number that waits for a yes reads well', (t) => {
+  const reason = { message: "line 14: gap 60px is 50% away from base.space.px-30, so it becomes the token base.space.px-60 only with Daniel's yes",
+    next: 'Add the card as recipes/controls.shared.tab.yaml and run the command', waitsFor: 'approval' };
+  const [draft] = generated.drafts;
+  const text = cardsReport(job(t, { 'generated-components.json': { ...generated, numbers: [], drafts: [{ ...draft, reasons: [reason] }] } })).join('\n');
+  assert.match(section(text, 'Values that wait for a decision (1)'),
+    /^- controls\.shared\.tab, line 14: gap 60px is 50% away from base\.space\.px-30, so it becomes the token base\.space\.px-60 only with Daniel's yes\. Next: Add the card as recipes\/controls\.shared\.tab\.yaml and run the command\.$/mu);
+});
+
 test('a component that the page could not use is there with what the app has to give', (t) => {
   const id = 'overlays.shared.alert-permission';
   const folder = job(t, {
@@ -80,7 +106,7 @@ test('it lists each accepted difference with its reason', (t) => {
     'verify-diff.json': { unexplained: 1, vanished: 0, unrealised: 0, changedUnmeasured: 0, differences: [difference] },
     'kind-confirm.json': { step: 'faithful-copy', answers: { [JSON.stringify(['difference', 'mobile', 'controls.shared.button', 'color', 'old', 'new'])]: { answer: 'accept: the new blue is right', at: new Date(0).toISOString() } } },
   });
-  assert.match(section(cardsReport(folder).join('\n'), 'Differences from the source screen that a person accepted (1)'),
+  assert.match(section(cardsReport(folder).join('\n'), 'Accepted differences from the source screen (1)'),
     /controls\.shared\.button, color: the source screen has old, the built screen has new\. Reason: the new blue is right\. In: send/u);
 });
 
