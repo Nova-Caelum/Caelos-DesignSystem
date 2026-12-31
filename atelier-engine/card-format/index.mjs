@@ -10,22 +10,40 @@ import { checkDefaultsKinds, checkLookKinds, checkPieceKinds } from './kinds.mjs
 import { checkShapes } from './shapes.mjs';
 import { checkValues, LINK, rankOf, readScopes } from './values.mjs';
 
-// A thing of the wrong kind or an empty one is the fault, and after that one left open. What another rule says at that
-// place, or under it, follows.
-const UNREADABLE = new Set(['wrong-kind', 'empty-value']);
-const OPEN = 'undecided-outside-motion';
-const PIECE_LINES = new Set(['pieces-line-gone', 'pieces-line-new']);
-function follows(finding, findings) {
-  const here = findings.filter((other) => other !== finding && other.file === finding.file);
-  const under = (other) => other.steps.length > 0 && other.steps.every((step, at) => finding.steps[at] === step);
-  // A line of pieces.yaml that is gone or new, where the line has a finding of its own.
-  if (PIECE_LINES.has(finding.rule) && here.some((other) => !PIECE_LINES.has(other.rule) && under(other))) return true;
+// How strong a finding is. It can be hidden only by a stronger one, so two findings never hide each other.
+const STRENGTH = new Map([
+  // The line has to go, so nothing else about it or under it is a question.
+  ...['card', 'fixed', 'slot', 'prop', 'piece'].map((part) => [`${part}-line-unknown`, 0]),
+  // A thing of the wrong kind, or an empty one.
+  ['wrong-kind', 1], ['empty-value', 1],
+  // A thing that is left open.
+  ['undecided-outside-motion', 2],
+  // A wrong first word of an id: after each finding that can hide it.
+  ['tier-word', 3.5],
+  // A line of pieces.yaml that is gone or new follows from any other fault of that line.
+  ['pieces-line-gone', 4], ['pieces-line-new', 4],
+]);
+const strength = (finding) => STRENGTH.get(finding.rule) ?? 3;
+
+// True when `other` names the fault that `finding` comes from.
+function hides(other, finding) {
+  if (other.file !== finding.file) return false;
   // A wrong id gives a wrong first word too. The file name, pieces.yaml or `undecided` names the id.
-  if (finding.rule === 'tier-word' && finding.idMayBeWrong && here.some((other) => other.rule === 'file-name' || other.rule === 'pieces-entry-missing' || (other.rule === OPEN && other.steps.join() === 'id'))) return true;
-  // Nothing under a line that is no line of a card is read.
-  const faults = (other) => UNREADABLE.has(other.rule) || (other.rule === OPEN && finding.rule !== OPEN)
-    || (other.rule === 'card-line-unknown' && finding.rule !== other.rule);
-  return !UNREADABLE.has(finding.rule) && here.some((other) => faults(other) && under(other));
+  if (finding.rule === 'tier-word' && finding.idMayBeWrong && (other.rule === 'file-name' || other.rule === 'pieces-entry-missing'
+    || (other.rule === 'undecided-outside-motion' && other.steps.join() === 'id'))) return true;
+  // The same place, or under it. A rule with no strength of its own hides only a line of pieces.yaml.
+  return strength(other) < strength(finding) && (strength(other) !== 3 || strength(finding) === 4)
+    && other.steps.length > 0 && other.steps.every((step, at) => finding.steps[at] === step);
+}
+
+// The findings that stay. Each is judged against those that stay and are stronger, so a hidden finding always has a
+// finding that is shown in its place.
+export function visible(findings) {
+  const kept = [];
+  for (const finding of [...findings].sort((a, b) => strength(a) - strength(b))) {
+    if (!kept.some((other) => hides(other, finding))) kept.push(finding);
+  }
+  return kept;
 }
 
 // The cards and looks that a document links to, with the line of each link. Examples are not followed.
@@ -172,10 +190,11 @@ export function checkFormat(folder, { draft = false, catalog = loadCatalog(path.
     checkValues({ id: 'defaults', node: defaults }, { ...context, report: sayHere });
   }
 
-  // ---- what nothing uses. Not judged while a recipe has a fault: that fault can be why nothing uses it.
-  const recipeFiles = new Set([...documents.map(({ file }) => file), ...broken, ...notRecipes, DEFAULTS]);
+  // ---- what nothing uses. Not judged while a recipe, allowed.yaml or shapes.yaml has a fault: that fault can be why
+  // nothing uses it, or why it looks unused.
+  const recipeFiles = new Set([...documents.map(({ file }) => file), ...broken, ...notRecipes, DEFAULTS, ALLOWED, SHAPES]);
   if (!findings.some((finding) => recipeFiles.has(finding.file))) unused({ documents, defaults, cards, families, shapes, catalog }, say);
-  return findings.filter((finding) => !follows(finding, findings)).sort((a, b) => (a.file === b.file ? a.line - b.line : a.file < b.file ? -1 : 1));
+  return visible(findings).sort((a, b) => (a.file === b.file ? a.line - b.line : a.file < b.file ? -1 : 1));
 }
 
 function unused({ documents, defaults, cards, families, shapes, catalog }, say) {

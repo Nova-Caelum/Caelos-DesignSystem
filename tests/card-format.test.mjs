@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import { checkFormat } from '../atelier-engine/card-format/index.mjs';
+import { checkFormat, visible } from '../atelier-engine/card-format/index.mjs';
 import { RULES } from '../atelier-engine/card-format/rules.mjs';
 import { loadCatalog } from '../atelier-engine/lib/recipe.mjs';
 
@@ -244,7 +244,7 @@ const FOLDER_BAD = {
   'shape-no-slot': [{ 'shapes.yaml': [['shapes:\n', 'shapes:\n  zzz:\n    made-for: x\n    text: "none"\n    slots: {}\n    fields: [color]\n']] }, 'shapes.yaml', 'text: "none"'],
   'shape-typed-value': [{ 'shapes.yaml': [['{strength}, transparent)"', '{strength}, red)"']] }, 'shapes.yaml', ', red)'],
   'shape-twice': [{ 'shapes.yaml': [['text: "color-mix(in srgb, {colour} {strength}, {onto})"', 'text: "color-mix(in srgb, {colour} {strength}, transparent)"   # twice']] }, 'shapes.yaml', '# twice'],
-  'shape-unused': [{ 'shapes.yaml': [['shapes:\n', 'shapes:\n  zzz:\n    made-for: x\n    text: "blur({blur})"\n    slots: { blur: [base.blur] }\n    fields: [filter]\n']] }, 'shapes.yaml', '  zzz:'],
+  'shape-unused': [{ 'shapes.yaml': [['shapes:\n', 'shapes:\n  zzz:\n    made-for: x\n    text: "brightness({blur})"\n    slots: { blur: [base.blur] }\n    fields: [filter]\n']] }, 'shapes.yaml', '  zzz:'],
   'shape-unknown': [{ 'glass.yaml': [['shape: tint', 'shape: tone']] }, 'glass.yaml', 'shape: tone'],
   'shape-field-refused': [{ 'glass.yaml': [['  backdrop-filter:\n    shape: glass-blur', '  width:\n    shape: glass-blur']] }, 'glass.yaml', '  width:'],
   'shape-slot-missing': [{ 'glass.yaml': [['    strength: "{primitives.shared.glass.base-alpha}"\n', '']] }, 'glass.yaml', 'background-color:'],
@@ -480,6 +480,53 @@ for (const [name, changes, rule, file] of ONE_FINDING) {
 
 test('a line name with a typing error gives the missing line and the unknown one', () => {
   assert.deepEqual(findings(change(GOOD, 'fixed:', 'Fixed:')).map((finding) => finding.rule).sort(), ['card-line-missing', 'card-line-unknown']);
+});
+
+for (const value of ['banana: undecided', 'banana:', 'banana: [a]']) {
+  test(`a new line "${value}" at the end of a card gives the unknown line`, () => {
+    const text = readFileSync(path.join(repo, 'recipes', BUTTON_CARD), 'utf8');
+    const found = damaged({ [BUTTON_CARD]: `${text}\n${value}\n` }).findings;
+    assert.deepEqual(found.map((finding) => finding.rule), ['card-line-unknown'], JSON.stringify(rows(found)));
+  });
+}
+
+test('an undecided unknown line under "fixed" gives the unknown line', () => {
+  assert.deepEqual(findings(change(GOOD, 'fixed:\n', 'fixed:\n  banana: undecided\n')).map((finding) => finding.rule), ['fixed-line-unknown']);
+});
+
+test('a draft with "undecided" says nothing of that line, and each other rule still speaks', () => {
+  const open = change(GOOD, 'default: lg }', 'default: undecided }');
+  const wrong = change(open, 'platform: shared', 'platform: zzz');
+  assert.deepEqual(findings(open, { draft: true }), []);
+  assert.deepEqual(findings(wrong, { draft: true }).map((finding) => finding.rule), ['platform']);
+});
+
+test('the filter never leaves nothing of the findings of one place', () => {
+  const rules = [...RULES.keys()];
+  const at = (rule, steps) => Object.defineProperty({ rule, file: 'a.yaml', line: 1, idMayBeWrong: true }, 'steps', { value: steps });
+  const empty = [];
+  for (const one of rules) {
+    for (const two of rules) {
+      for (const [above, below] of [[['a'], ['a']], [['a'], ['a', 'b']], [['id'], ['id']], [['id'], ['id', 'b']]]) {
+        for (const pair of [[at(one, above), at(two, below)], [at(two, below), at(one, above)]]) {
+          if (!visible(pair).length) empty.push(`${one} ${above.join('.')} + ${two} ${below.join('.')}`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(empty.slice(0, 5), [], `${empty.length} pairs come out empty`);
+});
+
+for (const [name, to] of [['a word', 'zzz'], ['a number', '7'], ['"undecided"', 'undecided'], ['nothing', '']]) {
+  test(`${name} in the place of the map of a family gives one finding`, () => {
+    const found = damaged(at('allowed.yaml', /^  primitives\.shared\.glass:.*\n(    .*\n)*/m, `  primitives.shared.glass: ${to}\n`)).findings;
+    assert.equal(found.length, 1, JSON.stringify(rows(found)));
+  });
+}
+
+test('while shapes.yaml has a fault, no shape is named as unused', () => {
+  const found = damaged({ 'shapes.yaml': [['\nshapes:\n', '\nshapes:\n  spare: { made-for: a test }\n']] }).findings;
+  assert.deepEqual(found.map((finding) => finding.rule), ['shape-line-missing'], JSON.stringify(rows(found)));
 });
 
 test('undecided passes only for motion', () => {
