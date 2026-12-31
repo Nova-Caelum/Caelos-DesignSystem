@@ -13,7 +13,7 @@ slots:                      # what goes inside. Different on each Button
 props:                      # what you choose. Different on each Button
   variant:  { enum: [tonal, primary, text], default: tonal }
   size:     { enum: [md, lg], default: lg }
-  danger:   { type: boolean, default: false }
+  danger:   { type: bool, default: false }
   disabled: { type: boolean, default: false }
   success:  { type: boolean, default: false }
   isLabelHidden: { type: boolean, default: false }   # true on a Button that shows only its icon
