@@ -100,7 +100,7 @@ function topLines({ card, fixed, context, report, alsoStyles }) {
     const node = get(card, name);
     if (filled(node) && !allowed.includes(node.value)) report(rule, [name], `"${show(node)}" is not a ${name}.`, `${nearest(show(node), allowed)}${fix}`);
   };
-  oneOf('platform', PLATFORMS, 'platform', 'Write desktop, mobile or shared. If you do not know which, ask Daniel.');
+  oneOf('platform', PLATFORMS, 'platform', `Write one of: ${PLATFORMS.join(', ')}. If you do not know which, ask Daniel.`);
   oneOf('lifecycle', ['draft', 'promoted'], 'lifecycle', 'Write draft or promoted.');
   const family = scalar(get(card, 'isVariantOf'));
   if (family === undefined || family === 'none') return;

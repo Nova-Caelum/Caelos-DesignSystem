@@ -1,4 +1,5 @@
 // The lines of looks, shared pieces and the defaults, and the two rules that hold for every document.
+import { PLATFORMS } from '../lib/catalog-platform.mjs';
 import { blank, get, listed, names, nearest, scalar, show } from './document.mjs';
 
 const PIECE = ['id', 'description', 'tier', 'styles', 'needs-from-host'];
@@ -65,6 +66,9 @@ export function checkLook(look, context, report) {
   lookLines(look, context, report);
 }
 
+// The platforms that a rule can ask for. `shared` is no platform to ask for: it is the line without a rule.
+const ASKED = PLATFORMS.filter((name) => name !== 'shared');
+
 // The defaults have no props and no states, so a rule of theirs can ask one thing: the platform of the card.
 export function checkDefaults(root, context, report) {
   for (const rule of listed(get(root, 'rules'))) {
@@ -72,8 +76,8 @@ export function checkDefaults(root, context, report) {
     const when = names(get(rule, 'when'));
     const platform = when?.get('platform');
     // An empty platform has its own finding.
-    if (!when || [...when.keys()].join() !== 'platform' || (!blank(platform) && !['mobile', 'desktop'].includes(String(scalar(platform))))) {
-      report('defaults-rule-when', [...rule.steps, 'when'], `Rule "${id}" does not say "when: { platform: mobile }" or "desktop".`, 'A rule of the defaults asks the platform, and nothing else.');
+    if (!when || [...when.keys()].join() !== 'platform' || (!blank(platform) && !ASKED.includes(String(scalar(platform))))) {
+      report('defaults-rule-when', [...rule.steps, 'when'], `Rule "${id}" does not ask only for the platform.`, `Write "when: { platform: ... }" with one of: ${ASKED.join(', ')}.`);
     }
     if (rule.kind !== 'map') continue;
     for (const [group, lines] of rule.entries) {

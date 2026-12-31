@@ -99,7 +99,7 @@ test('platform does not take undecided, and the refusal says to ask Daniel', (t)
   const found = read(folder(t, { 'controls.shared.button-answer.yaml': text })).filter(({ message }) => message.includes('is not a platform'));
   assert.equal(found.length, 1, show(found));
   assert.equal(found[0].line, lineOf(text, 'platform: undecided'));
-  assert.ok(found[0].message.endsWith('Write desktop, mobile or shared. If you do not know which, ask Daniel.'), found[0].message);
+  assert.ok(found[0].message.endsWith('Write one of: mobile, desktop, shared. If you do not know which, ask Daniel.'), found[0].message);
 });
 
 // ---------------------------------------------------------------- the shapes that a field takes
