@@ -2,7 +2,7 @@
 // Names from a file are only ever looked up in a Map.
 import { createRequire } from 'node:module';
 
-import { parseYaml } from '../lib/recipe.mjs';
+import { parseYaml } from '../lib/recipe-data.mjs';
 
 // createRequire, not import: the commit hook runs a snapshot that finds packages through NODE_PATH.
 const { isMap, isSeq } = createRequire(import.meta.url)('yaml');

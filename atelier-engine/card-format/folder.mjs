@@ -2,7 +2,7 @@
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { LISTS, WORD_LIST } from '../lib/recipe.mjs';
+import { LISTS, WORD_LIST } from '../lib/recipe-data.mjs';
 import { entries, get, names, readDocument, scalar, show } from './document.mjs';
 import { rankOf, TIER } from './values.mjs';
 

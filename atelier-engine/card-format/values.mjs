@@ -1,5 +1,5 @@
 // The links of a document: each names a value, goes down a tier or stays, and stands in a place that is made for it.
-import { closing, end, foundation, splitOutsideBrackets } from '../lib/recipe.mjs';
+import { closing, end, foundation, splitOutsideBrackets } from '../lib/recipe-data.mjs';
 import { entries, get, names, nearest, scalar, show } from './document.mjs';
 import { checkBlock, needsCalc } from './shapes.mjs';
 

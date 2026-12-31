@@ -1,7 +1,7 @@
 // The format check of the recipes folder, built from recipes/README.md.
 import path from 'node:path';
 
-import { ALLOWED, ARIA_NAMES, CSS_NAMES, DEFAULTS, foundation, loadCatalog, PIECES, SCOPES, SHAPES, WORD_LIST, WORDS } from '../lib/recipe.mjs';
+import { ALLOWED, ARIA_NAMES, CSS_NAMES, DEFAULTS, foundation, loadCatalog, PIECES, SCOPES, SHAPES, WORD_LIST, WORDS } from '../lib/recipe-data.mjs';
 import { checkCard, hostNames } from './card.mjs';
 import { entries, get, lineAt, nearest, scalar, show, unreadable } from './document.mjs';
 import { checkIds, checkWords, heading, LOOKS_FILE, readAllowed, readFolder, stemOf } from './folder.mjs';

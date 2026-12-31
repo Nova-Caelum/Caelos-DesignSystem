@@ -5,8 +5,9 @@ import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
-import { writtenByHand } from './draft-check.mjs';
-import { CSS_NAMES, kindOf, loadCatalog, NAMES, ONE_LINK, parseYaml, shapeBook, shapeFaults, SHAPES, WORD_LIST } from './recipe.mjs';
+import { CSS_NAMES, kindOf, loadCatalog, NAMES, ONE_LINK, parseYaml, SHAPES, WORD_LIST } from './recipe-data.mjs';
+import { shapeBook, shapeFaults } from './recipe-shapes.mjs';
+import { writtenByHand } from './written-by-hand.mjs';
 
 const { isMap, isScalar, isSeq } = createRequire(import.meta.url)('yaml');
 

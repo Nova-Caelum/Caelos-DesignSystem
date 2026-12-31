@@ -1,5 +1,5 @@
 // The shapes: recipes/shapes.yaml, and each shape block of a recipe.
-import { ONE_LINK, typedInShape } from '../lib/recipe.mjs';
+import { ONE_LINK, typedInShape } from '../lib/recipe-data.mjs';
 import { entries, get, names, nearest, scalar, show } from './document.mjs';
 
 const SLOT = /\{([a-z][a-z0-9-]*)\}/g;
