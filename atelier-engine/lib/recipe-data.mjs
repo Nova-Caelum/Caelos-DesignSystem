@@ -31,7 +31,7 @@ export const isObject = (value) => value !== null && typeof value === 'object' &
 export const has = (value, key) => isObject(value) && Object.hasOwn(value, key);
 export const get = (value, key) => (has(value, key) ? value[key] : undefined);
 // An empty list or map counts as nothing, so that a message appears in the same cases as before.
-export const truthy = (value) => (Array.isArray(value) ? value.length > 0
+const truthy = (value) => (Array.isArray(value) ? value.length > 0
   : isObject(value) ? Object.keys(value).length > 0 : Boolean(value));
 export const or = (value, fallback) => (truthy(value) ? value : fallback);
 export const list = (value) => (Array.isArray(value) ? value : [value]);
@@ -167,7 +167,7 @@ export function closing(text, start) {
 }
 
 // What a list holds: a map of its headings. Empty when the file is not there or cannot be read, which has its own message.
-export function readList(folder, name) {
+function readList(folder, name) {
   const file = path.join(folder, name);
   return lstatSync(file, { throwIfNoEntry: false })?.isFile() ? or(parseYaml(readFileSync(file, 'utf8')).data, {}) : {};
 }

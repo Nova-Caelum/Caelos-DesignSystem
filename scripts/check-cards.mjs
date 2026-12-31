@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { checkAgainstBase } from '../atelier-engine/card-format/base.mjs';
 import { checkFormat, findingLine, readFacts } from '../atelier-engine/card-format/index.mjs';
-import { allowancesFile, catalog, olderFile } from '../atelier-engine/lib/catalog-files.mjs';
+import { catalog, olderFile } from '../atelier-engine/lib/catalog-files.mjs';
 import { baseTree, candidateFiles, createContext, guardBaseNone, options, treeFiles } from '../atelier-engine/lib/git-candidate.mjs';
 import { checkNotBuilt } from '../atelier-engine/lib/not-built.mjs';
 import { attempt, checkOlderRecipes } from '../atelier-engine/lib/older-recipes.mjs';

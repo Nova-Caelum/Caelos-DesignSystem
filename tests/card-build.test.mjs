@@ -112,7 +112,7 @@ test('a card that breaks the format stops the build, and names the file', (t) =>
   writeFileSync(work.file(`recipes/${NOTICE_LINE.id}.yaml`), `${NOTICE_LINE.text}colour: red\n`);
   const { status, stderr } = work.build();
   assert.equal(status, 1);
-  assert.match(stderr, /recipes\/patterns\.shared\.notice-line\.yaml: .*colour: not a word in our list/);
+  assert.match(stderr, /recipes\/patterns\.shared\.notice-line\.yaml:\d+: "colour" is not a line of a card\./);
   assert.deepEqual(work.output(), {});
 });
 

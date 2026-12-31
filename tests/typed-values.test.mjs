@@ -8,7 +8,8 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { loadCatalog, loadRecipes } from '../atelier-engine/lib/recipe.mjs';
+import { loadCatalog } from '../atelier-engine/lib/recipe.mjs';
+import { formatFindings } from './helpers/format-findings.mjs';
 import { typedValues } from '../atelier-engine/lib/typed-values.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -246,13 +247,13 @@ function copyOfRecipes(t) {
   cpSync(path.join(root, 'recipes'), directory, { recursive: true });
   return directory;
 }
-const read = (directory) => loadRecipes(directory, { catalog }).problems;
+const read = (directory) => formatFindings(directory, catalog);
 
-test('the reader does not read the word list as a recipe', () => {
+test('the format check does not read the word list as a recipe', () => {
   assert.deepEqual(read(path.join(root, 'recipes')), []);
 });
 
-test('the reader names each wrong slot with its line, and reads the rest of the file', (t) => {
+test('the format check names each wrong slot with its line, and reads the rest of the file', (t) => {
   const directory = copyOfRecipes(t);
   const file = 'controls.shared.button.yaml';
   const text = readFileSync(path.join(directory, file), 'utf8')
@@ -263,7 +264,7 @@ test('the reader names each wrong slot with its line, and reads the rest of the 
   const at = (wanted) => text.split('\n').findIndex((line) => line.includes(wanted)) + 1;
   const problems = read(directory);
   assert.deepEqual(problems.map(({ line }) => line).sort((a, b) => a - b), [at('colr: inline-flex'), at('block: 8px'), at('inline: 16px')]);
-  assert.equal(problems.find(({ line }) => line === at('colr: inline-flex')).message, 'controls.shared.button: root: colr is not a CSS name');
+  assert.equal(problems.find(({ line }) => line === at('colr: inline-flex')).message, '"colr" is not a CSS name. Did you mean color? Use a CSS name, or take the line out.');
 });
 
 test('the same wrong block in two rules of one card is two problems', (t) => {
@@ -301,13 +302,12 @@ for (const [what, text, slots] of shapeFaults) {
   });
 }
 
-test('the reader judges a value inside a block with no shape as a value of its field', (t) => {
+test('a block with no shape in a CSS field is refused', (t) => {
   const directory = copyOfRecipes(t);
   appendFileSync(path.join(directory, 'layerStyles.yaml'),
     'one:\n  color: \'{sys.color.ready}\'\n  padding: { block: "{base.space.px-8}", inline: "{base.radius.px-10}" }\n');
   const messages = read(directory).map(({ message }) => message);
-  assert.deepEqual(messages.filter((message) => message.includes('does not say which values')), []);
-  assert.ok(messages.some((message) => message.includes('base.radius.px-10') && message.includes('padding takes')), JSON.stringify(messages));
+  assert.ok(messages.some((message) => message.startsWith('one > padding is a map, and another kind belongs here.')), JSON.stringify(messages));
 });
 
 test('a typed value under a name that is no CSS name does not pass', (t) => {

@@ -9,7 +9,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { LISTS } from '../atelier-engine/lib/recipe.mjs';
+import { LISTS } from '../atelier-engine/lib/recipe-data.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const checker = path.join(root, 'scripts/check-cards.mjs');
