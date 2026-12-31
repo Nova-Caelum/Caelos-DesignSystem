@@ -5,9 +5,10 @@ A recipe card holds links, not typed numbers. This folder decides what happens t
 - `jobs.yaml`: the two limits and the groups, as data. A changed line changes the decision with no change of code.
 - `rule.mjs`: the rule. One number in, one decision out. It reads and writes no file.
 - `worker.mjs`: the command `npm run numbers`.
+- `guard.mjs`: the check `npm run check:numbers`. It refuses a number that went around the rule.
 - `token_catalog/new-values.json`: the log.
 
-The check that runs the rule again on a pull request (`check:numbers`) and the hook in the engine are not built yet. Until the check is on main, use the command on scratch copies and in tests only.
+The hook in the engine is not built yet.
 
 ## The decision
 
@@ -51,7 +52,7 @@ npm run numbers -- --approve <token> [--platform shared] --words-file <file> --a
 2. The second form is for one number that Daniel wants exactly. No near token takes its place, and the token is approved in his words.
 3. The third form logs his yes on a draft, on an opened token, or on a token that he opens to both platforms.
 
-Only the session that speaks to Daniel runs the second and the third form. The words file is his message, letter for letter.
+Only the session that speaks to Daniel runs the second and the third form. This repository is public, so the words file holds only his sentence about this value, letter for letter, and never his whole message.
 
 What each decision writes:
 
@@ -69,9 +70,35 @@ A card with a link to a draft does not build until he approves the token. A card
 `token_catalog/new-values.json` is a list that only grows at its end. Each line has `date`, `decision` (`add`, `draft`, `open` or `approve`), `token`, `value`, `platform`, `from`, `nearest`, `distance`, `card`, `field`, `typed`, `agent` and `session`.
 
 - `from` is the old platform, in a line that opens a token. In other lines it is null.
-- An `approve` line also has `words`, Daniel's message. No other line has words. Made without a card, its `card`, `field`, `typed`, `nearest` and `distance` are null.
+- An `approve` line also has `words`, Daniel's sentence about this value. No other line has words. Made without a card, its `card`, `field`, `typed`, `nearest` and `distance` are null.
+
+## The check
+
+```
+npm run check:numbers -- [--base <ref>] [--candidate <checkout>] [--git-root <repository>] [--json]
+```
+
+`npm run check:catalog` runs it, and GitHub needs that for a merge. It reads the pull request as data and runs no code of it. The rule, `jobs.yaml` and the check are those of its own checkout, so on GitHub main judges a pull request. The catalog, the cards, the log, `scopes.yaml` and `shapes.yaml` are those of the pull request.
+
+It judges only what differs from the base. It runs the rule again for each new line of the log, in the order of the log, on the foundation of the base with the lines before it put in. Each refusal has a code, a file, a line, a sentence and a next step:
+
+- `no-log-line`: a number of the foundation is new, or its value, unit, platform or status is another one, and no new line of the log is about it. A number that is written as text, or inside another token, counts too.
+- `log-differs`: a new line says something else than the catalog or the rule: the value, the name, the platform, the status, the nearest token or the distance.
+- `near-token`: a new token without Daniel's words, where the card has to use the token that is there.
+- `too-far`: a new approved token without his words, where the rule makes a draft.
+- `not-signed`: an old token that changed, or a token that was opened, without his words.
+- `log-changed`: an old line of the log is changed, moved or gone.
+- `bad-line`: a new line has a missing or a wrong field, or it is about a token that this change does not touch. Only an `approve` line may be about a token that stays as it is.
+- `waiting-link`: a new link to a number that waits for his yes, in a card or in another catalog file, also through a token above it.
+- `wrong-platform`: a new link from a card to a token of the foundation that does not serve every platform of the card.
+
+A link is new when the base does not have it. On a card that is the same link on the same card, for the same platform of the card. In every other file (the catalog, the looks, the pieces, the default values) it is the same link at the same place, so a token that links a draft and gets a new name is refused too.
+
+Exit 0 with one line that names the tokens that wait, or exit 1. With `--json` it prints `{ "refusals": [{ "code", "file", "line", "token", "say", "next" }], "waiting": ["<token>"] }`. When it cannot read something, `error` has the reason and the exit code is 1.
 
 ## Limits
 
-- An agent types the words file. No check can know who typed it.
+- An agent types the words file. No check can know who typed it, or that it holds one sentence and not the whole message.
+- The check does not compare a line of the log with the card that it names.
+- A token that is taken out needs no line. In the next pull request no number is measured from it.
 - Colours are not in the rule.

@@ -52,6 +52,7 @@
     "check:generated": "node scripts/check-generated.mjs",
     "check:kinds": "node scripts/check-kinds.mjs",
     "check:landing": "node scripts/check-landing.mjs",
+    "check:numbers": "node atelier-engine/number-rule/guard.mjs",
     "check:recipes": "node scripts/check-recipes.mjs",
     "check:ratchet": "node scripts/check-ratchet.mjs",
     "check:signoffs": "node scripts/check-signoffs.mjs",

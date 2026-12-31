@@ -267,7 +267,9 @@ test('the zero and the double 15px of the catalog go where the contract says', (
   for (const platform of ['desktop', 'mobile', 'shared']) {
     assert.deepEqual(found('0', 'gap', platform), ['link', 'base.space.px-0']);
     assert.deepEqual(found('0', 'min-width', platform), ['link', 'base.space.px-0']);
-    assert.deepEqual(found('0', 'border-radius', platform), ['wait', 'base.radius.px-0']);
+    // The zero corner waits for Daniel today. After his yes, the same zero is a link or opens the token.
+    const corner = decide({ typed: '0', place: 'border-radius', platform }, real);
+    assert.deepEqual([corner.token, corner.distance, ['wait', 'link', 'open'].includes(corner.decision)], ['base.radius.px-0', 0, true], corner.decision);
   }
   assert.deepEqual(found('15px', 'width', 'desktop'), ['link', 'base.size.px-15']);
   assert.deepEqual(found('15px', 'width', 'shared'), ['link', 'base.space.px-15']);

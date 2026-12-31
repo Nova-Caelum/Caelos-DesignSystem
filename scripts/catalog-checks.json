@@ -4,6 +4,7 @@
     { "tierDrift": "scripts/check-tier-drift.cjs" },
     { "npm": "check:recipe-cards" },
     { "npm": "check:typed-values" },
+    { "npm": "check:numbers" },
     { "npm": "check:landing" },
     { "npm": "check:recipes", "options": ["--paired"] },
     { "npm": "check:kinds" },
