@@ -87,5 +87,11 @@
     "sha256": "229be91c33a9441d889b88d6b8ee8a8669b520f1e24ca22cca39880105dfca3b",
     "words": "L-lock the final rule text = OK (Yes to this text)",
     "date": "2026-12-31"
+  },
+  {
+    "file": "recipes/README.md",
+    "sha256": "d3d3f9f3000f12b022410e93601394ea7dd7f1b1a5b813de9d7df2f85e48a221",
+    "words": "yes to both [asked: the check may accept and later require the platform field; two sentences on it go in front of the line on defaults.yaml]",
+    "date": "2026-12-31"
   }
 ]

@@ -1,5 +1,6 @@
 # Used whenever a card says nothing. One list for the whole system. Approved by Daniel. To change a line, ask Daniel.
 text:
+  platform: shared            # shared: for both platforms. desktop or mobile: used only there
   font-family: "{primitives.shared.typography.family.ui}"
   font-size: "{primitives.shared.typography.size.label}"
   line-height: "{primitives.shared.typography.line.label}"
@@ -10,6 +11,7 @@ text:
   text-shadow: none
   text-decoration-line: none
 surface:
+  platform: shared
   background-color: transparent
   background-image: none
   backdrop-filter: none
@@ -17,6 +19,7 @@ surface:
   border: none
   outline: none
 spacing:
+  platform: shared
   padding: "{base.space.px-0}"
   margin: "{base.space.px-0}"
   gap: "{base.space.px-0}"
@@ -24,6 +27,7 @@ spacing:
   box-sizing: border-box      # a width or height includes the inside space and the edge
 # The next five are for a card that names no look: its `root` has no `layerStyle`. They go on the `root` only.
 shell:                      # the box of an overlay, a pattern, a unit or a region
+  platform: shared
   background-color: "{primitives.shared.surface.layer.elevated}"
   border:
     shape: border-tint
@@ -38,6 +42,7 @@ shell:                      # the box of an overlay, a pattern, a unit or a regi
   gap: "{primitives.shared.spacing.stack}"
 # Only when the root has no `width`: it fills its space, up to the width of the message box. A small card says `width: fit-content`.
 filling:
+  platform: shared
   width:
     shape: width-capped
     margin: "{base.space.px-0}"
@@ -45,8 +50,10 @@ filling:
   margin-left: auto         # and it stays in the middle
   margin-right: auto
 floating:                   # an overlay floats over the page: glass takes the place of the solid background of the shell
+  platform: shared
   layerStyle: primitives.shared.glass
 press:                      # a button that has no `states` gets the box of the medium Button, and never the shell
+  platform: shared
   display: inline-flex
   align-items: center
   justify-content: center
@@ -64,6 +71,7 @@ press:                      # a button that has no `states` gets the box of the 
   font-size: "{base.type.size.px-13}"
   line-height: "{base.type.line.px-19-5}"
 press-looks:                # and the looks of the tonal Button, each one only when the card has that state
+  platform: shared
   default:  { layerStyle: primitives.shared.layerStyles.cloud-rest }
   hover:    { layerStyle: primitives.shared.layerStyles.cloud-engaged }
   focus:    { layerStyle: primitives.shared.layerStyles.cloud-engaged }
