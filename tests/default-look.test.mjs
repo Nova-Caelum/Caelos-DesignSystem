@@ -6,8 +6,10 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { test } from 'node:test';
 
+import { writeCard } from '../atelier-engine/lib/card-writer.mjs';
+import { isLineGroup } from '../atelier-engine/lib/recipe-data.mjs';
 import { FIELD, POPOVER, withCards } from './helpers/new-card.mjs';
-import { audit, blocks, folder, root, tokens, write } from './helpers/written-cards.mjs';
+import { accepting, audit, blocks, cardNamed, folder, recipes, root, tokens, write } from './helpers/written-cards.mjs';
 
 // The commit hook runs this file in a folder with no node_modules, and there only require finds a package.
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -403,6 +405,69 @@ for (const platform of PLATFORMS) {
     }
   });
 }
+
+// ---------------------------------------------------------------- a block in a group that every card gets
+
+const MOTION = '@media (prefers-reduced-motion: reduce)';
+const NO_BLUR = '@supports not (backdrop-filter: none)';
+// One line of each kind, each with its own link, and where that link has to arrive.
+const step = (name) => `{base.opacity.fraction-${name}}`;
+const DEEP = {
+  opacity: step('0-05'), '::before': { opacity: step('0-07') },
+  [MOTION]: { opacity: step('0-15'), '::before': { opacity: step('0-18') } }, [NO_BLUR]: { opacity: step('0-23') },
+};
+const arrives = (name, around, layer = '') => [`var(--base-opacity-fraction-${name})`, around, layer];
+const ARRIVES = [
+  arrives('0-05', []), arrives('0-07', [], '::before'), arrives('0-15', [MOTION]), arrives('0-18', [MOTION], '::before'), arrives('0-23', [NO_BLUR]),
+];
+
+test('a group that every card gets takes a block at any depth, on every part that it goes to and in the states', () => {
+  const made = accepted([
+    sample({ family: 'controls', name: 'own-states', role: 'button', more: states({ default: 'ink-rest', hover: 'ink-engaged', focus: 'ink-engaged', pressed: 'ink-pressed' }) }),
+    sample({ family: 'controls', name: 'no-states', role: 'button' }),
+    sample({ name: 'own-look', line: 'layerStyle: primitives.shared.layerStyles.plain' }),
+  ]);
+  // Only the hover and focus looks set `opacity`, so the pressed look brings back the one of the group, with its blocks.
+  const color = { color: '{sys.color.danger}' };
+  const engaged = { ...color, opacity: step('1'), '::before': { opacity: step('1') } };
+  const looks = { rest: color, engaged, pressed: color };
+  const lib = new Map(made.lib);
+  for (const [name, one] of Object.entries(looks)) lib.set(`primitives.shared.layerStyles.ink-${name}`, { look: one });
+  const press = { default: 'rest', hover: 'engaged', focus: 'engaged', pressed: 'pressed' };
+  const cssWith = (short, group, more) => {
+    const defaults = structuredClone(recipes.defaults);
+    Object.assign(defaults[group], more);
+    defaults['press-looks'] = Object.fromEntries(Object.entries(press).map(([state, name]) => [state, { layerStyle: `primitives.shared.layerStyles.ink-${name}` }]));
+    const from = { ...made, lib, defaults };
+    const { reasons, files } = writeCard(cardNamed(short, from), { recipes: from, platform: 'desktop', audit: accepting() });
+    assert.deepEqual(reasons ?? [], []);
+    return Object.entries(files).find(([name]) => name.endsWith('.css'))[1];
+  };
+  // Which groups every card gets, and on which parts: a plain line of the group shows it on a card with its own look.
+  const everyCard = Object.keys(recipes.defaults).filter(isLineGroup).flatMap((group) => {
+    const found = blocks(cssWith('own-look', group, { 'scroll-margin-top': '{base.space.px-19}' })).find((block) => 'scroll-margin-top' in block.lines);
+    return found ? [{ group, parts: names(found.selector).map((one) => one.replace('-own-look', '')) }] : [];
+  });
+  assert.ok(everyCard.some(({ parts }) => parts.length > 1), 'no group goes to more than one part');
+  assert.ok(everyCard.some(({ parts }) => parts.length === 1), 'no group goes to the root only');
+
+  for (const { group, parts } of everyCard) {
+    for (const short of ['own-states', 'no-states']) {
+      const text = cssWith(short, group, DEEP);
+      assert.doesNotMatch(text, /\[object/, group);
+      const css = blocks(text);
+      const own = parts.map((one) => one.replace('caelos-desktop', `caelos-desktop-${short}`));
+      for (const [value, around, layer] of ARRIVES) {
+        const where = `${short}: ${group}, ${[...around, layer || 'the part'].join(' ')}`;
+        const [first] = css.filter(({ lines }) => lines.opacity === value);
+        assert.ok(first, where);
+        assert.deepEqual([first.around, names(first.selector)], [around, own.map((one) => one + layer)], where);
+        const pressed = css.filter(({ selector, lines }) => selector.includes(':active') && selector.endsWith('::before') === Boolean(layer) && lines.opacity === value);
+        assert.deepEqual(pressed.map((block) => block.around), [around], `pressed, ${where}`);
+      }
+    }
+  }
+});
 
 // ---------------------------------------------------------------- the list
 
