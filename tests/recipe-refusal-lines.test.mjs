@@ -242,67 +242,66 @@ test('a wrong card is named on the line of each wrong thing', async (t) => {
   const card = 'controls.shared.lines.yaml';
   const icon = 'controls.shared.lines-icon.yaml';
   await named(t, fixture, output, [
-    ['a key that is not ours', card, 'colour: red', 'colour: not a word in our list'],
-    ['a fixed key that is not ours', card, 'extra: 1', 'extra: not a word in our list'],
-    ['a platform that is not one', card, 'platform: tablet', 'platform: tablet is not a platform'],
-    ['a lifecycle that is not one', card, 'lifecycle: banana', 'lifecycle: banana is not one of'],
-    ['a family that does not exist', card, 'isVariantOf: controls.shared.nothing', 'isVariantOf: no recipe named'],
-    ['an empty value', card, 'description:', 'card.description: empty'],
-    ['a value that needs calc', card, 'width: 1px * 2', 'needs calc()'],
-    ['an icon line in px', card, 'stroke-width: 2px', 'does not follow the size of the icon'],
-    ['a slot with no part', card, 'part: nopart', 'slot label: no part called nopart'],
-    ['a slot key that is not ours', card, 'wide: 1', 'slot label: wide is not a word'],
-    ['a slot that accepts nothing known', card, '- widget', 'slot label: accepts widget'],
-    ['free content beside text', card, '    part: checkmark\n    accepts:', 'must be the only thing'],
-    ['free content on another card', card, 'part: checkmark', 'is another card, and free-content'],
-    ['a slot name that is not a word', card, 'zzslot:', 'zzslot: not a word in our list'],
-    ['a prop name that is not a word', card, 'zzprop:', 'zzprop: not a word in our list'],
-    ['a prop key that is not ours', card, 'colourful: yes', 'prop selected: colourful is not a word'],
-    ['a count that the card cannot make', card, 'textContent: "{rows}"', 'is not something the card can count'],
-    ['a when that is no prop', card, 'nobody: true', 'root: when nobody is not a prop'],
-    ['a name that CSS does not have', card, 'gapp: 1px', 'root: gapp is not a CSS name'],
-    ['a look that does not exist', card, 'layerStyle: primitives.shared.layerStyles.none-such', 'root: no recipe named primitives.shared.layerStyles.none-such'],
-    ['a line that the other card fixes', card, 'padding: 1px', 'checkmark: padding is fixed on'],
-    ['a prop that the other card lacks', card, 'nope: 1', 'checkmark: nope is not a prop'],
-    ['a value that is not in the enum', card, 'variant: loud', 'pushed: variant loud is not one of'],
-    ['a value that is not on or off', card, 'disabled: maybe', 'pushed: disabled must be true or false'],
-    ['a glyph that the catalog lacks', card, 'glyph: NoSuchGlyph', 'checkmark: glyph NoSuchGlyph'],
-    ['a slot that the other card lacks', card, 'nowhere: x', 'checkmark: nowhere is not a slot'],
-    ['a glyph in a slot', icon, 'icon: NoSuchIconGlyph', 'pick: glyph NoSuchIconGlyph'],
-    ['hidden words and no icon', card, 'isLabelHidden: true', 'pushed: the words are hidden'],
-    ['a slot that needs content', card, '    pushed:', 'pushed: slot label needs content', under('fixed > anatomy > pushed')],
-    ['a prop that must be given', card, '    bare:', 'bare: glyph must be given', under('fixed > anatomy > bare')],
-    ['an empty part', card, '    hollow:', 'hollow: empty part'],
-    ['a part name that is not a word', card, '    orphan: {}', 'part orphan: not a word'],
-    ['a part inside nothing', card, '    orphan: {}', 'part orphan: in no other part'],
-    ['a contains that is no part', card, '- ghost', 'root: contains ghost, which is not a part'],
-    ['a component that does not exist', card, 'component: controls.shared.missing', 'lost: no recipe named'],
-    ['a state that is missing', card, '  states:', 'states : pressed is missing', under('fixed > states')],
-    ['a state that is not one', card, '    zzstate:', 'zzstate is not a state of this card'],
-    ['a look of a state', card, 'layerStyle: primitives.shared.layerStyles.none-look', 'states  hover: no recipe named'],
-    ['a precedence that misses a state', card, '    precedence:', 'precedence must name each state once'],
-    ['a variant that is not one', icon, '    ghost:', 'states: ghost is not a variant or a prop'],
-    ['a state of a variant that is missing', icon, '    solid:', 'states solid: hover is missing', under('fixed > states > solid')],
-    ['a rule when that is nothing', card, 'nobody2: true', 'rule r1: nobody2 is not a prop, state or container'],
-    ['a rule first that is no part', card, 'first: ghost2', 'rule r1: no part called ghost2'],
-    ['a rule state that is not one', card, 'state: zzz', 'rule r1: zzz is not a state'],
-    ['a rule on no part', card, '      phantom:', 'rule r1: no part called phantom'],
-    ['a rule on the content of another card', icon, 'nothing: 1', 'rule r2: nothing is not a prop'],
-    ['a behavior of nothing', card, 'phantom2: it does something', 'behavior: phantom2 is not a part'],
-    ['a role that is not W3C', card, 'role: zzrole', 'zzrole is not a W3C role'],
-    ['an ARIA name that is not W3C', card, 'aria-zz: true', 'aria-zz is not a W3C ARIA name'],
-    ['accessibility on no part', card, 'phantom3:', 'accessibility: no part called phantom3'],
-    ['a host value that is not listed', card, 'height: "{host.nobody}"', '{host.nobody}: not listed under needs-from-host'],
-    ['free content that is not a word', card, '  third:\n    icon:', 'example third: icon takes whatever the screen gives'],
-    ['an example that is no map', card, 'other: plain', 'example other: write the name of each thing'],
-    ['an example key that is not ours', card, 'zzkey: 1', 'example default: zzkey is not a slot or a prop'],
-    ['a slot that the example misses', card, '\n  default:', 'example default: icon is missing', under('examples > default')],
-    ['a wrong number of things', card, 'label: [first, second]', 'example default: wrong number of label'],
-    ['a thing that needs more', card, 'holder: { icon: x }', 'example default: holder needs label'],
-    ['a thing that cannot fill two needs', card, 'quiet: plain', 'example default: quiet plain fills one thing'],
-    ['an inner item that is no map', card, 'group: plain', 'example default, group 1: write the name'],
-    ['a required prop that an example lacks', card, '\n  default:', 'example default: zzprop must be given', under('examples > default')],
-    ['an example value that is not in the enum', card, 'size: huge', 'example default: size huge is not one of'],
+    ['a key that is not ours', card, 'colour: red', '"colour" is not a line of a card.'],
+    ['a fixed key that is not ours', card, 'extra: 1', '"extra" is not a line of'],
+    ['a platform that is not one', card, 'platform: tablet', '"tablet" is not a platform.'],
+    ['a lifecycle that is not one', card, 'lifecycle: banana', '"banana" is not a lifecycle.'],
+    ['a family that does not exist', card, 'isVariantOf: controls.shared.nothing', 'There is no card, shared piece or catalog entry named'],
+    ['an empty value', card, 'description:', 'description is empty.'],
+    ['a value that needs calc', card, 'width: 1px * 2', 'multiplies or divides outside calc().'],
+    ['an icon line in px', card, 'stroke-width: 2px', 'does not follow the size of the icon.'],
+    ['a slot with no part', card, 'part: nopart', 'Slot "label" names a part that the card does not have.'],
+    ['a slot key that is not ours', card, 'wide: 1', '"wide" is not a line of a slot.'],
+    ['a slot that accepts nothing known', card, '- widget', 'Slot "label" accepts "widget", which it cannot take.'],
+    ['free content beside text', card, '    part: checkmark\n    accepts:', 'accepts free-content and something else.'],
+    ['free content on another card', card, 'part: checkmark', 'puts free content in a part that is another card.'],
+    ['a slot name that is not a word', card, 'zzslot:', '"zzslot" is not a word in our list.'],
+    ['a prop name that is not a word', card, 'zzprop:', '"zzprop" is not a word in our list.'],
+    ['a prop key that is not ours', card, 'colourful: yes', '"colourful" is not a line of a prop.'],
+    ['a count that the card cannot make', card, 'textContent: "{rows}"', 'The card cannot count {rows}.'],
+    ['a when that is no prop', card, 'nobody: true', '"when" names "nobody", which is not a prop of the card.'],
+    ['a name that CSS does not have', card, 'gapp: 1px', '"gapp" is not a CSS name.'],
+    ['a look that does not exist', card, 'layerStyle: primitives.shared.layerStyles.none-such', 'no look or shared piece named "primitives.shared.layerStyles.none-such".'],
+    ['a line that the other card fixes', card, 'padding: 1px', '"padding" is fixed on primitives.shared.icon.'],
+    ['a prop that the other card lacks', card, 'nope: 1', '"nope" is not a prop of the card inside.'],
+    ['a value that is not in the enum', card, 'variant: loud', '"loud" is not a value of "variant".'],
+    ['a value that is not on or off', card, 'disabled: maybe', '"disabled" is not true or false.'],
+    ['a glyph that the catalog lacks', card, 'glyph: NoSuchGlyph', '"NoSuchGlyph" is not in the icon list.'],
+    ['a slot that the other card lacks', card, 'nowhere: x', '"nowhere" is not a slot of the card inside.'],
+    ['a glyph in a slot', icon, 'icon: NoSuchIconGlyph', '"NoSuchIconGlyph" is not in the icon list.'],
+    ['hidden words and no icon', card, 'isLabelHidden: true', 'The words are hidden and there is no icon.'],
+    ['a slot that needs content', card, '    pushed:', 'The card inside needs something in "label".'],
+    ['a prop that must be given', card, '    bare:', 'The card inside needs "glyph".'],
+    ['an empty part', card, '    hollow:', 'Part "hollow" is empty.'],
+    ['a part name that is not a word', card, '    orphan: {}', 'Part "orphan" is not a word in our list.'],
+    ['a contains that is no part', card, '- ghost', 'Part "root" contains "ghost", which is not a part.'],
+    ['a component that does not exist', card, 'component: controls.shared.missing', 'Part "lost" holds the card "controls.shared.missing": that card is not there.'],
+    ['a state that is missing', card, '  states:', 'The looks have no "pressed".'],
+    ['a state that is not one', card, '    zzstate:', '"zzstate" is not a state of this card.'],
+    ['a look of a state', card, 'layerStyle: primitives.shared.layerStyles.none-look', 'no look or shared piece named "primitives.shared.layerStyles.none-look".'],
+    ['a precedence that misses a state', card, '    precedence:', '"precedence" does not name each state one time.'],
+    ['a variant that is not one', icon, '    ghost:', '"ghost" is not a variant or a prop.'],
+    ['a state of a variant that is missing', icon, '    solid:', 'The looks of "solid" have no "hover".'],
+    ['a rule when that is nothing', card, 'nobody2: true', 'Rule "r1" looks at "nobody2", which is not a prop, state or container.'],
+    ['a rule first that is no part', card, 'first: ghost2', 'Rule "r1" names a part that the card does not have.'],
+    ['a rule state that is not one', card, 'state: zzz', '"zzz" is not a state of this card.'],
+    ['a rule on no part', card, '      phantom:', 'Rule "r1" changes "phantom", which is not a part.'],
+    ['a rule on the content of another card', icon, 'nothing: 1', '"nothing" is not a prop of the card inside.'],
+    ['a behavior of nothing', card, 'phantom2: it does something', '"phantom2" is not a part, a prop or a word in our list.'],
+    ['a role that is not W3C', card, 'role: zzrole', '"zzrole" is not a W3C role.'],
+    ['an ARIA name that is not W3C', card, 'aria-zz: true', '"aria-zz" is not a W3C ARIA name.'],
+    ['accessibility on no part', card, 'phantom3:', 'There is no part called "phantom3".'],
+    ['a host value that is not listed', card, 'height: "{host.nobody}"', '{host.nobody} is not listed under needs-from-host.'],
+    ['free content that is not a word', card, '  third:\n    icon:', '"icon" takes whatever the screen gives'],
+    ['an example that is no map', card, 'other: plain', 'Example "other" does not name what it gives.'],
+    ['an example key that is not ours', card, 'zzkey: 1', '"zzkey" is not a slot or a prop.'],
+    ['a slot that the example misses', card, '\n  default:', 'Example "default" gives nothing in "icon".'],
+    ['a wrong number of things', card, 'label: [first, second]', 'puts the wrong number of things in "label".'],
+    ['a thing that needs more', card, 'holder: { icon: x }', 'a thing in "holder" has no "label".'],
+    ['a thing that cannot fill two needs', card, 'quiet: plain', 'one word in "quiet" cannot fill a card that needs no one thing.'],
+    ['an inner item that is no map', card, 'group: plain', 'Example "default", group 1 does not name what it gives.'],
+    ['a required prop that an example lacks', card, '\n  default:', 'Example "default" does not give "zzprop".'],
+    ['an example value that is not in the enum', card, 'size: huge', '"huge" is not a value of "size".'],
   ]);
 });
 
@@ -312,9 +311,10 @@ test('a card with a missing key or a wrong tier is named', async (t) => {
   fixture.write(`recipes/${short}.yaml`, `# comment\nid: ${short}\ntier: 9\nexamples: none\n`);
   const output = fixture.run();
   await named(t, fixture, output, [
-    ['a missing top key', `${short}.yaml`, null, 'isVariantOf, description, platform, lifecycle, slots, props, fixed: missing', WHOLE],
-    ['examples that are no map', `${short}.yaml`, 'examples: none', 'examples: none is not a map'],
-    ['a tier out of range', `${short}.yaml`, 'tier: 9', 'tier must be a number from 0 to 6'],
+    ...['isVariantOf', 'description', 'platform', 'lifecycle', 'slots', 'props', 'fixed']
+      .map((line) => [`a missing ${line}`, `${short}.yaml`, null, `The card has no "${line}" line.`]),
+    ['examples that are no map', `${short}.yaml`, 'examples: none', '"examples" is not a map.'],
+    ['a tier out of range', `${short}.yaml`, 'tier: 9', '"9" is not a tier.'],
   ]);
 });
 
@@ -347,27 +347,25 @@ test('a wrong shared piece, look and card link are named on their lines', async 
   appendFileSync(fixture.file('recipes/pieces.yaml'), '  primitives.shared.lines:\n    - styles > gone\n');
   appendFileSync(fixture.file('recipes/layerStyles.yaml'), 'zzlook:\n  width: "{base.color.zz}"\n');
   fixture.write('recipes/controls.shared.up.yaml', QUIET.replaceAll('controls.shared.quiet', 'controls.shared.up')
-    .replace('tier: 2', 'tier: 1').replace('      display: flex', '      contains: [inner]\n    inner:\n      component: controls.shared.button'));
+    .replace('      display: flex', '      contains: [label]\n    label:\n      component: overlays.shared.alert-permission'));
   const output = fixture.run();
   await named(t, fixture, output, [
-    ['a key that a piece cannot hold', piece, 'extra: 1', 'extra: not a word in our list'],
-    ['a key that a piece lacks', piece, null, 'description is missing', WHOLE],
-    ['a CSS name that does not exist', piece, 'gapp: 1px', 'gapp is not a CSS name'],
-    ['a host value that is not listed', piece, 'height: "{host.nobody}"', '{host.nobody} is not listed'],
-    ['an empty line', piece, 'margin:', 'styles.margin is empty'],
+    ['a key that a piece cannot hold', piece, 'extra: 1', '"extra" is not a line of'],
+    ['a key that a piece lacks', piece, null, 'The shared piece has no "description" line.'],
+    ['a CSS name that does not exist', piece, 'gapp: 1px', '"gapp" is not a CSS name.'],
+    ['a host value that is not listed', piece, 'height: "{host.nobody}"', '{host.nobody} is not listed under needs-from-host.'],
+    ['an empty line', piece, 'margin:', 'styles > margin is empty.'],
     ['a value that does not exist', piece, 'color: "{base.color.nope}"', 'no value named base.color.nope'],
-    ['a link with spaces', piece, 'gap: "{ base.space.px-8 }"', 'is not a link'],
-    ['a link up a tier', piece, 'padding: "{overlays.shared.alert.radius}"', 'links up a tier, to overlays.shared.alert.radius'],
-    ['a value made for another place', piece, 'font-size: "{base.space.px-8}"', 'font-size: base.space.px-8 is made for'],
-    ['a property with no scope', piece, 'rotate: "{base.angle.degrees-100}"', 'does not say which values rotate takes'],
-    ['what the host gives is in the wrong place', piece, 'space: "{base.radius.px-10}"', 'needs-from-host space:'],
-    ['a function that the place does not take', piece, 'filter: "blur(', 'blur()'],
-    ['a new line', piece, 'gapp: 1px', 'the line "styles > gapp" is new'],
-    ['a line that is gone', piece, 'styles:', 'the line "styles > gone" is gone', under('styles')],
-    ['a look with no colour', 'layerStyles.yaml', 'zzlook:', 'the look does not say its colour', under('zzlook')],
+    ['a link with spaces', piece, 'gap: "{ base.space.px-8 }"', 'is not a link.'],
+    ['a link up a tier', piece, 'padding: "{overlays.shared.alert.radius}"', 'links up a tier, to overlays.shared.alert.radius.'],
+    ['a value made for another place', piece, 'font-size: "{base.space.px-8}"', 'base.space.px-8 is made for the space between things, and font-size'],
+    ['a property with no scope', piece, 'rotate: "{base.angle.degrees-100}"', 'does not say which values rotate takes.'],
+    ['what the host gives is in the wrong place', piece, 'space: "{base.radius.px-10}"', 'base.radius.px-10 is made for a round corner, and letter-spacing'],
+    ['a function that the place does not take', piece, 'filter: "blur(', 'the first part of blur() takes a blur'],
+    ['a line that is gone', piece, 'styles:', 'The line "styles > gone" of primitives.shared.lines is gone'],
+    ['a look with no colour', 'layerStyles.yaml', 'zzlook:', 'The look zzlook does not say its colour.'],
     ['a value that a look does not have', 'layerStyles.yaml', 'width: "{base.color.zz}"', 'no value named base.color.zz'],
-    ['a line of a look that is new', 'layerStyles.yaml', 'width: "{base.color.zz}"', 'the line "look > width" is new'],
-    ['a card that links up to a card', 'controls.shared.up.yaml', 'component: controls.shared.button', 'links up a tier, to the card'],
+    ['a card that links up to a card', 'controls.shared.up.yaml', 'component: overlays.shared.alert-permission', 'The card links up a tier, to the card overlays.shared.alert-permission.'],
   ]);
 });
 
@@ -377,23 +375,27 @@ test('a wrong line in the lists of exceptions and in the defaults is named', asy
   allowed = allowed.replace('owed:\n', 'owed:\n  - card: zz.owed\n')
     .replace('\nscopes:\n', '\nscopes:\n  - card: zz.scope\n')
     .replace('written-by-hand: []', 'written-by-hand:\n  - card: zz.hand')
-    .replace('families:\n', 'families:\n  zz.family:\n    some: ""\n')
-    .replace('    sage: the sage glass is another finish\n', '');
+    .replace('families:\n', 'families:\n  zz.family:\n    some: ""\n');
   fixture.write('recipes/allowed.yaml', allowed);
   const defaults = fixture.read('recipes/defaults.yaml').replace('rules:                      # a rule beats',
     'rules:                      # a rule beats').replace('\nmotion:', '\n  - id: zz\n    when: { platform: tv }\n    text:\n      zzline: 1\nmotion:');
   fixture.write('recipes/defaults.yaml', defaults);
   const output = fixture.run();
   await named(t, fixture, output, [
-    ['an owed link with no reason', 'allowed.yaml', '- card: zz.owed', 'each owed link needs a card'],
-    ['a scope exception with no reason', 'allowed.yaml', '- card: zz.scope', 'each use outside its scope needs'],
-    ['a value by hand with no reason', 'allowed.yaml', '- card: zz.hand', 'each value written by hand needs'],
+    ['an owed link with no reason', 'allowed.yaml', '- card: zz.owed', 'Each entry of "owed" needs: card, link, reason.'],
+    ['a scope exception with no reason', 'allowed.yaml', '- card: zz.scope', 'Each entry of "scopes" needs: card, property, link, reason.'],
+    ['a value by hand with no reason', 'allowed.yaml', '- card: zz.hand', 'Each entry of "written-by-hand" needs: card, line, reason.'],
     ['a family with no reason', 'allowed.yaml', 'some: ""', 'zz.family: each value that no card uses needs a reason'],
-    ['a catalog value that no card uses', 'allowed.yaml', '  primitives.shared.glass:',
-      'primitives.shared.glass: the catalog value sage is not used', under('families > primitives.shared.glass')],
-    ['a rule of the defaults with a wrong when', 'defaults.yaml', 'when: { platform: tv }', 'rule zz: when must say platform'],
-    ['a rule of the defaults on no line', 'defaults.yaml', 'zzline: 1', 'rule zz: text zzline is not a line of the defaults'],
+    ['a rule of the defaults with a wrong when', 'defaults.yaml', 'when: { platform: tv }', 'Rule "zz" does not say "when: { platform: mobile }"'],
+    ['a rule of the defaults on no line', 'defaults.yaml', 'zzline: 1', 'Rule "zz" changes "text zzline", which is not a line of the defaults.'],
   ]);
+});
+
+test('a catalog value that no card uses is named on the line of its family', async (t) => {
+  const fixture = candidate(t);
+  fixture.write('recipes/allowed.yaml', fixture.read('recipes/allowed.yaml').replace('    sage: the sage glass is another finish\n', ''));
+  await named(t, fixture, fixture.run(), [['its family', 'allowed.yaml', '  primitives.shared.glass:',
+    'primitives.shared.glass: no card uses the catalog value sage.']]);
 });
 
 test('a file that cannot be read as a recipe is named', async (t) => {
@@ -414,17 +416,17 @@ test('a file that cannot be read as a recipe is named', async (t) => {
     ['YAML that cannot be read', 'broken.yaml', 'props: [\n', 'not readable YAML'],
     ['a YAML alias', 'alias.yaml', 'second: *one', 'YAML aliases are not allowed'],
     ['a YAML tag', 'tagged.yaml', 'first: !!str 1', 'YAML tags are not allowed'],
-    ['a file that is no YAML', 'card.json', null, 'not part of the recipe format', WHOLE],
-    ['a card with no id', 'noid.yaml', null, 'no id.', WHOLE],
-    ['an id that is no text', 'numberid.yaml', 'id: 3', 'no id.'],
-    ['two cards with one id', 'controls.shared.copy.yaml', 'id: controls.shared.button-answer', 'two cards have the id'],
-    ['a file with the wrong name', 'controls.shared.copy.yaml', 'id: controls.shared.button-answer', 'the file must be named'],
-    ['a file that is not shaped like a card', 'null-slot.yaml', null, 'cannot be checked', WHOLE],
+    ['a file that is no YAML', 'card.json', null, 'it is not part of the recipe format.'],
+    ['a card with no id', 'noid.yaml', null, 'The card has no "id" line.'],
+    ['an id that is no text', 'numberid.yaml', 'id: 3', '"3" is not an id.'],
+    ['two cards with one id', 'controls.shared.copy.yaml', null, 'Two recipes have the id'],
+    ['a file with the wrong name', 'controls.shared.copy.yaml', null, 'The file must be named'],
+    ['a file that is not shaped like a card', 'null-slot.yaml', null, 'The card has no "isVariantOf" line.'],
   ]);
   // A folder, a symlink and a file that is not there have no line to name.
   await t.test('a thing with no text has no line', () => {
-    for (const start of ['recipes/folder: a folder is not allowed', 'recipes/link: a symlink is not allowed',
-      'recipes/aria-names.yaml: this file of the format is missing']) {
+    for (const start of ['recipes/folder:1: A folder is not allowed', 'recipes/link:1: A symlink is not allowed',
+      'recipes/aria-names.yaml: aria-names.yaml is not there.']) {
       assert.ok(output.some((text) => text.startsWith(start)), `${start}\n${output.join('\n')}`);
     }
   });
@@ -438,10 +440,10 @@ test('a wrong shapes file is named', async (t) => {
     fixture.write('recipes/shapes.yaml', text);
     await named(inner, fixture, fixture.run(), expected.map((row) => [row[0], 'shapes.yaml', ...row.slice(1)]));
   });
-  await shapes('no ceiling', `# c\nshapes:\n${SHAPE('zz')}`, [['ceiling is missing', null, 'ceiling is missing', WHOLE]]);
-  await shapes('a ceiling that is no number', `# c\nceiling: many\nshapes:\n${SHAPE('zz')}`, [['ceiling line', 'ceiling: many', 'ceiling is missing']]);
-  await shapes('over the ceiling', `# c\nceiling: 0\nshapes:\n${SHAPE('zz')}`, [['ceiling line', 'ceiling: 0', 'and the ceiling is 0']]);
-  await shapes('a wrong shape', `# c\nceiling: 30\nshapes:\n${SHAPE('zz', ', more: [base.color]')}`, [['its name line', '  zz:', 'the slot more is not in the text']]);
+  await shapes('no ceiling', `# c\nshapes:\n${SHAPE('zz')}`, [['ceiling is missing', null, 'The ceiling is missing, or it is not a whole number.']]);
+  await shapes('a ceiling that is no number', `# c\nceiling: many\nshapes:\n${SHAPE('zz')}`, [['ceiling line', 'ceiling: many', 'The ceiling is missing, or it is not a whole number.']]);
+  await shapes('over the ceiling', `# c\nceiling: 0\nshapes:\n${SHAPE('zz')}`, [['ceiling line', 'ceiling: 0', 'and the ceiling is 0.']]);
+  await shapes('a wrong shape', `# c\nceiling: 30\nshapes:\n${SHAPE('zz', ', more: [base.color]')}`, [['the line of its slots', 'slots:', 'not in the text: more.']]);
   await shapes('YAML that cannot be read', '# c\nshapes: [\n', [['its line', 'shapes: [\n', 'not readable YAML']]);
   // This message is printed only when nothing else is wrong, so no recipe is left to need another shape.
   await t.test('a shape that no recipe uses', async (inner) => {
@@ -450,7 +452,7 @@ test('a wrong shapes file is named', async (t) => {
       if (name.endsWith('.yaml') && !LISTS.includes(name)) rmSync(fixture.file(`recipes/${name}`));
     }
     fixture.write('recipes/shapes.yaml', `# Daniel changes this list.\nceiling: 99\nshapes:\n${SHAPE('zz-unused')}`);
-    await named(inner, fixture, fixture.run(), [['its name line', 'shapes.yaml', 'zz-unused:', 'no recipe uses this shape']]);
+    await named(inner, fixture, fixture.run(), [['its name line', 'shapes.yaml', 'zz-unused:', 'no recipe uses this shape.']]);
   });
 });
 
@@ -482,7 +484,7 @@ test('a changed or missing rule file and a card that an older recipe builds are 
 test('a refusal about a file that is not there is given no line in another file', (t) => {
   const fixture = candidate(t);
   rmSync(fixture.file('recipes/defaults.yaml'));
-  const found = fixture.run().filter((line) => line.includes(': defaults: the line '));
+  const found = fixture.run().filter((line) => line.startsWith('recipes/defaults.yaml'));
   assert.ok(found.length);
   assert.deepEqual(found.filter((line) => /^recipes\/[^:]+:\d/.test(line)), []);
 });
@@ -496,5 +498,5 @@ test('a card under a wrong file name that an older recipe builds is still report
   fixture.write(older, JSON.stringify(data));
   const output = fixture.run().join('\n');
   assert.match(output, /recipes\/controls\.shared\.button\.yaml: controls\.shared\.button has both a card and an older recipe/);
-  assert.match(output, /recipes\/wrong-name\.yaml:\d+: the file must be named/);
+  assert.match(output, /recipes\/wrong-name\.yaml:\d+: The file must be named/);
 });

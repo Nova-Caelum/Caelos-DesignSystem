@@ -65,7 +65,7 @@ test('one card with a format fault and a typed value gives both findings, and it
   assert.equal(result.status, 1, result.stderr);
   assert.equal(result.stdout, '');
   const lines = result.stderr.trimEnd().split('\n');
-  assert.ok(lines[0].startsWith(`${BUTTON}:${lineOf('tier: banana')}: tier must be a number`), result.stderr);
+  assert.ok(lines[0].startsWith(`${BUTTON}:${lineOf('tier: banana')}: "banana" is not a tier.`), result.stderr);
   assert.ok(lines[1].startsWith(`${BUTTON}:${lineOf('height: 12px')}: fixed > anatomy > root > height: 12px is typed by hand.`), result.stderr);
   assert.ok(lines.includes(RULES), 'the other lines of the checks are there too');
   assert.equal(lines.at(-1),

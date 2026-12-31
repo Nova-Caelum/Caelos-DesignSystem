@@ -10,7 +10,6 @@ import { fileURLToPath } from 'node:url';
 import { hash } from '../atelier-engine/lib/openeasel-hash.mjs';
 import { planRepair } from '../atelier-engine/lib/openeasel-project.mjs';
 import { landToken } from '../atelier-engine/steps/generate.mjs';
-import { nextStep } from '../scripts/check-cards.mjs';
 import { giveOlderButton } from './helpers/older-button.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -73,20 +72,20 @@ test('the repository as it is passes, and says how many older recipes are left',
 test('a wrong card is refused', (t) => {
   const fixture = candidate(t);
   appendFileSync(fixture.file(card), 'colour: red\n');
-  refused(fixture, /recipes\/controls\.shared\.button-answer\.yaml:\d+: .*colour: not a word in our list/);
+  refused(fixture, /recipes\/controls\.shared\.button-answer\.yaml:\d+: "colour" is not a line of a card\./);
 });
 
 // Each refusal says where, what is wrong, and what to do next.
 const button = 'recipes/controls.shared.button.yaml';
 for (const [name, from, to, ...expected] of [
-  ['an empty value on a part', 'display: inline-flex', 'width:\n      display: inline-flex', /root\.width: empty\. Write a value or none/],
-  ['a property that CSS does not have', 'gap: ', 'gapp: ', /root: gapp is not a CSS name\. Did you mean gap\? Use a property from recipes\/css-properties\.yaml/],
-  ['a misspelled part', 'contains: [icon, label,', 'contains: [icon, lable,', /root: contains lable, which is not a part\. Each name under contains needs its own part/],
-  ['a misspelled section', 'behavior:', 'behaviour:', /behaviour: not a word in our list\. Did you mean behavior\? .*A new word needs Daniel's yes/],
-  ['a look that does not exist', 'layerStyles.cloud-rest ', 'layerStyles.cloud-rust ', /no recipe named primitives\.shared\.layerStyles\.cloud-rust\. Did you mean primitives\.shared\.layerStyles\.cloud-rest/],
-  ['a platform that does not exist', 'platform: shared', 'platform: tablet', /platform: tablet is not a platform\. platform: write desktop, mobile or shared\. If you do not know which, ask Daniel/],
-  ['a lifecycle that does not exist', /^lifecycle: \w+/m, 'lifecycle: banana', /lifecycle: banana is not one of draft, promoted/],
-  ['no platform', 'platform: shared\n', '', /platform: missing\. Every card has all of its lines/],
+  ['an empty value on a part', 'display: inline-flex', 'width:\n      display: inline-flex', /root > width is empty\. Write a value, or none\./],
+  ['a property that CSS does not have', 'gap: ', 'gapp: ', /"gapp" is not a CSS name\. Did you mean gap\? Use a CSS name, or take the line out\./],
+  ['a misspelled part', 'contains: [icon, label,', 'contains: [icon, lable,', /Part "root" contains "lable", which is not a part\. Did you mean label\? Name parts of this card\./],
+  ['a misspelled section', 'behavior:', 'behaviour:', /"behaviour" is not a line of "fixed"\. Did you mean behavior\?/],
+  ['a look that does not exist', 'layerStyles.cloud-rest ', 'layerStyles.cloud-rust ', /There is no look or shared piece named "primitives\.shared\.layerStyles\.cloud-rust"\. Did you mean primitives\.shared\.layerStyles\.cloud-rest/],
+  ['a platform that does not exist', 'platform: shared', 'platform: tablet', /"tablet" is not a platform\. Write desktop, mobile or shared\. If you do not know which, ask Daniel/],
+  ['a lifecycle that does not exist', /^lifecycle: \w+/m, 'lifecycle: banana', /"banana" is not a lifecycle\. Write draft or promoted\./],
+  ['no platform', 'platform: shared\n', '', /The card has no "platform" line\. Add the "platform" line\./],
 ]) {
   test(`${name} is refused with the next step`, (t) => {
     const fixture = candidate(t);
@@ -100,14 +99,14 @@ for (const [name, from, to, ...expected] of [
 test('a value that the catalog does not have is refused, with the nearest one', (t) => {
   const fixture = candidate(t);
   rewrite(fixture, button, 'gap: "{base.space.px-8}"', 'gap: "{base.space.px-88}"');
-  refused(fixture, /no value named base\.space\.px-88\. Did you mean base\.space\.px-\d+.*\? Link a value .*do not make one up/);
+  refused(fixture, /no value named base\.space\.px-88\. Did you mean base\.space\.px-\d+.*\? Link a value of the token catalog\./);
 });
 
 test('a half-written card gets the advice for a card, not for a shared piece', (t) => {
   const fixture = candidate(t);
   fixture.write('recipes/controls.shared.thing.yaml', 'id: controls.shared.thing\ntier: 2\nexamples: none\n');
-  refused(fixture, /isVariantOf, description, platform, lifecycle, slots, props, fixed: missing\. Every card/,
-    /examples: none is not a map\. Write each example under a name/);
+  refused(fixture, ...['isVariantOf', 'description', 'platform', 'lifecycle', 'slots', 'props', 'fixed']
+    .map((line) => new RegExp(`The card has no "${line}" line\\.`)), /"examples" is not a map\. Write each example under a name/);
   assert.doesNotMatch(fixture.run().text, /pieces\.csv/);
 });
 
@@ -120,7 +119,7 @@ test('YAML that cannot be read is refused with its line', (t) => {
 test('a card in JSON is refused', (t) => {
   const fixture = candidate(t);
   fixture.write('recipes/controls.shared.thing.json', '{"id":"controls.shared.thing"}\n');
-  refused(fixture, /recipes\/controls\.shared\.thing\.json:1: not part of the recipe format/);
+  refused(fixture, /recipes\/controls\.shared\.thing\.json:1: This file is not YAML, and it is not part of the recipe format\./);
 });
 
 test('a new card with a new id is found and checked with no code change', (t) => {
@@ -343,36 +342,28 @@ test('the list of values written by hand is empty, and it may not grow and never
 test('a value in a place that it is not made for is refused with the next step, and with a near value when there is one', (t) => {
   const words = 'font-size: "{base.type.size.px-13}"';
   const made = 'is made for the space between things, and font-size takes the size of text \\(base\\.type\\.size\\)';
-  const last = 'Link the value that is made for this place\\. If none is right, do not bend another one: name the missing value to Daniel';
+  const link = 'Link a value that is made for this place\\. recipes/scopes\\.yaml has the list\\.';
   for (const [from, to, expected] of [
-    [words, 'font-size: "{base.space.px-12}"', `font-size: base\\.space\\.px-12 ${made}\\. base\\.type\\.size\\.px-12 has the same number\\. ${last}`],
-    [words, 'font-size: "{base.space.px-24}"', `font-size: base\\.space\\.px-24 ${made}\\. The nearest number is base\\.type\\.size\\.px-28\\. ${last}`],
+    [words, 'font-size: "{base.space.px-12}"', `base\\.space\\.px-12 ${made}\\. ${link} base\\.type\\.size\\.px-12 has the same number\\.`],
+    [words, 'font-size: "{base.space.px-24}"', `base\\.space\\.px-24 ${made}\\. ${link} The nearest number is base\\.type\\.size\\.px-28\\.`],
     // No number of the group is near 240px, and a strength is not a length.
-    [words, 'font-size: "{base.size.px-240}"', `font-size: base\\.size\\.px-240 is made for a width or a height, and font-size takes the size of text \\(base\\.type\\.size\\)\\. ${last}`],
-    [words, 'font-size: "{base.opacity.fraction-0-5}"', `takes the size of text \\(base\\.type\\.size\\)\\. ${last}`],
-    ['border-radius: "{base.radius.px-10}"', 'border-radius: "{base.type.size.px-12}"', `takes a round corner \\(base\\.radius\\)\\. base\\.radius\\.md has the same number\\. ${last}`],
-    ['gap: "{base.space.px-15}"', 'gap: "{base.space}"', 'gap: base\\.space is a group of values, and gap takes the space between things \\(base\\.space\\)\\. Link one value of a group'],
-    ['height: auto', 'height: "color-mix(in srgb, {base.color.ready} {base.opacity.fraction-0-5}, transparent)"', 'height does not take color-mix\\(\\)\\. It takes a width or a height \\(base\\.size\\), the space between things \\(base\\.space\\) or a share of a size \\(base\\.ratio\\)\\. Write one of those'],
-    ['height: auto', 'height: auto\n      rotate: "{base.angle.degrees-100}"', "rotate: recipes/scopes\\.yaml does not say which values rotate takes\\. Check that rotate is the right property\\. When it is, it needs a line in recipes/scopes\\.yaml, and that needs Daniel's yes"],
+    [words, 'font-size: "{base.size.px-240}"', `base\\.size\\.px-240 is made for a width or a height, and font-size takes the size of text \\(base\\.type\\.size\\)\\. ${link}`],
+    [words, 'font-size: "{base.opacity.fraction-0-5}"', `base\\.opacity\\.fraction-0-5 is made for an opacity or the strength of a colour, and font-size takes the size of text \\(base\\.type\\.size\\)\\. ${link}`],
+    ['border-radius: "{base.radius.px-10}"', 'border-radius: "{base.type.size.px-12}"', `base\\.type\\.size\\.px-12 is made for the size of text, and border-radius takes a round corner \\(base\\.radius\\)\\. ${link} base\\.radius\\.md has the same number\\.`],
+    ['gap: "{base.space.px-15}"', 'gap: "{base.space}"', `base\\.space is a group of values, and gap takes the space between things \\(base\\.space\\)\\. ${link}`],
+    ['height: auto', 'height: "color-mix(in srgb, {base.color.ready} {base.opacity.fraction-0-5}, transparent)"', `height does not take color-mix\\(\\)\\. It takes a width or a height \\(base\\.size\\), the space between things \\(base\\.space\\) or a share of a size \\(base\\.ratio\\)\\. ${link}`],
+    ['height: auto', 'height: auto\n      rotate: "{base.angle.degrees-100}"', `recipes/scopes\\.yaml does not say which values rotate takes\\. ${link}`],
   ]) {
     const fixture = candidate(t);
     rewrite(fixture, card, from, to);
-    refused(fixture, new RegExp(`recipes/controls\\.shared\\.button-answer\\.yaml:\\d+: controls\\.shared\\.button-answer: .*${expected}\\.\\n`));
+    refused(fixture, new RegExp(`recipes/controls\\.shared\\.button-answer\\.yaml:\\d+: ${expected}\n`));
   }
-});
-
-test('a value of a component that is wrong in the catalog has its own next step', () => {
-  const values = new Map([['controls.shared.own', { t: 'dimension', v: { value: 13, unit: 'px' } }], ['base.type.size.px-13', { t: 'dimension', v: { value: 13, unit: 'px' } }]]);
-  const step = (message) => nextStep(`a: font-size: controls.shared.own ${message}`, { catalog: { values } });
-  assert.match(step('has a value of its own and no foundation, and font-size takes the size of text (base.type.size)'),
-    /^\. base\.type\.size\.px-13 has the same number\. Link the value that is made for this place\./);
-  assert.match(step('is a number in the catalog, and base.type.size.px-13, which it stands for, is a dimension'), /^\. Give both the same \$type in token_catalog\/$/);
 });
 
 test('a missing file of the format says what to do, also on a branch from before that file', (t) => {
   const fixture = candidate(t);
   renameSync(fixture.file('recipes/scopes.yaml'), fixture.file('scopes.yaml'));
-  refused(fixture, /recipes\/scopes\.yaml: this file of the format is missing\. Restore it\. When you did not take it away, the branch is old: bring the branch up to date with main/);
+  refused(fixture, /recipes\/scopes\.yaml: scopes\.yaml is not there\. Every list, and the README, must be in the recipes folder\./);
 });
 
 test('a candidate from before the cards passes, unless it adds an older recipe', (t) => {
@@ -546,7 +537,7 @@ test('the version lock may hold new fingerprints', (t) => {
 test('an unused catalog value says what to do next', (t) => {
   const fixture = candidate(t);
   fixture.edit(primitives, (data) => { data.primitives.shared.icon.spare = value({ lifecycle: 'draft' }); });
-  refused(fixture, /primitives\.shared\.icon: the catalog value spare is not used\. Use it on a card, or name it in recipes\/allowed\.yaml with the reason/);
+  refused(fixture, /recipes\/allowed\.yaml:\d+: primitives\.shared\.icon: no card uses the catalog value spare\. Use it, or write the reason under "families"\./);
 });
 
 // The older checks tell an agent how to complete an older recipe, so the words of check:cards come first.

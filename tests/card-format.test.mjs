@@ -368,6 +368,18 @@ test('a value in a wrong place gets the value with the nearest number', () => {
   assert.match(found.find((finding) => finding.rule === 'scope').fix, /(has the same number|The nearest number is)/);
 });
 
+test('a value of a component that is wrong in the catalog says what is wrong with it', () => {
+  const own = (values, more) => {
+    const changed = { ...catalog, values: new Map([...catalog.values, ...values.map(([name, v, t = 'dimension']) => [name, { t, v }])]) };
+    return findings(change(GOOD, 'font-size: "{host.text-size}"', `font-size: "{${more}}"`), { catalog: changed }).filter((finding) => finding.rule === 'scope');
+  };
+  const [alone] = own([['controls.shared.own', { value: 13, unit: 'px' }]], 'controls.shared.own');
+  assert.match(alone.what, /controls\.shared\.own has a value of its own and no foundation, and font-size takes the size of text/);
+  assert.match(alone.fix, /base\.type\.size\.px-13 has the same number\./);
+  const [kind] = own([['controls.shared.own', '{base.type.size.px-13}', 'number']], 'controls.shared.own');
+  assert.match(kind.what, /controls\.shared\.own is a number in the catalog, and base\.type\.size\.px-13, which it stands for, is a dimension\./);
+});
+
 // [what is changed, the card, the one finding that it must give]
 const ONE_OF_A_KIND = [
   ['a map in the place of platform', 'platform: shared', 'platform: { a: b }', 'wrong-kind'],
