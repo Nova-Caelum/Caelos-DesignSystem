@@ -431,6 +431,11 @@ test('a slot that accepts nothing is not judged as an icon in the card that hold
   assert.ok(found.every((finding) => finding.file === 'controls.shared.button-menu-row.yaml'), JSON.stringify(rows(found)));
 });
 
+test('a number in the place of the variants gives one finding', () => {
+  const found = damaged({ 'controls.shared.button.yaml': [['enum: [tonal, primary, text]', 'enum: 7']] }).findings;
+  assert.deepEqual(found.map((finding) => finding.rule), ['wrong-kind'], JSON.stringify(rows(found)));
+});
+
 test('undecided passes only for motion', () => {
   assert.deepEqual(damaged({ 'glass.yaml': [['  backdrop-filter:\n', '  transition: undecided\n  backdrop-filter:\n']], 'pieces.yaml': [['  primitives.shared.glass:\n', '  primitives.shared.glass:\n    - "styles > transition"\n']] }).findings, []);
   const found = damaged({ 'defaults.yaml': [['  text-shadow: none', '  text-shadow: undecided']] }).findings;
