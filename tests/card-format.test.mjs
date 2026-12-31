@@ -388,9 +388,24 @@ const ONE_OF_A_KIND = [
   ['an empty part under accessibility', 'aria-label: label }', 'aria-label: label, zzz: }', 'empty-value'],
   ['a map in the place of a state of precedence', '[disabled, pressed, hover, focus, default]', '[disabled, pressed, hover, focus, { a: b }]', 'wrong-kind'],
   ['a map in the place of a value of an enum', 'enum: [md, lg]', 'enum: [md, lg, { a: b }]', 'wrong-kind'],
+  // What is empty has one fault: it is empty. Its kind and its value are not judged.
+  ...['[]', '""', '" "'].map((empty) => [`${empty} where a map belongs`, '  description: { part: description, accepts: [free-content] }', `  description: ${empty}`, 'empty-value']),
+  ['[] where one value belongs', 'platform: shared', 'platform: []', 'empty-value'],
+  ['"" where a list belongs', 'accepts: [text]', 'accepts: ""', 'empty-value'],
+  ['an empty value inside a thing of the wrong kind', 'platform: shared', 'platform: [""]', 'wrong-kind'],
+  ['an empty enum of a prop with a default', 'enum: [md, lg]', 'enum: []', 'empty-value'],
+  ['an empty value in the enum of a prop', 'enum: [md, lg]', 'enum: [md, " "]', 'empty-value'],
+  ['an empty value in precedence', 'hover, focus, default]', 'hover, focus, ""]', 'empty-value'],
 ];
 for (const [name, from, to, rule] of ONE_OF_A_KIND) {
   test(`${name} gives one finding`, () => assert.deepEqual(findings(change(GOOD, from, to)).map((finding) => finding.rule), [rule]));
+}
+
+for (const empty of ['[]', '""', '" "', '']) {
+  test(`an empty platform "${empty}" in a rule of the defaults gives one finding`, () => {
+    const found = damaged({ 'defaults.yaml': [['platform: mobile }', `platform: ${empty} }`]] }).findings;
+    assert.deepEqual(found.map((finding) => finding.rule), ['empty-value'], JSON.stringify(rows(found)));
+  });
 }
 
 test('a list with an entry that is no name is named alone', () => {
@@ -432,6 +447,13 @@ test('a name in the place of the variants gives one finding on its line', () => 
   const found = damaged({ 'controls.shared.button.yaml': [['enum: [tonal, primary, text]', 'enum: zzz']] }).findings;
   assert.deepEqual(found.map((finding) => finding.rule), ['wrong-kind'], JSON.stringify(rows(found)));
 });
+
+for (const empty of ['[]', '""', '" "', '']) {
+  test(`an empty list of variants "${empty}" on a card with rows of looks is named as empty`, () => {
+    const found = damaged({ 'controls.shared.button.yaml': [['enum: [tonal, primary, text]', `enum: ${empty}`]] }).findings;
+    assert.deepEqual(found.map((finding) => finding.rule), ['empty-value'], JSON.stringify(rows(found)));
+  });
+}
 
 test('a slot that is left empty is one finding, also for the card that holds its card', () => {
   const found = damaged({ 'controls.shared.button-answer.yaml': [[/^  label:.*$/m.exec(readFileSync(path.join(repo, 'recipes/controls.shared.button-answer.yaml'), 'utf8'))[0], '  label:']] }).findings;

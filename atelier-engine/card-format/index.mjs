@@ -17,8 +17,8 @@ export { findingLine } from './line.mjs';
 const STRENGTH = new Map([
   // The line has to go, so nothing else about it or under it is a question.
   ...['card', 'fixed', 'slot', 'prop', 'piece'].map((part) => [`${part}-line-unknown`, 0]),
-  // A thing of the wrong kind, or an empty one.
-  ['wrong-kind', 1], ['empty-value', 1],
+  // A thing of the wrong kind. An empty value inside it follows from the wrong kind.
+  ['wrong-kind', 1], ['empty-value', 1.5],
   // A thing that is left open.
   ['undecided-outside-motion', 2],
   // A wrong first word of an id: after each finding that can hide it.

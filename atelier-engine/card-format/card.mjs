@@ -1,6 +1,6 @@
 // The rules of one card. Each rule name points to one sentence of recipes/README.md.
 import { PLATFORMS } from '../lib/catalog-platform.mjs';
-import { EMPTY, entries, filled, get, itemsOf, listed, names, nearest, scalar, show, unreadable } from './document.mjs';
+import { blank, EMPTY, entries, filled, get, itemsOf, listed, names, nearest, scalar, show, unreadable } from './document.mjs';
 import { checkKinds } from './kinds.mjs';
 import { emptyValues, lookLines, undecided } from './pieces.mjs';
 
@@ -56,8 +56,12 @@ function onlyCard(slot, cards) {
   return named.length === 1 ? cards.get(named[0].slice('component:'.length)) : undefined;
 }
 const enumValues = (prop) => listed(get(prop, 'enum')).map(scalar);
-// Without a list of plain values, no value is judged against it.
-const inEnum = (prop, value) => get(prop, 'enum')?.kind !== 'list' || enumValues(prop).includes(undefined) || enumValues(prop).includes(scalar(value));
+// Without a list of plain values, none of them empty, no value is judged against it.
+const inEnum = (prop, value) => {
+  const list = get(prop, 'enum');
+  return list?.kind !== 'list' || blank(list) || list.items.some((item) => item.kind !== 'value' || blank(item))
+    || enumValues(prop).includes(scalar(value));
+};
 
 export function checkCard(card, context, report, { draft = false, alsoStyles = false } = {}) {
   const fixed = get(card, 'fixed');
@@ -330,8 +334,8 @@ function stateRules(read) {
   const list = get(variant, 'enum');
   const rows = states.has('default') ? [['', get(fixed, 'states')]] : [...states];
   // Rows of looks take the values of `variant` from a list. A name in its place is one fault, not one for each row.
-  if (typeof list?.value === 'string' && rows.some(([name]) => name && !props.has(name))) report('wrong-kind', ['props', 'variant', 'enum'], 'The "enum" of "variant" is not a list, and "states" has rows for its values.', 'Write the list of variants.');
-  const variants = !props || (list && list.kind !== 'list') ? null : enumValues(variant);
+  if (typeof list?.value === 'string' && !blank(list) && rows.some(([name]) => name && !props.has(name))) report('wrong-kind', ['props', 'variant', 'enum'], 'The "enum" of "variant" is not a list, and "states" has rows for its values.', 'Write the list of variants.');
+  const variants = !props || (list && (list.kind !== 'list' || blank(list))) ? null : enumValues(variant);
   for (const [name, row] of rows) {
     if (row.kind !== 'map') continue;
     const { steps } = row;
@@ -348,7 +352,7 @@ function stateRules(read) {
       lookLines(look, context, report);
     }
     const order = row.entries.get('precedence');
-    if (props && order?.kind === 'list' && order.items.every((item) => item.kind === 'value') && order.items.map(scalar).sort().join() !== [...needed].sort().join()) {
+    if (props && order?.kind === 'list' && order.items.every((item) => item.kind === 'value' && !blank(item)) && order.items.map(scalar).sort().join() !== [...needed].sort().join()) {
       report('precedence', [...steps, 'precedence'], `"precedence"${where} does not name each state one time.`, `Name each of these one time: ${needed.join(', ')}.`);
     }
   }

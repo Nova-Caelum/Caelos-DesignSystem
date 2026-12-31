@@ -1,6 +1,6 @@
 // What kind each line of a card, a shared piece, a look and the defaults is. A node of another kind gives one finding, and the rules go on without it.
-// An empty node is not judged here: the empty-value rule names it.
-import { get } from './document.mjs';
+// An empty node is not judged here: it has one fault, and the empty-value rule names it.
+import { blank, get } from './document.mjs';
 
 const KIND_NAMES = { map: 'a map', list: 'a list', value: 'one value' };
 
@@ -88,7 +88,7 @@ const defaultsShape = (css) => {
 
 function judgeKinds(root, rootShape, report) {
   const judge = (node, shape) => {
-    if (!shape || node.kind === 'empty') return;
+    if (!shape || blank(node)) return;
     if (shape.none && node.kind === 'value' && node.value === 'none') return;
     const name = node.steps.join(' > ') || 'the card';
     if (!shape.kinds.includes(node.kind) || (shape.shapeOnly && node.kind === 'map' && !node.entries.has('shape'))) {

@@ -1,5 +1,5 @@
 // The lines of looks, shared pieces and the defaults, and the two rules that hold for every document.
-import { get, listed, names, nearest, scalar, show } from './document.mjs';
+import { blank, get, listed, names, nearest, scalar, show } from './document.mjs';
 
 const PIECE = ['id', 'description', 'tier', 'styles', 'needs-from-host'];
 const PIECE_NEEDS = ['id', 'description', 'tier', 'styles'];
@@ -11,7 +11,7 @@ export function lookLines(node, context, report) {
   for (const [name, item] of node.entries) {
     if (name === '::before' || name.startsWith('@media (') || name.startsWith('@supports ')) {
       if (item.kind === 'map') lookLines(item, context, report);
-      else if (item.kind !== 'empty') report('wrong-kind', item.steps, `${name} is not a map.`, 'Write the CSS lines under it.');
+      else if (!blank(item)) report('wrong-kind', item.steps, `${name} is not a map.`, 'Write the CSS lines under it.');
     } else if (name === 'layerStyle') {
       for (const look of item.kind === 'list' ? item.items : [item]) if (look.kind !== 'empty') context.look(report, look, look.steps);
     } else if (context.css && !context.css.has(name)) {
@@ -20,14 +20,12 @@ export function lookLines(node, context, report) {
   }
 }
 
-// No value, "", only spaces and [] are empty. `{}` on a part is not, and no value on a part has its own finding.
+// An empty value is a mistake. `{}` on a part is not empty, and no value on a part has its own finding.
 export function emptyValues(node, report) {
   const walk = (at) => {
     const { steps } = at;
     const isPart = steps.length === 3 && steps[0] === 'fixed' && steps[1] === 'anatomy';
-    const blank = at.kind === 'empty' || (at.kind === 'value' && typeof at.value === 'string' && !at.value.trim())
-      || (at.kind === 'list' && !at.items.length);
-    if (blank) {
+    if (blank(at)) {
       if (!(isPart && at.kind === 'empty')) report('empty-value', steps, `${steps.join(' > ') || 'The file'} is empty.`, 'Write a value, or none.');
     } else if (at.kind === 'list') at.items.forEach(walk);
     else if (at.kind === 'map') at.entries.forEach(walk);
@@ -73,8 +71,9 @@ export function checkDefaults(root, context, report) {
   for (const rule of listed(get(root, 'rules'))) {
     const id = show(get(rule, 'id'));
     const when = names(get(rule, 'when'));
-    const platform = String(scalar(when?.get('platform')));
-    if (!when || [...when.keys()].join() !== 'platform' || !['mobile', 'desktop'].includes(platform)) {
+    const platform = when?.get('platform');
+    // An empty platform has its own finding.
+    if (!when || [...when.keys()].join() !== 'platform' || (!blank(platform) && !['mobile', 'desktop'].includes(String(scalar(platform))))) {
       report('defaults-rule-when', [...rule.steps, 'when'], `Rule "${id}" does not say "when: { platform: mobile }" or "desktop".`, 'A rule of the defaults asks the platform, and nothing else.');
     }
     if (rule.kind !== 'map') continue;

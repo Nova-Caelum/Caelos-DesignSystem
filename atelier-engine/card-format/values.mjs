@@ -61,7 +61,7 @@ export function* written(node, key, css) {
   } else if (typeof node.value === 'string' || typeof node.value === 'number') yield { key, node, text: String(node.value) };
 }
 
-// The value with the nearest number in the groups that a place takes, copied from the card script of main. Nothing
+// The value with the nearest number in the groups that a place takes, copied from the card check before V2. Nothing
 // when no number is within a quarter of it.
 function nearNumber(link, groups, { values }) {
   const number = (name) => {

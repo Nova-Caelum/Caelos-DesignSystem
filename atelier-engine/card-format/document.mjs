@@ -58,6 +58,10 @@ export const itemsOf = (node) => (!node || node.kind === 'empty' ? [] : node.kin
 export const filled = (node) => (node?.kind === 'map' ? node.entries.size > 0 : node?.kind === 'list' ? node.items.length > 0
   : Boolean(scalar(node)));
 
+// No value, "", only spaces and [] are empty.
+export const blank = (node) => node.kind === 'empty' || (node.kind === 'value' && typeof node.value === 'string' && !node.value.trim())
+  || (node.kind === 'list' && !node.items.length);
+
 // How a node reads inside a sentence.
 export function show(node) {
   if (!node || node.kind === 'empty') return 'nothing';
@@ -74,7 +78,7 @@ export const names = (node) => (node?.kind === 'map' ? node.entries : scalar(nod
 // True when the node is there and cannot be read as a map.
 export const unreadable = (node) => Boolean(node) && node.kind !== 'map';
 
-// The likely names for a wrong one, copied from the card script of main. Only the sentence differs: it stands before
+// The likely names for a wrong one, copied from the card check before V2. Only the sentence differs: it stands before
 // the rest of a `fix`, and is empty when no name is near.
 export function nearest(wrong, known) {
   const distance = (a, b) => {
