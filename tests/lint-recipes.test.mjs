@@ -69,7 +69,7 @@ test('one card with a format fault and a typed value gives both findings, and it
   assert.ok(lines[1].startsWith(`${BUTTON}:${lineOf('height: 12px')}: fixed > anatomy > root > height: 12px is typed by hand.`), result.stderr);
   assert.ok(lines.includes(RULES), 'the other lines of the checks are there too');
   assert.equal(lines.at(-1),
-    'lint-recipes: findings: 2, files with a finding: 1, other error lines: 0. FAILED: check:cards (exit code 1), check:typed-values (exit code 1).');
+    'lint-recipes: findings: 2, files with a finding: 1, other error lines: 0. FAILED: check:recipe-cards (exit code 1), check:typed-values (exit code 1).');
   const [{ time, ...record }] = records();
   assert.equal(new Date(time).toISOString(), time);
   assert.deepEqual(record, {
@@ -93,7 +93,7 @@ test('a check that is red without a finding makes the command red', () => {
     encoding: 'utf8', env });
   assert.equal(result.status, 1, result.stdout);
   assert.match(result.stderr, /^cannot read Git base nowhere; .* The rules are in recipes\/README\.md\.\n/);
-  assert.match(lastLine(result.stderr), /findings: 0, .* other error lines: 1\. FAILED: check:cards \(exit code 1\)\.$/);
+  assert.match(lastLine(result.stderr), /findings: 0, .* other error lines: 1\. FAILED: check:recipe-cards \(exit code 1\)\.$/);
   assert.deepEqual(records().map(({ total, other }) => ({ total, other })), [{ total: 0, other: 1 }]);
 });
 
@@ -114,7 +114,7 @@ function fake() {
     cpSync(path.join(root, 'atelier-engine/lib', file), path.join(folder, 'atelier-engine/lib', file));
   }
   mkdirSync(path.join(folder, 'scripts'));
-  writeFileSync(path.join(folder, 'scripts/check-cards.mjs'), FAKE('CARDS'));
+  writeFileSync(path.join(folder, 'scripts/check-recipe-cards.mjs'), FAKE('CARDS'));
   writeFileSync(path.join(folder, 'scripts/check-typed-values.mjs'), FAKE('VALUES'));
   writeFileSync(path.join(folder, 'start.mjs'), `import { lintRecipes } from './atelier-engine/lib/lint-recipes.mjs';
 if (process.env.NO_NODE) process.execPath = '/nowhere/node';
@@ -149,7 +149,7 @@ test('the findings of both checks are one list, by file and then line, and no ot
     RULES,
     'token_catalog: a fault.',
     '3 typed values or faults. A CSS field holds one link.',
-    'lint-recipes: findings: 5, files with a finding: 3, other error lines: 5. FAILED: check:cards (exit code 1), check:typed-values (exit code 1).',
+    'lint-recipes: findings: 5, files with a finding: 3, other error lines: 5. FAILED: check:recipe-cards (exit code 1), check:typed-values (exit code 1).',
     '',
   ].join('\n'));
   const [{ total, other, files }] = records();
@@ -169,8 +169,8 @@ test('a check that says nothing, is stopped or cannot start is red, and it is na
   const { run } = fake();
   for (const [settings, says] of [
     [{ values: { code: 3 } }, /FAILED: check:typed-values \(exit code 3\)\.$/],
-    [{ cards: { signal: 'SIGKILL' } }, /FAILED: check:cards \(stopped by SIGKILL\)\.$/],
-    [{ more: { NO_NODE: '1' } }, /FAILED: check:cards \(cannot start: .*ENOENT\), check:typed-values \(cannot start: .*ENOENT\)\.$/],
+    [{ cards: { signal: 'SIGKILL' } }, /FAILED: check:recipe-cards \(stopped by SIGKILL\)\.$/],
+    [{ more: { NO_NODE: '1' } }, /FAILED: check:recipe-cards \(cannot start: .*ENOENT\), check:typed-values \(cannot start: .*ENOENT\)\.$/],
   ]) {
     const result = run(settings);
     assert.equal(result.status, 1, result.stdout);
@@ -183,7 +183,7 @@ test('a check that writes megabytes is not stopped, and all of it is printed', (
   const result = fake().run({ cards: { code: 1, blow } });
   assert.equal(result.status, 1);
   assert.equal(result.stderr.indexOf('\n'), blow);
-  assert.match(lastLine(result.stderr), /FAILED: check:cards \(exit code 1\)\.$/);
+  assert.match(lastLine(result.stderr), /FAILED: check:recipe-cards \(exit code 1\)\.$/);
 });
 
 test('an option that the command does not have starts no check and writes no record', () => {

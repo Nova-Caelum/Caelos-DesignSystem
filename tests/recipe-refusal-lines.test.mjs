@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { LISTS } from '../atelier-engine/lib/recipe-data.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const checker = path.join(root, 'scripts/check-cards.mjs');
+const checker = path.join(root, 'scripts/check-recipe-cards.mjs');
 
 function candidate(t, before = () => {}) {
   const cwd = mkdtempSync(path.join(tmpdir(), 'refusal-lines-'));

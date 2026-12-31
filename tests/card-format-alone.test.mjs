@@ -51,7 +51,7 @@ test('with scripts/check-recipes.mjs deleted, both card checks give the same out
   const outputs = () => Object.fromEntries(Object.entries(states).flatMap(([name, make]) => {
     for (const [original, text] of Object.entries(originals)) writeFileSync(file(original), text);
     make();
-    return ['check-cards.mjs', 'check-typed-values.mjs'].flatMap((script) => [[], ['--base', 'HEAD', '--git-root', copy]].map((more) => {
+    return ['check-recipe-cards.mjs', 'check-typed-values.mjs'].flatMap((script) => [[], ['--base', 'HEAD', '--git-root', copy]].map((more) => {
       const result = spawnSync(process.execPath, [file(`scripts/${script}`), '--candidate', copy, ...more],
         { cwd: copy, env: cleanEnv, encoding: 'utf8' });
       return [`${name}: ${script} ${more[0] ?? ''}`, { status: result.status, stdout: result.stdout, stderr: result.stderr }];
@@ -60,10 +60,10 @@ test('with scripts/check-recipes.mjs deleted, both card checks give the same out
 
   const before = outputs();
   // Each check is red on its own bad card, so that the comparison is of a real answer.
-  assert.equal(before['the real folder: check-cards.mjs --base'].status, 0, before['the real folder: check-cards.mjs --base'].stderr);
+  assert.equal(before['the real folder: check-recipe-cards.mjs --base'].status, 0, before['the real folder: check-recipe-cards.mjs --base'].stderr);
   assert.equal(before['the real folder: check-typed-values.mjs --base'].status, 0);
-  for (const name of ['a card with a fault of the format: check-cards.mjs', 'a card with a typed value: check-typed-values.mjs',
-    'a list that grew since the base: check-cards.mjs']) assert.equal(before[`${name} --base`].status, 1, name);
+  for (const name of ['a card with a fault of the format: check-recipe-cards.mjs', 'a card with a typed value: check-typed-values.mjs',
+    'a list that grew since the base: check-recipe-cards.mjs']) assert.equal(before[`${name} --base`].status, 1, name);
   rmSync(file('scripts/check-recipes.mjs'));
   assert.deepEqual(outputs(), before);
 });

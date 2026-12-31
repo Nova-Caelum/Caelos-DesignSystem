@@ -13,14 +13,14 @@ import { landToken } from '../atelier-engine/steps/generate.mjs';
 import { giveOlderButton } from './helpers/older-button.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const checker = path.join(root, 'scripts/check-cards.mjs');
+const checker = path.join(root, 'scripts/check-recipe-cards.mjs');
 const card = 'recipes/controls.shared.button-answer.yaml';
 const controls = 'token_catalog/02-controls.tokens.json';
 const list = 'token_catalog/older-recipes.json';
 const allowances = 'token_catalog/card-rules.exceptions.json';
 
 function candidate(t, { before = () => {} } = {}) {
-  const cwd = mkdtempSync(path.join(tmpdir(), 'check-cards-'));
+  const cwd = mkdtempSync(path.join(tmpdir(), 'check-recipe-cards-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   for (const folder of ['recipes', 'token_catalog', 'templates']) {
     cpSync(path.join(root, folder), path.join(cwd, folder), { recursive: true });
@@ -540,8 +540,8 @@ test('an unused catalog value says what to do next', (t) => {
   refused(fixture, /recipes\/allowed\.yaml:\d+: primitives\.shared\.icon: no card uses the catalog value spare\. Use it, or write the reason under "families"\./);
 });
 
-// The older checks tell an agent how to complete an older recipe, so the words of check:cards come first.
-test('check:catalog runs check:cards before every other recipe check', () => {
+// The older checks tell an agent how to complete an older recipe, so the words of check:recipe-cards come first.
+test('check:catalog runs check:recipe-cards before every other recipe check', () => {
   const { checks } = JSON.parse(readFileSync(path.join(root, 'scripts/catalog-checks.json'), 'utf8'));
-  assert.equal(checks.find(({ npm }) => npm).npm, 'check:cards');
+  assert.equal(checks.find(({ npm }) => npm).npm, 'check:recipe-cards');
 });

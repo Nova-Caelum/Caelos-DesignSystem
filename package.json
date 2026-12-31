@@ -45,7 +45,7 @@
     "build:all": "npm run build:tokens && npm run build:slots && npm run build:components && npm run build:icons && npm run build:lock",
     "check:app": "node scripts/check-app.mjs --check-contract --baseline gate-baseline.json",
     "check:behaviour": "node scripts/behaviour-check/run-behaviours.mjs",
-    "check:cards": "node scripts/check-cards.mjs",
+    "check:recipe-cards": "node scripts/check-recipe-cards.mjs",
     "check:catalog": "node scripts/run-checks.mjs",
     "check:duplicates": "node scripts/check-duplicates.mjs",
     "check:engine": "node scripts/check-engine.mjs",

@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { LISTS } from '../atelier-engine/lib/recipe-data.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const checker = path.join(root, 'scripts/check-cards.mjs');
+const checker = path.join(root, 'scripts/check-recipe-cards.mjs');
 const HEADER = '# For a test. Daniel changes this list.\n';
 
 function repository(t) {

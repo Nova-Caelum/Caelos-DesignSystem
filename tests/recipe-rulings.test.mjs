@@ -161,7 +161,7 @@ function repository(t) {
       const result = spawnSync(process.execPath, [path.join(root, 'scripts', script), '--candidate', cwd, ...more], { encoding: 'utf8' });
       return `${result.stdout}${result.stderr}`.split('\n');
     },
-    cards() { return this.run('check-cards.mjs', '--git-root', cwd, '--base', 'HEAD'); },
+    cards() { return this.run('check-recipe-cards.mjs', '--git-root', cwd, '--base', 'HEAD'); },
   };
 }
 const oneLine = (output, start, says) => assert.ok(output.some((line) => line.startsWith(start) && line.includes(says)),

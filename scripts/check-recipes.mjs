@@ -36,7 +36,7 @@ export function isRecipeRecord(tier, segments) {
 }
 
 // The entries that a recipe card builds. `kind` names the template of an older recipe, so they need none.
-// That a card is right is the job of check:cards. A candidate from before the cards has no recipes folder.
+// That a card is right is the job of check:recipe-cards. A candidate from before the cards has no recipes folder.
 export async function entriesWithCard(candidate) {
   const folder = path.join(candidate, 'recipes');
   if (!existsSync(folder)) return new Set();
@@ -583,7 +583,7 @@ async function checkRecipes(values) {
     // a recipe nor dropping its declared template qualifies for this exception.
     const continuingPartial = !paired && prior?.status === 'partial' && record.status === 'partial' &&
       !Object.hasOwn(prior, 'kind');
-    // An older record with no kind cannot get one: check:cards refuses a new field of the older format.
+    // An older record with no kind cannot get one: check:recipe-cards refuses a new field of the older format.
     // So a changed value inside it does not ask for a kind. A change of the record itself still does.
     const ownRecord = (entryNode) => materialRecord({ $extensions: entryNode.$extensions }, ignored);
     const onlyValuesChanged = !paired && !crossesPartial && object(prior) && !Object.hasOwn(prior, 'kind') &&

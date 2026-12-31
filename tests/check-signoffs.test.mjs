@@ -203,10 +203,10 @@ test('a CSS variable that the catalog does not have stops the check', () => {
 
 test('a card that cannot be read is no pass', () => {
   assert.throws(() => check(branch((files) => files.edit(recipe(FIELD), (text) => `${text}: [\n`))),
-    { message: `${recipe(FIELD)} cannot be read. Run npm run check:cards, and correct what it says` });
+    { message: `${recipe(FIELD)} cannot be read. Run npm run check:recipe-cards, and correct what it says` });
 });
 
-// The card format grows: a new checker asks for files and rules that an older commit does not have. check:cards judges that.
+// The card format grows: a new checker asks for files and rules that an older commit does not have. check:recipe-cards judges that.
 test('a card that breaks a rule of the format, or a missing file of the format, does not stop the check', () => {
   passes((files) => files.remove('recipes/words.yaml'));
   refused((files) => files.edit(recipe(FIELD), (text) => `${text}colour: red\n`), [CHANGED(FIELD, recipe(FIELD))]);

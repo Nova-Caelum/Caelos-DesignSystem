@@ -52,7 +52,7 @@ export async function checkLanding(values) {
   // What only the reader cannot read is refused too: nothing below would see that file.
   if (findings.length || recipes.problems.length) {
     const lines = findings.length ? findings.map(findingLine) : recipes.problems.map(({ file, message }) => `recipes/${file}: ${message}`);
-    throw new Error(`the card check refuses a card or the catalog. Run npm run check:cards, and correct what it names:\n${lines.join('\n')}`);
+    throw new Error(`the card check refuses a card or the catalog. Run npm run check:recipe-cards, and correct what it names:\n${lines.join('\n')}`);
   }
   const errors = [];
   const say = (id, message, next) => errors.push(`recipes/${recipes.files.get(id)}: ${message}. ${next}.`);

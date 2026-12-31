@@ -182,7 +182,7 @@ test('a card that cannot be written is refused, because its values cannot be tes
 test('a card that cannot be read is no pass', () => {
   const { status, text } = check(candidate({ ...card('gapp: 0'), ...yes() }));
   assert.equal(status, 1, text);
-  assert.match(text, /Run npm run check:cards/);
+  assert.match(text, /Run npm run check:recipe-cards/);
   assert.match(text, /^recipes\/patterns\.shared\.TryPanel\.yaml:\d+: "gapp" is not a CSS name\./m);
 });
 
@@ -283,11 +283,11 @@ test('the id of a new card has three parts, and its family is in the design syst
 });
 
 test('each card has a platform, because a card without one is not tested', () => {
-  // The reader refuses `undecided` (check:cards says to ask Daniel), so this check reads no such card.
+  // The reader refuses `undecided` (check:recipe-cards says to ask Daniel), so this check reads no such card.
   const unread = (files) => {
     const { status, text } = check(candidate(files));
     assert.equal(status, 1, text);
-    assert.match(text, /Run npm run check:cards/);
+    assert.match(text, /Run npm run check:recipe-cards/);
   };
   unread({ ...card('color: any', { platform: 'undecided' }), ...yes() });
   // A card that the base has, and that no other card uses.
