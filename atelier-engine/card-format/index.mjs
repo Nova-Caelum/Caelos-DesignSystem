@@ -20,9 +20,11 @@ function follows(finding, findings) {
   const under = (other) => other.steps.length > 0 && other.steps.every((step, at) => finding.steps[at] === step);
   // A line of pieces.yaml that is gone or new, where the line has a finding of its own.
   if (PIECE_LINES.has(finding.rule) && here.some((other) => !PIECE_LINES.has(other.rule) && under(other))) return true;
-  // A first word that is no tier word comes with a wrong id, which the file name, pieces.yaml or `undecided` names.
-  if (finding.rule === 'tier-word' && finding.unknownWord && here.some((other) => other.rule === 'file-name' || other.rule === 'pieces-entry-missing' || (other.rule === OPEN && other.steps.join() === 'id'))) return true;
-  const faults = (other) => UNREADABLE.has(other.rule) || (other.rule === OPEN && finding.rule !== OPEN);
+  // A wrong id gives a wrong first word too. The file name, pieces.yaml or `undecided` names the id.
+  if (finding.rule === 'tier-word' && finding.idMayBeWrong && here.some((other) => other.rule === 'file-name' || other.rule === 'pieces-entry-missing' || (other.rule === OPEN && other.steps.join() === 'id'))) return true;
+  // Nothing under a line that is no line of a card is read.
+  const faults = (other) => UNREADABLE.has(other.rule) || (other.rule === OPEN && finding.rule !== OPEN)
+    || (other.rule === 'card-line-unknown' && finding.rule !== other.rule);
   return !UNREADABLE.has(finding.rule) && here.some((other) => faults(other) && under(other));
 }
 
@@ -131,7 +133,7 @@ export function checkFormat(folder, { draft = false, catalog = loadCatalog(path.
     // With a wrong id, the file name still says which card this is: its tier and its exceptions go by that name too.
     const stem = kind === 'look' ? id : stemOf(file);
     const tier = Number.isInteger(scalar(get(root, 'tier'))) ? root.entries.get('tier').value : undefined;
-    const name = rankOf(id) !== tier && rankOf(stem) === tier ? stem : id;
+    const name = tier !== undefined && rankOf(id) !== tier && rankOf(stem) === tier ? stem : id;
     const rank = rankOf(name) ?? tier;
     if (kind === 'card') checkCard(root, context, sayHere, { draft, alsoStyles: entries(root).has('styles') });
     else if (kind === 'look') { checkLookKinds(node, css ?? new Set(), sayHere); checkLook(node, context, sayHere); }

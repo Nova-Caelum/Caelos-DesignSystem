@@ -462,6 +462,9 @@ const ONE_FINDING = [
   ['a wrong id on a piece that is linked by it', at('glass.yaml', /^id:.*$/m, 'id: zzz'), 'pieces-entry-missing', 'glass.yaml'],
   ['a map as the id of a piece that is linked by it', at('glass.yaml', /^id:.*$/m, 'id: { zzz: zzz }'), 'wrong-kind', 'glass.yaml'],
   ['"undecided" as the id of a piece', at(CLOUD_PIECE, /^id:.*$/m, 'id: undecided'), 'undecided-outside-motion', CLOUD_PIECE],
+  ['a card with a wrong id that starts with another tier word', at(BUTTON_CARD, /^id:.*$/m, 'id: overlays.shared.button'), 'file-name', BUTTON_CARD],
+  ['a piece with a wrong id that starts with another tier word', at(CLOUD_PIECE, /^id:.*$/m, 'id: overlays.shared.input.cloud'), 'pieces-entry-missing', CLOUD_PIECE],
+  ['a piece whose file name is no id, with another tier word', at('glass.yaml', /^id:.*$/m, 'id: controls.shared.glass'), 'pieces-entry-missing', 'glass.yaml'],
   ['a piece with a wrong id', at(CLOUD_PIECE, /^id:.*$/m, 'id: zzz'), 'pieces-entry-missing', CLOUD_PIECE],
   ['a map as the tier of a piece', at(CLOUD_PIECE, /^tier:.*$/m, 'tier: { zzz: zzz }'), 'wrong-kind', CLOUD_PIECE],
   ['a map as the id of a piece', at(CLOUD_PIECE, /^id:.*$/m, 'id: { zzz: zzz }'), 'wrong-kind', CLOUD_PIECE],
@@ -474,6 +477,10 @@ for (const [name, changes, rule, file] of ONE_FINDING) {
     assert.deepEqual(found.map((finding) => [finding.rule, finding.file]), [[rule, file]], JSON.stringify(rows(found)));
   });
 }
+
+test('a line name with a typing error gives the missing line and the unknown one', () => {
+  assert.deepEqual(findings(change(GOOD, 'fixed:', 'Fixed:')).map((finding) => finding.rule).sort(), ['card-line-missing', 'card-line-unknown']);
+});
 
 test('undecided passes only for motion', () => {
   assert.deepEqual(damaged({ 'glass.yaml': [['  backdrop-filter:\n', '  transition: undecided\n  backdrop-filter:\n']], 'pieces.yaml': [['  primitives.shared.glass:\n', '  primitives.shared.glass:\n    - "styles > transition"\n']] }).findings, []);

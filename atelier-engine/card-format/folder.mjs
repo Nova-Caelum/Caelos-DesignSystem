@@ -95,10 +95,11 @@ export function checkIds(documents, report) {
     else if (sound && kind === 'card' && file !== `${own.value}.yaml`) say('file-name', ['id'], `The file must be named ${own.value}.yaml, after the id on the card.`, 'Name the file after the id, or correct the id.');
     if (!tier || tier.kind === 'empty') continue;
     if (tier.kind !== 'value' || !Number.isInteger(tier.value) || tier.value < 0 || tier.value > 6) say('tier-number', ['tier'], `"${show(tier)}" is not a tier.`, 'Write a number from 0 to 6.');
-    else if (sound && rankOf(id) !== tier.value) {
+    // With a wrong id, the file name still says which tier this is.
+    else if (sound && rankOf(id) !== tier.value && rankOf(stemOf(file)) !== tier.value) {
       const made = say('tier-word', ['tier'], `The id starts with "${id.split('.')[0]}", and the tier is ${tier.value}.`, `The first word of the id matches the tier: ${[...TIER.keys()].slice(2).map((word) => `${word} ${TIER.get(word)}`).join(', ')}.`);
-      // A first word that is no tier word can come from a wrong id. See `follows`.
-      made.unknownWord = rankOf(id) === undefined;
+      // A file name that is no id cannot say so. Then the fault can be a wrong id. See `follows`.
+      made.idMayBeWrong = rankOf(stemOf(file)) === undefined;
     }
   }
 }
