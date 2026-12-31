@@ -1,4 +1,6 @@
 // What a checked card says, in the shape that both halves of the card writer need: its styles and its component.
+import { isLineGroup } from './recipe-data.mjs';
+
 export const isMap = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 export const entries = (value) => (isMap(value) ? Object.entries(value) : []);
 export const list = (value) => (Array.isArray(value) ? value : [value]);
@@ -40,8 +42,24 @@ export const settingsOf = (card) => {
 // The defaults on one platform. A rule changes the value of a line and keeps its place.
 function defaultsOn(platform, { rules = [], ...defaults }) {
   const mine = rules.filter(({ when }) => when.platform === platform);
-  const group = (name) => Object.assign({}, defaults[name], ...mine.map((rule) => rule[name]));
-  return { ...defaults, text: group('text'), surface: group('surface'), spacing: group('spacing') };
+  return Object.fromEntries(entries(defaults).map(([name, lines]) => (
+    [name, isLineGroup(name) ? Object.assign({}, lines, ...mine.map((rule) => rule[name])) : lines])));
+}
+
+// What the root gets from the defaults when the card names no look: groups of lines, and one row of looks for its states.
+// From the overlays up a card is a box, and an overlay floats over the page. A button is never a box, and one that says its
+// own states gets nothing.
+const OVERLAY = 3;
+function defaultLook({ fixed, tier, props }, element, { shell, floating, press, 'press-looks': looks }) {
+  const none = { groups: [], rows: [] };
+  if (Object.hasOwn(fixed.anatomy.root, 'layerStyle')) return none;
+  if (element !== 'button') {
+    if (tier < OVERLAY) return none;
+    return { groups: tier === OVERLAY ? [shell, floating] : [shell], rows: [] };
+  }
+  if (entries(fixed.states).length) return none;
+  const has = (state) => state === 'default' || Object.hasOwn(POINTED, state) || entries(props).some(([name]) => name === state);
+  return { groups: [press], rows: [['', Object.fromEntries(entries(looks).filter(([state]) => has(state)))]] };
 }
 
 // The name of each line in a value that the card leaves open.
@@ -129,14 +147,16 @@ export function readCard(card, { recipes, platform, audit, say, holders = [] }) 
     findOpen(place(`rule ${id}`), asks, 'when');
     for (const [name, object] of lines) findOpen(place(`rule ${id}: ${name}`), object);
   }
-  const rows = entries(card.fixed.states);
-  const states = (rows.some(([name]) => name === 'default') ? [['', card.fixed.states]] : rows).map(([row, own]) => {
+  const rowOf = ([row, own]) => {
     const order = own.precedence ?? defaults.states.precedence;
     const names = Object.keys(own).filter((name) => name !== 'precedence' && !absent(name, `states ${row} ${name}`.replace('  ', ' ')));
     for (const name of names) if (!order.includes(name)) say(`states ${row}: precedence does not name ${name}`);
     // From the weakest to the strongest: in CSS, the later line wins.
     return { row, looks: order.filter((name) => names.includes(name)).reverse().map((state) => ({ state, look: own[state] })) };
-  });
+  };
+  const rows = entries(card.fixed.states);
+  const states = (rows.some(([name]) => name === 'default') ? [['', card.fixed.states]] : rows).map(rowOf);
+  const look = defaultLook(card, element, defaults);
   // The states that only the behavior code knows, such as a row that asks "Are you sure?".
   const known = [...states.flatMap(({ looks }) => looks.map(({ state }) => state)).filter((state) => state !== 'default')
     .map((state) => conditions({ state })[0]), ...rules.flatMap(({ when }) => when)];
@@ -149,7 +169,7 @@ export function readCard(card, { recipes, platform, audit, say, holders = [] }) 
 
   return {
     card, recipes, defaults, platform, audit, say, place, sayOpen, findOpen, slots, props, parts, className, element, field, placeholder,
-    holder, accessOf, roleOf, conditions, rules, states, codeStates, leftOut, settings, name: nameOf(card),
+    holder, accessOf, roleOf, conditions, rules, states, codeStates, look: { groups: look.groups, states: look.rows.map(rowOf) }, leftOut, settings, name: nameOf(card),
     // A rule on the space needs an element around the card: `container` is the space that the app gives.
     space: rules.some(({ when }) => when.some(({ kind }) => kind === 'container')),
     behaves: audit.behavior(card.id),

@@ -1,10 +1,10 @@
 // The lines of looks, shared pieces and the defaults, and the two rules that hold for every document.
 import { PLATFORMS } from '../lib/catalog-platform.mjs';
+import { isLineGroup } from '../lib/recipe-data.mjs';
 import { blank, get, listed, names, nearest, scalar, show } from './document.mjs';
 
 const PIECE = ['id', 'description', 'tier', 'styles', 'needs-from-host'];
 const PIECE_NEEDS = ['id', 'description', 'tier', 'styles'];
-const GROUPS = ['text', 'surface', 'spacing'];
 
 // The CSS names of a look, of the `styles` of a piece, and of a look in a state of a card.
 export function lookLines(node, context, report) {
@@ -83,13 +83,13 @@ export function checkDefaults(root, context, report) {
     for (const [group, lines] of rule.entries) {
       if (group === 'id' || group === 'when') continue;
       // A heading that cannot be read has its own finding, and then its lines are not known.
-      if (GROUPS.includes(group) && get(root, group) && get(root, group).kind !== 'map') continue;
+      if (isLineGroup(group) && get(root, group) && get(root, group).kind !== 'map') continue;
       if (lines.kind !== 'map') {
         report('defaults-rule-line', lines.steps, `Rule "${id}" changes "${group}", which is not lines of the defaults.`, 'Change only lines that the defaults have.');
         continue;
       }
       for (const [name, item] of lines.entries) {
-        if (!GROUPS.includes(group) || !names(get(root, group))?.has(name)) report('defaults-rule-line', item.steps, `Rule "${id}" changes "${group} ${name}", which is not a line of the defaults.`, 'Change only lines that the defaults have.');
+        if (!isLineGroup(group) || !names(get(root, group))?.has(name)) report('defaults-rule-line', item.steps, `Rule "${id}" changes "${group} ${name}", which is not a line of the defaults.`, 'Change only lines that the defaults have.');
       }
     }
   }

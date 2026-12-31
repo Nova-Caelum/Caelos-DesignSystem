@@ -5,7 +5,7 @@ import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
-import { CSS_NAMES, kindOf, loadCatalog, NAMES, ONE_LINK, parseYaml, SHAPES, WORD_LIST } from './recipe-data.mjs';
+import { CSS_NAMES, isLineGroup, kindOf, loadCatalog, NAMES, ONE_LINK, parseYaml, SHAPES, WORD_LIST } from './recipe-data.mjs';
 import { shapeBook, shapeFaults } from './recipe-shapes.mjs';
 import { writtenByHand } from './written-by-hand.mjs';
 
@@ -97,7 +97,7 @@ function judgeFile(kind, root, book, words, say) {
   } else if (kind === 'looks') {
     each(root, [], fields);
   } else if (kind === 'defaults') {
-    const groups = ['text', 'surface', 'spacing'];
+    const groups = pairs(root).map(([name]) => name).filter(isLineGroup);
     for (const group of groups) fields(child(root, group), [group]);
     const rules = child(root, 'rules');
     (isSeq(rules) ? rules.items : []).forEach((rule, index) => {

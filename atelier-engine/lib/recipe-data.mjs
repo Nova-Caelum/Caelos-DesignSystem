@@ -12,6 +12,9 @@ const EXTENSION = 'app.caelos';
 export const README = 'README.md';
 export const LOOKS_FILE = 'layerStyles.yaml';
 export const DEFAULTS = 'defaults.yaml';
+// The headings of the defaults that hold no CSS lines. Each other heading is a group of them, also one that is added later.
+const NOT_LINES = ['states', 'behavior', 'rules', 'motion'];
+export const isLineGroup = (heading) => !NOT_LINES.includes(heading);
 export const ALLOWED = 'allowed.yaml';
 export const SCOPES = 'scopes.yaml';
 // The named formulas. A recipe names one and gives a link for each slot; nobody types a formula in a recipe.

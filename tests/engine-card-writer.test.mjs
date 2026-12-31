@@ -11,7 +11,7 @@ import { writeCard } from '../atelier-engine/lib/card-writer.mjs';
 import { loadRecipes } from '../atelier-engine/lib/recipe.mjs';
 import { scanText } from '../scripts/check-palette.mjs';
 import {
-  accepting, audit, cardNamed, catalog, cssOf, diagnostics, exampleJsx, folder, html, NOTICE_LINE, permissionWithDeny, recipes, root,
+  accepting, audit, blocks, cardNamed, catalog, cssOf, diagnostics, exampleJsx, folder, html, NOTICE_LINE, permissionWithDeny, recipes, root,
   tokens, write, writeAll,
 } from './helpers/written-cards.mjs';
 import { formatFindings } from './helpers/format-findings.mjs';
@@ -27,26 +27,6 @@ const changed = (short, change, options = {}) => {
   change(card);
   return writeCard(card, { recipes: options.from ?? recipes, platform: options.platform ?? 'desktop', audit: options.by ?? accepting() });
 };
-// The rule blocks of a style sheet: the conditions around it, the selector and its lines.
-function blocks(css) {
-  const out = [];
-  const read = (text, around) => {
-    let index = 0;
-    while (index < text.length) {
-      const open = text.indexOf('{', index);
-      if (open < 0) return;
-      const head = text.slice(index, open).replace(/\/\*[\s\S]*?\*\//g, '').trim();
-      let close = open + 1;
-      for (let depth = 1; depth; close += 1) { if (text[close] === '{') depth += 1; if (text[close] === '}') depth -= 1; }
-      const body = text.slice(open + 1, close - 1);
-      if (head.startsWith('@')) read(body, [...around, head]);
-      else out.push({ around, selector: head, lines: Object.fromEntries(body.split(';\n').map((line) => line.trim()).filter(Boolean).map((line) => [line.slice(0, line.indexOf(':')), line.slice(line.indexOf(':') + 1).trim().replace(/;$/, '')])) });
-      index = close;
-    }
-  };
-  read(css, []);
-  return out;
-}
 
 test('a card comes back in the shape of the engine seam', () => {
   const button = write('button');

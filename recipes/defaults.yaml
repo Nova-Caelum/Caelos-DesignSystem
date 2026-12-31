@@ -1,5 +1,4 @@
-# DRAFT VALUES. Daniel has not approved these defaults (24 Dec).
-# Used whenever a card says nothing. One list for the whole system.
+# Used whenever a card says nothing. One list for the whole system. Approved by Daniel. To change a line, ask Daniel.
 text:
   font-family: "{primitives.shared.typography.family.ui}"
   font-size: "{primitives.shared.typography.size.label}"
@@ -23,6 +22,46 @@ spacing:
   gap: "{base.space.px-0}"
   display: block              # each part starts on its own line, unless the part around it is flex or grid
   box-sizing: border-box      # a width or height includes the inside space and the edge
+# The next four are for a card that names no look: its `root` has no `layerStyle`. They go on the `root` only.
+shell:                      # the box of an overlay, a pattern, a unit or a region
+  background-color: "{primitives.shared.surface.layer.elevated}"
+  border:
+    shape: border-tint
+    width: "{base.border.px-1}"
+    colour: "{primitives.shared.surface.hairline.color}"
+    strength: "{primitives.shared.surface.hairline.alpha}"
+  border-radius: "{primitives.shared.surface.card-radius}"
+  box-shadow: "{primitives.shared.surface.shadow.elevated}"
+  padding: "{primitives.shared.spacing.inset.default}"
+  display: flex
+  flex-direction: column
+  gap: "{primitives.shared.spacing.stack}"
+floating:                   # an overlay floats over the page: glass takes the place of the solid background of the shell
+  layerStyle: primitives.shared.glass
+press:                      # a button that has no `states` gets the box of the medium Button, and never the shell
+  display: inline-flex
+  align-items: center
+  justify-content: center
+  white-space: nowrap
+  height: "{base.size.px-32}"
+  padding:
+    shape: sides-2
+    block: "{base.space.px-8}"
+    inline: "{base.space.px-16}"
+  gap: "{base.space.px-8}"
+  border:
+    shape: border-clear
+    width: "{base.border.px-1}"
+  border-radius: "{base.radius.px-10}"
+  font-size: "{base.type.size.px-13}"
+  line-height: "{base.type.line.px-19-5}"
+press-looks:                # and the looks of the tonal Button, each one only when the card has that state
+  default:  { layerStyle: primitives.shared.layerStyles.cloud-rest }
+  hover:    { layerStyle: primitives.shared.layerStyles.cloud-engaged }
+  focus:    { layerStyle: primitives.shared.layerStyles.cloud-engaged }
+  pressed:  { layerStyle: primitives.shared.layerStyles.glass-pressed, height: "{base.space.px-30}" }
+  success:  { layerStyle: primitives.shared.layerStyles.cloud-success }
+  disabled: { layerStyle: primitives.shared.layerStyles.surface-disabled }
 states:                     # the same for everything you can press
   hover:    { trigger: interaction, description: The mouse is over it. Never on a phone. }
   focus:    { trigger: interaction, description: The keyboard is on it. A mouse press or a tap does not count (the CSS :focus-visible). }
@@ -36,4 +75,6 @@ behavior:
   cursor: pointer on anything you can press, not-allowed when it is disabled, auto everywhere else
 rules:                      # a rule beats the lines above. platform is the one that the card is written for
   - { id: phone-text, when: { platform: mobile }, text: { font-size: "{primitives.shared.typography.size.mobile-label}", line-height: "{primitives.shared.typography.line.mobile-label}" } }
+  # A finger needs 44px: the box of the large Button.
+  - { id: phone-press, when: { platform: mobile }, press: { height: "{base.size.px-44}", padding: { shape: sides-2, block: "{base.space.px-8}", inline: "{base.space.px-15}" }, border-radius: "{base.radius.md}", font-size: "{primitives.shared.typography.size.mobile-label}", line-height: "{primitives.shared.typography.line.mobile-label}" }, press-looks: { pressed: { layerStyle: primitives.shared.layerStyles.glass-pressed, height: "{base.size.px-42}" } } }
 motion: undecided           # version 2

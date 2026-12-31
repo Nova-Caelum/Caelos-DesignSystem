@@ -1811,7 +1811,7 @@
             "figmaName": "space/px-1",
             "formerPaths": [],
             "family": "base.space",
-            "platform": "desktop"
+            "platform": "shared"
           }
         },
         "$description": "Reusable space value."
@@ -2633,7 +2633,7 @@
           "app.caelos": {
             "lifecycle": "promoted",
             "status": "canon",
-            "platform": "desktop",
+            "platform": "shared",
             "decision": "Daniel 2026-12-27: \"zero typed values in the recipe\" (zero_typed_values_2026_12_27)",
             "family": "base.size",
             "figmaName": "size/px-780",
@@ -5895,7 +5895,7 @@
             "figmaName": "blur/px-11",
             "formerPaths": [],
             "family": "base.blur",
-            "platform": "desktop"
+            "platform": "shared"
           }
         },
         "$description": "Reusable blur value."
@@ -5914,7 +5914,7 @@
             "figmaName": "blur/px-20",
             "formerPaths": [],
             "family": "base.blur",
-            "platform": "desktop"
+            "platform": "shared"
           }
         },
         "$description": "Reusable blur value."

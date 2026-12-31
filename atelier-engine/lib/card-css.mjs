@@ -83,7 +83,7 @@ export function writeCss(model) {
     block.lines.delete(line.name);
     block.lines.set(line.name, line);
   };
-  const written = (name, value) => ({ from: 'defaults', name, value, given: givenHere });
+  const written = (name, value) => ({ from: 'defaults', around: [], layer: '', name, value, given: givenHere });
 
   // ---- selectors
   // The mouse, the keyboard and the switch of a card with a text field are the ones of that field. WebKit does not paint
@@ -111,6 +111,54 @@ export function writeCss(model) {
     return `${outer.length ? `:where(${outer.join(' ')}) ` : ''}${own}${self.map((one) => `:where(${one})`).join('')}${part.layer ?? ''}`;
   };
 
+  // ---- the looks of the states, on a root that has the lines `onRoot`. Each look sets every line that a look in its row can set.
+  // What a line is when no look sets it. When a short name on the part covers it, that whole family comes back.
+  const without = (name, from, state) => {
+    const short = [...from.keys()].find((key) => sets(key, name));
+    const family = [...from.values()].filter((line) => line.name === name || sets(name, line.name)
+      || (short && (line.name === short || sets(short, line.name))));
+    return short || from.has(name) ? family : [name === 'cursor' && element === 'button' ? cursor(state) : written(name, 'unset'), ...family];
+  };
+  const putStates = (states, onRoot) => {
+    const base = Object.fromEntries(['', BEFORE].map((layer) => {
+      const found = new Map();
+      for (const line of onRoot.filter((one) => one.layer === layer)) {
+        // A line that says the name again also beats the conditions of the one before it.
+        if (!line.around.length) { found.delete(line.name); found.set(line.name, { ...line, conditions: [] }); }
+        else found.get(line.name)?.conditions.push(line);
+      }
+      return [layer, found];
+    }));
+    const propRows = states.map(({ row }) => row).filter((row) => Object.hasOwn(model.props, row));
+    for (const { row, looks } of states) {
+      // A row named after a prop is used when the prop is true, whatever the variant is.
+      const later = propRows.slice(propRows.indexOf(row) + 1);
+      const choice = Object.entries(model.props).find(([, prop]) => Array.isArray(prop.enum) && prop.enum.includes(row))?.[0];
+      const rowTest = row && [propRows.includes(row) ? test({ name: row, value: true }) : test({ name: choice, value: row }),
+        ...later.map((other) => test({ name: other, value: false }))].join('');
+      const said = looks.map(({ state, look }) => ({ state, all: [...lines(look, place(`states ${row} ${state}`.replace('  ', ' ')))] }));
+      for (const { state, all } of said) {
+        const [when] = model.conditions({ state });
+        const selector = select(root, [rowTest, when && test(when)]);
+        for (const layer of ['', BEFORE]) {
+          const names = new Set(said.flatMap((other) => other.all.filter((line) => line.layer === layer).map((line) => line.name)));
+          const mine = all.filter((line) => line.layer === layer);
+          const from = base[layer];
+          const plain = mine.filter(({ around }) => !around.length);
+          // A layer that this look does not have, and that the part does not have, is not there.
+          if (layer && names.size && !mine.length && !from.size) { put(selector, { ...written('content', 'none'), layer }); continue; }
+          const set = (name) => plain.some((line) => line.name === name || sets(line.name, name));
+          const back = [...names].filter((name) => !set(name)).flatMap((name) => without(name, from, state));
+          for (const line of [...back.map((one) => ({ ...one, layer })), ...plain]) put(selector, line);
+          // A line that comes back brings its conditions, such as the solid fill for a browser that cannot blur.
+          const conditions = back.flatMap((line) => line.conditions ?? []);
+          for (const line of onRoot) if (conditions.includes(line)) put(selector, line);
+        }
+        for (const line of all.filter(({ around }) => around.length)) put(selector, line);
+      }
+    }
+  };
+
   // ---- 1. the defaults, 2. the part
   const own = [...parts.values()].filter(({ target, layer }) => !target && !layer);
   const root = parts.get('root');
@@ -133,50 +181,15 @@ export function writeCss(model) {
   const everyPart = own.map((part) => select(part)).join(',\n');
   for (const [name, value] of Object.entries({ ...defaults.surface, ...defaults.spacing })) put(everyPart, written(name, value));
   for (const [name, value] of Object.entries(defaults.text)) put(select(root), written(name, value));
+  // The look of a card that names none is a default too, with the looks of its states. So each line of the card beats it.
+  const lookLines = model.look.groups.flatMap((group) => [...lines(group, 'defaults')]);
+  for (const line of lookLines) put(select(root), line);
+  const defaultLines = [...Object.entries({ ...defaults.text, ...defaults.surface, ...defaults.spacing }).map((line) => written(...line)), ...lookLines];
+  putStates(model.look.states, defaultLines);
   for (const part of parts.values()) for (const line of lines(part.object, place(part.name))) put(select(part), line);
 
-  // ---- 3. the look of the state. Each look sets every line that a look in its row can set.
-  const ownLines = (layer) => {
-    const found = new Map(layer ? [] : Object.entries({ ...defaults.text, ...defaults.surface, ...defaults.spacing })
-      .map(([name, value]) => [name, written(name, value)]));
-    for (const line of lines(root.object, place('root'))) {
-      if (line.layer === layer && !line.around.length) { found.delete(line.name); found.set(line.name, line); }
-    }
-    return found;
-  };
-  const base = { '': ownLines(''), [BEFORE]: ownLines(BEFORE) };
-  // What a line is when no look sets it. When a short name on the part covers it, that whole family comes back.
-  const without = (name, from, state) => {
-    const short = [...from.keys()].find((key) => sets(key, name));
-    const family = [...from.values()].filter((line) => line.name === name || sets(name, line.name)
-      || (short && (line.name === short || sets(short, line.name))));
-    return short || from.has(name) ? family : [name === 'cursor' && element === 'button' ? cursor(state) : written(name, 'unset'), ...family];
-  };
-  const propRows = model.states.map(({ row }) => row).filter((row) => Object.hasOwn(model.props, row));
-  for (const { row, looks } of model.states) {
-    // A row named after a prop is used when the prop is true, whatever the variant is.
-    const later = propRows.slice(propRows.indexOf(row) + 1);
-    const choice = Object.entries(model.props).find(([, prop]) => Array.isArray(prop.enum) && prop.enum.includes(row))?.[0];
-    const rowTest = row && [propRows.includes(row) ? test({ name: row, value: true }) : test({ name: choice, value: row }),
-      ...later.map((other) => test({ name: other, value: false }))].join('');
-    const said = looks.map(({ state, look }) => ({ state, all: [...lines(look, place(`states ${row} ${state}`.replace('  ', ' ')))] }));
-    for (const { state, all } of said) {
-      const [when] = model.conditions({ state });
-      const selector = select(root, [rowTest, when && test(when)]);
-      for (const layer of ['', BEFORE]) {
-        const names = new Set(said.flatMap((other) => other.all.filter((line) => line.layer === layer).map((line) => line.name)));
-        const mine = all.filter((line) => line.layer === layer);
-        const from = base[layer];
-        const plain = mine.filter(({ around }) => !around.length);
-        // A layer that this look does not have, and that the part does not have, is not there.
-        if (layer && names.size && !mine.length && !from.size) { put(selector, { ...written('content', 'none'), layer }); continue; }
-        const set = (name) => plain.some((line) => line.name === name || sets(line.name, name));
-        for (const name of names) if (!set(name)) for (const line of without(name, from, state)) put(selector, { ...line, around: [], layer });
-        for (const line of plain) put(selector, line);
-      }
-      for (const line of all.filter(({ around }) => around.length)) put(selector, line);
-    }
-  }
+  // ---- 3. the look of the state
+  putStates(model.states, [...defaultLines, ...lines(root.object, place('root'))]);
 
   // ---- 4. the rules, from top to bottom
   for (const { id, when, lines: changed } of model.rules) {

@@ -194,3 +194,6 @@ highlight-engaged:
   color: '{primitives.shared.recipes-focus.foreground}'
 highlight-pressed:
   color: '{primitives.shared.recipes-focus.foreground}'
+plain:                      # for a card that wants no box: it takes the place of the default look
+  color: '{primitives.shared.typography.tone.default}'
+  background-color: transparent

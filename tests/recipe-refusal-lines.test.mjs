@@ -3,13 +3,12 @@
 // The wrong files are written here, so that each expected line is found in the text and never typed by hand.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { LISTS } from '../atelier-engine/lib/recipe-data.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const checker = path.join(root, 'scripts/check-recipe-cards.mjs');
@@ -445,13 +444,10 @@ test('a wrong shapes file is named', async (t) => {
   await shapes('over the ceiling', `# c\nceiling: 0\nshapes:\n${SHAPE('zz')}`, [['ceiling line', 'ceiling: 0', 'and the ceiling is 0.']]);
   await shapes('a wrong shape', `# c\nceiling: 30\nshapes:\n${SHAPE('zz', ', more: [base.color]')}`, [['the line of its slots', 'slots:', 'not in the text: more.']]);
   await shapes('YAML that cannot be read', '# c\nshapes: [\n', [['its line', 'shapes: [\n', 'not readable YAML']]);
-  // This message is printed only when nothing else is wrong, so no recipe is left to need another shape.
+  // This message is printed only when no other file has a fault, so the real shapes stay.
   await t.test('a shape that no recipe uses', async (inner) => {
     const fixture = candidate(inner);
-    for (const name of readdirSync(fixture.file('recipes'))) {
-      if (name.endsWith('.yaml') && !LISTS.includes(name)) rmSync(fixture.file(`recipes/${name}`));
-    }
-    fixture.write('recipes/shapes.yaml', `# Daniel changes this list.\nceiling: 99\nshapes:\n${SHAPE('zz-unused')}`);
+    fixture.write('recipes/shapes.yaml', `${fixture.read('recipes/shapes.yaml').replace(/^ceiling: \d+/m, 'ceiling: 99')}${SHAPE('zz-unused')}`);
     await named(inner, fixture, fixture.run(), [['its name line', 'shapes.yaml', 'zz-unused:', 'no recipe uses this shape.']]);
   });
 });
