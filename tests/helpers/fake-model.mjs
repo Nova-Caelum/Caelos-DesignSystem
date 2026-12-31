@@ -11,6 +11,13 @@ export const probe = (name) => {
   const { cards: [{ id, card }], gaps } = JSON.parse(readFileSync(path.join(root, `tests/fixtures/engine-cards/${name}.integrate.json`), 'utf8'));
   return { id, card, gaps };
 };
+// The same answer without the values that the format does not take since 2026-12-29: a formula, a share and a word that no list has.
+export const corrected = (name) => {
+  const answer = probe(name);
+  return { ...answer, card: answer.card
+    .replace(/^ +(?:top: "calc|flex: |place-items: |border-radius: 50%).*\n/gmu, '')
+    .replace(/(border|box-shadow): "(?:\{base\.border\.px-1\} solid|0 0) .*"$/gmu, '$1: none') };
+};
 // A small card for the phone that builds. `line` is its gap, and `more` are lines for `fixed`.
 export const small = (id, tier, { line = '"{base.space.px-2}"', accepts = 'free-content', more = '' } = {}) => ({ id, gaps: [], card: `id: ${id}
 isVariantOf: none

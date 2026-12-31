@@ -2,7 +2,8 @@
 // The card check for a drafted card. The model runs it while it writes, and the engine runs it on the answer:
 //   node atelier-engine/lib/draft-check.mjs <design system checkout> <integrate.json> <platform>
 // FORMAT is a finding of the format check, a card that is not the one asked for, or a value that CSS does not have. RAW is a
-// design value written by hand. BUILD is why the writer or the strict audit does not build the card.
+// value written by hand. BUILD is why the writer or the strict audit does not build the card, or a number that needs Daniel's
+// yes. NUMBER is no fault: it tells which token the number rule (atelier-engine/number-rule/) gives to a number of the card.
 import { cpSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -14,8 +15,11 @@ import { cardAudit } from './card-audit.mjs';
 import { isMap } from './card-parts.mjs';
 import { writeCard } from './card-writer.mjs';
 import { droppedValues } from './css-kept.mjs';
+import { has, kindOf, parseYaml } from './recipe-data.mjs';
 import { loadCatalog, loadRecipes } from './recipe.mjs';
+import { typedValues } from './typed-values.mjs';
 import { writtenByHand } from './written-by-hand.mjs';
+import { FOUNDATION, LOG, placeNumbers, today } from '../number-rule/worker.mjs';
 import { readCatalog } from '../steps/openeasel-template.mjs';
 
 export { writtenByHand };
@@ -74,16 +78,72 @@ export const wrongValues = async (browser, sheets, tokens) => (await droppedValu
     id, message: `${part}: ${property}: ${value} is not a value that CSS has`, next: 'Write a value that CSS has for this property',
   }));
 
-// The cards of `root` with `drafts` beside them, and what the format check finds in them. Both see a copy, so the
-// checkout stays as it is. A draft can leave a value open.
-function readWithDrafts(root, drafts) {
+// ---------------------------------------------------------------- the number rule
+
+// The name of the engine in the log of new values.
+export const ENGINE = 'atelier-engine';
+const TOLD = new Set(['link', 'add']);
+// Why a number needs Daniel's yes, in words that are true while the card is a draft: nothing of it is in the catalog yet.
+const away = ({ nearest, distance }) => (!nearest ? 'has no approved token to measure from' : `is ${distance}% away from ${nearest}`);
+const linked = ({ token, distance }) => `links ${token}, ${distance ? `${distance}% away` : 'the same number'}`;
+const NEEDS_YES = {
+  draft: (number) => `${away(number)}, so it becomes the token ${number.token} only with Daniel's yes`,
+  wait: (number) => `${linked(number)}, and that token waits for Daniel's yes`,
+  open: (number) => `${linked(number)}, and that token is for ${number.from} only until Daniel opens it`,
+};
+function needsYes(id, number) {
+  const { line, field, typed, decision, next } = number;
+  return {
+    kind: 'BUILD', id, message: `line ${line}: ${field} ${typed} ${NEEDS_YES[decision](number)}`, waitsFor: 'approval', wrong: false,
+    next: `Add the card as recipes/${id}.yaml and run npm run numbers -- --card ${id} --agent <name> --session <id>. `
+      + `Show Daniel the number${decision === 'open' ? ' on the built card' : ''}. After his yes, the driver runs ${next}`,
+  };
+}
+
+const RAW_NEXT = 'Link the catalog value that says the same, or write a shape or a word that the field takes. When there is none, do not guess and '
+  + 'do not write undecided (it is for motion only): leave the line out and add a gap that asks Daniel';
+const STOP_NEXT = 'When that is not possible, leave the line out and add a gap that asks Daniel';
+const plain = (text) => text.toLowerCase().replace(/["'.]/g, '');
+// Is this finding of the value check about the number that stopped? `field` is <field>, <field>.<slot> or needs-from-host.<name>.
+function isAbout({ line, message }, { line: at, field, typed }) {
+  const [name, part] = field.split('.');
+  const colon = message.indexOf(': ');
+  const [steps, said] = [message.slice(0, colon).split(' > '), message.slice(colon + 2)];
+  if (name === 'needs-from-host') return steps[1] === name && steps[2] === part;
+  if (line !== at) return false;
+  if (part) return steps.at(-1) === name && said.startsWith(`${part} of the shape `);
+  return [steps.at(-1), `${steps.at(-1)}-width`].includes(name) && (said.startsWith(typed) || said.startsWith('a list '));
+}
+
+// The numbers of a draft get their tokens in the scratch copy `folder`. A card that cannot be read, that is no draft or that is
+// for the other platform keeps its numbers: its FORMAT line comes first.
+function placeDraft(folder, { id, card }, platform, by) {
+  const { data, problems } = parseYaml(card);
+  if (problems.length || kindOf(`${id}.yaml`, data) !== 'card' || !has(data, 'fixed') || data.platform !== platform || data.lifecycle !== 'draft') return undefined;
+  const files = [`recipes/${id}.yaml`, FOUNDATION, LOG];
+  const old = files.map((file) => readFileSync(path.join(folder, file), 'utf8'));
+  const [foundations, log] = old.slice(1).map((text) => JSON.parse(text));
+  const { numbers, text } = placeNumbers({ recipes: path.join(folder, 'recipes'), id, foundations, log, by });
+  const now = [text, ...[foundations, log].map((value) => `${JSON.stringify(value, null, 2)}\n`)];
+  const writes = files.map((file, index) => ({ file, text: now[index] })).filter((write, index) => index === 0 || write.text !== old[index]);
+  for (const write of writes) writeFileSync(path.join(folder, write.file), write.text);
+  return { numbers, writes };
+}
+
+// The cards of `root` with `drafts` beside them, their numbers in place, and what each check finds in them. All of it is in a
+// copy, so the checkout stays as it is. A draft can leave a value open.
+function readWithDrafts(root, drafts, platform, by) {
   const temporary = mkdtempSync(path.join(tmpdir(), 'caelos-drafts-'));
   try {
     const folder = path.join(temporary, 'recipes');
-    cpSync(path.join(root, 'recipes'), folder, { recursive: true });
+    for (const name of ['recipes', 'token_catalog']) cpSync(path.join(root, name), path.join(temporary, name), { recursive: true });
     for (const { id, card } of drafts) writeFileSync(path.join(folder, `${id}.yaml`), card);
-    const catalog = loadCatalog(path.join(root, 'token_catalog'));
-    return { findings: checkFormat(folder, { draft: true, catalog }), recipes: loadRecipes(folder, { catalog }) };
+    const placed = new Map(drafts.map((draft) => [draft.id, placeDraft(temporary, draft, platform, by)]));
+    const catalog = loadCatalog(path.join(temporary, 'token_catalog'));
+    return {
+      placed, findings: checkFormat(folder, { draft: true, catalog }), typed: typedValues(folder, { catalog }),
+      recipes: loadRecipes(folder, { catalog }), catalog: readCatalog(temporary),
+    };
   } finally { rmSync(temporary, { recursive: true, force: true }); }
 }
 
@@ -92,11 +152,16 @@ export const openBrowser = () => createRequire(import.meta.url)('playwright').ch
 // `drafts` are { id, card, tier? }, where `card` is the text of the file. `builds` names the ones with nothing left to say.
 // Without a browser `tested` is false, and only then can a value that CSS does not have pass.
 // `beside` are the ids of cards that are drafted at the same time: a card that names one of them waits for it.
-export async function checkDrafts({ root, platform, drafts, browser, beside = [] }) {
+// `numbers` are the numbers that got a token with no question, in the words of the worker. `writes` are the files of a card that
+// lands: { file, text } of the card with its links, and of the catalog and its log when they have a new token. `session` is the
+// id of the job for that log. The numbers of a draft are measured from the catalog with the tokens of the drafts before it.
+export async function checkDrafts({ root, platform, drafts, browser, beside = [], session = 'draft-check' }) {
   const lines = [];
   const wrong = (kind, id, message, next, waitsFor = 'correction') => lines.push({ kind, id, message, next, waitsFor, wrong: true });
-  const { findings, recipes } = readWithDrafts(root, drafts);
+  const { findings, typed, recipes, catalog, placed } = readWithDrafts(root, drafts, platform, { date: today(), agent: ENGINE, session });
   const mine = new Map(drafts.map(({ id }) => [`${id}.yaml`, id]));
+  const numbersOf = (id, wanted) => (placed.get(id)?.numbers ?? []).filter(({ decision }) => wanted(decision));
+  const stopsOf = (id) => numbersOf(id, (decision) => decision === 'stop');
   for (const { rule, file, line, what, fix } of findings) {
     const id = mine.get(file) ?? `(${file || 'the whole folder'})`;
     const other = WAITS_FOR_CARD.has(rule) && beside.find((name) => what.includes(`"${name}"`));
@@ -106,9 +171,10 @@ export async function checkDrafts({ root, platform, drafts, browser, beside = []
       }
       continue;
     }
+    // The sentence of the worker about a number in a slot says more.
+    if (stopsOf(id).some((stop) => stop.line === line && stop.field.includes('.') && what.startsWith(`"${stop.field.split('.')[1]}" of the shape `))) continue;
     wrong('FORMAT', id, `line ${line}: ${what}`, fix, WAITS_FOR_WORD.has(rule) ? 'word' : 'correction');
   }
-  const catalog = readCatalog(root);
   const audit = cardAudit({ root, catalog });
   const sheets = [];
   const builds = [];
@@ -117,17 +183,36 @@ export async function checkDrafts({ root, platform, drafts, browser, beside = []
     if (!card) continue;
     const asked = { platform, lifecycle: 'draft', ...(tier !== undefined && { tier }) };
     for (const { message, next } of wrongTop(card, asked)) wrong('FORMAT', id, message, next);
-    for (const line of writtenByHand(card)) {
-      wrong('RAW', id, `${line} is written by hand`, 'Link the catalog value that says the same. When there is none, do not guess and do not write undecided (it is for motion only): leave the line out and add a gap that asks Daniel');
+    if (!placed.get(id)) continue;
+    const stops = stopsOf(id);
+    for (const { say } of stops) wrong('RAW', id, say, STOP_NEXT);
+    // The value check that the commit hook runs. A value that is left open has its own line from the writer.
+    const values = typed.filter(({ file }) => file === `${id}.yaml`);
+    const format = findings.filter(({ file }) => file === `${id}.yaml`);
+    for (const finding of values) {
+      const { line, message } = finding;
+      const said = /\bundecided\b.* is typed by hand/.test(message) || stops.some((stop) => isAbout(finding, stop))
+        || format.some((other) => other.line === line && plain(message).includes(plain(other.what)));
+      if (!said) wrong('RAW', id, `line ${line}: ${message}`, RAW_NEXT);
     }
+    // It also reads what the value check does not: a sentence, a condition, a prop.
+    const paths = values.map(({ message }) => message.slice(0, message.indexOf(': ')).replaceAll(' > ', ' '));
+    for (const line of writtenByHand(card)) {
+      if (!paths.some((steps) => line.startsWith(`${steps}: `) || line.startsWith(`${steps} `))) wrong('RAW', id, `${line} is written by hand`, RAW_NEXT);
+    }
+    lines.push(...numbersOf(id, (decision) => Object.hasOwn(NEEDS_YES, decision)).map((number) => needsYes(id, number)));
   }
-  const unread = new Set(lines.filter(({ kind }) => kind === 'FORMAT').map(({ id }) => id));
+  // The writer reads a card that the reader accepts, so a card with a FORMAT line has no BUILD lines of the writer yet. Nor has
+  // one with a number that stops in a slot: the reader leaves that whole shape open.
+  const unread = new Set([...lines.filter(({ kind }) => kind === 'FORMAT').map(({ id }) => id),
+    ...drafts.map(({ id }) => id).filter((id) => stopsOf(id).some(({ field }) => field.includes('.')))]);
   for (const { id } of drafts) {
-    // The writer reads a card that the reader accepts, so a card with a FORMAT line has no BUILD lines yet.
     if (unread.has(id) || !recipes.cards.has(id)) continue;
     const card = recipes.cards.get(id);
     const { status, reasons = [] } = writeCard(card, { recipes, platform, audit });
-    lines.push(...reasons.map((reason) => refusal(id, reason)));
+    // A number that waits for a yes has its line already.
+    const waiting = numbersOf(id, (decision) => decision === 'draft' || decision === 'wait').map(({ token }) => `value {${token}}: `);
+    lines.push(...reasons.filter((reason) => !waiting.some((start) => reason.startsWith(start))).map((reason) => refusal(id, reason)));
     if (status === 'clean') builds.push(id);
     try {
       const sheet = sheetOf(card, { recipes, platform, audit });
@@ -139,7 +224,11 @@ export async function checkDrafts({ root, platform, drafts, browser, beside = []
     for (const { id, message, next } of await wrongValues(browser, sheets, tokens)) wrong('FORMAT', id, message, next);
   }
   const failed = new Set(lines.map(({ id }) => id));
-  return { lines, builds: builds.filter((id) => !failed.has(id)), tested: Boolean(browser) };
+  return {
+    lines, builds: builds.filter((id) => !failed.has(id)), tested: Boolean(browser),
+    numbers: drafts.flatMap(({ id }) => numbersOf(id, (decision) => TOLD.has(decision)).map((number) => ({ id, ...number }))),
+    writes: drafts.flatMap(({ id }) => placed.get(id)?.writes ?? []),
+  };
 }
 
 export const printLine = ({ kind, id, message, next }) => `${kind} ${id}: ${message.replace(/\.$/, '')}${next ? `. ${next}` : ''}`;
@@ -152,8 +241,9 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
     const { cards } = JSON.parse(readFileSync(file, 'utf8'));
     if (!cards?.length) throw new Error(`${file} has no card`);
     browser = await openBrowser().catch(() => undefined);
-    const { lines, builds, tested } = await checkDrafts({ root: path.resolve(root), platform, drafts: cards, browser });
+    const { lines, builds, tested, numbers } = await checkDrafts({ root: path.resolve(root), platform, drafts: cards, browser });
     for (const line of lines) console.log(printLine(line));
+    for (const { id, say } of numbers) console.log(`NUMBER ${id}: ${say}`);
     for (const id of builds) console.log(`OK ${id}: builds`);
     if (!tested) console.log('NOTE no browser starts here, so the CSS values are not tested yet. The engine tests them on your answer.');
     process.exitCode = lines.length ? 1 : 0;

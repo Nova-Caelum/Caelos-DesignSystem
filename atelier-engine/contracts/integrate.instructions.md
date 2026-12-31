@@ -25,9 +25,11 @@ Read the component's own entry in `token_catalog/` first. A `canon` entry holds 
 ## Where the values come from
 - The source screen decides. Find the element, follow its classes to the style sheets, and read what it really looks like in every state it has.
 - For each value, find the catalog value in `token_catalog/` that says the same, for the platform of the card. Use the highest tier that names the purpose. A value is usable only when it is approved and serves that platform. The check below tells you.
-- Never invent a value and never take a near one. When no usable catalog value says the same, do not guess and do not write `undecided`: leave the line out and add a gap that asks Daniel, with the value that the screen shows and the file and line where you read it.
+- Never invent a value and never take a near one.
+- A number that no catalog value says is written exactly as the screen shows it, with its unit: `gap: 11px`, or in the slot of its shape. Add no gap for it. A rule decides what happens to it: the engine links a near value, makes a new one, or asks Daniel.
+- A colour, a font, a shadow or a curve that no catalog value says: do not guess and do not write `undecided`. Leave the line out and add a gap that asks Daniel, with the value that the screen shows and the file and line where you read it.
 - `undecided` is for motion only: the `motion` line of defaults, and CSS fields that start with `transition` or `animation`.
-- Plain layout needs no catalog value: a CSS keyword, `0`, a percent, a flex factor such as `1 1 0`, a grid track such as `1fr`, and `calc()` that joins one of these to a catalog value, such as `calc(100% + {base.space.px-6})`. Every length, colour, strength, time, curve and stacking order does.
+- A CSS line holds one link, one number, one shape block or one word that `recipes/field-words.yaml` lists for that field. A formula is never typed: when a value has more than one part, find the shape of `recipes/shapes.yaml` that says it, and give each slot one link or one number. When no shape or word says it, leave the line out and add a gap.
 - A card with one `undecided` line is not built until a person decides it.
 - When each place picks one value from a list that the catalog has, write a prop with that list.
 - When a part is a component that has a card in `recipes/`, use that card (`component:`). Do not copy its look.
@@ -42,7 +44,7 @@ Read the component's own entry in `token_catalog/` first. A `canon` entry holds 
 - `lifecycle` is always `draft`.
 
 ## Check your own work
-Run the card check on your `integrate.json` until no `FORMAT` line and no `RAW` line is left. A `RAW` line is a number or colour that you wrote by hand: link the catalog value that says the same, or leave the line out and add a gap that asks Daniel. Fix every `BUILD` line that you can fix by choosing the right catalog value. A `BUILD` line that stays is a gap: write it down once for each line of the card. A `BUILD` line that says a behavior has no test is expected. Do not add a gap for it, and do not add one for a value that comes from `defaults.yaml` or from another card.
+Run the card check on your `integrate.json` until no `FORMAT` line and no `RAW` line is left. A `RAW` line is a value that cannot stay as you wrote it, and it says why: correct it, or leave the line out and add a gap that asks Daniel. A `NUMBER` line is no mistake: it says which catalog value the engine gives to a number of yours. Leave your number as it is, and add no gap for it. A `BUILD` line that says a number needs Daniel's yes is no mistake either: do not choose another number. Fix every `BUILD` line that you can fix by choosing the right catalog value. A `BUILD` line that stays is a gap: write it down once for each line of the card. A `BUILD` line that says a behavior has no test is expected. Do not add a gap for it, and do not add one for a value that comes from `defaults.yaml` or from another card.
 Then read your card once more and ask of each part: would this still be right in another place in the app? If not, take it out.
 
 ## Output
