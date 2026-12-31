@@ -89,19 +89,22 @@ export function checkDefaults(root, context, report) {
     if (rule.kind !== 'map') continue;
     for (const [group, lines] of rule.entries) {
       if (group === 'id' || group === 'when') continue;
+      const own = isLineGroup(group) ? get(root, group) : undefined;
       // A heading that cannot be read has its own finding, and then its lines are not known.
-      if (isLineGroup(group) && get(root, group) && get(root, group).kind !== 'map') continue;
+      if (own && own.kind !== 'map') continue;
       if (lines.kind !== 'map') {
         report('defaults-rule-line', lines.steps, `Rule "${id}" changes "${group}", which is not lines of the defaults.`, 'Change only lines that the defaults have.');
         continue;
       }
-      const [only, asked] = [get(get(root, group), 'platform'), platform].map(scalar);
+      const [only, asked] = [get(own, 'platform'), platform].map(scalar);
       if (ASKED.includes(only) && ASKED.includes(asked) && only !== asked) {
         report('defaults-rule-line', lines.steps, `Rule "${id}" is for ${asked}, and the group "${group}" is only for ${only}.`, 'Change only lines that the defaults have.');
         continue;
       }
-      for (const [name, item] of lines.entries) {
-        if (!isLineGroup(group) || name === 'platform' || !names(get(root, group))?.has(name)) report('defaults-rule-line', item.steps, `Rule "${id}" changes "${group} ${name}", which is not a line of the defaults.`, 'Change only lines that the defaults have.');
+      const known = new Map(own && lineNames(own, group, context.css));
+      for (const [line, steps] of lineNames(lines, group, context.css)) {
+        // The platform of a group is no line that a rule changes.
+        if (!known.has(line) || line === `${group} > platform`) report('defaults-rule-line', steps, `Rule "${id}" changes "${line.replaceAll(' > ', ' ')}", which is not a line of the defaults.`, 'Change only lines that the defaults have.');
       }
     }
   }

@@ -40,6 +40,11 @@ export const settingsOf = (card) => {
   return maps.length ? { names: Object.keys(maps[0][1]), maps: Object.fromEntries(maps) } : null;
 };
 
+// Lines with the changes of a rule: each line that it names, at any depth, and no other. The loader has already written
+// each shape block as one text, so each map here holds lines.
+const changedBy = (lines, rule) => ({ ...lines, ...Object.fromEntries(entries(rule).map(([name, value]) => (
+  [name, isMap(value) ? changedBy(lines[name], value) : value]))) });
+
 // The defaults on one platform. A group for the other platform has no lines here, and a group that names none is for both.
 // A rule changes the value of a line and keeps its place.
 function defaultsOn(platform, { rules = [], ...defaults }) {
@@ -47,7 +52,7 @@ function defaultsOn(platform, { rules = [], ...defaults }) {
   return Object.fromEntries(entries(defaults).map(([name, group]) => {
     if (!isLineGroup(name)) return [name, group];
     const { platform: only = 'shared', ...lines } = group ?? {};
-    return [name, serves(only, platform) ? Object.assign(lines, ...mine.map((rule) => rule[name])) : {}];
+    return [name, serves(only, platform) ? mine.map((rule) => rule[name]).reduce(changedBy, lines) : {}];
   }));
 }
 
