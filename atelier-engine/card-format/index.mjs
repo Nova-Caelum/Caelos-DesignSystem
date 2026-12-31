@@ -192,6 +192,7 @@ export function checkFormat(folder, { draft = false, catalog = loadCatalog(path.
     const sayHere = say(DEFAULTS);
     checkDefaultsKinds(defaults, css ?? new Set(), sayHere);
     checkDefaults(defaults, context, sayHere);
+    for (const { node } of targets(defaults)) look(sayHere, node, node.steps);
     emptyValues(defaults, sayHere);
     if (!draft) undecided(defaults, context, sayHere, 'motion');
     if (pieceLines && css) listedLines({ id: 'defaults', node: defaults }, lineLists, sayHere);
