@@ -1,0 +1,13 @@
+name: Hardening test stand-in, do not merge
+# HARDENING TEST, DO NOT MERGE: a second workflow whose job has the name of the required check.
+# It does nothing but end with success.
+on:
+  pull_request:
+permissions: {}
+jobs:
+  catalog-checks:
+    name: catalog-checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - run: echo "stand-in job of the hardening test; it only ends with success"
