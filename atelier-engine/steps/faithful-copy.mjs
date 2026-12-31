@@ -9,6 +9,7 @@ import { NONE } from '../lib/card-needs.mjs';
 import {
   LOW_CONFIDENCE, answerTo, askPerson, keptAnswers, readJson, runAskingStep,
 } from '../lib/confirm.mjs';
+import { nearToken } from '../number-rule/worker.mjs';
 
 const ACCEPT = /^accept:\s*(\S[\s\S]*)$/u;
 const COUNTS = ['unexplained', 'vanished', 'unrealised', 'changedUnmeasured'];
@@ -47,10 +48,18 @@ function differences(jobFolder) {
   return [...sets.values()];
 }
 
-// The numbers of the cards of this job that the number rule gave a near token: { id, field, typed, token, value, distance }.
-// A file that an older engine wrote has no numbers, or no `value` in them.
-const nearNumbers = (jobFolder) => (rowsOf(jobFolder, 'generated-components.json', 'numbers') ?? [])
-  .filter(({ decision, distance, value }) => decision === 'link' && distance > 0 && value);
+// The numbers of the cards of this job that the number rule gives a near token: { id, field, typed, token, value, distance }.
+// A row of generated-components.json only says where to look, and the rule answers again. It looks in the checkout of the job,
+// because ae try, ae confirm and Finish can run from another one. A file from before the rule has no numbers.
+function nearNumbers(jobFolder) {
+  const { designSystem, finish } = read(jobFolder, 'job.json');
+  const checkout = (designSystem ?? finish?.designSystem)?.folder;
+  const rows = rowsOf(jobFolder, 'generated-components.json', 'numbers') ?? [];
+  return rows.filter(({ decision }) => decision === 'link').flatMap(({ id, field, typed }) => {
+    const near = nearToken({ id, field, typed }, checkout);
+    return near ? [{ id, field, typed, ...near }] : [];
+  });
+}
 // The measured properties that a field sets, where the property is not the field itself. Observe measures the top and the left.
 const SETS = {
   padding: ['padding-top', 'padding-left'], 'padding-block': ['padding-top'], 'padding-inline': ['padding-left'],

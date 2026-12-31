@@ -507,6 +507,7 @@ function prepareFreshJob(prepared, options, worktrees, copyMethods, runner) {
     appRepository: prepared.appRepository,
     tryBase: { designSystem: prepared.designCommit, app: prepared.appCommit },
     app: { folder: worktrees.app },
+    designSystem: { folder: worktrees.designSystem },
   }, null, 2)}\n`);
   if (prepared.screenSource !== null) writeFileSync(path.join(prepared.jobFolder, 'source-screen'), prepared.screenSource);
   else copyFileSync(prepared.brief, path.join(prepared.jobFolder, 'brief.md'));

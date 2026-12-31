@@ -15,8 +15,7 @@ import { camel } from '../lib/card-parts.mjs';
 import { inWords, isLow } from '../lib/confirm.mjs';
 import { checkDrafts, ENGINE, openBrowser } from '../lib/draft-check.mjs';
 import { loadRecipes } from '../lib/recipe.mjs';
-import { numberTokens } from '../number-rule/rule.mjs';
-import { FOUNDATION, LOG, valueText } from '../number-rule/worker.mjs';
+import { LOG } from '../number-rule/worker.mjs';
 
 const appExtension = 'app.caelos';
 const repositoryRoot = realpathSync(fileURLToPath(new URL('../..', import.meta.url)));
@@ -287,12 +286,11 @@ const filesOf = (platform, id, component) => [`recipes/${id}.yaml`, ...['css', '
   .map((extension) => `generated/components/${platform}/${component}.${extension}`).filter((file) => existsSync(path.join(repositoryRoot, file)))];
 
 // What the number rule did to the numbers of the cards that landed, for the report: each new token, and each number that took a
-// near one, with the `value` of its token. The log says which tokens this job added, so a second run says it too.
+// near one. The log says which tokens this job added, so a second run says it too.
 function ruledNumbers(jobId, numbers) {
-  const [foundations, log] = [FOUNDATION, LOG].map((file) => readJson(path.join(repositoryRoot, file), file));
-  const values = new Map(numberTokens(foundations, log).map((token) => [token.name, valueText(token)]));
-  const row = (id, { field, typed, decision, token, nearest, distance }) => ({ id, field, typed, decision, token, value: values.get(token), nearest, distance });
-  const added = log.filter(({ agent, session, decision }) => agent === ENGINE && session === jobId && decision === 'add');
+  const row = (id, { field, typed, decision, token, nearest, distance }) => ({ id, field, typed, decision, token, nearest, distance });
+  const added = readJson(path.join(repositoryRoot, LOG), LOG)
+    .filter(({ agent, session, decision }) => agent === ENGINE && session === jobId && decision === 'add');
   const near = numbers.filter(({ decision, distance }) => decision === 'link' && distance);
   return [...added.map((line) => row(line.card, line)), ...near.map((number) => row(number.id, number))];
 }

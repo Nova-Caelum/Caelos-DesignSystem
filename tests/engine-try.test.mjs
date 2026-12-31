@@ -275,7 +275,8 @@ test('ae try lays out and runs a screen job in isolated worktrees', async (t) =>
   assert.equal(summary.appWorktree, path.join(context.runsRoot, 'screen-job', 'app'));
   assert.equal(summary.behaviourVerified, true);
   const artifact = name => JSON.parse(readFileSync(path.join(summary.jobFolder, name), 'utf8'));
-  const { finish } = artifact('job.json');
+  const { finish, designSystem } = artifact('job.json');
+  assert.deepEqual(designSystem, { folder: summary.designSystemWorktree }, 'the job says where its cards are');
   assert.equal(finish.app.baseCommit, context.appCommit);
   assert.equal(finish.designSystem.baseCommit, context.designCommit);
   assert.equal(finish.app.head, 'run/screen-job');
