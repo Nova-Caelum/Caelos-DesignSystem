@@ -421,6 +421,16 @@ test('a name in the place of the variants gives one finding on its line', () => 
   assert.deepEqual(found.map((finding) => finding.rule), ['wrong-kind'], JSON.stringify(rows(found)));
 });
 
+test('a slot that is left empty is one finding, also for the card that holds its card', () => {
+  const found = damaged({ 'controls.shared.button-answer.yaml': [[/^  label:.*$/m.exec(readFileSync(path.join(repo, 'recipes/controls.shared.button-answer.yaml'), 'utf8'))[0], '  label:']] }).findings;
+  assert.deepEqual(found.map((finding) => [finding.file, finding.rule]), [['controls.shared.button-answer.yaml', 'empty-value']], JSON.stringify(rows(found)));
+});
+
+test('a slot that accepts nothing is not judged as an icon in the card that holds its card', () => {
+  const found = damaged({ 'controls.shared.button-menu-row.yaml': [['label: { part: label, accepts: [text],', 'label: { part: label, accepts: [],']] }).findings;
+  assert.ok(found.every((finding) => finding.file === 'controls.shared.button-menu-row.yaml'), JSON.stringify(rows(found)));
+});
+
 test('undecided passes only for motion', () => {
   assert.deepEqual(damaged({ 'glass.yaml': [['  backdrop-filter:\n', '  transition: undecided\n  backdrop-filter:\n']], 'pieces.yaml': [['  primitives.shared.glass:\n', '  primitives.shared.glass:\n    - "styles > transition"\n']] }).findings, []);
   const found = damaged({ 'defaults.yaml': [['  text-shadow: none', '  text-shadow: undecided']] }).findings;

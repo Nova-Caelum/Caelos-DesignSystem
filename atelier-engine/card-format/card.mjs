@@ -28,10 +28,17 @@ const whole = (node) => (Number.isInteger(scalar(node)) && node.value >= 0 ? nod
 // The slots that live inside another slot.
 const innerSlots = (slots) => new Set([...slots.values()].flatMap(takes).filter((name) => slots.has(name)));
 const required = (prop) => scalar(get(prop, 'required')) === true;
+// The slots or props of a card that another card holds, or null when one of them cannot be read: that fault has its
+// own finding in its card, and a card that holds it is not judged by it.
+function known(card, line) {
+  const found = names(get(card, line));
+  const readable = (entry) => entry.kind === 'map' && (line === 'props' || entry.entries.has('accepts'));
+  return found && [...found.values()].every(readable) ? found : null;
+}
 // What a card cannot do without, or null when the card cannot say. A slot inside another slot is filled there.
 function must(card) {
-  const slots = names(get(card, 'slots'));
-  const props = names(get(card, 'props'));
+  const slots = known(card, 'slots');
+  const props = known(card, 'props');
   if (!slots || !props) return null;
   // A `min` or a `required` that cannot be read has its own finding, and then what the card needs is not known.
   const unread = [...slots.values()].some((slot) => get(slot, 'min') && whole(get(slot, 'min')) === null)
@@ -208,15 +215,15 @@ const glyph = ({ context, report }, value, steps) => {
 };
 // A slot whose word stands for an icon: it is there, can be read, takes no words and no free content.
 // A word that the slot cannot take has its own finding in its card, and says nothing about icons.
-const takesGlyph = (slot) => get(slot, 'accepts')?.kind === 'list' && !takesFreeContent(slot)
+const takesGlyph = (slot) => takes(slot).length > 0 && !takesFreeContent(slot)
   && takes(slot).every((word) => String(word).startsWith('component:'));
 
 // What a part, or a rule for a part, gives to the card that the part holds.
 function fill(read, object, target) {
   const { report } = read;
   const { steps } = object;
-  const theirProps = names(get(target, 'props'));
-  const theirSlots = names(get(target, 'slots'));
+  const theirProps = known(target, 'props');
+  const theirSlots = known(target, 'slots');
   for (const [key, value] of theirProps ? entries(get(object, 'props')) : EMPTY) {
     const at = [...steps, 'props', key];
     const prop = theirProps.get(key);
@@ -466,8 +473,8 @@ function filling(read, where, item, target, needs, at) {
     if (needs.length === 1 && needs[0] === 'glyph') glyph(read, item, at);
     return;
   }
-  const theirProps = names(get(target, 'props'));
-  const theirSlots = names(get(target, 'slots'));
+  const theirProps = known(target, 'props');
+  const theirSlots = known(target, 'slots');
   for (const [name, value] of item.entries) {
     const here = [...at, name];
     const prop = theirProps.get(name);
