@@ -58,25 +58,19 @@ export function checkPiece(root, context, report) {
     if (!PIECE.includes(name)) report('piece-line-unknown', [name], `"${name}" is not a line of a shared piece.`, `${nearest(name, PIECE)}A shared piece has: ${PIECE.join(', ')}.`);
   }
   for (const name of PIECE_NEEDS) if (!root.entries.has(name)) report('piece-line-missing', [name], `The shared piece has no "${name}" line.`, `Add the "${name}" line.`);
-  const styles = get(root, 'styles');
-  if (styles && styles.kind !== 'map' && styles.kind !== 'empty') report('wrong-kind', ['styles'], 'styles is not a map.', 'Write CSS lines here.');
-  lookLines(styles, context, report);
+  lookLines(get(root, 'styles'), context, report);
 }
 
 export function checkLook(look, context, report) {
-  if (look.kind !== 'map') {
-    report('wrong-kind', look.steps, `The look ${look.steps.join(' > ')} is not a map.`, 'Write CSS lines here.');
-    return;
-  }
+  // A look that is no map has its finding from its kind, or as an empty value.
+  if (look.kind !== 'map') return;
   if (!look.entries.has('color')) report('look-no-color', [...look.steps, 'color'], `The look ${look.steps.join(' > ')} does not say its colour.`, 'Add the "color" line.');
   lookLines(look, context, report);
 }
 
 // The defaults have no props and no states, so a rule of theirs can ask one thing: the platform of the card.
 export function checkDefaults(root, context, report) {
-  const rules = get(root, 'rules');
-  if (rules && rules.kind !== 'list' && rules.kind !== 'empty') report('wrong-kind', ['rules'], 'rules is not a list.', 'Write a list of rules.');
-  for (const rule of listed(rules)) {
+  for (const rule of listed(get(root, 'rules'))) {
     const id = show(get(rule, 'id'));
     const when = names(get(rule, 'when'));
     const platform = String(scalar(when?.get('platform')));
@@ -86,6 +80,8 @@ export function checkDefaults(root, context, report) {
     if (rule.kind !== 'map') continue;
     for (const [group, lines] of rule.entries) {
       if (group === 'id' || group === 'when') continue;
+      // A heading that cannot be read has its own finding, and then its lines are not known.
+      if (GROUPS.includes(group) && get(root, group) && get(root, group).kind !== 'map') continue;
       if (lines.kind !== 'map') {
         report('defaults-rule-line', lines.steps, `Rule "${id}" changes "${group}", which is not lines of the defaults.`, 'Change only lines that the defaults have.');
         continue;

@@ -330,8 +330,7 @@ function stateRules(read) {
   const list = get(variant, 'enum');
   const rows = states.has('default') ? [['', get(fixed, 'states')]] : [...states];
   // Rows of looks take the values of `variant` from a list. A name in its place is one fault, not one for each row.
-  const notListed = typeof list?.value === 'string' && rows.some(([name]) => name && !props.has(name));
-  if (notListed) report('wrong-kind', ['props', 'variant', 'enum'], 'The "enum" of "variant" is not a list, and "states" has rows for its values.', 'Write the list of variants.');
+  if (typeof list?.value === 'string' && rows.some(([name]) => name && !props.has(name))) report('wrong-kind', ['props', 'variant', 'enum'], 'The "enum" of "variant" is not a list, and "states" has rows for its values.', 'Write the list of variants.');
   const variants = !props || (list && list.kind !== 'list') ? null : enumValues(variant);
   for (const [name, row] of rows) {
     if (row.kind !== 'map') continue;

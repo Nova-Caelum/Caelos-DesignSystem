@@ -2,12 +2,13 @@
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { LISTS } from '../lib/recipe.mjs';
+import { LISTS, WORD_LIST } from '../lib/recipe.mjs';
 import { entries, get, names, readDocument, scalar, show } from './document.mjs';
 import { rankOf, TIER } from './values.mjs';
 
 export const LOOKS_FILE = 'layerStyles.yaml';
 export const LOOKS = 'primitives.shared.layerStyles.';
+export const stemOf = (file) => file.slice(0, -'.yaml'.length);
 const README = 'README.md';
 // The lines of a card that no shared piece has. A file with none of them, and no `fixed`, is no card either.
 const CARD_ONLY = ['isVariantOf', 'platform', 'lifecycle', 'slots', 'props', 'examples'];
@@ -68,7 +69,7 @@ export function readFolder(folder, report) {
     } else {
       if (kind === 'card' && entries(root).has('styles')) report(file, root)('fixed-and-styles', ['styles'], 'The file has both "fixed" and "styles".', 'A card has "fixed", a shared piece has "styles", and no file has both.');
       const own = scalar(get(root, 'id'));
-      found.documents.push({ file, root, kind, id: typeof own === 'string' ? own : file.slice(0, -'.yaml'.length), node: root });
+      found.documents.push({ file, root, kind, id: typeof own === 'string' ? own : stemOf(file), node: root });
     }
   }
   for (const file of [README, ...LISTS]) {
@@ -89,12 +90,16 @@ export function checkIds(documents, report) {
     const tier = get(root, 'tier');
     // No line and an empty line have their own findings.
     const sound = own && own.kind !== 'empty' && typeof own.value === 'string' && own.value.trim() && !/\s/.test(own.value);
-    if (!own) { if (kind !== 'piece') say('id-not-a-name', ['id'], 'The file has no id.', 'Add the "id" line.'); }
-    else if (!sound && own.kind !== 'empty') say('id-not-a-name', ['id'], `"${show(own)}" is not an id.`, 'An id is one word, such as controls.shared.button.');
+    // No `id` line is a missing line, which has its own finding.
+    if (own && !sound && own.kind !== 'empty') say('id-not-a-name', ['id'], `"${show(own)}" is not an id.`, 'An id is one word, such as controls.shared.button.');
     else if (sound && kind === 'card' && file !== `${own.value}.yaml`) say('file-name', ['id'], `The file must be named ${own.value}.yaml, after the id on the card.`, 'Name the file after the id, or correct the id.');
     if (!tier || tier.kind === 'empty') continue;
     if (tier.kind !== 'value' || !Number.isInteger(tier.value) || tier.value < 0 || tier.value > 6) say('tier-number', ['tier'], `"${show(tier)}" is not a tier.`, 'Write a number from 0 to 6.');
-    else if (sound && rankOf(id) !== tier.value) say('tier-word', ['tier'], `The id starts with "${id.split('.')[0]}", and the tier is ${tier.value}.`, `The first word of the id matches the tier: ${[...TIER.keys()].slice(2).map((word) => `${word} ${TIER.get(word)}`).join(', ')}.`);
+    else if (sound && rankOf(id) !== tier.value) {
+      const made = say('tier-word', ['tier'], `The id starts with "${id.split('.')[0]}", and the tier is ${tier.value}.`, `The first word of the id matches the tier: ${[...TIER.keys()].slice(2).map((word) => `${word} ${TIER.get(word)}`).join(', ')}.`);
+      // A first word that is no tier word can come from a wrong id. See `follows`.
+      made.unknownWord = rankOf(id) === undefined;
+    }
   }
 }
 
@@ -108,10 +113,12 @@ export function heading(lists, file, name, kind, report) {
     report(file, root)('list-heading-missing', [name], `${file} has no ${kind} under "${name}".`, `Write the entries under "${name}:".`);
     return null;
   }
-  // With an entry that is no name, the list is not known in full, so nothing is looked up in it.
-  // An entry of pieces.yaml is a list of lines. Any other map is judged by its own rules.
-  const bad = kind === 'list' ? node.items.filter((item) => typeof scalar(item) !== 'string' || !item.value.trim())
-    : name === 'pieces' ? [...node.entries.values()].filter((entry) => entry.kind !== 'list' || entry.items.some((item) => typeof scalar(item) !== 'string')) : [];
+  // With an entry that cannot be read, the list is not known in full, so nothing is looked up in it. An entry of a
+  // list is a name. An entry of pieces.yaml or field-words.yaml is a list of them. Other maps have their own rules.
+  const isName = (item) => typeof scalar(item) === 'string' && item.value.trim() !== '';
+  const isNames = (entry) => entry.kind === 'list' && entry.items.every((item) => typeof scalar(item) === 'string');
+  const bad = kind === 'list' ? node.items.filter((item) => !isName(item))
+    : name === 'pieces' || file === WORD_LIST ? [...node.entries.values()].filter((entry) => !isNames(entry)) : [];
   for (const item of bad) report(file, root)('list-entry', item.steps, `An entry under "${name}" is not ${kind === 'list' ? 'a name' : 'a list of names'}.`, 'Write one name, or take the line out.');
   if (bad.length) return null;
   return kind === 'map' ? node.entries : new Set(node.items.map(scalar));

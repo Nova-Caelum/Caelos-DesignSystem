@@ -436,6 +436,45 @@ test('a number in the place of the variants gives one finding', () => {
   assert.deepEqual(found.map((finding) => finding.rule), ['wrong-kind'], JSON.stringify(rows(found)));
 });
 
+// What is damaged, and the findings as [rule, file] that it must give. `at(file, line, to)` rewrites one line.
+const at = (file, line, to) => ({ [file]: [[line.exec(readFileSync(path.join(repo, 'recipes', file), 'utf8'))[0], to]] });
+const [CLOUD_PIECE, BUTTON_CARD, FIELD_LIST] = ['controls.shared.input.cloud.yaml', 'controls.shared.button.yaml', 'field-words.yaml'];
+const ONE_FINDING = [
+  ['a list as the description of a piece', at(CLOUD_PIECE, /^description:.*$/m, 'description: [zzz]'), 'wrong-kind', CLOUD_PIECE],
+  ['a list in a CSS field of a piece', at(CLOUD_PIECE, /^  position:.*$/m, '  position: [zzz]'), 'wrong-kind', CLOUD_PIECE],
+  ['a list in a CSS field of a look', at('layerStyles.yaml', /^  color:.*$/m, '  color: [zzz]'), 'wrong-kind', 'layerStyles.yaml'],
+  ['a list in a CSS field of the defaults', at('defaults.yaml', /^  padding:.*$/m, '  padding: [zzz]'), 'wrong-kind', 'defaults.yaml'],
+  ['a word as motion', at('defaults.yaml', /^motion:.*$/m, 'motion: zzz'), 'wrong-kind', 'defaults.yaml'],
+  ['a number as motion', at('defaults.yaml', /^motion:.*$/m, 'motion: 7'), 'wrong-kind', 'defaults.yaml'],
+  ['a list as motion', at('defaults.yaml', /^motion:.*$/m, 'motion: [zzz]'), 'wrong-kind', 'defaults.yaml'],
+  ['a word as a heading of the defaults', at('defaults.yaml', /^behavior:\n(  .*\n)+/m, 'behavior: zzz\n'), 'wrong-kind', 'defaults.yaml'],
+  ['field words without "words"', at(FIELD_LIST, /^words:$/m, 'other:'), 'list-heading-missing', FIELD_LIST],
+  ['field words as a word', { [FIELD_LIST]: '# Daniel changes this.\nwords: zzz\n' }, 'list-heading-missing', FIELD_LIST],
+  ['a field whose words are no list', at(FIELD_LIST, /^  align-content:.*$/m, '  align-content: zzz'), 'list-entry', FIELD_LIST],
+  ['a card with no id', at(BUTTON_CARD, /^id:.*\n/m, ''), 'card-line-missing', BUTTON_CARD],
+  ['a card with a wrong id', at(BUTTON_CARD, /^id:.*$/m, 'id: zzz'), 'file-name', BUTTON_CARD],
+  ...['tier', 'lifecycle', 'isVariantOf', 'id'].map((line) => [`"undecided" as the ${line} of a card`, at(BUTTON_CARD, new RegExp(`^${line}:.*$`, 'm'), `${line}: undecided`), 'undecided-outside-motion', BUTTON_CARD]),
+  ...['slots', 'props', 'fixed'].map((line) => [`"undecided" as all the ${line} of a card`, at(BUTTON_CARD, new RegExp(`^${line}:.*\\n( .*\\n|\\n)+`, 'm'), `${line}: undecided\n`), 'wrong-kind', BUTTON_CARD]),
+  ['"undecided" as the examples of a card', at(BUTTON_CARD, /^examples:.*\n( .*\n)+/m, 'examples: undecided\n'), 'undecided-outside-motion', BUTTON_CARD],
+  ['a list as a look', { 'layerStyles.yaml': [[/^cloud-rest:\n(  .*\n)+/m.exec(readFileSync(path.join(repo, 'recipes/layerStyles.yaml'), 'utf8'))[0], 'cloud-rest: [zzz]\n']] }, 'wrong-kind', 'layerStyles.yaml'],
+  ['a list as needs-from-host of a piece', at('glass.yaml', /^needs-from-host:\n(  .*\n?)+/m, 'needs-from-host: [zzz]\n'), 'wrong-kind', 'glass.yaml'],
+  ['a word as a heading that a rule of the defaults changes', at('defaults.yaml', /^text:\n(  .*\n)+/m, 'text: zzz\n'), 'wrong-kind', 'defaults.yaml'],
+  ['a wrong id on a piece that is linked by it', at('glass.yaml', /^id:.*$/m, 'id: zzz'), 'pieces-entry-missing', 'glass.yaml'],
+  ['a map as the id of a piece that is linked by it', at('glass.yaml', /^id:.*$/m, 'id: { zzz: zzz }'), 'wrong-kind', 'glass.yaml'],
+  ['"undecided" as the id of a piece', at(CLOUD_PIECE, /^id:.*$/m, 'id: undecided'), 'undecided-outside-motion', CLOUD_PIECE],
+  ['a piece with a wrong id', at(CLOUD_PIECE, /^id:.*$/m, 'id: zzz'), 'pieces-entry-missing', CLOUD_PIECE],
+  ['a map as the tier of a piece', at(CLOUD_PIECE, /^tier:.*$/m, 'tier: { zzz: zzz }'), 'wrong-kind', CLOUD_PIECE],
+  ['a map as the id of a piece', at(CLOUD_PIECE, /^id:.*$/m, 'id: { zzz: zzz }'), 'wrong-kind', CLOUD_PIECE],
+  ['a piece with no tier', at(CLOUD_PIECE, /^tier:.*\n/m, ''), 'piece-line-missing', CLOUD_PIECE],
+  ['a piece with no description', at(CLOUD_PIECE, /^description:.*\n/m, ''), 'piece-line-missing', CLOUD_PIECE],
+];
+for (const [name, changes, rule, file] of ONE_FINDING) {
+  test(`${name} gives one finding`, () => {
+    const found = damaged(changes).findings;
+    assert.deepEqual(found.map((finding) => [finding.rule, finding.file]), [[rule, file]], JSON.stringify(rows(found)));
+  });
+}
+
 test('undecided passes only for motion', () => {
   assert.deepEqual(damaged({ 'glass.yaml': [['  backdrop-filter:\n', '  transition: undecided\n  backdrop-filter:\n']], 'pieces.yaml': [['  primitives.shared.glass:\n', '  primitives.shared.glass:\n    - "styles > transition"\n']] }).findings, []);
   const found = damaged({ 'defaults.yaml': [['  text-shadow: none', '  text-shadow: undecided']] }).findings;
@@ -479,7 +518,7 @@ test('five faults give five findings', () => {
 
 test('a draft can leave a value open', () => {
   const text = change(GOOD, 'default: lg }', 'default: undecided }');
-  assert.deepEqual(findings(text).map(({ rule }) => rule).sort(), ['default-not-in-enum', 'undecided-outside-motion']);
+  assert.deepEqual(findings(text).map(({ rule }) => rule), ['undecided-outside-motion']);
   assert.deepEqual(findings(text, { draft: true }), []);
 });
 

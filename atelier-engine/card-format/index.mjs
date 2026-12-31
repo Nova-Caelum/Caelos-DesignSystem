@@ -1,19 +1,29 @@
 // The format check of the recipes folder, built from recipes/README.md.
 import path from 'node:path';
 
-import { ALLOWED, ARIA_NAMES, CSS_NAMES, DEFAULTS, foundation, loadCatalog, PIECES, SCOPES, SHAPES, WORDS } from '../lib/recipe.mjs';
+import { ALLOWED, ARIA_NAMES, CSS_NAMES, DEFAULTS, foundation, loadCatalog, PIECES, SCOPES, SHAPES, WORD_LIST, WORDS } from '../lib/recipe.mjs';
 import { checkCard, hostNames } from './card.mjs';
-import { entries, get, lineAt, nearest, scalar, show } from './document.mjs';
-import { checkIds, checkWords, heading, LOOKS_FILE, readAllowed, readFolder } from './folder.mjs';
+import { entries, get, lineAt, nearest, scalar, show, unreadable } from './document.mjs';
+import { checkIds, checkWords, heading, LOOKS_FILE, readAllowed, readFolder, stemOf } from './folder.mjs';
 import { checkDefaults, checkLook, checkPiece, emptyValues, listedLines, undecided } from './pieces.mjs';
+import { checkDefaultsKinds, checkLookKinds, checkPieceKinds } from './kinds.mjs';
 import { checkShapes } from './shapes.mjs';
 import { checkValues, LINK, rankOf, readScopes } from './values.mjs';
 
-// A thing of the wrong kind, or an empty one, is the fault. What another rule says at that place, or under it, follows.
+// A thing of the wrong kind or an empty one is the fault, and after that one left open. What another rule says at that
+// place, or under it, follows.
 const UNREADABLE = new Set(['wrong-kind', 'empty-value']);
+const OPEN = 'undecided-outside-motion';
+const PIECE_LINES = new Set(['pieces-line-gone', 'pieces-line-new']);
 function follows(finding, findings) {
-  return !UNREADABLE.has(finding.rule) && findings.some((other) => UNREADABLE.has(other.rule) && other.file === finding.file
-    && other.steps.length > 0 && other.steps.every((step, at) => finding.steps[at] === step));
+  const here = findings.filter((other) => other !== finding && other.file === finding.file);
+  const under = (other) => other.steps.length > 0 && other.steps.every((step, at) => finding.steps[at] === step);
+  // A line of pieces.yaml that is gone or new, where the line has a finding of its own.
+  if (PIECE_LINES.has(finding.rule) && here.some((other) => !PIECE_LINES.has(other.rule) && under(other))) return true;
+  // A first word that is no tier word comes with a wrong id, which the file name, pieces.yaml or `undecided` names.
+  if (finding.rule === 'tier-word' && finding.unknownWord && here.some((other) => other.rule === 'file-name' || other.rule === 'pieces-entry-missing' || (other.rule === OPEN && other.steps.join() === 'id'))) return true;
+  const faults = (other) => UNREADABLE.has(other.rule) || (other.rule === OPEN && finding.rule !== OPEN);
+  return !UNREADABLE.has(finding.rule) && here.some((other) => faults(other) && under(other));
 }
 
 // The cards and looks that a document links to, with the line of each link. Examples are not followed.
@@ -47,6 +57,7 @@ export function checkFormat(folder, { draft = false, catalog = loadCatalog(path.
     const key = `${rule} ${file} ${finding.line} ${what}`;
     if (!said.has(key)) findings.push(Object.defineProperty(finding, 'steps', { value: steps.map(String) }));
     said.add(key);
+    return finding;
   };
   for (const message of catalog.problems ?? []) report('token_catalog', null)('token-catalog', [], message, 'Correct the token catalog.');
   const found = readFolder(folder, report);
@@ -62,6 +73,8 @@ export function checkFormat(folder, { draft = false, catalog = loadCatalog(path.
   const ariaNames = list(ARIA_NAMES, 'names', 'list');
   const ariaRoles = list(ARIA_NAMES, 'roles', 'list');
   const pieceLines = list(PIECES, 'pieces', 'map');
+  // The words of a field are judged by the format only as a list of names.
+  list(WORD_LIST, 'words', 'map');
   const lineLists = { lists: pieceLines, css };
   const shapes = lists.has(SHAPES) ? checkShapes(lists.get(SHAPES), { css, groups: catalog.groups }, say(SHAPES)) : null;
   // Without the CSS names, no line is known to be a CSS field, so no rule of a field is judged.
@@ -76,7 +89,7 @@ export function checkFormat(folder, { draft = false, catalog = loadCatalog(path.
   const styles = new Set();
   for (const { file, kind, id, node } of documents) {
     // A card or a piece with a wrong id is still found under the name of its file, so that the fault is named once.
-    const known = kind === 'look' ? [id] : [id, file.slice(0, -'.yaml'.length)];
+    const known = kind === 'look' ? [id] : [id, stemOf(file)];
     for (const name of known) {
       if (kind !== 'card') styles.add(name);
       else if (!cards.has(name)) cards.set(name, node);
@@ -90,14 +103,17 @@ export function checkFormat(folder, { draft = false, catalog = loadCatalog(path.
   };
   // A look can stand in a file that cannot be read. Then no name of a look is known to be wrong.
   const unsure = [...broken, ...notRecipes].some((file) => file === LOOKS_FILE || rankOf(file) === undefined);
+  // An approved name can be that of a shared piece whose id is now wrong: pieces.yaml names that fault.
+  const renamed = pieceLines && documents.some(({ kind, id }) => kind === 'piece' && !pieceLines.has(id));
   const look = (sayHere, item, steps) => {
     const name = String(scalar(item));
+    if (renamed && pieceLines.has(name)) return;
     if (styles.has(name) || unsure || broken.has(`${name}.yaml`)) return;
     sayHere('look-unknown', steps, `There is no look or shared piece named "${show(item)}".`, `${nearest(name, styles)}Name a look of layerStyles.yaml or a shared piece.`);
   };
   const context = {
     cards, whyNot, look, css,
-    recipeIds: new Set([...cards.keys(), ...styles, ...[...broken].map((file) => file.slice(0, -'.yaml'.length)),
+    recipeIds: new Set([...cards.keys(), ...styles, ...[...broken].map(stemOf),
       ...[...catalog.groups].filter((name) => name.split('.').length === 3)]),
     words: words && new Set(words.keys()),
     aria: ariaNames && ariaRoles && new Set([...ariaNames, ...[...ariaRoles].map((role) => `role ${role}`)]),
@@ -112,24 +128,31 @@ export function checkFormat(folder, { draft = false, catalog = loadCatalog(path.
     const { file, root, kind, id, node } = document;
     const sayHere = report(file, root);
     const here = { ...context, report: sayHere };
-    const rank = rankOf(id) ?? (Number.isInteger(scalar(get(root, 'tier'))) ? root.entries.get('tier').value : undefined);
+    // With a wrong id, the file name still says which card this is: its tier and its exceptions go by that name too.
+    const stem = kind === 'look' ? id : stemOf(file);
+    const tier = Number.isInteger(scalar(get(root, 'tier'))) ? root.entries.get('tier').value : undefined;
+    const name = rankOf(id) !== tier && rankOf(stem) === tier ? stem : id;
+    const rank = rankOf(name) ?? tier;
     if (kind === 'card') checkCard(root, context, sayHere, { draft, alsoStyles: entries(root).has('styles') });
-    else if (kind === 'look') checkLook(node, context, sayHere);
-    else checkPiece(root, context, sayHere);
+    else if (kind === 'look') { checkLookKinds(node, css ?? new Set(), sayHere); checkLook(node, context, sayHere); }
+    else { checkPieceKinds(root, css ?? new Set(), sayHere); checkPiece(root, context, sayHere); }
     if (kind !== 'card') {
       emptyValues(node, sayHere);
       if (!draft) undecided(node, { css }, sayHere);
-      if (pieceLines && css) listedLines({ id, node, prefix: kind === 'look' ? 'look' : '' }, lineLists, sayHere);
+      // An id that is no id has its own finding. The lines of that piece are then found under its file name.
+      const own = kind === 'look' ? id : scalar(get(root, 'id'));
+      const usable = typeof own === 'string' && own.trim() !== '' && own !== 'undecided';
+      const known = usable ? id : stem;
+      if (pieceLines && css && (usable || pieceLines.has(known))) listedLines({ id: known, node, prefix: kind === 'look' ? 'look' : '' }, lineLists, sayHere);
     }
-    if (kind === 'piece') {
-      const given = entries(get(root, 'needs-from-host'));
-      if (get(root, 'styles')) hostNames(get(root, 'styles'), given, sayHere);
+    if (kind === 'piece' && get(root, 'styles') && !unreadable(get(root, 'needs-from-host'))) {
+      hostNames(get(root, 'styles'), entries(get(root, 'needs-from-host')), sayHere);
     }
-    checkValues({ id, rank: kind === 'look' ? 1 : rank, node, card: kind === 'card' }, here);
+    checkValues({ id, stem, rank: kind === 'look' ? 1 : rank, node, card: kind === 'card' }, here);
     // A card links only to its own tier or lower, cards too. The tier of a card is the first word of its id.
     if (kind !== 'card') continue;
     for (const target of targets(root)) {
-      if (target.line === 'component' && cards.has(target.name) && rankOf(target.name) > rankOf(id)) {
+      if (target.line === 'component' && cards.has(target.name) && rankOf(target.name) > rankOf(name)) {
         sayHere('card-up-tier', target.node.steps, `The card links up a tier, to the card ${target.name}.`, 'Hold only cards of your own tier or lower.');
       }
     }
@@ -139,6 +162,7 @@ export function checkFormat(folder, { draft = false, catalog = loadCatalog(path.
   const defaults = lists.get(DEFAULTS);
   if (defaults) {
     const sayHere = say(DEFAULTS);
+    checkDefaultsKinds(defaults, css ?? new Set(), sayHere);
     checkDefaults(defaults, context, sayHere);
     emptyValues(defaults, sayHere);
     if (!draft) undecided(defaults, { css, defaults: true }, sayHere);

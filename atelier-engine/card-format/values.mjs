@@ -9,6 +9,8 @@ export const LINK = /\{([\w.-]+)\}/g;
 const linksIn = (text) => [...text.matchAll(LINK)].map(([, link]) => link);
 // Lines whose text is a name or words for the screen, and no value.
 const NOT_VALUES = new Set(['id', 'textContent', 'props', 'slots', 'contains', 'component', 'layerStyle', 'trigger']);
+// Lines of sentences, and needs-from-host, which is judged where the card uses it: no scope is judged on them.
+const QUIET = new Set(['behavior', 'accessibility', 'needs-from-host']);
 const SAME_PLACE = ['', 'calc', 'min', 'max', 'clamp', 'minmax', 'repeat', 'fit-content'];
 const PARTS = { first: 'the first part of', colour: 'the colour in', number: 'the number in' };
 
@@ -130,7 +132,7 @@ function scope(text, place, where, context, outside) {
 }
 
 // A link names a value of the catalog, which ends in a number or a colour, and does not go up a tier.
-function link(name, key, steps, { id, rank }, context) {
+function link(name, key, steps, { id, stem, rank }, context) {
   const { values, groups, owed, report } = context;
   if (name.startsWith('host.') || name.startsWith('aria-')) return;
   if (groups.has(name) && !values.has(name)) {
@@ -142,16 +144,16 @@ function link(name, key, steps, { id, rank }, context) {
   }
   const problem = end(name, values);
   if (problem) report('link-broken', steps, `${problem}.`, `${values.has(name) ? '' : nearest(name, values.keys())}Link a value of the token catalog.`);
-  else if (rank !== undefined && TIER.get(name.split('.')[0]) > rank && context.exceptions && !owed.has(`${id} ${name}`)) {
+  else if (rank !== undefined && TIER.get(name.split('.')[0]) > rank && context.exceptions && !owed.has(`${id} ${name}`) && !owed.has(`${stem} ${name}`)) {
     report('link-up-tier', steps, `"${key}" links up a tier, to ${name}.`, 'Link a value of your own tier or lower.');
   }
 }
 
 // The links of one document. `node` holds its lines; `rank` is its tier, or undefined when it is not judged.
-export function checkValues({ id, rank, node, card = false }, context) {
+export function checkValues({ id, stem = id, rank, node, card = false }, context) {
   if (node?.kind !== 'map') return;
   const { css, outside, scopes, report } = context;
-  const document = { id, rank };
+  const document = { id, stem, rank };
   // A card keeps its values under `fixed`. Its examples, slots and props hold no value of the design.
   const fixed = card ? get(node, 'fixed') : undefined;
   const host = names(get(card ? fixed : node, 'needs-from-host'));
@@ -180,7 +182,7 @@ export function checkValues({ id, rank, node, card = false }, context) {
       if (quiet || !scopes) continue;
       const broken = /\{[^{}]*\}?/.exec(text.replace(LINK, ''))?.[0];
       if (broken && !found.block) report('link-braces', steps, `"${broken}" is not a link.`, 'Write one link between braces, such as {base.space.px-8}.');
-      const allowed = (name) => outside.has(`${id} ${found.key} ${name}`);
+      const allowed = (name) => outside.has(`${id} ${found.key} ${name}`) || outside.has(`${stem} ${found.key} ${name}`);
       const given = /^\{host\.([\w-]+)\}$/.exec(text)?.[1];
       if (given) {
         // What our app gives today stands in the place of the whole value.
@@ -192,12 +194,11 @@ export function checkValues({ id, rank, node, card = false }, context) {
   };
   for (const [name, item] of node.entries) {
     if (name === 'description' || NOT_VALUES.has(name) || (card && (name === 'fixed' || name === 'examples'))) continue;
-    visit(item, name, { quiet: ['behavior', 'accessibility', 'needs-from-host'].includes(name) });
+    visit(item, name, { quiet: QUIET.has(name) });
   }
   if (fixed?.kind !== 'map') return;
   for (const [name, item] of fixed.entries) {
     if (name === 'description' || NOT_VALUES.has(name)) continue;
-    // Behavior and accessibility are sentences, and needs-from-host is judged where the card uses it.
-    visit(item, name, { quiet: ['behavior', 'accessibility', 'needs-from-host'].includes(name), strict: name !== 'behavior' });
+    visit(item, name, { quiet: QUIET.has(name), strict: name !== 'behavior' });
   }
 }
