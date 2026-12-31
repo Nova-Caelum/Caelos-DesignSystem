@@ -7,13 +7,13 @@ import path from 'node:path';
 
 import { allowancesFile } from '../lib/catalog-files.mjs';
 import { candidateFiles, object, readCandidateJson, readTreeJson } from '../lib/git-candidate.mjs';
-import { ALLOWED, ARIA_NAMES, CSS_NAMES, parseYaml, SCOPES, SHAPES, WHOLE_FILE, WORD_LIST, WORDS } from '../lib/recipe-data.mjs';
+import { ALLOWED, ARIA_NAMES, CSS_NAMES, DEFAULTS, parseYaml, SCOPES, SHAPES, WHOLE_FILE, WORD_LIST, WORDS } from '../lib/recipe-data.mjs';
 
 const readmeFile = 'recipes/README.md';
 const wordsFile = `recipes/${WORDS}`;
 const allowedFile = `recipes/${ALLOWED}`;
-const ruleFiles = [readmeFile, `recipes/${ARIA_NAMES}`, `recipes/${CSS_NAMES}`, `recipes/${SCOPES}`,
-  `recipes/${SHAPES}`, `recipes/${WORD_LIST}`];
+const ruleFiles = [readmeFile, `recipes/${ARIA_NAMES}`, `recipes/${CSS_NAMES}`, `recipes/${DEFAULTS}`,
+  `recipes/${SCOPES}`, `recipes/${SHAPES}`, `recipes/${WORD_LIST}`];
 
 const filled = (value) => typeof value === 'string' && value.trim();
 

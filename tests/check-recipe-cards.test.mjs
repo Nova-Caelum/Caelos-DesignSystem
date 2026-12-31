@@ -261,8 +261,8 @@ test('a changed rule file needs an allowance that the base already holds', (t) =
   passes(allowed);
 });
 
-test('the shapes and the word list are rule files: a change of either needs an allowance that the base holds', (t) => {
-  for (const rules of ['recipes/shapes.yaml', 'recipes/field-words.yaml']) {
+test('the shapes, the word list and the defaults are rule files: a change of each needs an allowance that the base holds', (t) => {
+  for (const rules of ['recipes/shapes.yaml', 'recipes/field-words.yaml', 'recipes/defaults.yaml']) {
     const fixture = candidate(t);
     appendFileSync(fixture.file(rules), '# one more line\n');
     refused(fixture, new RegExp(`${rules.replaceAll('.', '\\.')}:1: the rule file changed and the base does not allow it\\. Ask Daniel`));

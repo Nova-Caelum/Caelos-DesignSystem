@@ -71,10 +71,12 @@ const ASKED = PLATFORMS.filter((name) => name !== 'shared');
 
 // The defaults have no props and no states, so a rule of theirs can ask one thing: the platform of the card.
 export function checkDefaults(root, context, report) {
-  // The platform that a group is for. A group that names none is for both.
+  // Each group says which platform it is for.
   for (const [heading, group] of entries(root)) {
-    const mark = isLineGroup(heading) && get(group, 'platform');
-    if (mark && !blank(mark) && !PLATFORMS.includes(scalar(mark))) {
+    if (!isLineGroup(heading) || group.kind !== 'map') continue;
+    const mark = get(group, 'platform');
+    if (!mark) report('platform', group.steps, `The group "${heading}" has no "platform" line.`, `Add the "platform" line with one of: ${PLATFORMS.join(', ')}.`);
+    else if (!blank(mark) && !PLATFORMS.includes(scalar(mark))) {
       report('platform', mark.steps, `"${show(mark)}" is not a platform.`, `${nearest(show(mark), PLATFORMS)}Write one of: ${PLATFORMS.join(', ')}.`);
     }
   }

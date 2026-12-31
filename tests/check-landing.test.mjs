@@ -123,7 +123,10 @@ test('check:catalog, as GitHub runs it: a value typed into a recipe of the repos
     cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: { ...process.env, CAELOS_CHECK_ENGINE_SKIP: 'this test is about the cards' },
   }));
   assert.equal(status, 1, text);
-  assert.deepEqual(linesAbout(text), [
+  // The defaults are a rule file, so the lock names the change first.
+  const [locked, ...found] = linesAbout(text);
+  assert.match(locked, /^recipes\/defaults\.yaml:1: the rule file changed and the base does not allow it\./);
+  assert.deepEqual(found, [
     `recipes/defaults.yaml:${line}: spacing > margin: 3px is typed by hand. margin takes one link, one shape or no plain word`,
     BY_HAND('defaults spacing margin: 3px').replace(`${ID}.yaml`, 'defaults.yaml'),
   ]);
