@@ -268,6 +268,10 @@ test('a difference that is not exactly the one of the rule is still a question',
     ['a false field that takes the same tokens', padding, [{ ...NEAR, value: '8px' }], undefined, { cards: [GAP] }],
     ['a false field that takes other tokens', differs('font-size', '15.5px', '16px'), [{ ...NEAR, field: 'font-size', typed: '15.5px', value: '16px' }], undefined, { cards: [NEAR] }],
     ['a card that is not there', padding, [{ ...NEAR, value: '8px' }], undefined, { cards: [] }],
+    ['a typed number that is no text', padding, [{ ...NEAR, typed: 8.5 }], undefined, { cards: [NEAR] }],
+    ['a row with no typed number', padding, [{ ...NEAR, typed: undefined }], undefined, { cards: [NEAR] }],
+    ['a row with no field', padding, [{ ...NEAR, field: undefined }], undefined, { cards: [NEAR] }],
+    ['a card with no platform', padding, [NEAR], undefined, { platform: '' }],
     ['a nearer token that came later', padding, [{ ...NEAR, value: '8px' }], undefined, { space: { 'px-8-4': px(8.4) } }],
   ]) {
     const { folder } = ruled(t, [difference], numbers, look);

@@ -196,11 +196,14 @@ export function approveToken({ token, platform, words, foundations, log, by }) {
 
 // The near token that a landed card has in the place of a typed number: { token, value, distance }, from the rule as it answers
 // now in the checkout of the card. Undefined when the rule gives no near token, or when the card does not have that one there.
+// The three texts come from a file of a job, so they can be anything.
 export function nearToken({ id, field, typed }, checkout = fileURLToPath(new URL('../..', import.meta.url))) {
+  if (![id, field, typed].every((text) => typeof text === 'string')) return undefined;
   const context = { candidate: path.resolve(checkout) };
   const file = regularCandidatePath(context, `recipes/${id}.yaml`).absolute;
   if (!existsSync(file)) return undefined;
   const { data, document } = readYaml(file, `recipes/${id}.yaml`);
+  if (!PLATFORMS.includes(data?.platform)) return undefined;
   const { decision, token, distance, ...found } = decide({ typed, place: field, platform: data.platform },
     { jobs: readJobs(), ...readLists(path.dirname(file)), ...readCatalog(context) });
   if (decision !== 'link' || !(distance > 0)) return undefined;
