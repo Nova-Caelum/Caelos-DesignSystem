@@ -18,6 +18,8 @@ The engine uses the same worker in the six workflows that have a Generate step. 
 
 `cards-report.md` of the job lists each new token and each number that took a near value.
 
+The step `faithful-copy` compares the built screen with the source screen. A difference that is exactly a near value of this rule stops nothing: it is accepted, with the rule as its reason. Every other difference is a question for a person, and it names the near values of the card.
+
 ## The decision
 
 A field takes the groups of its line in `recipes/scopes.yaml`. A slot of a shape takes the groups of its line in `recipes/shapes.yaml`.

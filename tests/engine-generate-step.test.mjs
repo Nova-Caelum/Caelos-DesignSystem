@@ -108,7 +108,7 @@ test('a number near a token lands as its link, and the catalog and the log stay 
   assert.deepEqual([landed.map(({ id }) => id), drafts], [[NOTICE.id], []]);
   assert.equal(textIn(clone, `recipes/${NOTICE.id}.yaml`), NOTICE.card);
   assert.deepEqual([FOUNDATION, LOG].map((file) => textIn(clone, file)), before);
-  assert.deepEqual(numbers, [{ id: NOTICE.id, field: 'gap', typed: '8.5px', decision: 'link', token: 'base.space.px-8', nearest: 'base.space.px-8', distance: 5.88 }]);
+  assert.deepEqual(numbers, [{ id: NOTICE.id, field: 'gap', typed: '8.5px', decision: 'link', token: 'base.space.px-8', value: '8px', nearest: 'base.space.px-8', distance: 5.88 }]);
   assert.equal(run('git', ['status', '--porcelain'], clone), '');
 });
 
@@ -122,7 +122,7 @@ test('a new component with a number that becomes a token lands in one whole comm
   const trace = path.join(parent, 'git-trace.txt');
   const first = made(clone, folder, { ...cleanEnv, GIT_TRACE: trace });
   assert.match(readFileSync(trace, 'utf8'), /run_command: .*\.husky\/_\/pre-commit/u, 'the hook of the repository checks the commit of the job');
-  const added = [{ id: NOTICE.id, field: 'gap', typed: '35px', decision: 'add', token: 'base.space.px-35', nearest: 'base.space.px-30', distance: 14.29 }];
+  const added = [{ id: NOTICE.id, field: 'gap', typed: '35px', decision: 'add', token: 'base.space.px-35', value: '35px', nearest: 'base.space.px-30', distance: 14.29 }];
   assert.deepEqual([first.landed.map(({ id }) => id), first.drafts, first.numbers], [[NOTICE.id], [], added]);
   assert.equal(textIn(clone, `recipes/${NOTICE.id}.yaml`), sized('gap: "{base.space.px-35}"').card);
   const { $value, $extensions: { 'app.caelos': { status, lifecycle, platform } } } = read(clone, FOUNDATION).base.space['px-35'];

@@ -7,9 +7,10 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { cardsReport } from '../atelier-engine/lib/cards-report.mjs';
 import { finishJob } from '../atelier-engine/lib/finish.mjs';
 import { runJob } from '../atelier-engine/lib/run.mjs';
-import { acceptedDifferences, faithfulCopy } from '../atelier-engine/steps/faithful-copy.mjs';
+import { acceptedDifferences, faithfulCopy, requireFaithfulCopy } from '../atelier-engine/steps/faithful-copy.mjs';
 import { confirmAnswers } from '../atelier-engine/lib/confirm.mjs';
 import { bytesOf } from './helpers/clone.mjs';
 
@@ -175,6 +176,108 @@ test('as a step it exits 75, and ae confirm takes the answer', (t) => {
   assert.equal(step().status, 0);
 });
 
+// ---------------------------------------------------------------- what the number rule changed
+
+const NEAR = { id: COMPOSER, field: 'padding', typed: '8.5px', decision: 'link', token: 'base.space.px-8', value: '8px', nearest: 'base.space.px-8', distance: 5.88 };
+const GAP = { ...NEAR, field: 'gap' };
+const RULE = 'the number rule gave it base.space.px-8, 5.88% away';
+const differs = (property, original = '8.5px', rebuilt = '8px', need = PLACES[0]) => ({ need, state: 'rest', property, category: 'spacing', original, rebuilt });
+// What Generate says about the job. `numbers` is not there in a file from before the rule.
+const generated = (folder, numbers) => write(folder, 'generated-components.json', { platform: 'mobile', landed: [], drafts: [], gaps: [], needComponents: [], numbers });
+function ruled(t, differences, numbers, options) {
+  const made = job(t, differences, options);
+  generated(made.folder, numbers);
+  return made;
+}
+
+test('a near value of the rule is no question: the step and the end of a run accept it, and the report has it', async (t) => {
+  for (const [field, properties, more = {}] of [
+    ['padding', ['padding-top', 'padding-left']],
+    ['padding.block', ['padding-top']],
+    ['padding.inline', ['padding-left']],
+    ['padding.top', ['padding-top']],
+    ['padding-inline', ['padding-left']],
+    ['border-radius', ['border-top-left-radius'], { typed: '21px', value: '22px' }],
+    ['border.width', ['border-top-width'], { typed: '2.1px', value: '2px' }],
+    ['font-size', ['font-size'], { typed: '15.5px', value: '16px' }],
+    ['opacity', ['opacity'], { typed: '.35', value: '0.34' }],
+  ]) {
+    const number = { ...NEAR, field, ...more };
+    const [original, rebuilt] = [field === 'opacity' ? '0.35' : number.typed, number.value];
+    const { folder } = ruled(t, properties.map((property) => differs(property, original, rebuilt)), [number]);
+    assert.deepEqual(await faithfulCopy(folder), { paused: false }, field);
+    assert.doesNotThrow(() => requireFaithfulCopy(folder), field);
+    const accepted = properties.map((property) => ({ component: COMPOSER, property, original, rebuilt, needs: [PLACES[0]], reason: RULE }));
+    assert.deepEqual([read(folder, 'faithful-copy.json').accepted, acceptedDifferences(folder)], [accepted, accepted], field);
+    const report = cardsReport(folder).join('\n');
+    for (const property of properties) {
+      assert.ok(report.includes(`- ${COMPOSER}, ${property}: the source screen has ${original}, the built screen has ${rebuilt}. Reason: ${RULE}. In: ${PLACES[0]}`), report);
+    }
+  }
+});
+
+test('a difference that is not exactly the one of the rule is still a question', async (t) => {
+  const padding = differs('padding-top');
+  for (const [name, difference, numbers, says] of [
+    ['another component', padding, [{ ...NEAR, id: 'controls.shared.button' }], false],
+    ['a place with no component', differs('padding-top', '8.5px', '8px', 'stray'), [NEAR], false],
+    ['a place that has the name of a card', differs('padding-top', '8.5px', '8px', 'stray'), [{ ...NEAR, id: 'stray' }], false],
+    ['another property', differs('font-size'), [NEAR], true],
+    ['another side', differs('padding-left'), [{ ...NEAR, field: 'padding.block' }], true],
+    ['another built value', differs('padding-top', '8.5px', '7px'), [NEAR], true],
+    ['another source value', differs('padding-top', '8.6px', '8px'), [NEAR], true],
+    ['another unit', differs('padding-top', '8.5', '8'), [NEAR], true],
+    ['a number that became a token', padding, [{ ...NEAR, decision: 'add' }], false],
+    ['the same number', padding, [{ ...NEAR, distance: 0 }], false],
+    ['no near number', padding, [], false],
+    ['a file from before the rule', padding, undefined, false],
+  ]) {
+    const { folder } = ruled(t, [difference], numbers);
+    const { paused, message } = await faithfulCopy(folder);
+    assert.equal(paused, true, name);
+    assert.equal(/The number rule gave this card near values: /u.test(message), says, `${name}\n${message}`);
+    assert.deepEqual(acceptedDifferences(folder), [], name);
+    assert.throws(() => requireFaithfulCopy(folder), /nobody accepted it/u, name);
+  }
+});
+
+test('a near gap that changes a width asks, and the question names each near value once', async (t) => {
+  const { folder } = ruled(t, [differs('width', '320.5px', '320px')], [GAP, { ...GAP }, { ...NEAR, field: 'padding.block' }, { ...GAP, id: 'controls.shared.button', typed: '9px' }]);
+  const { message } = await faithfulCopy(folder);
+  assert.match(message, /- width: the source screen has 320\.5px, the built screen has 320px\n {3}The number rule gave this card near values: gap 8\.5px is 8px, padding\.block 8\.5px is 8px\n {3}Places: /u);
+});
+
+test('beside a near value of the rule, only the other difference is asked, and its answer ends the question', async (t) => {
+  const { folder } = ruled(t, [differs('padding-top'), differs('width', '320.5px', '320px'), differs('color', 'old', 'new', 'stray')], [NEAR]);
+  const { message } = await faithfulCopy(folder);
+  assert.match(message, /^1\. units\.chat\.composer-root[^\n]*1 property in 1 place$/mu);
+  assert.doesNotMatch(message, /padding-top/u);
+  assert.match(message, /^2\. stray\b/mu);
+  await confirmAnswers(folder, ['1=accept:the gap made it', '2=accept:it is right']);
+  assert.equal((await faithfulCopy(folder)).paused, false);
+  assert.deepEqual(acceptedDifferences(folder).map(({ property, reason }) => [property, reason]), [['padding-top', RULE], ['width', 'the gap made it'], ['color', 'it is right']]);
+  assert.doesNotThrow(() => requireFaithfulCopy(folder));
+});
+
+test('the own answer of a person about a near value stays: the reason, and a stop', async (t) => {
+  for (const [answer, check] of [
+    ['accept:I looked at it', async (folder) => {
+      assert.equal((await faithfulCopy(folder)).paused, false);
+      assert.deepEqual(acceptedDifferences(folder).map(({ reason }) => reason), ['I looked at it']);
+    }],
+    ['stop', async (folder) => {
+      await assert.rejects(faithfulCopy(folder), /you answered stop[\s\S]*padding-top/u);
+      assert.throws(() => requireFaithfulCopy(folder), /nobody accepted it/u);
+    }],
+  ]) {
+    const { folder } = ruled(t, [differs('padding-top')], []);
+    await faithfulCopy(folder);
+    await confirmAnswers(folder, [`1=${answer}`]);
+    generated(folder, [NEAR]);
+    await check(folder);
+  }
+});
+
 // ---------------------------------------------------------------- closed when nobody asks
 
 const never = new Proxy({}, { get: (_, name) => () => { throw new Error(`${String(name)} was called`); } });
@@ -239,10 +342,21 @@ for (const steps of [['verify-diff'], ['verify-diff', 'count-handlers']]) {
   });
 }
 
-test('every chain with Verify-diff asks right after it', () => {
+test('a chain with no step that asks is complete when the rule made each difference', (t) => {
+  const { folder } = ruled(t, [differs('padding-top')], [NEAR]);
+  chainWithoutPause(folder, ['verify-diff']);
+  assert.equal(run(folder).complete, true);
+  generated(folder, []);
+  assert.throws(() => run(folder), /padding-top/u);
+});
+
+test('every chain with Verify-diff asks right after it, and the step reads what the number rule did', () => {
   const chains = path.join(root, 'atelier-engine/chains');
   const withMeasure = readdirSync(chains).map((file) => [file, read(chains, file).steps.map(({ step }) => step)])
     .filter(([, steps]) => steps.includes('verify-diff'));
   assert.deepEqual(withMeasure.map(([file]) => file), ['apply-try.chain.json', 'apply.chain.json']);
-  for (const [file, steps] of withMeasure) assert.equal(steps[steps.indexOf('verify-diff') + 1], 'faithful-copy', file);
+  for (const [file, steps] of withMeasure) {
+    assert.equal(steps[steps.indexOf('verify-diff') + 1], 'faithful-copy', file);
+    assert.ok(read(chains, file).steps.find(({ step }) => step === 'faithful-copy').inputs.includes('generated-components.json'), file);
+  }
 });

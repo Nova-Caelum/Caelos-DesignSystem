@@ -49,7 +49,7 @@ export function cardsReport(jobFolder) {
     ...section('Components that are not there yet', gaps.map(({ reason, next, needs }) => `- ${sentence(reason.replace(/\s+/gu, ' '))} Next: ${sentence(next)} ${places(needs)}`)),
     ...section('Components that the page does not use yet', unused.map(({ need, reason }) => `- ${componentFor.get(need)}: ${sentence(reason)} ${places([need])}`)),
     ...section('What the cards do not say', notes),
-    ...section('Differences from the source screen that a person accepted', acceptedDifferences(jobFolder).map(({ component, property, original, rebuilt, reason, needs }) => (
+    ...section('Accepted differences from the source screen', acceptedDifferences(jobFolder).map(({ component, property, original, rebuilt, reason, needs }) => (
       `- ${component}, ${property}: the source screen has ${original}, the built screen has ${rebuilt}. Reason: ${sentence(reason)} ${places(needs)}`))),
   ];
 }

@@ -106,7 +106,7 @@ test('it lists each accepted difference with its reason', (t) => {
     'verify-diff.json': { unexplained: 1, vanished: 0, unrealised: 0, changedUnmeasured: 0, differences: [difference] },
     'kind-confirm.json': { step: 'faithful-copy', answers: { [JSON.stringify(['difference', 'mobile', 'controls.shared.button', 'color', 'old', 'new'])]: { answer: 'accept: the new blue is right', at: new Date(0).toISOString() } } },
   });
-  assert.match(section(cardsReport(folder).join('\n'), 'Differences from the source screen that a person accepted (1)'),
+  assert.match(section(cardsReport(folder).join('\n'), 'Accepted differences from the source screen (1)'),
     /controls\.shared\.button, color: the source screen has old, the built screen has new\. Reason: the new blue is right\. In: send/u);
 });
 

@@ -106,7 +106,7 @@
       "step": "faithful-copy",
       "kind": "script",
       "script": "atelier-engine/steps/faithful-copy.mjs",
-      "inputs": ["match.json", "card-decisions.json", "verify-diff.json"],
+      "inputs": ["match.json", "card-decisions.json", "generated-components.json", "verify-diff.json"],
       "outputs": ["faithful-copy.json"],
       "check": "npm run check:catalog"
     },
