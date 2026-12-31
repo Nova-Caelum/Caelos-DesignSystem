@@ -31,6 +31,10 @@ function readYaml(file, name) {
 }
 // The limits and the groups of the rule, from this checkout. A change of them in a candidate does not count.
 export const readJobs = () => readYaml(new URL('jobs.yaml', import.meta.url), 'jobs.yaml').data;
+function readLists(recipes) {
+  const [scopes, shapes] = [SCOPES, SHAPES].map((name) => readYaml(path.join(recipes, name), `recipes/${name}`).data);
+  return { scopes, shapes };
+}
 
 // ---------------------------------------------------------------- the typed numbers of a card
 
@@ -75,6 +79,7 @@ function typedNumbers(folder, id, { document, lineAt, text }) {
 
 // ---------------------------------------------------------------- what a person reads
 
+const rounded = (distance) => Number(distance.toFixed(2));
 const away = ({ distance }) => (distance ? `${distance}% away` : 'the same number');
 const noNumber = ({ place }) => `${place} takes no number from the catalog. Remove the line, or ask Daniel`;
 // A 0 is zero in every unit, so a 0% needs no shape and no other unit.
@@ -140,7 +145,7 @@ export function placeNumbers({ recipes, id, foundations, log, by, only, jobs = r
   const { platform, lifecycle } = card.data;
   if (lifecycle === 'promoted') throw new Error(`${file} is promoted: Daniel signed that look, and this command does not change it. A new version starts as a draft`);
   if (!PLATFORMS.includes(platform)) throw new Error(`${file} does not say its platform. Write platform: mobile, desktop or shared`);
-  const [scopes, shapes] = [SCOPES, SHAPES].map((name) => readYaml(path.join(recipes, name), `recipes/${name}`).data);
+  const lists = readLists(recipes);
 
   let numbers = typedNumbers(recipes, id, card);
   if (only) {
@@ -151,9 +156,9 @@ export function placeNumbers({ recipes, id, foundations, log, by, only, jobs = r
   }
 
   const placed = numbers.map(({ line, place, typed, range }) => {
-    const { number, unit, takes, ...found } = decide({ typed, place, platform, exact: Boolean(only) }, { jobs, scopes, shapes, foundations, log });
+    const { number, unit, takes, ...found } = decide({ typed, place, platform, exact: Boolean(only) }, { jobs, ...lists, foundations, log });
     const { decision, reason, token, nearest, from } = found;
-    const distance = found.distance === null ? null : Number(found.distance.toFixed(2));
+    const distance = found.distance === null ? null : rounded(found.distance);
     let next = null;
     if (decision !== 'stop') {
       const [holder, name] = holderOf(foundations, token);
@@ -189,6 +194,21 @@ export function approveToken({ token, platform, words, foundations, log, by }) {
   return { token, platform: on, decision: 'approve', say: `${token} (${valueText(found)}) is approved for ${on === 'shared' ? 'both platforms' : on}, in his words.` };
 }
 
+// The near token that a landed card has in the place of a typed number: { token, value, distance }, from the rule as it answers
+// now in the checkout of the card. Undefined when the rule gives no near token, or when the card does not have that one there.
+export function nearToken({ id, field, typed }, checkout = fileURLToPath(new URL('../..', import.meta.url))) {
+  const context = { candidate: path.resolve(checkout) };
+  const file = regularCandidatePath(context, `recipes/${id}.yaml`).absolute;
+  if (!existsSync(file)) return undefined;
+  const { data, document } = readYaml(file, `recipes/${id}.yaml`);
+  const { decision, token, distance, ...found } = decide({ typed, place: field, platform: data.platform },
+    { jobs: readJobs(), ...readLists(path.dirname(file)), ...readCatalog(context) });
+  if (decision !== 'link' || !(distance > 0)) return undefined;
+  // Fields that take the same tokens get the same answer, so the card says which one of them has it.
+  const there = [...linesOf(document.contents)].some(({ node, steps, inShape }) => placeOf(steps, inShape) === field && node.value === `{${token}}`);
+  return there ? { token, value: valueText(found), distance: rounded(distance) } : undefined;
+}
+
 // ---------------------------------------------------------------- the command
 
 export const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
@@ -201,6 +221,7 @@ function readLog(context) {
   }
   return log;
 }
+const readCatalog = (context) => ({ foundations: readCandidateJson(FOUNDATION, context), log: readLog(context) });
 // Writes all files, or none: when one cannot be written, the ones before it get their old text back.
 function writeAll(files) {
   const old = files.map(({ file }) => readFileSync(file));
@@ -233,7 +254,7 @@ function main(args) {
   const at = (file) => regularCandidatePath(context, file).absolute;
   const cardFile = card && at(`recipes/${card}.yaml`);
   if (card && !existsSync(cardFile)) throw new Error(`recipes/${card}.yaml is not there. Correct --card`);
-  const catalog = { foundations: readCandidateJson(FOUNDATION, context), log: readLog(context) };
+  const catalog = readCatalog(context);
   const json = (data) => `${JSON.stringify(data, null, 2)}\n`;
   const before = { foundations: json(catalog.foundations), log: json(catalog.log) };
   const rest = { ...catalog, by: { date, agent, session } };

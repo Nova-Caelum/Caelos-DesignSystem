@@ -1,7 +1,7 @@
 // The pause after Verify-diff: a measured difference with no reason never reaches Finish without a kept answer.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -32,13 +32,13 @@ const counts = (differences, more = {}) => ({
   explained: 0, unexplained: differences.length, vanished: 0, unrealised: 0, changedUnmeasured: 0, differences, ...more,
 });
 
-function job(t, differences, { store = false, more } = {}) {
+function job(t, differences, { store = false, more, checkout } = {}) {
   const parent = mkdtempSync(path.join(tmpdir(), 'faithful-copy-'));
   t.after(() => rmSync(parent, { recursive: true, force: true }));
   const make = (id, rows = differences, platform = 'mobile') => {
     const folder = path.join(parent, id);
     mkdirSync(folder);
-    write(folder, 'job.json', { id, chain: 'apply', platform, ...(store && { kindAnswers: path.join(parent, 'kind-answers.json') }) });
+    write(folder, 'job.json', { id, chain: 'apply', platform, ...(store && { kindAnswers: path.join(parent, 'kind-answers.json') }), ...(checkout && { designSystem: { folder: checkout } }) });
     write(folder, 'match.json', { matches: [...PLACES.map((need) => ({ need, match: COMPOSER })), { need: 'stray', match: 'none' }] });
     write(folder, 'verify-diff.json', counts(rows, more));
     return folder;
@@ -178,14 +178,39 @@ test('as a step it exits 75, and ae confirm takes the answer', (t) => {
 
 // ---------------------------------------------------------------- what the number rule changed
 
-const NEAR = { id: COMPOSER, field: 'padding', typed: '8.5px', decision: 'link', token: 'base.space.px-8', value: '8px', nearest: 'base.space.px-8', distance: 5.88 };
+const NEAR = { id: COMPOSER, field: 'padding', typed: '8.5px', decision: 'link', token: 'base.space.px-8', nearest: 'base.space.px-8', distance: 5.88 };
 const GAP = { ...NEAR, field: 'gap' };
 const RULE = 'the number rule gave it base.space.px-8, 5.88% away';
 const differs = (property, original = '8.5px', rebuilt = '8px', need = PLACES[0]) => ({ need, state: 'rest', property, category: 'spacing', original, rebuilt });
+const signed = ($value, platform = 'shared') => ({ $value, $extensions: { 'app.caelos': { status: 'canon', lifecycle: 'promoted', platform } } });
+const px = (value, platform) => signed({ value, unit: 'px' }, platform);
+
+// The checkout of a job: the lists of this repository, a few tokens made up here, and a card for each component, which links
+// the token of each number of `cards` in its field. The code of these tests runs in another checkout, as ae confirm can.
+function checkoutWith(t, cards, { platform = 'mobile', space = {} } = {}) {
+  const checkout = mkdtempSync(path.join(realpathSync(tmpdir()), 'faithful-checkout-'));
+  t.after(() => rmSync(checkout, { recursive: true, force: true }));
+  for (const folder of ['recipes', 'token_catalog']) mkdirSync(path.join(checkout, folder));
+  for (const name of ['scopes.yaml', 'shapes.yaml']) copyFileSync(path.join(root, 'recipes', name), path.join(checkout, 'recipes', name));
+  write(checkout, 'token_catalog/new-values.json', []);
+  write(checkout, 'token_catalog/00-foundations.tokens.json', { base: {
+    space: { 'px-8': px(8), 'px-200': px(200), ...space }, radius: { 'px-22': px(22) }, border: { 'px-2': px(2) },
+    type: { size: { 'px-16': px(16) } }, opacity: { 'fraction-0-34': signed(0.34) },
+  } });
+  for (const [id, numbers] of Map.groupBy(cards, (number) => number.id)) {
+    const lines = numbers.map(({ field, token: name }, index) => {
+      const [css, slot] = field.split('.');
+      return `    part-${index}: { ${css}: ${slot ? `{ shape: sides, ${slot}: "{${name}}" }` : `"{${name}}"`} }`;
+    });
+    writeFileSync(path.join(checkout, `recipes/${id}.yaml`), [`id: ${id}`, `platform: ${platform}`, 'fixed:', '  css:', ...lines, ''].join('\n'));
+  }
+  return checkout;
+}
 // What Generate says about the job. `numbers` is not there in a file from before the rule.
 const generated = (folder, numbers) => write(folder, 'generated-components.json', { platform: 'mobile', landed: [], drafts: [], gaps: [], needComponents: [], numbers });
-function ruled(t, differences, numbers, options) {
-  const made = job(t, differences, options);
+// A job whose cards have the numbers of `cards`, and whose generated-components.json says `numbers`.
+function ruled(t, differences, numbers, { cards = numbers ?? [], store, ...look } = {}) {
+  const made = job(t, differences, { store, checkout: checkoutWith(t, cards, look) });
   generated(made.folder, numbers);
   return made;
 }
@@ -197,49 +222,99 @@ test('a near value of the rule is no question: the step and the end of a run acc
     ['padding.inline', ['padding-left']],
     ['padding.top', ['padding-top']],
     ['padding-inline', ['padding-left']],
-    ['border-radius', ['border-top-left-radius'], { typed: '21px', value: '22px' }],
-    ['border.width', ['border-top-width'], { typed: '2.1px', value: '2px' }],
-    ['font-size', ['font-size'], { typed: '15.5px', value: '16px' }],
-    ['opacity', ['opacity'], { typed: '.35', value: '0.34' }],
+    ['border-radius', ['border-top-left-radius'], { typed: '21px', built: '22px', token: 'base.radius.px-22', distance: 4.76 }],
+    ['border.width', ['border-top-width'], { typed: '2.1px', built: '2px', token: 'base.border.px-2', distance: 4.76 }],
+    ['font-size', ['font-size'], { typed: '15.5px', built: '16px', token: 'base.type.size.px-16', distance: 3.23 }],
+    ['opacity', ['opacity'], { typed: '.35', built: '0.34', token: 'base.opacity.fraction-0-34', distance: 2.86 }],
   ]) {
-    const number = { ...NEAR, field, ...more };
-    const [original, rebuilt] = [field === 'opacity' ? '0.35' : number.typed, number.value];
+    const { built: rebuilt = '8px', ...number } = { ...NEAR, field, ...more };
+    const original = field === 'opacity' ? '0.35' : number.typed;
+    const reason = `the number rule gave it ${number.token}, ${number.distance}% away`;
     const { folder } = ruled(t, properties.map((property) => differs(property, original, rebuilt)), [number]);
     assert.deepEqual(await faithfulCopy(folder), { paused: false }, field);
     assert.doesNotThrow(() => requireFaithfulCopy(folder), field);
-    const accepted = properties.map((property) => ({ component: COMPOSER, property, original, rebuilt, needs: [PLACES[0]], reason: RULE }));
+    const accepted = properties.map((property) => ({ component: COMPOSER, property, original, rebuilt, needs: [PLACES[0]], reason }));
     assert.deepEqual([read(folder, 'faithful-copy.json').accepted, acceptedDifferences(folder)], [accepted, accepted], field);
     const report = cardsReport(folder).join('\n');
     for (const property of properties) {
-      assert.ok(report.includes(`- ${COMPOSER}, ${property}: the source screen has ${original}, the built screen has ${rebuilt}. Reason: ${RULE}. In: ${PLACES[0]}`), report);
+      assert.ok(report.includes(`- ${COMPOSER}, ${property}: the source screen has ${original}, the built screen has ${rebuilt}. Reason: ${reason}. In: ${PLACES[0]}`), report);
     }
   }
 });
 
 test('a difference that is not exactly the one of the rule is still a question', async (t) => {
   const padding = differs('padding-top');
-  for (const [name, difference, numbers, says] of [
-    ['another component', padding, [{ ...NEAR, id: 'controls.shared.button' }], false],
-    ['a place with no component', differs('padding-top', '8.5px', '8px', 'stray'), [NEAR], false],
-    ['a place that has the name of a card', differs('padding-top', '8.5px', '8px', 'stray'), [{ ...NEAR, id: 'stray' }], false],
-    ['another property', differs('font-size'), [NEAR], true],
-    ['another side', differs('padding-left'), [{ ...NEAR, field: 'padding.block' }], true],
-    ['another built value', differs('padding-top', '8.5px', '7px'), [NEAR], true],
-    ['another source value', differs('padding-top', '8.6px', '8px'), [NEAR], true],
-    ['another unit', differs('padding-top', '8.5', '8'), [NEAR], true],
-    ['a number that became a token', padding, [{ ...NEAR, decision: 'add' }], false],
-    ['the same number', padding, [{ ...NEAR, distance: 0 }], false],
-    ['no near number', padding, [], false],
-    ['a number with no value of its token', padding, [{ ...NEAR, value: undefined }], false],
-    ['a file from before the rule', padding, undefined, false],
+  const near = 'padding 8.5px is 8px';
+  // Each line: the difference, what generated-components.json says, the near values that the question names, and what the cards
+  // really have, when that is something else.
+  for (const [name, difference, numbers, says, look] of [
+    ['another component', padding, [{ ...NEAR, id: 'controls.shared.button' }]],
+    ['a place with no component', differs('padding-top', '8.5px', '8px', 'stray'), [NEAR]],
+    ['a place that has the name of a card', differs('padding-top', '8.5px', '8px', 'stray'), [{ ...NEAR, id: 'stray' }]],
+    ['another property', differs('font-size'), [NEAR], near],
+    ['another side', differs('padding-left'), [{ ...NEAR, field: 'padding.block' }], 'padding.block 8.5px is 8px'],
+    ['another built value', differs('padding-top', '8.5px', '7px'), [NEAR], near],
+    ['another source value', differs('padding-top', '8.6px', '8px'), [NEAR], near],
+    ['another unit', differs('padding-top', '8.5', '8'), [NEAR], near],
+    ['a number that became a token', padding, [{ ...NEAR, decision: 'add' }]],
+    ['no near number', padding, []],
+    ['a file from before the rule', padding, undefined],
+    // The row says one thing, and the rule another. Only the rule counts.
+    ['a far token with a false distance', differs('padding-top', '16px', '8px'), [{ ...NEAR, typed: '16px', value: '8px' }]],
+    ['the same number with a false distance', differs('padding-top', '8px', '7px'), [{ ...NEAR, typed: '8px', value: '7px' }]],
+    ['a false token with its value', differs('padding-top', '8.5px', '200px'), [{ ...NEAR, token: 'base.space.px-200', value: '200px' }], near, { cards: [NEAR] }],
+    ['a false token that the card has', differs('padding-top', '8.5px', '200px'), [{ ...NEAR, token: 'base.space.px-200', value: '200px' }]],
+    ['a false value', differs('padding-top', '8.5px', '9px'), [{ ...NEAR, value: '9px' }], near],
+    ['a false field that takes the same tokens', padding, [{ ...NEAR, value: '8px' }], undefined, { cards: [GAP] }],
+    ['a false field that takes other tokens', differs('font-size', '15.5px', '16px'), [{ ...NEAR, field: 'font-size', typed: '15.5px', value: '16px' }], undefined, { cards: [NEAR] }],
+    ['a card that is not there', padding, [{ ...NEAR, value: '8px' }], undefined, { cards: [] }],
+    ['a nearer token that came later', padding, [{ ...NEAR, value: '8px' }], undefined, { space: { 'px-8-4': px(8.4) } }],
   ]) {
-    const { folder } = ruled(t, [difference], numbers);
+    const { folder } = ruled(t, [difference], numbers, look);
     const { paused, message } = await faithfulCopy(folder);
     assert.equal(paused, true, name);
-    assert.equal(/The number rule gave this card near values: /u.test(message), says, `${name}\n${message}`);
+    assert.equal(/The number rule gave this card near values: (.*)/u.exec(message)?.[1], says, `${name}\n${message}`);
     assert.deepEqual(acceptedDifferences(folder), [], name);
     assert.throws(() => requireFaithfulCopy(folder), /nobody accepted it/u, name);
   }
+});
+
+test('the token, its value and the distance come from the rule, whatever the row says about them', async (t) => {
+  for (const said of [{ token: 'base.space.px-200', value: '200px', distance: 0.01 }, { distance: 0 }, { token: undefined, nearest: undefined, distance: undefined }]) {
+    const { folder } = ruled(t, [differs('padding-top')], [{ ...NEAR, ...said }], { cards: [NEAR] });
+    assert.equal((await faithfulCopy(folder)).paused, false);
+    assert.doesNotThrow(() => requireFaithfulCopy(folder));
+    assert.deepEqual(acceptedDifferences(folder).map(({ reason }) => reason), [RULE]);
+  }
+});
+
+test('the platform is the one of the card, not the one of the job', async (t) => {
+  const desktopJob = (look) => {
+    const { make } = ruled(t, [], [NEAR], look);
+    const folder = make('desktop-job', [differs('padding-top')], 'desktop');
+    generated(folder, [NEAR]);
+    return folder;
+  };
+  const shared = desktopJob({ platform: 'shared' });
+  assert.equal((await faithfulCopy(shared)).paused, false);
+  assert.deepEqual(acceptedDifferences(shared).map(({ reason }) => reason), [RULE]);
+  assert.doesNotThrow(() => requireFaithfulCopy(shared));
+  // The rule gives a token of the desktop alone to a desktop card. For a shared card that needs Daniel's yes.
+  for (const [platform, paused] of [['desktop', false], ['shared', true]]) {
+    const folder = desktopJob({ platform, space: { 'px-8': px(8, 'desktop') } });
+    assert.equal((await faithfulCopy(folder)).paused, paused, platform);
+    assert.equal(acceptedDifferences(folder).length, paused ? 0 : 1, platform);
+  }
+});
+
+test('the cards and the catalog are those of the checkout of the job: ae try names it, or else Finish does', async (t) => {
+  const { folder } = ruled(t, [differs('padding-top')], [NEAR]);
+  const { designSystem, ...rest } = read(folder, 'job.json');
+  write(folder, 'job.json', { ...rest, finish: { designSystem: { ...designSystem, head: 'x' } } });
+  assert.doesNotThrow(() => requireFaithfulCopy(folder));
+  // With no name it is the checkout of this code, and that has no such card.
+  write(folder, 'job.json', rest);
+  assert.throws(() => requireFaithfulCopy(folder), /nobody accepted it/u);
 });
 
 test('a near gap that changes a width asks, and the question names each near value once', async (t) => {
@@ -271,7 +346,7 @@ test('the own answer of a person about a near value stays: the reason, and a sto
       assert.throws(() => requireFaithfulCopy(folder), /nobody accepted it/u);
     }],
   ]) {
-    const { folder } = ruled(t, [differs('padding-top')], []);
+    const { folder } = ruled(t, [differs('padding-top')], [], { cards: [NEAR] });
     await faithfulCopy(folder);
     await confirmAnswers(folder, [`1=${answer}`]);
     generated(folder, [NEAR]);
