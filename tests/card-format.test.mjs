@@ -410,22 +410,36 @@ for (const empty of ['[]', '""', '" "', '']) {
 
 // The groups of the defaults are no closed list. One that is added follows the rules of the first three.
 const ADDED = 'color: "{primitives.shared.typography.tone.default}"';
-for (const [name, group, rule, expected] of [
+for (const [name, group, rule, expected, platform] of [
   ['changes a line of an added group', ADDED, `added: { ${ADDED} }`, []],
   ['changes a line that the added group does not have', ADDED, 'added: { gap: "{base.space.px-8}" }', ['defaults-rule-line']],
   ['changes a group that is not there', ADDED, `other: { ${ADDED} }`, ['defaults-rule-line']],
   ['changes the cursor, which is no CSS line', ADDED, 'behavior: { cursor: none }', ['defaults-rule-line']],
   ['changes what a state means', ADDED, 'states: { hover: none }', ['defaults-rule-line']],
   ['stands next to a look that is not there', 'layerStyle: primitives.shared.layerStyles.zzz', `text: { ${ADDED} }`, ['look-unknown']],
+  // The group says which platform it is for.
+  ...['shared', 'mobile'].map((word) => [`changes a group for ${word}`, ADDED, `added: { ${ADDED} }`, [], word]),
+  ['changes a group that is only for the desktop', ADDED, `added: { ${ADDED} }`, ['defaults-rule-line'], 'desktop'],
+  ['changes the platform of a group', ADDED, 'added: { platform: mobile }', ['defaults-rule-line'], 'shared'],
+  ...[['tablet', 'platform'], ['[mobile]', 'platform'], ['{ zzz: mobile }', 'platform'], ['""', 'empty-value'], ['undecided', 'undecided-outside-motion']]
+    .map(([word, finding]) => [`stands next to a group for ${word}`, ADDED, `text: { ${ADDED} }`, [finding], word]),
 ]) {
   test(`a rule of the defaults that ${name}: ${expected.join() || 'no finding'}`, () => {
     const { findings: found } = damaged({
-      'defaults.yaml': [['\nstates:', `\nadded:\n  ${group}\nstates:`], ['\nmotion:', `\n  - { id: zz, when: { platform: mobile }, ${rule} }\nmotion:`]],
-      'pieces.yaml': [['  defaults:\n', `  defaults:\n    - "added > ${group.split(':')[0]}"\n`]],
+      'defaults.yaml': [['\nstates:', `\nadded:\n${platform ? `  platform: ${platform}\n` : ''}  ${group}\nstates:`], ['\nmotion:', `\n  - { id: zz, when: { platform: mobile }, ${rule} }\nmotion:`]],
+      'pieces.yaml': [['  defaults:\n', `  defaults:\n    - "added > ${group.split(':')[0]}"\n${platform ? '    - "added > platform"\n' : ''}`]],
     });
     assert.deepEqual(found.map((finding) => finding.rule), expected, JSON.stringify(found));
   });
 }
+
+test('only a card and a group of the defaults say a platform: a part, a look and a piece do not', () => {
+  for (const [file, from] of [[BUTTON_CARD, '    root:\n'], ['layerStyles.yaml', 'cloud-rest:\n'], [CLOUD_PIECE, 'styles:\n']]) {
+    const indent = /^ */.exec(from)[0];
+    const { findings: found } = damaged({ [file]: [[from, `${from}${indent}  platform: mobile\n`]] });
+    assert.deepEqual(found.map((finding) => finding.rule), ['not-a-css-name'], `${file}: ${JSON.stringify(found)}`);
+  }
+});
 
 test('a list with an entry that is no name is named alone', () => {
   for (const [file, from, to] of [['css-properties.yaml', '  - align-content', '  - 7'], ['pieces.yaml', '    - "styles > isolation"', '    - [a]']]) {

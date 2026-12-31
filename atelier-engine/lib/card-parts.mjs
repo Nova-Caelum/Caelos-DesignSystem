@@ -1,4 +1,5 @@
 // What a checked card says, in the shape that both halves of the card writer need: its styles and its component.
+import { serves } from './catalog-platform.mjs';
 import { isLineGroup } from './recipe-data.mjs';
 
 export const isMap = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -39,11 +40,15 @@ export const settingsOf = (card) => {
   return maps.length ? { names: Object.keys(maps[0][1]), maps: Object.fromEntries(maps) } : null;
 };
 
-// The defaults on one platform. A rule changes the value of a line and keeps its place.
+// The defaults on one platform. A group for the other platform has no lines here, and a group that names none is for both.
+// A rule changes the value of a line and keeps its place.
 function defaultsOn(platform, { rules = [], ...defaults }) {
   const mine = rules.filter(({ when }) => when.platform === platform);
-  return Object.fromEntries(entries(defaults).map(([name, lines]) => (
-    [name, isLineGroup(name) ? Object.assign({}, lines, ...mine.map((rule) => rule[name])) : lines])));
+  return Object.fromEntries(entries(defaults).map(([name, group]) => {
+    if (!isLineGroup(name)) return [name, group];
+    const { platform: only = 'shared', ...lines } = group ?? {};
+    return [name, serves(only, platform) ? Object.assign(lines, ...mine.map((rule) => rule[name])) : {}];
+  }));
 }
 
 // What the root gets from the defaults when the card names no look: groups of lines, and one row of looks for its states.

@@ -172,6 +172,38 @@ test('a card that names glass itself is written as it was', () => {
   holds(lines(css, '.caelos-mobile-popover'), { border: 'none', 'box-shadow': 'none', display: 'grid', 'flex-direction': undefined });
 });
 
+// ---------------------------------------------------------------- the platform of a group
+
+test('a group of the defaults for one platform gives its lines there, and none on the other', () => {
+  const samples = [sample({ name: 'solid' }), sample({ family: 'overlays', name: 'glass' }), sample({ family: 'controls', name: 'press', role: 'button', props: SWITCHES })];
+  const defaults = readFileSync(path.join(root, 'recipes/defaults.yaml'), 'utf8');
+  const sheets = (change) => {
+    const from = withCards(samples, { change });
+    return { from, ...Object.fromEntries(PLATFORMS.map((platform) => [platform, ['solid', 'glass', 'press'].map((name) => sheetOf(name, platform, from)).join('\n')])) };
+  };
+  const today = sheets({});
+  for (const group of ['text', 'surface', 'spacing', 'shell', 'filling', 'floating', 'press', 'press-looks']) {
+    const line = `    - "${group} > platform"\n`;
+    const marked = (word) => sheets({
+      'defaults.yaml': (text) => text.replace(new RegExp(`^(${group}:.*\\n)(?:  platform:.*\\n)?`, 'm'), `$1  platform: ${word}\n`),
+      'pieces.yaml': (text) => (text.includes(line) ? text : text.replace('  defaults:\n', `  defaults:\n${line}`)),
+    });
+    const both = marked('shared');
+    assert.deepEqual([both.from.findings, both.desktop, both.mobile], [[], today.desktop, today.mobile], `${group}: shared`);
+    // The defaults with nothing in that group.
+    const without = sheets({ 'defaults.yaml': () => defaults.replace(new RegExp(`^${group}:.*\\n(?:  .*\\n)+`, 'm'), `${group}: {}\n`) });
+    // A group with a line that a phone rule changes cannot be for the desktop only: the format check refuses that.
+    const phoneRule = new RegExp(`^  - \\{ id: .* ${group}: \\{`, 'm').test(defaults);
+    for (const [here, other] of [['mobile', 'desktop'], ...(phoneRule ? [] : [PLATFORMS])]) {
+      const one = marked(here);
+      assert.deepEqual(one.from.findings, [], `${group}: ${here}`);
+      assert.equal(one[here], today[here], `${group}: ${here} on ${here}`);
+      assert.equal(one[other], without[other], `${group}: ${here} on ${other}`);
+      assert.notEqual(one[other], today[other], `${group}: it has lines on ${other} today`);
+    }
+  }
+});
+
 // ---------------------------------------------------------------- the width of the shell, in a real browser
 
 test('the box fills the space around it, stops at 780px and stays in the middle, and each line of a card wins', async (t) => {
