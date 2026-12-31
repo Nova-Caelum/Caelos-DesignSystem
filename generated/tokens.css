@@ -43,8 +43,10 @@
   --base-space-px-16: 16px;
   --base-space-px-1: 1px; /** Reusable space value. */
   --base-space-px-11: 11px; /** Reusable space value. */
+  --base-space-px-12-5: 12.5px;
   --base-size-px-240: 240px; /** Reusable size value. Original applications and evidence are retained in provenance. */
   --base-size-px-60: 60px; /** Reusable size value. Original applications and evidence are retained in provenance. */
+  --base-size-px-70: 70px;
   --base-size-px-280: 280px; /** Reusable size value. Original applications and evidence are retained in provenance. */
   --base-size-px-460: 460px; /** Reusable size value. Original applications and evidence are retained in provenance. */
   --base-size-px-44: 44px; /** Reusable size value. Original applications and evidence are retained in provenance. */

@@ -870,6 +870,12 @@
       "variantContentFingerprints": {},
       "variants": {}
     },
+    "base.size.px-70": {
+      "contentFingerprint": "cf4dde5fe0793d9854aefe7cf4e6a30cb67e8c0901dcb0394dd74cc60fa1eb61",
+      "fingerprint": "dc2ee83f4f18c03a341217df04d57940da675904f48ee294570996cb3a9aa401",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
     "base.size.px-780": {
       "contentFingerprint": "cfeca1fbdd28e543d7529f81480a4e880b2da983d6c01b19941b03484a6cf59e",
       "fingerprint": "bd6d3fe08dac975e4683a6b524da8f978931f29c65bfa1ebe881ae951ae254f2",
@@ -903,6 +909,12 @@
     "base.space.px-12": {
       "contentFingerprint": "248f0dd3a8dbbc8c675751105170dc48a32715174b47b057a2d58ed3815479c5",
       "fingerprint": "8335c41da00d8ad8d28c6bbc629277b89dd67454322e7262c1748f9f0195fff2",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "base.space.px-12-5": {
+      "contentFingerprint": "2110de3b4eded0293c2c43a92eace3737fb366fe85607188dd44abe36c63642c",
+      "fingerprint": "141ef5483766d38359a85ab10ef7cc784c18c77cd34628770cada775856f835d",
       "variantContentFingerprints": {},
       "variants": {}
     },

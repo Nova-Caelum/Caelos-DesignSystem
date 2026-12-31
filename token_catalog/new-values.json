@@ -1,1 +1,17 @@
-[]
+[
+  {
+    "date": "2026-12-31",
+    "decision": "add",
+    "token": "base.space.px-12-5",
+    "value": "12.5px",
+    "platform": "shared",
+    "from": null,
+    "nearest": "base.space.px-12",
+    "distance": 4,
+    "card": "controls.shared.button-menu-row",
+    "field": "padding-top",
+    "typed": "12.5px",
+    "agent": "chief-pm",
+    "session": "test-do-not-merge"
+  }
+]

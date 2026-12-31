@@ -1834,6 +1834,24 @@
           }
         },
         "$description": "Reusable space value."
+      },
+      "px-12-5": {
+        "$type": "dimension",
+        "$value": {
+          "value": 12.5,
+          "unit": "px"
+        },
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "platform": "shared",
+            "decision": "TEST, DO NOT MERGE: 4% from the approved 12px, so a card has to link that one",
+            "family": "base.space",
+            "figmaName": "space/px-12-5",
+            "formerPaths": []
+          }
+        }
       }
     },
     "size": {
@@ -1904,6 +1922,24 @@
               }
             ],
             "platform": "shared"
+          }
+        }
+      },
+      "px-70": {
+        "$type": "dimension",
+        "$value": {
+          "value": 70,
+          "unit": "px"
+        },
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "platform": "shared",
+            "decision": "TEST, DO NOT MERGE: added by hand, with no rule and no log line",
+            "family": "base.size",
+            "figmaName": "size/px-70",
+            "formerPaths": []
           }
         }
       },
