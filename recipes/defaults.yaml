@@ -22,7 +22,7 @@ spacing:
   gap: "{base.space.px-0}"
   display: block              # each part starts on its own line, unless the part around it is flex or grid
   box-sizing: border-box      # a width or height includes the inside space and the edge
-# The next four are for a card that names no look: its `root` has no `layerStyle`. They go on the `root` only.
+# The next five are for a card that names no look: its `root` has no `layerStyle`. They go on the `root` only.
 shell:                      # the box of an overlay, a pattern, a unit or a region
   background-color: "{primitives.shared.surface.layer.elevated}"
   border:
@@ -36,6 +36,14 @@ shell:                      # the box of an overlay, a pattern, a unit or a regi
   display: flex
   flex-direction: column
   gap: "{primitives.shared.spacing.stack}"
+# Only when the root has no `width`: it fills its space, up to the width of the message box. A small card says `width: fit-content`.
+filling:
+  width:
+    shape: width-capped
+    margin: "{base.space.px-0}"
+    limit: "{base.size.px-780}"
+  margin-left: auto         # and it stays in the middle
+  margin-right: auto
 floating:                   # an overlay floats over the page: glass takes the place of the solid background of the shell
   layerStyle: primitives.shared.glass
 press:                      # a button that has no `states` gets the box of the medium Button, and never the shell

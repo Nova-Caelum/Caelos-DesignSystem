@@ -50,12 +50,14 @@ function defaultsOn(platform, { rules = [], ...defaults }) {
 // From the overlays up a card is a box, and an overlay floats over the page. A button is never a box, and one that says its
 // own states gets nothing.
 const OVERLAY = 3;
-function defaultLook({ fixed, tier, props }, element, { shell, floating, press, 'press-looks': looks }) {
+function defaultLook({ fixed, tier, props }, element, { shell, filling, floating, press, 'press-looks': looks }) {
   const none = { groups: [], rows: [] };
-  if (Object.hasOwn(fixed.anatomy.root, 'layerStyle')) return none;
+  const says = (line) => Object.hasOwn(fixed.anatomy.root, line);
+  if (says('layerStyle')) return none;
   if (element !== 'button') {
     if (tier < OVERLAY) return none;
-    return { groups: tier === OVERLAY ? [shell, floating] : [shell], rows: [] };
+    // A card with its own width does not fill its space, so nothing holds it in the middle either.
+    return { groups: [shell, ...(says('width') ? [] : [filling]), ...(tier === OVERLAY ? [floating] : [])], rows: [] };
   }
   if (entries(fixed.states).length) return none;
   const has = (state) => state === 'default' || Object.hasOwn(POINTED, state) || entries(props).some(([name]) => name === state);

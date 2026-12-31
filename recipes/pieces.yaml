@@ -33,6 +33,9 @@ pieces:
     - "behavior > cursor"
     - "behavior > keyboard > Enter"
     - "behavior > keyboard > Space"
+    - "filling > margin-left"
+    - "filling > margin-right"
+    - "filling > width"
     - "floating > layerStyle"
     - motion
     - "press > align-items"

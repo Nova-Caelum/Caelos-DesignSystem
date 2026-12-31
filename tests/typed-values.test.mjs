@@ -160,18 +160,19 @@ test('a typed number in any group of the real defaults is named with its file an
   assert.deepEqual(found(real), []);
   // Every heading but these four holds CSS fields.
   const groups = [...text.matchAll(/^([\w-]+):/gm)].map(([, name]) => name).filter((name) => !['states', 'behavior', 'rules', 'motion'].includes(name));
-  assert.deepEqual(groups, ['text', 'surface', 'spacing', 'shell', 'floating', 'press', 'press-looks']);
+  assert.deepEqual(groups, ['text', 'surface', 'spacing', 'shell', 'filling', 'floating', 'press', 'press-looks']);
+  // No group has a min-width of its own.
   const typed = (what, changed) => {
     assert.notEqual(changed, text);
     writeFileSync(path.join(real, 'defaults.yaml'), changed);
     assert.deepEqual(found(real).map(({ file, line }) => [file, line]), marked(changed).map((line) => ['defaults.yaml', line]), what);
   };
   for (const group of groups) {
-    typed(group, text.replace(new RegExp(`^${group}:.*\\n`, 'm'), (line) => `${line}  width: 7px          # n\n`));
-    typed(`${group} in a rule`, text.replace(/^rules:.*\n/m, (line) => `${line}  - { id: zz, when: { platform: mobile }, ${group}: { width: 7px } }          # n\n`));
+    typed(group, text.replace(new RegExp(`^${group}:.*\\n`, 'm'), (line) => `${line}  min-width: 7px          # n\n`));
+    typed(`${group} in a rule`, text.replace(/^rules:.*\n/m, (line) => `${line}  - { id: zz, when: { platform: mobile }, ${group}: { min-width: 7px } }          # n\n`));
   }
   // In a look of a state too.
-  typed('a look of a state', text.replace(/^press-looks:.*\n/m, (line) => `${line}  zz: { width: 7px }          # n\n`));
+  typed('a look of a state', text.replace(/^press-looks:.*\n/m, (line) => `${line}  zz: { min-width: 7px }          # n\n`));
 });
 
 test('what is not a CSS field is left alone', (t) => {

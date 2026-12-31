@@ -2,17 +2,20 @@
 // card that you press. The values are in recipes/defaults.yaml, and Daniel approved them on 2026-12-31.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { test } from 'node:test';
 
 import { FIELD, POPOVER, withCards } from './helpers/new-card.mjs';
-import { audit, blocks, folder, root, write } from './helpers/written-cards.mjs';
+import { audit, blocks, folder, root, tokens, write } from './helpers/written-cards.mjs';
 
+// The commit hook runs this file in a folder with no node_modules, and there only require finds a package.
+const { chromium } = createRequire(import.meta.url)('playwright');
 const PLATFORMS = ['desktop', 'mobile'];
 const TIERS = { primitives: 1, controls: 2, overlays: 3, patterns: 4, units: 5, regions: 6 };
 
 // A new card for both platforms, with a title in it. `line` is what its root says of its look, and `more` goes in `fixed`.
-const sample = ({ family = 'patterns', line = '', role = 'group', props = 'none', more = '' } = {}) => `id: ${family}.shared.sample
+const sample = ({ family = 'patterns', name = 'sample', line = '', role = 'group', props = 'none', more = '' } = {}) => `id: ${family}.shared.${name}
 isVariantOf: none
 description: A sample.
 tier: ${TIERS[family]}
@@ -33,14 +36,19 @@ const SWITCHES = '{ disabled: { type: boolean, default: false }, success: { type
 const look = (name) => `{ layerStyle: primitives.shared.layerStyles.${name} }`;
 const states = (looks) => `  states: { ${Object.entries(looks).map(([state, name]) => `${state}: ${look(name)}`).join(', ')} }\n`;
 
-// The style sheet of a sample as the real audit lets it be built, so every value in it is open for that platform.
-function built(text, platform, short = 'sample') {
-  const from = withCards([text]);
+// New cards next to the real ones, when the format check accepts them.
+function accepted(texts) {
+  const from = withCards(texts);
   assert.deepEqual([...from.problems, ...from.findings], []);
+  return from;
+}
+// The style sheet of a card as the real audit lets it be built, so every value in it is open for that platform.
+function sheetOf(short, platform, from) {
   const { reasons, files } = write(short, { platform, from, by: audit });
   assert.deepEqual(reasons ?? [], []);
-  return blocks(Object.entries(files).find(([name]) => name.endsWith('.css'))[1]);
+  return Object.entries(files).find(([name]) => name.endsWith('.css'))[1];
 }
+const built = (text, platform, short = 'sample') => blocks(sheetOf(short, platform, accepted([text])));
 const classOf = (platform, part = '') => `.caelos-${platform}-sample${part}`;
 const names = (selector) => selector.split(/,\s*(?![^()]*\))/);
 
@@ -58,6 +66,7 @@ const holds = (all, wanted, message) => assert.deepEqual(pick(all, wanted), want
 const surface = (name) => `var(--primitives-shared-surface-${name})`;
 const mix = (colour, strength) => `color-mix(in srgb, ${colour} calc(${strength} * 100%), transparent)`;
 const shadow = (part) => `var(--base-space-px-0) ${surface(`shadow-elevated-${part}-offset-y`)} ${surface(`shadow-elevated-${part}-blur`)} ${mix(surface('shadow-ink'), surface(`shadow-elevated-${part}-opacity`))}`;
+const capped = (margin, limit) => `min(calc(100% - ${margin}), ${limit})`;
 const SOLID = { 'background-color': surface('layer-elevated'), 'background-image': 'none', 'backdrop-filter': 'none' };
 const BOX = {
   border: `var(--base-border-px-1) solid ${mix(surface('hairline-color'), surface('hairline-alpha'))}`,
@@ -68,10 +77,14 @@ const BOX = {
   'flex-direction': 'column',
   gap: 'var(--primitives-shared-spacing-stack)',
   margin: 'var(--base-space-px-0)',
+  width: capped('var(--base-space-px-0)', 'var(--base-size-px-780)'),
+  'margin-left': 'auto',
+  'margin-right': 'auto',
 };
+const NO_WIDTH = { width: undefined, 'margin-left': undefined, 'margin-right': undefined };
 const NO_BOX = {
   'background-color': 'transparent', 'background-image': 'none', 'backdrop-filter': 'none', border: 'none', 'border-radius': undefined,
-  'box-shadow': 'none', padding: 'var(--base-space-px-0)', display: 'block', 'flex-direction': undefined, gap: 'var(--base-space-px-0)',
+  'box-shadow': 'none', padding: 'var(--base-space-px-0)', display: 'block', 'flex-direction': undefined, gap: 'var(--base-space-px-0)', ...NO_WIDTH,
 };
 const GLASS = {
   'background-color': mix('var(--primitives-shared-glass-body)', 'var(--primitives-shared-glass-base-alpha)'),
@@ -94,7 +107,7 @@ const PRESS = {
 };
 const PRESS_BOTH = {
   display: 'inline-flex', 'align-items': 'center', 'justify-content': 'center', 'white-space': 'nowrap', gap: 'var(--base-space-px-8)',
-  border: 'var(--base-border-px-1) solid transparent',
+  border: 'var(--base-border-px-1) solid transparent', ...NO_WIDTH,
 };
 // How a selector says each state.
 const STATE = { hover: ':hover', focus: ':focus-visible', pressed: ':active', success: '[data-success]', disabled: ':where(:disabled)' };
@@ -157,6 +170,80 @@ test('a card that names glass itself is written as it was', () => {
   const from = withCards([text]);
   const css = blocks(write('Popover', { platform: 'mobile', from }).files['Popover.css']);
   holds(lines(css, '.caelos-mobile-popover'), { border: 'none', 'box-shadow': 'none', display: 'grid', 'flex-direction': undefined });
+});
+
+// ---------------------------------------------------------------- the width of the shell, in a real browser
+
+test('the box fills the space around it, stops at 780px and stays in the middle, and each line of a card wins', async (t) => {
+  const SIDE = 12;
+  const OWN = 24;
+  const SMALL = 'width: fit-content';
+  const cards = {
+    solid: {},
+    glass: { family: 'overlays' },
+    narrow: { line: 'max-width: "{base.size.px-460}"' },
+    margin: { line: `margin: "{base.space.px-${OWN}}"` },
+    left: { line: `margin-left: "{base.space.px-${OWN}}"` },
+    // A card with a width of its own does not fill its space, so it stands where the page or the card around it puts it.
+    small: { line: SMALL },
+    'column-end': { line: `${SMALL}, align-self: flex-end` },
+    'grid-end': { line: `${SMALL}, justify-self: end` },
+    full: { line: 'width: 100%' },
+    shaped: { line: 'margin: "{base.space.px-12}", width: { shape: width-capped, margin: "{base.space.px-24}", limit: "{base.size.px-780}" }' },
+  };
+  // Two cards that each hold one of these and say its place.
+  const holds = (name, held, says) => sample({ family: 'units', name, line: 'layerStyle: primitives.shared.layerStyles.plain, display: flex, flex-direction: column' })
+    .replace('accepts: [text]', `accepts: [component:patterns.shared.${held}]`)
+    .replace('    title: {}', `    title: { component: patterns.shared.${held}, ${says} }`);
+  const holders = { 'holds-solid': `margin-left: "{base.space.px-${OWN}}"`, 'holds-small': 'align-self: flex-end' };
+  const from = accepted([
+    ...Object.entries(cards).map(([name, says]) => sample({ name, ...says })),
+    ...Object.entries(holders).map(([name, says]) => holds(name, name.slice('holds-'.length), says)),
+  ]);
+
+  const box = (platform, name, id = name, part = '') => (
+    `<div id="${platform}-${id}" class="caelos-${platform}-${name} ${part}"><div class="caelos-${platform}-${name}__title">Saved</div></div>`);
+  const place = (style, ...inside) => `<div style="${style}; padding: 0 ${SIDE}px">${inside.join('')}</div>`;
+  const body = PLATFORMS.flatMap((platform) => [
+    ...['solid', 'glass', 'narrow', 'margin', 'left', 'small', 'full', 'shaped'].map((name) => place('display: block', box(platform, name))),
+    ...['solid', 'glass'].map((name) => place('display: flex', box(platform, name, `${name}-row`))),
+    place('display: flex', box(platform, 'small', 'row-first'), box(platform, 'small', 'row-second')),
+    place('display: flex; flex-direction: column', box(platform, 'column-end')),
+    place('display: grid', box(platform, 'grid-end')),
+    ...Object.keys(holders).map((name) => (
+      place('display: block', `<div class="caelos-${platform}-${name}">${box(platform, name.slice('holds-'.length), name, `caelos-${platform}-${name}__title`)}</div>`))),
+  ]).join('');
+  // The holders come first, so that they do not win by their place in the sheet.
+  const sheet = [...Object.keys(holders), ...Object.keys(cards)].flatMap((name) => PLATFORMS.map((platform) => sheetOf(name, platform, from))).join('\n');
+
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.setContent(`<!doctype html><style>${tokens}\n${sheet}\nbody { margin: 0 }</style>${body}`);
+  for (const [wide, high] of [[390, 844], [768, 1024], [1440, 900]]) {
+    await page.setViewportSize({ width: wide, height: high });
+    // Where each box starts, and how wide it is.
+    const found = Object.fromEntries(await page.$$eval('[id]', (all) => all.map((one) => {
+      const at = one.getBoundingClientRect();
+      return [one.id, [Math.round(at.left), Math.round(at.width)]];
+    })));
+    const space = wide - 2 * SIDE;
+    const fills = Math.min(space, 780);
+    const middle = (size) => [Math.round(SIDE + (space - size) / 2), size];
+    for (const platform of PLATFORMS) {
+      const [, words] = found[`${platform}-small`];
+      assert.ok(words < 150, `${platform} ${wide}: as small as its words, ${words}`);
+      const end = [wide - SIDE - words, words];
+      const wanted = {
+        solid: middle(fills), glass: middle(fills), 'solid-row': middle(fills), 'glass-row': middle(fills), narrow: middle(Math.min(space, 460)),
+        margin: [SIDE + OWN, fills], left: [SIDE + OWN, fills], 'holds-solid': [SIDE + OWN, fills],
+        small: [SIDE, words], 'row-first': [SIDE, words], 'row-second': [SIDE + words, words],
+        'column-end': end, 'grid-end': end, 'holds-small': end,
+        full: [SIDE, space], shaped: [2 * SIDE, Math.min(space - 2 * SIDE, 780)],
+      };
+      assert.deepEqual(Object.fromEntries(Object.keys(wanted).map((name) => [name, found[`${platform}-${name}`]])), wanted, `${platform} ${wide}`);
+    }
+  }
 });
 
 // ---------------------------------------------------------------- the shell under the states of a card
