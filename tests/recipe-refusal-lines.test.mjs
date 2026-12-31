@@ -386,7 +386,7 @@ test('a wrong line in the lists of exceptions and in the defaults is named', asy
     ['a scope exception with no reason', 'allowed.yaml', '- card: zz.scope', 'Each entry of "scopes" needs: card, property, link, reason.'],
     ['a value by hand with no reason', 'allowed.yaml', '- card: zz.hand', 'Each entry of "written-by-hand" needs: card, line, reason.'],
     ['a family with no reason', 'allowed.yaml', 'some: ""', 'zz.family: each value that no card uses needs a reason'],
-    ['a rule of the defaults with a wrong when', 'defaults.yaml', 'when: { platform: tv }', 'Rule "zz" does not say "when: { platform: mobile }"'],
+    ['a rule of the defaults with a wrong when', 'defaults.yaml', 'when: { platform: tv }', 'Rule "zz" does not ask only for the platform.'],
     ['a rule of the defaults on no line', 'defaults.yaml', 'zzline: 1', 'Rule "zz" changes "text zzline", which is not a line of the defaults.'],
   ]);
 });

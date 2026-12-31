@@ -83,7 +83,7 @@ for (const [name, from, to, ...expected] of [
   ['a misspelled part', 'contains: [icon, label,', 'contains: [icon, lable,', /Part "root" contains "lable", which is not a part\. Did you mean label\? Name parts of this card\./],
   ['a misspelled section', 'behavior:', 'behaviour:', /"behaviour" is not a line of "fixed"\. Did you mean behavior\?/],
   ['a look that does not exist', 'layerStyles.cloud-rest ', 'layerStyles.cloud-rust ', /There is no look or shared piece named "primitives\.shared\.layerStyles\.cloud-rust"\. Did you mean primitives\.shared\.layerStyles\.cloud-rest/],
-  ['a platform that does not exist', 'platform: shared', 'platform: tablet', /"tablet" is not a platform\. Write desktop, mobile or shared\. If you do not know which, ask Daniel/],
+  ['a platform that does not exist', 'platform: shared', 'platform: tablet', /"tablet" is not a platform\. Write one of: mobile, desktop, shared\. If you do not know which, ask Daniel/],
   ['a lifecycle that does not exist', /^lifecycle: \w+/m, 'lifecycle: banana', /"banana" is not a lifecycle\. Write draft or promoted\./],
   ['no platform', 'platform: shared\n', '', /The card has no "platform" line\. Add the "platform" line\./],
 ]) {

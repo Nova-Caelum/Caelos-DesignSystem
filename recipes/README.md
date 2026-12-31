@@ -15,11 +15,11 @@ One file is one component. These rules are the same for every card, so no card r
 ## The files of this folder
 - Each file is a card, a shared piece, `layerStyles.yaml`, a list or this file. A card has `fixed`, a piece has `styles`, and no file has both. Any other file, a folder and a symlink are refused.
 - The lists are `defaults.yaml`, `shapes.yaml`, `field-words.yaml`, `scopes.yaml`, `allowed.yaml`, `pieces.yaml`, `words.yaml`, `aria-names.yaml` and `css-properties.yaml`. All of them must be there. Each list is YAML in one layout: a comment at the top that says what the list is for and who can change it, then the entries under named headings. A list in any other file type is refused.
-- A card file is named after its `id`: `<id>.yaml`. No two cards, pieces or looks have the same `id`.
+- A card file is named after its `id`: `<id>.yaml`. An `id` has no spaces. No two cards, pieces or looks have the same `id`.
 - The first word of an `id` matches its `tier`: `primitives` 1, `controls` 2, `overlays` 3, `patterns` 4, `units` 5, `regions` 6.
 - YAML aliases and tags are refused. Write the value where it is used.
 - `pieces.yaml` names each line of the shared pieces, the looks and the defaults. When you add or remove such a line, change the list too: the line can change many cards.
-- `allowed.yaml` holds the exceptions, each with its reason: `owed` for links that point up a tier, `scopes` for values in a place that they are not made for, `written-by-hand` for typed values, and `families` for catalog values that no card uses. The first three can only get shorter.
+- `allowed.yaml` holds the exceptions, each with its reason: `owed` for links that point up a tier, `scopes` for values in a place that they are not made for, `written-by-hand` for typed values, and `families` for catalog values that no card uses. In a family that is listed there, each value is used by a card or has its reason. The first three can only get shorter.
 
 ## The lines of a card
 - A card has all of these lines: `id`, `isVariantOf`, `description`, `tier`, `platform`, `lifecycle`, `slots`, `props`, `examples` and `fixed`. It has no other line.
@@ -43,7 +43,7 @@ One file is one component. These rules are the same for every card, so no card r
 - `{aria-posinset}` and `{aria-setsize}` are numbers that the card counts by itself: this one, and how many there are.
 - `{host.name}` is a value that the app around the card supplies. `needs-from-host` lists them, with what our app gives today.
 - When a card says nothing about something, `defaults.yaml` decides. When that also says nothing, it is the normal CSS starting value, not the browser's own look for a button.
-- A line in `defaults.yaml` can have its own value for one platform. On that platform it beats the shared line.
+- A line in `defaults.yaml` can have its own value for one platform. On that platform it beats the shared line. A rule there asks only for the platform, and changes only lines that the defaults have.
 - The `platform` line of a card says `desktop`, `mobile` or `shared`. It never says `undecided`: if you do not know which, ask Daniel.
 - `tier` is where the component sits: 0 raw values, 1 primitives, 2 controls, 3 overlays, 4 patterns, 5 product units, 6 regions of the screen. A card links only to its own tier or lower.
 - When `layerStyle` names two looks, the second beats the first. The lines on the part itself beat both.
@@ -144,13 +144,13 @@ Each step beats the steps before it.
 - Looks and layout use CSS names. `accessibility` uses W3C ARIA names. Any name from those two lists is allowed.
 - A part name under `accessibility` means the words that the part shows now, in the copy that shows.
 - `role` says what the thing is. `button` is pressed, `switch` is on or off, `textbox` is a field that people type in. What a person types is not a slot. It belongs to the app.
-- Every other word must be in `words.yaml`, with the published format it comes from. When a new component needs a new name for a part or a prop, add the word there first. A word that no published format has needs Daniel's yes.
+- Every other word must be in `words.yaml`, with where it is used, its source (the published format it comes from) and its status: standard or ours. When a new component needs a new name for a part or a prop, add the word there first. A word that no published format has needs Daniel's yes.
 
 ## Behavior
 - `behavior` is plain sentences. Each one is under the name of a part, a prop or a word of `words.yaml`. They do not turn into code by script. An agent writes the code, and a test must check each sentence.
 
 ## Canon
-- `lifecycle: draft` means that the card is still in flux. `lifecycle: promoted` means that Daniel signed the component off. It is canon.
+- `lifecycle` is `draft` or `promoted`. `lifecycle: draft` means that the card is still in flux. `lifecycle: promoted` means that Daniel signed the component off. It is canon.
 - `token_catalog/signoffs.json` has one entry for each sign-off: the card, the platform, the date, Daniel's words, the agent, the session and the evidence. An entry never changes and never goes away.
 - An entry also has a fingerprint of all that the component is made of: its card, its code, its values and the parts inside it. When one of these changes, the component needs a new sign-off.
 
@@ -163,7 +163,7 @@ Most rules here come from CSS, W3C ARIA or Tokens Studio. These do not:
 - One plain word that fills a slot. In Tokens Studio you write the whole thing out.
 - A card can set the colour and strength of an icon inside it, and the text size of a menu row inside it. Tokens Studio lets it set only the place, the size, the props and the slots.
 - Every part starts on its own line, text too. In Tokens Studio, text runs on in the line.
-- The icon line is 1/12 of its frame. The catalog has two fixed line widths that give the same result at 20 and 24.
+- The icon line is 1/12 of its frame, and a card writes it as that share. The catalog has two fixed line widths that give the same result at 20 and 24. A card does not use them for the icon line, because they do not follow the size of the frame.
 - `behavior` is plain sentences. Daniel ruled this.
 - A CSS field holds a link, a shape block or a listed word, and the two lists are closed. See "What a CSS field holds".
 - `undecided` is for motion only, and `platform` does not take it. Daniel ruled this.

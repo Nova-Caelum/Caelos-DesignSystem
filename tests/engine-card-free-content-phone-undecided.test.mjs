@@ -179,7 +179,7 @@ test('a phone card that says its own size is not asked about the default', () =>
 });
 
 const RULE = 'when: { platform: mobile }, text: {';
-const WHEN = 'Rule "phone-text" does not say "when: { platform: mobile }" or "desktop". A rule of the defaults asks the platform, and nothing else.';
+const WHEN = 'Rule "phone-text" does not ask only for the platform. Write "when: { platform: ... }" with one of: mobile, desktop.';
 const unknownLine = (what) => `Rule "phone-text" changes "${what}", which is not a line of the defaults. Change only lines that the defaults have.`;
 for (const [name, before, after, expected] of [
   ['a condition that is not the platform', 'when: { platform: mobile }', 'when: { size: large }', WHEN],
