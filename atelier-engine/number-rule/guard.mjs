@@ -265,8 +265,9 @@ function* linksIn(node, keys = []) {
 }
 const cardPlatform = (file, data) => (file.endsWith('.yaml') && kindOf(path.basename(file), data) === 'card' ? data?.platform : undefined);
 
-// The new links to a number that waits, and those of a card to a token that does not serve it. A link is new when the base
-// does not have it in the same file, for the same platform of the card.
+// The new links to a number that waits, and those of a card to a token that does not serve it. On a card, a link is of today
+// when the base has it anywhere on the card, for the same platform. In every other file it has to be at the same place, or an
+// old token could move to a draft that its file links already.
 function judgeLinks({ context, tree, atBase, foundations, now, waiting }, refuse) {
   const files = [
     ...candidateFiles(context, 'recipes').filter((file) => file.endsWith('.yaml')).map((file) => ({
@@ -291,14 +292,15 @@ function judgeLinks({ context, tree, atBase, foundations, now, waiting }, refuse
   for (const { file, data, old, found } of files) {
     const platform = cardPlatform(file, data);
     const isWrong = (link) => PLATFORMS.includes(platform) && platformOf(foundations, link) !== undefined && !serves(platformOf(foundations, link), platform);
-    // Each link one time, where it is first.
+    const idOf = ({ link, keys }) => (platform ? link : JSON.stringify([keys, link]));
+    // Each one time, where it is first.
     const suspect = new Map();
-    for (const { link, keys } of found) if (!suspect.has(link) && (isWrong(link) || waitingBelow(link).length)) suspect.set(link, keys);
+    for (const one of found) if (!suspect.has(idOf(one)) && (isWrong(one.link) || waitingBelow(one.link).length)) suspect.set(idOf(one), one);
     // The base is read only where it matters.
     if (!suspect.size) continue;
     const before = atBase.has(file) ? old() : undefined;
-    if (cardPlatform(file, before) === platform) for (const { link } of linksIn(before)) suspect.delete(link);
-    for (const [link, keys] of suspect) {
+    if (cardPlatform(file, before) === platform) for (const one of linksIn(before)) suspect.delete(idOf(one));
+    for (const { link, keys } of suspect.values()) {
       for (const name of waitingBelow(link)) {
         const { text, platform: own } = now.get(name);
         refuse('waiting-link', file, keys, name, `It links ${link}${link === name ? '' : `, which stands for ${name}`} (${text}), and that number waits for Daniel's yes.`,

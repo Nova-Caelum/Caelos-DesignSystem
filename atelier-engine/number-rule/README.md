@@ -92,7 +92,7 @@ It judges only what differs from the base. It runs the rule again for each new l
 - `waiting-link`: a new link to a number that waits for his yes, in a card or in another catalog file, also through a token above it.
 - `wrong-platform`: a new link from a card to a token of the foundation that does not serve every platform of the card.
 
-A link is new when the base does not have it in the same file, for the same platform of the card.
+A link is new when the base does not have it. On a card that is the same link on the same card, for the same platform of the card. In every other file (the catalog, the looks, the pieces, the default values) it is the same link at the same place, so a token that links a draft and gets a new name is refused too.
 
 Exit 0 with one line that names the tokens that wait, or exit 1. With `--json` it prints `{ "refusals": [{ "code", "file", "line", "token", "say", "next" }], "waiting": ["<token>"] }`. When it cannot read something, `error` has the reason and the exit code is 1.
 
@@ -101,5 +101,4 @@ Exit 0 with one line that names the tokens that wait, or exit 1. With `--json` i
 - An agent types the words file. No check can know who typed it, or that it holds one sentence and not the whole message.
 - The check does not compare a line of the log with the card that it names.
 - A token that is taken out needs no line. In the next pull request no number is measured from it.
-- An old token of another catalog file can get a link to a number that waits, when that file links the number already.
 - Colours are not in the rule.

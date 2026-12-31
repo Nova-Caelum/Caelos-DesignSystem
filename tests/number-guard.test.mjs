@@ -543,8 +543,7 @@ test('the links of today stay, and the same link in another file or for another 
   const waits = (file) => ['waiting-link', file, 'base.radius.px-44'];
   const wrong = (file, token) => ['wrong-platform', file, token];
   kit.both('height: "{base.size.px-200}"', 'border-top-left-radius: "{base.radius.px-44}"');
-  kit.edit(CONTROLS, ({ controls: { shared } }) => { shared.field['min-height'].$value = '{base.radius.px-44}'; });
-  passes(kit, 'one more time in the same file');
+  passes(kit, 'one more time on the same card');
   kit.card('border-radius: "{controls.shared.field.corner}"');
   refuses(kit, [waits(CARD)], 'the token above is of today, and the link on the card is new');
   kit.reset();
@@ -556,6 +555,35 @@ test('the links of today stay, and the same link in another file or for another 
   kit.reset();
   kit.write('recipes/defaults.yaml', 'tier-2:\n  border-radius: "{base.radius.px-44}"\n');
   refuses(kit, [waits('recipes/defaults.yaml')], 'a default value goes to many cards');
+});
+
+test('in a file that is no card, a link to a draft is of today only at its own place', (t) => {
+  const kit = project(t);
+  const field = (change) => { kit.reset(); kit.edit(CONTROLS, ({ controls: { shared } }) => { change(shared.field); }); };
+  const waits = (file) => [['waiting-link', file, 'base.radius.px-44']];
+  // The line of the last key, in the block that starts with the first one.
+  const lineOf = (file, ...keys) => keys.reduce((at, key) => kit.text(file).split('\n').findIndex((line, index) => index >= at && line.trim().replaceAll('"', '').startsWith(`${key}:`)), 0) + 1;
+  // The file links the draft at `corner` already.
+  field((tokens) => { tokens['min-height'].$value = '{base.radius.px-44}'; });
+  assert.equal(refuses(kit, waits(CONTROLS), 'an old token that had an approved number')[0].line, lineOf(CONTROLS, 'min-height', '$value'));
+  field((tokens) => { tokens['min-height'].$value = '{base.radius.px-44}'; tokens.wide = { $value: '{base.radius.px-44}' }; });
+  assert.deepEqual(refuses(kit, [...waits(CONTROLS), ...waits(CONTROLS)], 'each place').map(({ line }) => line), [lineOf(CONTROLS, 'min-height', '$value'), lineOf(CONTROLS, 'wide', '$value')]);
+  field((tokens) => { tokens.edge = tokens.corner; delete tokens.corner; });
+  refuses(kit, waits(CONTROLS), 'a renamed token');
+  field((tokens) => { tokens.corner.$description = 'why'; tokens['min-height'].$value = '{base.size.px-200}'; tokens.first = { $value: '{base.radius.px-10}' }; });
+  passes(kit, 'what is around it changes');
+
+  const radius = (first, second) => `one:\n  border-radius: "{base.radius.${first}}"\ntwo:\n  border-radius: "{base.radius.${second}}"\n`;
+  const inside = (text) => `styles:\n${text.replaceAll(/^(?=.)/gm, '  ')}`;
+  for (const [file, text] of [['recipes/layerStyles.yaml', radius], ['recipes/defaults.yaml', radius], ['recipes/glass.yaml', (...names) => inside(radius(...names))]]) {
+    kit.reset();
+    kit.write(file, text('px-44', 'px-10'));
+    kit.land();
+    kit.write(file, `${text('px-44', 'px-10')}# a note\n`);
+    passes(kit, `${file}, the link of today`);
+    kit.write(file, text('px-44', 'px-44'));
+    assert.equal(refuses(kit, waits(file))[0].line, lineOf(file, 'two', 'border-radius'), file);
+  }
 });
 
 test('wrong-platform: a new link to a token that does not serve every platform of the card', (t) => {
@@ -670,6 +698,9 @@ test('check:catalog runs it after check:typed-values, and the catalog of this re
     for (const at of [kit.repo, kit.candidate]) { rmSync(path.join(at, folder), { recursive: true }); cpSync(path.join(root, folder), path.join(at, folder), { recursive: true }); }
   }
   kit.land();
+  passes(kit);
+  // The links of today to a draft stay when something else in their file changes.
+  kit.edit('token_catalog/01-primitives.tokens.json', ({ primitives }) => { primitives.$description = 'TEST'; });
   passes(kit);
   kit.edit(FOUNDATION, ({ base }) => { size(70)(base); });
   refuses(kit, [['no-log-line', FOUNDATION, 'base.size.px-70']]);
