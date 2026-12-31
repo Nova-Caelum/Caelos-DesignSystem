@@ -54,6 +54,27 @@ export function permissionWithDeny() {
   return files;
 }
 
+// The rule blocks of a style sheet: the conditions around it, the selector and its lines.
+export function blocks(css) {
+  const out = [];
+  const read = (text, around) => {
+    let index = 0;
+    while (index < text.length) {
+      const open = text.indexOf('{', index);
+      if (open < 0) return;
+      const head = text.slice(index, open).replace(/\/\*[\s\S]*?\*\//g, '').trim();
+      let close = open + 1;
+      for (let depth = 1; depth; close += 1) { if (text[close] === '{') depth += 1; if (text[close] === '}') depth -= 1; }
+      const body = text.slice(open + 1, close - 1);
+      if (head.startsWith('@')) read(body, [...around, head]);
+      else out.push({ around, selector: head, lines: Object.fromEntries(body.split(';\n').map((line) => line.trim()).filter(Boolean).map((line) => [line.slice(0, line.indexOf(':')), line.slice(line.indexOf(':') + 1).trim().replace(/;$/, '')])) });
+      index = close;
+    }
+  };
+  read(css, []);
+  return out;
+}
+
 export const cssOf = (files) => Object.entries(files).filter(([name]) => name.endsWith('.css')).map(([, text]) => text).join('\n');
 export const tokens = readFileSync(path.join(root, 'generated/tokens.css'), 'utf8');
 
