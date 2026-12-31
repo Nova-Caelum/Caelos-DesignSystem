@@ -146,10 +146,12 @@ styles:
   names(t, 'defaults.yaml', `text: { line-height: 1.5 }          # n
 surface: { border: none }
 spacing: { padding: 4px }          # n
+added: { height: 44px }          # n
 behavior:
   cursor: pointer on anything you can press
 rules:
   - { id: phone, when: { platform: mobile }, text: { font-size: 16px } }          # n
+  - { id: phone-added, when: { platform: mobile }, added: { height: 48px } }          # n
 `);
 });
 

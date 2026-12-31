@@ -408,6 +408,25 @@ for (const empty of ['[]', '""', '" "', '']) {
   });
 }
 
+// The groups of the defaults are no closed list. One that is added follows the rules of the first three.
+const ADDED = 'color: "{primitives.shared.typography.tone.default}"';
+for (const [name, group, rule, expected] of [
+  ['changes a line of an added group', ADDED, `added: { ${ADDED} }`, []],
+  ['changes a line that the added group does not have', ADDED, 'added: { gap: "{base.space.px-8}" }', ['defaults-rule-line']],
+  ['changes a group that is not there', ADDED, `other: { ${ADDED} }`, ['defaults-rule-line']],
+  ['changes the cursor, which is no CSS line', ADDED, 'behavior: { cursor: none }', ['defaults-rule-line']],
+  ['changes what a state means', ADDED, 'states: { hover: none }', ['defaults-rule-line']],
+  ['stands next to a look that is not there', 'layerStyle: primitives.shared.layerStyles.zzz', `text: { ${ADDED} }`, ['look-unknown']],
+]) {
+  test(`a rule of the defaults that ${name}: ${expected.join() || 'no finding'}`, () => {
+    const { findings: found } = damaged({
+      'defaults.yaml': [['\nstates:', `\nadded:\n  ${group}\nstates:`], ['\nmotion:', `\n  - { id: zz, when: { platform: mobile }, ${rule} }\nmotion:`]],
+      'pieces.yaml': [['  defaults:\n', `  defaults:\n    - "added > ${group.split(':')[0]}"\n`]],
+    });
+    assert.deepEqual(found.map((finding) => finding.rule), expected, JSON.stringify(found));
+  });
+}
+
 test('a list with an entry that is no name is named alone', () => {
   for (const [file, from, to] of [['css-properties.yaml', '  - align-content', '  - 7'], ['pieces.yaml', '    - "styles > isolation"', '    - [a]']]) {
     assert.deepEqual(damaged({ [file]: [[from, to]] }).findings.map((finding) => [finding.rule, finding.file]), [['list-entry', file]]);
