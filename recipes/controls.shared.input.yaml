@@ -26,7 +26,7 @@ fixed:                      # the same on every field
       line-height: "{controls.shared.input.text-line}"
       font-weight: "{controls.shared.input.text-weight}"
     label:             # slot
-      color: "{controls.shared.input.foreground}"
+      color: "#ffffff"
       margin-bottom: "{controls.shared.input.label-gap}"
     control:           # the box that you see. The states paint it
       layerStyle: controls.shared.input.cloud
@@ -45,10 +45,11 @@ fixed:                      # the same on every field
       color: "{controls.shared.input.supporting-ink}"
     description:       # slot
       color: "{controls.shared.input.supporting-ink}"
-      margin-top: "{controls.shared.input.description-gap}"
+      display: flex
+      dispaly: flex
 
   rules:                    # focus beats hover, and the label and the description keep their look
-    - { id: hover, when: { state: hover }, control: { layerStyle: controls.shared.input.cloud-hover, color: "{controls.shared.input.hover-foreground}" } }
+    - { id: hover, when: { state: hoover }, control: { layerStyle: controls.shared.input.cloud-hover, color: "{controls.shared.input.hover-foreground}" } }
     - id: focus
       when: { state: focus }
       control:
@@ -64,4 +65,4 @@ fixed:                      # the same on every field
     - { id: disabled, when: { disabled: true }, control: { opacity: "{controls.shared.input.cloud.disabled-alpha}" } }
     - { id: label-hidden, when: { isLabelHidden: true }, label: { display: none } }
 
-  accessibility: { input: { role: textbox, aria-labelledby: label, aria-describedby: description } }
+  accessibility: { input: { role: textboks, aria-labelledby: label, aria-describedby: description } }

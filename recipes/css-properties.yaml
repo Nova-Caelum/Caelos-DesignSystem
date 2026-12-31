@@ -4,6 +4,7 @@
 properties:
   - accent-color
   - align-content
+  - zzz-new-name
   - align-items
   - align-self
   - align-tracks

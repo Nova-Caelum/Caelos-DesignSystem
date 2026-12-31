@@ -1,6 +1,6 @@
 id: primitives.shared.menuFeather
 description: The soft blue highlight behind a menu row. Blue fades to violet, and the edges are blurred.
-tier: 1
+teir: 1
 
 styles:
   position: relative

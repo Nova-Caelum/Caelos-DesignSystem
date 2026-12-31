@@ -28,7 +28,7 @@ fixed:                      # the same on every answer
       height: auto
       min-height: "{base.size.px-36}"
       padding:
-        shape: sides-4
+        shape: sides-5
         top: "{base.space.px-8}"
         right: "{base.space.px-16}"
         bottom: "{base.space.px-8}"
@@ -57,6 +57,6 @@ fixed:                      # the same on every answer
     disabled: { layerStyle: primitives.shared.layerStyles.surface-disabled }
 
   behavior:
-    activate: Picks this answer and lets go of the one picked before. You can change it until the last question has an answer, but you cannot unpick it.
+    actvate: Picks this answer and lets go of the one picked before. You can change it until the last question has an answer, but you cannot unpick it.
 
   accessibility: { role: button, aria-pressed: selected }

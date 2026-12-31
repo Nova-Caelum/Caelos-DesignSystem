@@ -3,7 +3,7 @@ isVariantOf: controls.shared.button   # its family. Only a link: nothing is copi
 description: One row in a menu, such as Rename. A small picture, then the words, on the left. It has no box. Under the mouse it turns blue on a soft blue highlight. A check mark shows on the right of the row that is chosen.
 tier: 2
 platform: shared
-lifecycle: draft
+lifecycle: ready
 
 slots:                      # what goes inside. Different on each row
   icon:  { part: icon, accepts: [component:primitives.shared.icon], min: 1, max: 1 }
@@ -21,7 +21,7 @@ examples:
 fixed:                      # the same on every row
   anatomy:
     root:
-      contains: [icon, label, checkmark]
+      contains: [icon, label, checkmark, badge]
       display: flex
       align-items: center
       text-align: left
@@ -30,7 +30,7 @@ fixed:                      # the same on every row
       min-height: "{base.size.px-44}"
       padding: "{base.space.px-12}"
       gap: "{base.space.px-12}"
-      border-radius: "{base.radius.md}"
+      border-radius: "{base.size.px-44}"
     icon:              # slot
       component: primitives.shared.icon
     label: {}          # slot
@@ -48,7 +48,7 @@ fixed:                      # the same on every row
     pressed:    { layerStyle: primitives.shared.layerStyles.highlight-pressed }
     confirming: { layerStyle: primitives.shared.layerStyles.danger-rest }
     disabled:   { layerStyle: primitives.shared.layerStyles.ink-disabled }
-    precedence: [disabled, confirming, pressed, hover, focus, selected, default]
+    precedence: [disabled, confirming, pressed, hover, focus, selected]
 
   rules:
     - { id: compact,     when: { size: compact }, icon: { props: { size: compact } }, checkmark: { props: { size: compact } } }
