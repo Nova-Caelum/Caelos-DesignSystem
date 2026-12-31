@@ -81,5 +81,11 @@
     "sha256": "a5a80960d36ec3c856976a49858c127f9015f4f73d9a5471397939d52e533a78",
     "words": "Okay, I think this is good. [asked: six changed lines of the rule text; he wanted the platform names out of line 3] Yes, um, you have my yes on line three. [asked: line 3 without the platform names]",
     "date": "2026-12-31"
+  },
+  {
+    "file": "recipes/README.md",
+    "sha256": "229be91c33a9441d889b88d6b8ee8a8669b520f1e24ca22cca39880105dfca3b",
+    "words": "L-lock the final rule text = OK (Yes to this text)",
+    "date": "2026-12-31"
   }
 ]
