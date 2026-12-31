@@ -16,11 +16,11 @@ import { pathToFileURL } from 'node:url';
 import { cardAudit } from '../atelier-engine/lib/card-audit.mjs';
 import { writeIndex } from '../atelier-engine/lib/card-writer.mjs';
 import { serves } from '../atelier-engine/lib/catalog-platform.mjs';
+import { parseNotBuilt } from '../atelier-engine/lib/not-built.mjs';
 import { loadCatalog as loadCardCatalog, loadRecipes } from '../atelier-engine/lib/recipe.mjs';
 import { generateComponent, readCatalogDirectory } from '../atelier-engine/steps/openeasel-template.mjs';
 import { resolveControlCatalog } from '../src/tier-2/control-catalog.mjs';
 import { tokenName } from '../style-dictionary.config.mjs';
-import { parseNotBuilt } from './check-cards.mjs';
 
 const appExtension = 'app.caelos';
 const compareCodeUnits = (left, right) => left < right ? -1 : left > right ? 1 : 0;

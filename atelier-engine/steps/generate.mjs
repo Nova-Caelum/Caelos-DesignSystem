@@ -8,9 +8,9 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { allowancesFile } from '../../scripts/check-cards.mjs';
 import { shrinkKindBaseline } from '../../scripts/check-kinds.mjs';
 import { knownComponents, lacksYes } from '../lib/card-needs.mjs';
+import { allowancesFile } from '../lib/catalog-files.mjs';
 import { camel } from '../lib/card-parts.mjs';
 import { inWords, isLow } from '../lib/confirm.mjs';
 import { checkDrafts, openBrowser } from '../lib/draft-check.mjs';

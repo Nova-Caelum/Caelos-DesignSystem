@@ -15,10 +15,11 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
-import { parseNotBuilt } from '../../scripts/check-cards.mjs';
 import { readCatalog } from '../steps/openeasel-template.mjs';
 import { nameOf } from './card-parts.mjs';
+import { notBuiltFile } from './catalog-files.mjs';
 import { serves } from './catalog-platform.mjs';
+import { parseNotBuilt } from './not-built.mjs';
 import { hash } from './openeasel-hash.mjs';
 import { tokenName, trace } from './openeasel-lint.mjs';
 import { loadRecipes } from './recipe.mjs';
@@ -27,7 +28,7 @@ import { loadRecipes } from './recipe.mjs';
 const ts = createRequire(import.meta.url)('typescript');
 
 export const signoffsFile = 'token_catalog/signoffs.json';
-export const notBuiltFile = 'token_catalog/cards-not-built.json';
+export { notBuiltFile };
 // The folders of the repository that a fingerprint reads.
 export const componentFolders = ['recipes', 'token_catalog', 'generated/components', 'src'];
 

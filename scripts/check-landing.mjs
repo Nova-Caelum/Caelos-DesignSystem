@@ -23,8 +23,9 @@ import { serves } from '../atelier-engine/lib/catalog-platform.mjs';
 import { openBrowser, sheetOf, writtenByHand, wrongTop, wrongValues } from '../atelier-engine/lib/draft-check.mjs';
 import { loadRecipes } from '../atelier-engine/lib/recipe.mjs';
 import { readCatalog } from '../atelier-engine/steps/openeasel-template.mjs';
-import { allowancesFile, candidateFiles, missing, parseAllowances } from './check-cards.mjs';
-import { baseTree, createContext, guardBaseNone, options, readCandidateJson, treeFiles } from './check-recipes.mjs';
+import { missing, parseAllowances } from '../atelier-engine/card-format/base.mjs';
+import { allowancesFile } from '../atelier-engine/lib/catalog-files.mjs';
+import { baseTree, candidateFiles, createContext, guardBaseNone, options, readCandidateJson, treeFiles } from '../atelier-engine/lib/git-candidate.mjs';
 
 // Some folders of the repository at `tree`, as files in a temporary folder that `read` gets.
 export function withTree(tree, folders, context, read) {

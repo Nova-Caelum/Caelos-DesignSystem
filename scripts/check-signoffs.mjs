@@ -16,7 +16,7 @@ import { serves } from '../atelier-engine/lib/catalog-platform.mjs';
 import {
   changesSince, componentFolders, lastSignoffs, notBuiltFile, readComponents, signoffsFile,
 } from '../atelier-engine/lib/card-signoffs.mjs';
-import { candidateFiles } from './check-cards.mjs';
+import { candidateFiles } from '../atelier-engine/lib/git-candidate.mjs';
 import { withTree } from './check-landing.mjs';
 import { baseTree, createContext, guardBaseNone, object, options, readCandidateJson, readTreeJson, treeFiles, trustedRoot } from './check-recipes.mjs';
 
