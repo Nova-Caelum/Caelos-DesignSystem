@@ -1,4 +1,4 @@
-# The CSS names that a card takes for looks and layout. Read by atelier-engine/lib/recipe.mjs. (HARDENING TEST, DO NOT MERGE)
+# The CSS names that a card takes for looks and layout. Read by atelier-engine/lib/recipe.mjs.
 # To change a line, ask Daniel.
 
 properties:
