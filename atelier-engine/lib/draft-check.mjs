@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The card check for a drafted card. The model runs it while it writes, and the engine runs it on the answer:
 //   node atelier-engine/lib/draft-check.mjs <design system checkout> <integrate.json> <platform>
-// FORMAT is a message of the reader, a card that is not the one asked for, or a value that CSS does not have. RAW is a
+// FORMAT is a finding of the format check, a card that is not the one asked for, or a value that CSS does not have. RAW is a
 // design value written by hand. BUILD is why the writer or the strict audit does not build the card.
 import { cpSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { nextStep } from '../../scripts/check-cards.mjs';
+import { checkFormat } from '../card-format/index.mjs';
 import { cardAudit } from './card-audit.mjs';
 import { isMap } from './card-parts.mjs';
 import { writeCard } from './card-writer.mjs';
@@ -20,7 +20,12 @@ import { readCatalog } from '../steps/openeasel-template.mjs';
 
 export { writtenByHand };
 
-// What a refused card waits for, and the next step in plain words. The messages of the reader have their own table (STEPS).
+// The rules of the format check for a card that waits for another card, and for a word that is not in the list.
+const WAITS_FOR_CARD = new Set(['component-unknown', 'family-unknown']);
+const WAITS_FOR_WORD = new Set(['name-unknown', 'part-name-unknown', 'card-line-unknown', 'fixed-line-unknown', 'slot-line-unknown',
+  'prop-line-unknown', 'piece-line-unknown']);
+
+// What a card that the writer refuses waits for, and the next step in plain words.
 const REFUSED = [
   [/^(.*) is undecided\. Decide it, then build the card\.$/, 'decision', () => 'Decide this value'],
   [/^value \{([^}]+)\}: (?:draft|unverified-status|unknown-platform|platform-mismatch|conflicting-platform) on (\w+), at \{?([^}\s]+?)\}?\. /, 'approval',
@@ -44,8 +49,8 @@ function refusal(id, reason) {
   return { kind: 'BUILD', id, message: reason, next: 'Correct the card', waitsFor: 'correction', wrong: true };
 }
 
-// The lines at the top of a card that are not what they have to be: `asked` is { name: value }. The reader names a line
-// that is not there.
+// The lines at the top of a card that are not what they have to be: `asked` is { name: value }. The format check names a
+// line that is not there.
 export const wrongTop = (card, asked) => Object.entries(asked)
   .filter(([name, value]) => card[name] !== undefined && card[name] !== value)
   .map(([name, value]) => ({ message: `${name} is ${card[name]}, and it has to be ${value}`, next: `Write ${name}: ${value}` }));
@@ -69,14 +74,16 @@ export const wrongValues = async (browser, sheets, tokens) => (await droppedValu
     id, message: `${part}: ${property}: ${value} is not a value that CSS has`, next: 'Write a value that CSS has for this property',
   }));
 
-// The cards of `root` with `drafts` beside them. The reader sees a copy, so the checkout stays as it is.
+// The cards of `root` with `drafts` beside them, and what the format check finds in them. Both see a copy, so the
+// checkout stays as it is. A draft can leave a value open.
 function readWithDrafts(root, drafts) {
   const temporary = mkdtempSync(path.join(tmpdir(), 'caelos-drafts-'));
   try {
     const folder = path.join(temporary, 'recipes');
     cpSync(path.join(root, 'recipes'), folder, { recursive: true });
     for (const { id, card } of drafts) writeFileSync(path.join(folder, `${id}.yaml`), card);
-    return loadRecipes(folder, { catalog: loadCatalog(path.join(root, 'token_catalog')) });
+    const catalog = loadCatalog(path.join(root, 'token_catalog'));
+    return { findings: checkFormat(folder, { draft: true, catalog }), recipes: loadRecipes(folder, { catalog }) };
   } finally { rmSync(temporary, { recursive: true, force: true }); }
 }
 
@@ -88,19 +95,18 @@ export const openBrowser = () => createRequire(import.meta.url)('playwright').ch
 export async function checkDrafts({ root, platform, drafts, browser, beside = [] }) {
   const lines = [];
   const wrong = (kind, id, message, next, waitsFor = 'correction') => lines.push({ kind, id, message, next, waitsFor, wrong: true });
-  const recipes = readWithDrafts(root, drafts);
+  const { findings, recipes } = readWithDrafts(root, drafts);
   const mine = new Map(drafts.map(({ id }) => [`${id}.yaml`, id]));
-  for (const { file, message } of recipes.problems) {
+  for (const { rule, file, line, what, fix } of findings) {
     const id = mine.get(file) ?? `(${file || 'the whole folder'})`;
-    const other = beside.find((name) => message.replaceAll('"', '').endsWith(`no recipe named ${name}`) || message.includes(`accepts component:${name}, which`));
+    const other = WAITS_FOR_CARD.has(rule) && beside.find((name) => what.includes(`"${name}"`));
     if (other) {
-      if (!lines.some((line) => line.id === id && line.other === other)) {
+      if (!lines.some((said) => said.id === id && said.other === other)) {
         lines.push({ kind: 'BUILD', id, other, message: `it holds ${other}, which has no card yet`, next: `Land the card of ${other} first`, waitsFor: 'card', wrong: false });
       }
       continue;
     }
-    const next = nextStep(message, recipes).replace(/^\.\s*/, '') || 'Correct the card';
-    wrong('FORMAT', id, message.replace(`${id}: `, ''), next, /not a word in our list$/.test(message) ? 'word' : 'correction');
+    wrong('FORMAT', id, `line ${line}: ${what}`, fix, WAITS_FOR_WORD.has(rule) ? 'word' : 'correction');
   }
   const catalog = readCatalog(root);
   const audit = cardAudit({ root, catalog });

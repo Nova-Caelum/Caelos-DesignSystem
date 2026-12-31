@@ -8,8 +8,8 @@ import path from 'node:path';
 
 import { dropLaterCards, root } from './real-job.mjs';
 
-// Without the variables that point git at another repository.
-export const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
+// Without the variables that point git, or the checks, at another repository. The commit hook sets the second one.
+export const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_') && name !== 'CAELOS_CATALOG_GIT_ROOT'));
 
 export function run(command, args, cwd, env = cleanEnv) {
   const result = spawnSync(command, args, { cwd, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });

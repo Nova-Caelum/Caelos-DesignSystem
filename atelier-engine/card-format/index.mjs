@@ -10,6 +10,9 @@ import { checkDefaultsKinds, checkLookKinds, checkPieceKinds } from './kinds.mjs
 import { checkShapes } from './shapes.mjs';
 import { checkValues, LINK, rankOf, readScopes } from './values.mjs';
 
+export { readFacts } from './facts.mjs';
+export { findingLine } from './line.mjs';
+
 // How strong a finding is. It can be hidden only by a stronger one, so two findings never hide each other.
 const STRENGTH = new Map([
   // The line has to go, so nothing else about it or under it is a question.

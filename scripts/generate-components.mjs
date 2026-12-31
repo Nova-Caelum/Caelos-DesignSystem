@@ -13,6 +13,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { checkFormat, findingLine } from '../atelier-engine/card-format/index.mjs';
 import { cardAudit } from '../atelier-engine/lib/card-audit.mjs';
 import { writeIndex } from '../atelier-engine/lib/card-writer.mjs';
 import { serves } from '../atelier-engine/lib/catalog-platform.mjs';
@@ -268,11 +269,15 @@ async function buildCards({ catalog: directory }) {
   const built = { ids: new Set(), written: [], notBuilt: [], folders: new Map() };
   const folder = path.join(root, 'recipes');
   if (!existsSync(folder)) return built;
-  const recipes = loadRecipes(folder, { catalog: loadCardCatalog(directory) });
+  const cardCatalog = loadCardCatalog(directory);
+  const findings = checkFormat(folder, { catalog: cardCatalog });
+  const recipes = loadRecipes(folder, { catalog: cardCatalog });
   const listFile = path.join(directory, 'cards-not-built.json');
   const listName = path.relative(root, listFile);
   const listed = existsSync(listFile) ? parseNotBuilt(JSON.parse(await readFile(listFile, 'utf8')), listName) : new Map();
-  const problems = recipes.problems.map(({ file, message }) => `${path.join('recipes', file)}: ${message}`);
+  const problems = findings.map(findingLine);
+  // The writer reads what the reader read, so a file that only the reader cannot read stops the build too.
+  if (!problems.length) problems.push(...recipes.problems.map(({ file, message }) => `${path.join('recipes', file)}: ${message}`));
   const refused = new Map();
   if (!problems.length) {
     const catalog = readCatalogDirectory(directory);
