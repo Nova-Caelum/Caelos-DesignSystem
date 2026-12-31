@@ -113,10 +113,10 @@ test('BUILD: a number that needs a yes waits for approval, in one line that says
 
 test('RAW: a number that stops has the sentence of the worker, once', async () => {
   for (const [line, message] of [
-    ['gap: 1rem', `${LINE} gap 1rem stays typed: gap takes px here. Write it that way, then run this command again.`],
-    ['padding: 8px 12px', `${LINE} padding 8px 12px stays typed: it is not one single number, or it is a share of a size. Write it as a shape of recipes/shapes.yaml with one value in each slot, then run this command again.`],
-    ['padding: { shape: sides-2, block: 1rem, inline: 8px }', `${LINE} padding.block 1rem stays typed: padding.block takes px here. Write it that way, then run this command again.`],
-    ['margin-left: -8px', `${LINE} margin-left -8px stays typed: it is below zero, and a person decides about that. Ask Daniel.`],
+    ['gap: 1rem', `line 14: gap 1rem stays typed: gap takes px here. Write it that way, then run this command again.`],
+    ['padding: 8px 12px', `line 14: padding 8px 12px stays typed: it is not one single number, or it is a share of a size. Write it as a shape of recipes/shapes.yaml with one value in each slot, then run this command again.`],
+    ['padding: { shape: sides-2, block: 1rem, inline: 8px }', `line 14: padding.block 1rem stays typed: padding.block takes px here. Write it that way, then run this command again.`],
+    ['margin-left: -8px', `line 14: margin-left -8px stays typed: it is below zero, and a person decides about that. Ask Daniel.`],
   ]) {
     const { lines: said, builds, numbers } = await check(sized(line), desktop);
     assert.deepEqual(said.map(({ kind, message: text, wrong, waitsFor }) => [kind, text, wrong, waitsFor]), [['RAW', message, true, 'correction']]);
@@ -127,6 +127,19 @@ test('RAW: a number that stops has the sentence of the worker, once', async () =
   // Two faults on one line are two lines.
   const both = lines(await check(sized('gap: 1rem, place-items: center'), desktop), 'RAW');
   assert.equal(both.length, 2, both.join('\n'));
+});
+
+test('BUILD: a value that is left open where the writer does not look waits for a decision, because the commit hook refuses it', async () => {
+  const { text } = NOTICE_LINE;
+  for (const [card, place] of [
+    [`${text}  needs-from-host: { text-size: undecided }\n`, 'fixed > needs-from-host > text-size'],
+    [text.replace('title: Saved', 'title: undecided'), 'examples > default > title'],
+  ]) {
+    const { lines: said, builds } = await check({ ...sized('gap: 8px'), card }, desktop);
+    assert.deepEqual([said, builds], [[{ kind: 'BUILD', id: NOTICE_LINE.id, message: `${place} is undecided`, next: 'Decide this value', waitsFor: 'decision', wrong: false }], []]);
+  }
+  // Where the writer says it, it is said once.
+  assert.equal((await check(sized('gap: undecided'), desktop)).lines.length, 1);
 });
 
 test('a card that is no draft, or that is for the other platform, gets its FORMAT line and no number is placed', async () => {
@@ -269,7 +282,7 @@ test('as a command it prints the same lines, and its exit code says if something
     assert.match(told.stdout, new RegExp(`^NUMBER ${NOTICE_LINE.id}: ${LINE} gap 8\\.5px links .*\\nNUMBER ${NOTICE_LINE.id}: ${LINE} padding 35px gets the new token .*\\nOK ${NOTICE_LINE.id}: builds\\n$`));
     const stopped = run([sized('gap: 1rem')], 'desktop');
     assert.equal(stopped.status, 1);
-    assert.match(stopped.stdout, new RegExp(`^RAW ${NOTICE_LINE.id}: ${LINE} gap 1rem stays typed: `));
+    assert.match(stopped.stdout, new RegExp(`^RAW ${NOTICE_LINE.id}: line 14: gap 1rem stays typed: `));
     const bad = run([codex('popover')], 'mobile');
     assert.equal(bad.status, 1);
     assert.match(bad.stdout, /^BUILD overlays\.shared\.Popover: root: z-index is undecided\. Decide this value$/mu);

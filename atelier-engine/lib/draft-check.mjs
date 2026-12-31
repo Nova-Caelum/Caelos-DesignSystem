@@ -131,7 +131,7 @@ function placeDraft(folder, { id, card }, platform, by) {
 }
 
 // The cards of `root` with `drafts` beside them, their numbers in place, and what each check finds in them. All of it is in a
-// copy, so the checkout stays as it is. A draft can leave a value open.
+// copy, so the checkout stays as it is. A draft can leave a value open, and `leftOpen` are the ones that the commit hook refuses.
 function readWithDrafts(root, drafts, platform, by) {
   const temporary = mkdtempSync(path.join(tmpdir(), 'caelos-drafts-'));
   try {
@@ -142,6 +142,7 @@ function readWithDrafts(root, drafts, platform, by) {
     const catalog = loadCatalog(path.join(temporary, 'token_catalog'));
     return {
       placed, findings: checkFormat(folder, { draft: true, catalog }), typed: typedValues(folder, { catalog }),
+      leftOpen: checkFormat(folder, { catalog }).filter(({ rule }) => rule === 'undecided-outside-motion'),
       recipes: loadRecipes(folder, { catalog }), catalog: readCatalog(temporary),
     };
   } finally { rmSync(temporary, { recursive: true, force: true }); }
@@ -158,7 +159,7 @@ export const openBrowser = () => createRequire(import.meta.url)('playwright').ch
 export async function checkDrafts({ root, platform, drafts, browser, beside = [], session = 'draft-check' }) {
   const lines = [];
   const wrong = (kind, id, message, next, waitsFor = 'correction') => lines.push({ kind, id, message, next, waitsFor, wrong: true });
-  const { findings, typed, recipes, catalog, placed } = readWithDrafts(root, drafts, platform, { date: today(), agent: ENGINE, session });
+  const { findings, typed, leftOpen, recipes, catalog, placed } = readWithDrafts(root, drafts, platform, { date: today(), agent: ENGINE, session });
   const mine = new Map(drafts.map(({ id }) => [`${id}.yaml`, id]));
   const numbersOf = (id, wanted) => (placed.get(id)?.numbers ?? []).filter(({ decision }) => wanted(decision));
   const stopsOf = (id) => numbersOf(id, (decision) => decision === 'stop');
@@ -185,7 +186,7 @@ export async function checkDrafts({ root, platform, drafts, browser, beside = []
     for (const { message, next } of wrongTop(card, asked)) wrong('FORMAT', id, message, next);
     if (!placed.get(id)) continue;
     const stops = stopsOf(id);
-    for (const { say } of stops) wrong('RAW', id, say, STOP_NEXT);
+    for (const { file, line, say } of stops) wrong('RAW', id, `line ${line}: ${say.slice(`${file}:${line} `.length)}`, STOP_NEXT);
     // The value check that the commit hook runs. A value that is left open has its own line from the writer.
     const values = typed.filter(({ file }) => file === `${id}.yaml`);
     const format = findings.filter(({ file }) => file === `${id}.yaml`);
@@ -213,6 +214,12 @@ export async function checkDrafts({ root, platform, drafts, browser, beside = []
     // A number that waits for a yes has its line already.
     const waiting = numbersOf(id, (decision) => decision === 'draft' || decision === 'wait').map(({ token }) => `value {${token}}: `);
     lines.push(...reasons.filter((reason) => !waiting.some((start) => reason.startsWith(start))).map((reason) => refusal(id, reason)));
+    // The writer looks at the look of a card. A value that is open in another place, such as an example, waits too.
+    for (const { file, what } of leftOpen) {
+      const place = what.replace(/ is left open\.$/, '');
+      if (file !== `${id}.yaml` || reasons.some((reason) => reason.includes(`: ${place.split(' > ').at(-1)} is undecided`))) continue;
+      lines.push({ kind: 'BUILD', id, message: `${place} is undecided`, next: 'Decide this value', waitsFor: 'decision', wrong: false });
+    }
     if (status === 'clean') builds.push(id);
     try {
       const sheet = sheetOf(card, { recipes, platform, audit });

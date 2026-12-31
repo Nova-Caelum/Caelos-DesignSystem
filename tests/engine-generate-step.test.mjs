@@ -53,11 +53,11 @@ function job(t, answers, { platform = 'desktop', rows = answers.map(({ id }) => 
   write(folder, 'integrate.json', { jobId: 'generate-fixture', platform, rows: answers.map((answer) => ({ gaps: [], confidence: sure(), ...answer })) });
   return folder;
 }
-const generate = (clone, folder) => spawnSync(process.execPath, [path.join(clone, 'atelier-engine/steps/generate.mjs'), 'generate', '--job', folder], {
-  cwd: clone, env: cleanEnv, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
+const generate = (clone, folder, env = cleanEnv) => spawnSync(process.execPath, [path.join(clone, 'atelier-engine/steps/generate.mjs'), 'generate', '--job', folder], {
+  cwd: clone, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
 });
-function made(clone, folder) {
-  const { status, stdout, stderr } = generate(clone, folder);
+function made(clone, folder, env) {
+  const { status, stdout, stderr } = generate(clone, folder, env);
   assert.equal(status, 0, stdout + stderr);
   return read(folder, 'generated-components.json');
 }
@@ -112,12 +112,16 @@ test('a number near a token lands as its link, and the catalog and the log stay 
   assert.equal(run('git', ['status', '--porcelain'], clone), '');
 });
 
-test('a number that becomes a token lands with it and with its line of the log, in one commit that the full catalog check accepts', (t) => {
-  const { clone } = cloneRepository(t);
+test('a new component with a number that becomes a token lands in one whole commit: the hook lets it pass, and so does the full catalog check', (t) => {
+  const { clone, parent } = cloneRepository(t);
+  run('npm', ['run', 'hooks'], clone);
   const base = run('git', ['rev-parse', 'HEAD'], clone);
   const old = logOf(clone);
+  const yes = allowed(clone);
   const folder = job(t, [sized('gap: 35px')]);
-  const first = made(clone, folder);
+  const trace = path.join(parent, 'git-trace.txt');
+  const first = made(clone, folder, { ...cleanEnv, GIT_TRACE: trace });
+  assert.match(readFileSync(trace, 'utf8'), /run_command: .*\.husky\/_\/pre-commit/u, 'the hook of the repository checks the commit of the job');
   const added = [{ id: NOTICE.id, field: 'gap', typed: '35px', decision: 'add', token: 'base.space.px-35', nearest: 'base.space.px-30', distance: 14.29 }];
   assert.deepEqual([first.landed.map(({ id }) => id), first.drafts, first.numbers], [[NOTICE.id], [], added]);
   assert.equal(textIn(clone, `recipes/${NOTICE.id}.yaml`), sized('gap: "{base.space.px-35}"').card);
@@ -130,10 +134,15 @@ test('a number that becomes a token lands with it and with its line of the log, 
   assert.equal(run('git', ['status', '--porcelain'], clone), '');
   assert.equal(run('git', ['rev-parse', 'HEAD~1'], clone), base);
   const changed = run('git', ['show', '--format=', '--name-only', 'HEAD'], clone).split('\n');
-  for (const file of [`recipes/${NOTICE.id}.yaml`, FOUNDATION, LOG, 'generated/tokens.css']) assert.ok(changed.includes(file), `${file} is not in ${changed}`);
+  for (const file of [`recipes/${NOTICE.id}.yaml`, FOUNDATION, LOG, `token_catalog/${ALLOWANCES}`, 'token_catalog/versions.lock.json', 'generated/tokens.css']) {
+    assert.ok(changed.includes(file), `${file} is not in ${changed}`);
+  }
+  assert.deepEqual(allowed(clone), [...yes, { component: NOTICE.id, words: `new:${NOTICE.id}`, date: '2026-12-25' }], 'the yes for the component is in the same commit');
   run('npm', ['run', 'check:catalog', '--', '--base', base], clone, { ...cleanEnv, CAELOS_CHECK_ENGINE_SKIP: 'this check runs inside the engine tests' });
 
-  // A second run changes nothing, and it still says which token this job added.
+  // One more build changes no file. A second run changes nothing, and it still says which token this job added.
+  run('npm', ['run', 'build:all'], clone);
+  assert.equal(run('git', ['status', '--porcelain'], clone), '');
   const landed = state(clone);
   assert.deepEqual(made(clone, folder), first);
   assert.deepEqual(state(clone), landed);
@@ -151,13 +160,24 @@ test('the second card of a job links the token that the first one added', (t) =>
   assert.equal(logOf(clone).length, old + 1);
 });
 
+test('two cards of a job with the same new number give one token and one line of the log', (t) => {
+  const { clone } = cloneRepository(t);
+  const old = logOf(clone).length;
+  const note = { ...NOTE, card: NOTE.card.replace('padding: "{base.space.px-8}"', 'padding: 35px') };
+  const { landed, numbers } = made(clone, job(t, [note, sized('gap: 35px')]));
+  assert.deepEqual(landed.map(({ id }) => id), [NOTICE.id, NOTE.id]);
+  assert.deepEqual(numbers.map(({ id, decision, token }) => [id, decision, token]), [[NOTICE.id, 'add', 'base.space.px-35']]);
+  assert.equal(logOf(clone).length, old + 1);
+  for (const { id } of landed) assert.match(textIn(clone, `recipes/${id}.yaml`), /"\{base\.space\.px-35\}"/u);
+});
+
 test('a number that needs a yes, or that stops, keeps its card a draft with the number as it was typed, and no byte changes', (t) => {
   const before = state(still());
   for (const [line, waitsFor, message] of [
     ['line-height: 30px', 'approval', /^line 14: line-height 30px links base\.type\.line\.px-30, .* is for mobile only until Daniel opens it$/u],
     ['gap: 60px', 'approval', /^line 14: gap 60px is 50% away from base\.space\.px-30, so it becomes the token base\.space\.px-60 only with Daniel's yes$/u],
     ['border-radius: 44px', 'approval', /^line 14: border-radius 44px links base\.radius\.px-44, .* waits for Daniel's yes$/u],
-    ['gap: 1rem', 'correction', /gap 1rem stays typed: gap takes px here/u],
+    ['gap: 1rem', 'correction', /^line 14: gap 1rem stays typed: gap takes px here/u],
   ]) {
     const folder = job(t, [sized(line)]);
     const { landed, drafts, numbers } = made(still(), folder);
@@ -242,7 +262,7 @@ test('what Codex wrote in the probe stays a draft, with each value and each beha
   assert.deepEqual(landed, []);
   const [popover, tab] = drafts;
   // One value of this card is a sum that no shape is written for, so the model corrects that one.
-  assert.deepEqual(popover.reasons.filter(({ waitsFor }) => waitsFor === 'correction').map(({ message }) => /:25 top calc\(.+ stays typed: /u.test(message)), [true]);
+  assert.deepEqual(popover.reasons.filter(({ waitsFor }) => waitsFor === 'correction').map(({ message }) => /^line 25: top calc\(.+ stays typed: /u.test(message)), [true]);
   assert.deepEqual(popover.reasons.filter(({ waitsFor }) => waitsFor === 'decision').map(({ message, waitsFor, shown }) => [message, waitsFor, shown]), [
     ['root: z-index is undecided', 'decision', '40'], ['root: width is undecided', 'decision', 'min(280px, calc(100vw - 24px))']]);
   assert.ok(tab.reasons.some(({ message, shown }) => message === 'rule selected: root: box-shadow is undecided' && shown.startsWith('inset 0 0 0')));

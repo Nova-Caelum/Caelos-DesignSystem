@@ -103,7 +103,7 @@ test('a card with a typed value that stays after the second call is kept, so Gen
   ok(integrate());
   const calls = model.calls();
   assert.equal(calls.length, 2);
-  assert.match(calls[1].correct, /^- RAW overlays\.shared\.Popover: \S+ gap 1rem stays typed: gap takes px here/mu);
+  assert.match(calls[1].correct, /^- RAW overlays\.shared\.Popover: line \d+: gap 1rem stays typed: gap takes px here/mu);
   assert.deepEqual(rows().get(POPOVER), { id: POPOVER, card: typed.card, gaps: [], confidence: sure() });
 });
 
