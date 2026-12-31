@@ -71,10 +71,11 @@ export function writeCss(model) {
   // ---- the sheet: rule blocks in order. Neighbours with the same selector are one block.
   const sheet = [];
   const put = (selector, line, around = []) => {
+    // `selector` is one selector or a list of them. A layer goes on each one.
     // An open line counts also when a later line beats it.
     if (/\bundecided\b/.test(line.value)) model.sayOpen(line.from, [...(line.around ?? []), line.layer, line.name].filter(Boolean).join(' '));
     const where = [...around, ...(line.around ?? [])];
-    const whole = selector + (line.layer ?? '');
+    const whole = [selector].flat().map((one) => one + (line.layer ?? '')).join(',\n');
     let block = sheet.at(-1);
     if (!block || block.selector !== whole || block.around.join() !== where.join()) {
       block = { selector: whole, around: where, lines: new Map() };
@@ -178,13 +179,17 @@ export function writeCss(model) {
     put(select(part), kind === 'input' ? written('cursor', 'auto') : cursor());
     put(`${select(part)}:where(:disabled)`, cursor('disabled'));
   }
-  const everyPart = own.map((part) => select(part)).join(',\n');
-  for (const [name, value] of Object.entries({ ...defaults.surface, ...defaults.spacing })) put(everyPart, written(name, value));
-  for (const [name, value] of Object.entries(defaults.text)) put(select(root), written(name, value));
+  const everyPart = own.map((part) => select(part));
+  // Each group on its own: two groups can have a block with the same name.
+  const linesOf = (...groups) => groups.flatMap((group) => [...lines(group ?? {}, 'defaults')]);
+  const boxLines = linesOf(defaults.surface, defaults.spacing);
+  const textLines = linesOf(defaults.text);
+  for (const line of boxLines) put(everyPart, line);
+  for (const line of textLines) put(select(root), line);
   // The look of a card that names none is a default too, with the looks of its states. So each line of the card beats it.
   const lookLines = model.look.groups.flatMap((group) => [...lines(group, 'defaults')]);
   for (const line of lookLines) put(select(root), line);
-  const defaultLines = [...Object.entries({ ...defaults.text, ...defaults.surface, ...defaults.spacing }).map((line) => written(...line)), ...lookLines];
+  const defaultLines = [...textLines, ...boxLines, ...lookLines];
   putStates(model.look.states, defaultLines);
   for (const part of parts.values()) for (const line of lines(part.object, place(part.name))) put(select(part), line);
 
