@@ -12,7 +12,7 @@ import { createContext, git, options } from './git-candidate.mjs';
 const script = (name) => fileURLToPath(new URL(`../../scripts/${name}`, import.meta.url));
 // `kind` is the name in the record. `closing` is the last line of a red check, which is not a fault.
 const CHECKS = [
-  { name: 'check:cards', kind: 'format', script: script('check-cards.mjs'), closing: /^The rules are in recipes\/README\.md\.$/ },
+  { name: 'check:recipe-cards', kind: 'format', script: script('check-recipe-cards.mjs'), closing: /^The rules are in recipes\/README\.md\.$/ },
   { name: 'check:typed-values', kind: 'value', script: script('check-typed-values.mjs'), closing: /^\d+ typed values or faults\. / },
 ];
 const shared = ['--base', '--candidate', '--git-root'];

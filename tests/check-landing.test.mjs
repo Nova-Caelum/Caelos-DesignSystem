@@ -182,7 +182,8 @@ test('a card that cannot be written is refused, because its values cannot be tes
 test('a card that cannot be read is no pass', () => {
   const { status, text } = check(candidate({ ...card('gapp: 0'), ...yes() }));
   assert.equal(status, 1, text);
-  assert.match(text, /cannot be read\. Run npm run check:cards/);
+  assert.match(text, /Run npm run check:recipe-cards/);
+  assert.match(text, /^recipes\/patterns\.shared\.TryPanel\.yaml:\d+: "gapp" is not a CSS name\./m);
 });
 
 // ---------------------------------------------------------------- design values written by hand
@@ -261,12 +262,19 @@ test('a new card is a draft, and a card that was there can be promoted', () => {
 });
 
 test('the tier of a new card is the one that its id says', () => {
-  refused({ ...card(GOOD, { tier: 6 }), ...yes() }, `recipes/${ID}.yaml: tier is 6, and it has to be 4. Write tier: 4.`);
+  // The format check refuses it first, at the line of the tier.
+  const { status, text } = check(candidate({ ...card(GOOD, { tier: 6 }), ...yes() }));
+  assert.equal(status, 1, text);
+  assert.match(text, /^recipes\/patterns\.shared\.TryPanel\.yaml:4: The id starts with "patterns", and the tier is 6\./m);
 });
 
 test('the id of a new card has three parts, and its family is in the design system', () => {
   const said = (id, wrong) => new RegExp(`^recipes/${id}\\.yaml: ${id} is no id for a new component: ${wrong}.*\\. Give it an id with three parts`);
-  for (const [id, wrong] of [['TryPanel', 'it needs a full id, with three parts'], ['patterns.web.TryPanel', 'there is no patterns\\.web in the design system; it has ']]) {
+  // An id whose first word is no tier is refused by the format check, before this rule is asked.
+  const bare = check(candidate({ 'recipes/TryPanel.yaml': panel(GOOD, { id: 'TryPanel' }), ...yes([{ ...YES[0], component: 'TryPanel' }]) }));
+  assert.equal(bare.status, 1, bare.text);
+  assert.match(bare.text, /^recipes\/TryPanel\.yaml:4: The id starts with "TryPanel", and the tier is 4\./m);
+  for (const [id, wrong] of [['patterns.web.TryPanel', 'there is no patterns\\.web in the design system; it has ']]) {
     const { status, text } = check(candidate({ [`recipes/${id}.yaml`]: panel(GOOD, { id }), ...yes([{ ...YES[0], component: id }]) }));
     assert.equal(status, 1, text);
     assert.equal(linesAbout(text).length, 1, text);
@@ -275,11 +283,11 @@ test('the id of a new card has three parts, and its family is in the design syst
 });
 
 test('each card has a platform, because a card without one is not tested', () => {
-  // The reader refuses `undecided` (check:cards says to ask Daniel), so this check reads no such card.
+  // The reader refuses `undecided` (check:recipe-cards says to ask Daniel), so this check reads no such card.
   const unread = (files) => {
     const { status, text } = check(candidate(files));
     assert.equal(status, 1, text);
-    assert.match(text, /a card or the catalog cannot be read\. Run npm run check:cards/);
+    assert.match(text, /Run npm run check:recipe-cards/);
   };
   unread({ ...card('color: any', { platform: 'undecided' }), ...yes() });
   // A card that the base has, and that no other card uses.

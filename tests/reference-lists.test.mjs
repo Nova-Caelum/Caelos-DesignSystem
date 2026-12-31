@@ -7,10 +7,10 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { LISTS } from '../atelier-engine/lib/recipe.mjs';
+import { LISTS } from '../atelier-engine/lib/recipe-data.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const checker = path.join(root, 'scripts/check-cards.mjs');
+const checker = path.join(root, 'scripts/check-recipe-cards.mjs');
 const HEADER = '# For a test. Daniel changes this list.\n';
 
 function repository(t) {
@@ -46,9 +46,9 @@ test('each YAML list needs the comment at the top, the name of who can change it
     repo.write(name, bare);
     refuses(repo, `recipes/${name}:1: `, 'does not start with a comment');
     repo.write(name, `# A list.\n\n${bare}`);
-    refuses(repo, `recipes/${name}:1: `, 'does not say who can change the list');
+    refuses(repo, `recipes/${name}:1: `, 'does not say who can change it');
     repo.write(name, `${HEADER}- one\n- two\n`);
-    refuses(repo, `recipes/${name}:1: `, 'the entries are not under named headings');
+    refuses(repo, `recipes/${name}:1: `, 'under named headings');
   }
 });
 
@@ -58,15 +58,15 @@ test('a new list in another file type is refused, and so is a YAML list that the
   repo.write('units.txt', 'px\n');
   repo.write('fonts.yaml', `${HEADER}fonts: [Geist]\n`);
   repo.write('tones.yaml', `${HEADER}quiet: { strength: low }\n`);
-  for (const name of ['colours.csv', 'units.txt']) refuses(repo, `recipes/${name}:1: `, 'a list is YAML too');
-  for (const name of ['fonts.yaml', 'tones.yaml']) refuses(repo, `recipes/${name}:1: `, 'A new list needs its name in LISTS');
+  for (const name of ['colours.csv', 'units.txt']) refuses(repo, `recipes/${name}:1: `, 'it is not part of the recipe format');
+  for (const name of ['fonts.yaml', 'tones.yaml']) refuses(repo, `recipes/${name}:1: `, 'This file is no card, no shared piece and no list.');
 });
 
 test('a file of looks that is empty, or that holds a line and no look, is named', (t) => {
   const repo = repository(t);
   for (const text of ['', '# Nothing yet.\n', 'ink-rest: 3\n']) {
     repo.write('layerStyles.yaml', text);
-    refuses(repo, 'recipes/layerStyles.yaml:1: ', 'no id.');
+    refuses(repo, 'recipes/layerStyles.yaml:', text.startsWith('ink') ? 'another kind belongs here.' : 'This file is no card, no shared piece and no list.');
   }
 });
 
@@ -78,7 +78,7 @@ test('a word says where it is used, its source and its status, so that a word of
     '{ where: part, source: x, status: [ours] }', '{ where: part, source: x, status: "" }', '{ where: part, source: x, status: standard, note: ours }',
     '{ where: part, source: x, status: our own }', '']) {
     repo.write('words.yaml', `${before}  zzword: ${about}\n`);
-    refuses(repo, `recipes/words.yaml:${line}: `, 'zzword: write the entry as');
+    refuses(repo, `recipes/words.yaml:${line}: `, 'zzword');
   }
 });
 

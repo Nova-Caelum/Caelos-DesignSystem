@@ -1,4 +1,4 @@
-# The words for parts, slots, props, states and the other lines of a card. Read by atelier-engine/lib/recipe.mjs.
+# The words for parts, slots, props, states and the other lines of a card. Read by atelier-engine/card-format/.
 # Each word says where it is used, the published format that it comes from, and if it is standard.
 # Anyone can add a word that a published format has. A word of our own (status: ours) needs Daniel's yes.
 

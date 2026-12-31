@@ -1,9 +1,11 @@
-// A card that is not in the repo, next to the real ones: the reader sees a copy of the folder with the card in it.
+// A card that is not in the repo, next to the real ones: the reader sees a copy of the folder with the card in it, and
+// `findings` is what the format check says of that copy.
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { loadRecipes } from '../../atelier-engine/lib/recipe.mjs';
+import { formatFindings } from './format-findings.mjs';
 import { recipes, root } from './written-cards.mjs';
 
 // `cards` are texts. `change` gives a file of the format a new text: { 'defaults.yaml': (text) => text }.
@@ -13,7 +15,7 @@ export function withCards(cards, { change = {} } = {}) {
     cpSync(path.join(root, 'recipes'), copy, { recursive: true });
     for (const text of cards) writeFileSync(path.join(copy, `${/^id: (.+)$/m.exec(text)[1]}.yaml`), text);
     for (const [name, make] of Object.entries(change)) writeFileSync(path.join(copy, name), make(readFileSync(path.join(copy, name), 'utf8')));
-    return loadRecipes(copy, { catalog: recipes.catalog });
+    return { ...loadRecipes(copy, { catalog: recipes.catalog }), findings: formatFindings(copy, recipes.catalog) };
   } finally { rmSync(copy, { recursive: true }); }
 }
 

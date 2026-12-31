@@ -21,10 +21,12 @@ import { cardAudit } from '../atelier-engine/lib/card-audit.mjs';
 import { knownComponents, lacksYes, tierOf, wrongNewId } from '../atelier-engine/lib/card-needs.mjs';
 import { serves } from '../atelier-engine/lib/catalog-platform.mjs';
 import { openBrowser, sheetOf, writtenByHand, wrongTop, wrongValues } from '../atelier-engine/lib/draft-check.mjs';
-import { loadRecipes } from '../atelier-engine/lib/recipe.mjs';
+import { loadCatalog, loadRecipes } from '../atelier-engine/lib/recipe.mjs';
 import { readCatalog } from '../atelier-engine/steps/openeasel-template.mjs';
-import { allowancesFile, candidateFiles, missing, parseAllowances } from './check-cards.mjs';
-import { baseTree, createContext, guardBaseNone, options, readCandidateJson, treeFiles } from './check-recipes.mjs';
+import { missing, parseAllowances } from '../atelier-engine/card-format/base.mjs';
+import { checkFormat, findingLine, readFacts } from '../atelier-engine/card-format/index.mjs';
+import { allowancesFile } from '../atelier-engine/lib/catalog-files.mjs';
+import { baseTree, candidateFiles, createContext, guardBaseNone, options, readCandidateJson, treeFiles } from '../atelier-engine/lib/git-candidate.mjs';
 
 // Some folders of the repository at `tree`, as files in a temporary folder that `read` gets.
 export function withTree(tree, folders, context, read) {
@@ -43,8 +45,15 @@ export async function checkLanding(values) {
   guardBaseNone(values);
   const context = createContext(values);
   if (!candidateFiles(context, 'recipes').length) return { errors: [], cards: 0, sheets: 0 };
-  const recipes = loadRecipes(path.join(context.candidate, 'recipes'));
-  if (recipes.problems.length) throw new Error('a card or the catalog cannot be read. Run npm run check:cards, and correct what it names');
+  const folder = path.join(context.candidate, 'recipes');
+  const catalog = loadCatalog(path.join(context.candidate, 'token_catalog'));
+  const recipes = loadRecipes(folder, { catalog });
+  const findings = checkFormat(folder, { catalog });
+  // What only the reader cannot read is refused too: nothing below would see that file.
+  if (findings.length || recipes.problems.length) {
+    const lines = findings.length ? findings.map(findingLine) : recipes.problems.map(({ file, message }) => `recipes/${file}: ${message}`);
+    throw new Error(`the card check refuses a card or the catalog. Run npm run check:recipe-cards, and correct what it names:\n${lines.join('\n')}`);
+  }
   const errors = [];
   const say = (id, message, next) => errors.push(`recipes/${recipes.files.get(id)}: ${message}. ${next}.`);
 
@@ -67,7 +76,7 @@ export async function checkLanding(values) {
     }
   }
 
-  const { byHand } = recipes.context;
+  const { byHand } = readFacts(folder);
   for (const id of new Set([...recipes.lib.keys(), ...byHand.keys()])) {
     // One file can hold many shared looks, so a line of a look starts with its name.
     const lines = [...writtenByHand(recipes.lib.get(id) ?? {}, recipes.cards.has(id) ? [] : [id])];

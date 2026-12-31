@@ -66,7 +66,7 @@ test('a first platform statement, on a value or its entry, does not require kind
   passes(run());
 });
 
-// An older record has no kind and no card. A check refuses a new kind on it (check:cards: "new fields of an older recipe format").
+// An older record has no kind and no card. A check refuses a new kind on it (check:recipe-cards: "new fields of an older recipe format").
 // So a token inside it must be free to change. The recipe record itself is not: see the tests below.
 test('a changed value in an older record with no kind and no card does not require kind', (t) => {
   const { change, run } = fixture(t, {});

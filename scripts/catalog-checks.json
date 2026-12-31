@@ -2,7 +2,7 @@
   "$comment": "The checks of npm run check:catalog, in the order in which they run. scripts/run-checks.mjs reads this file from its own checkout, so on GitHub the list of main judges a pull request. An entry is an npm script (npm) or the tier drift script (tierDrift); options are the extra options that only this check gets.",
   "checks": [
     { "tierDrift": "scripts/check-tier-drift.cjs" },
-    { "npm": "check:cards" },
+    { "npm": "check:recipe-cards" },
     { "npm": "check:typed-values" },
     { "npm": "check:landing" },
     { "npm": "check:recipes", "options": ["--paired"] },

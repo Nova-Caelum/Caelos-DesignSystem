@@ -10,7 +10,7 @@ import { DECIDED, PANEL, POPOVER, withCards } from './helpers/new-card.mjs';
 import { accepting, audit, cardNamed, diagnostics, exampleJsx, folder, html, recipes, root, write, writeAll } from './helpers/written-cards.mjs';
 
 const PLATFORMS = ['desktop', 'mobile'];
-const messages = (from) => from.problems.map(({ message }) => message);
+const messages = (from) => from.findings.map(({ message }) => message);
 // A card with some lines changed. Each line must be there.
 const swap = (text, ...pairs) => {
   for (let at = 0; at < pairs.length; at += 2) {
@@ -26,7 +26,7 @@ const BODY = 'body: { part: body, accepts: [free-content], max: 1 }';
 
 test('a slot that takes free content: read, written, typed as whatever React draws, and drawn as it comes', async () => {
   const from = withCards([PANEL]);
-  assert.deepEqual(from.problems, []);
+  assert.deepEqual(from.findings, []);
   for (const platform of PLATFORMS) {
     const { files, results } = writeAll(platform, { from });
     assert.deepEqual(results.find(({ name }) => name === 'Panel').reasons ?? [], []);
@@ -48,7 +48,7 @@ test('no content, no part: what React draws nothing for is no content, and the n
 
 test('free content with no max: one copy of the part for each thing, and the first copy is still the first', async () => {
   const from = withCards([DECIDED]);
-  assert.deepEqual(from.problems, []);
+  assert.deepEqual(from.findings, []);
   const { files, results } = writeAll('mobile', { from });
   const popover = results.find(({ name }) => name === 'Popover');
   assert.deepEqual(popover.reasons ?? [], []);
@@ -83,7 +83,7 @@ fixed:
 
 test('a card that holds a card with a slot for free content: its own words, or what the app gives', async () => {
   const from = withCards([PANEL, HOLDER]);
-  assert.deepEqual(from.problems, []);
+  assert.deepEqual(from.findings, []);
   const { files } = writeAll('desktop', { from });
   assert.deepEqual(diagnostics(files), []);
   const drawn = await html(files, 'desktop', '<C.Holder group={{ title: "Given", body: <i>element</i> }} />');
@@ -98,32 +98,32 @@ test('one plain word fills a held card whose one need is free content', async ()
     ', aria-labelledby: title', '');
   const holder = swap(HOLDER, '{ title: Usage, body: Contents }', 'Contents', 'title: Fixed, ', '');
   const from = withCards([bare, holder]);
-  assert.deepEqual(from.problems, []);
+  assert.deepEqual(from.findings, []);
   const { files } = writeAll('desktop', { from });
   assert.deepEqual(diagnostics(files), []);
   assert.match(await html(files, 'desktop', '<C.Holder group="Contents" />'), /__body">Contents<\/div>/);
   assert.match(await html(files, 'desktop', '<C.Holder group={{ body: <i>element</i> }} />'), /__body"><i>element<\/i><\/div>/);
 });
 
-const ALONE = 'patterns.shared.panel: slot body: free-content takes whatever the screen gives, so it must be the only thing that the slot accepts';
-const WORD = 'body takes whatever the screen gives. Write one plain word for each thing';
+const ALONE = 'Slot "body" accepts free-content and something else. Let free-content be the only thing that this slot accepts.';
+const WORD = '"body" takes whatever the screen gives, but it gets more than plain words. Write one plain word for each thing.';
 for (const [name, before, after, expected] of [
   ['free content next to text', 'accepts: [free-content]', 'accepts: [free-content, text]', ALONE],
   ['free content next to a component', 'accepts: [free-content]', 'accepts: [component:primitives.shared.icon, free-content]', ALONE],
   ['free content next to a slot', 'accepts: [free-content]', 'accepts: [free-content, title]', ALONE],
   ['free content on a part that is another card', 'body: { padding: "{base.space.px-8}" }', 'body: { component: primitives.shared.icon }',
-    'patterns.shared.panel: slot body: body is another card, and free-content needs a part of this card'],
-  ['an example that describes the contents', 'body: Contents', 'body: { title: Contents }', `patterns.shared.panel: example default: ${WORD}`],
-  ['an example that switches the contents on', 'body: Contents', 'body: true', `patterns.shared.panel: example default: ${WORD}`],
+    'Slot "body" puts free content in a part that is another card. Name a part of this card that is not another card.'],
+  ['an example that describes the contents', 'body: Contents', 'body: { title: Contents }', WORD],
+  ['an example that switches the contents on', 'body: Contents', 'body: true', WORD],
   ['any, which was the word for it before', 'accepts: [free-content]', 'accepts: [any]',
-    'patterns.shared.panel: slot body: accepts any, which is not text, free-content, a component or a slot'],
+    'Slot "body" accepts "any", which it cannot take. Write text, free-content, component: with a card, or another slot of this card.'],
 ]) {
   test(`refused: ${name}`, () => assert.ok(readerSays(before, after).includes(expected), readerSays(before, after).join('\n')));
 }
 
 test('refused: a held card that gets more than a plain word for its free content', () => {
   const said = messages(withCards([PANEL, swap(HOLDER, 'body: Words', 'body: { title: Words }')]));
-  assert.ok(said.includes(`units.shared.holder: header: ${WORD}`), said.join('\n'));
+  assert.ok(said.some((line) => line.startsWith('fixed > anatomy > header > slots > body is a map,')), said.join('\n'));
 });
 
 test('refused: a label for a screen reader that is made of whatever the screen gives', () => {
@@ -179,12 +179,14 @@ test('a phone card that says its own size is not asked about the default', () =>
 });
 
 const RULE = 'when: { platform: mobile }, text: {';
+const WHEN = 'Rule "phone-text" does not say "when: { platform: mobile }" or "desktop". A rule of the defaults asks the platform, and nothing else.';
+const unknownLine = (what) => `Rule "phone-text" changes "${what}", which is not a line of the defaults. Change only lines that the defaults have.`;
 for (const [name, before, after, expected] of [
-  ['a condition that is not the platform', 'when: { platform: mobile }', 'when: { size: large }', 'defaults: rule phone-text: when must say platform: mobile or platform: desktop'],
-  ['a platform that is not one of the two', 'when: { platform: mobile }', 'when: { platform: tablet }', 'defaults: rule phone-text: when must say platform: mobile or platform: desktop'],
-  ['no condition', 'when: { platform: mobile }, ', '', 'defaults: rule phone-text: when must say platform: mobile or platform: desktop'],
-  ['a line that the defaults do not have', RULE, `${RULE} letter-gap: 0,`, 'defaults: rule phone-text: text letter-gap is not a line of the defaults'],
-  ['a group that is not a style', RULE, 'when: { platform: mobile }, states: { hover: none }, text: {', 'defaults: rule phone-text: states hover is not a line of the defaults'],
+  ['a condition that is not the platform', 'when: { platform: mobile }', 'when: { size: large }', WHEN],
+  ['a platform that is not one of the two', 'when: { platform: mobile }', 'when: { platform: tablet }', WHEN],
+  ['no condition', 'when: { platform: mobile }, ', '', WHEN],
+  ['a line that the defaults do not have', RULE, `${RULE} letter-gap: 0,`, unknownLine('text letter-gap')],
+  ['a group that is not a style', RULE, 'when: { platform: mobile }, states: { hover: none }, text: {', unknownLine('states hover')],
 ]) {
   test(`a rule in the defaults is refused for ${name}`, () => {
     const said = messages(withCards([], { change: { 'defaults.yaml': (text) => swap(text, before, after) } }));

@@ -68,7 +68,7 @@ test('the real screen goes from Match to the report, and no card with an open li
   assert.match(report, new RegExp(`^- ${TAB} waits for .+ In: .+, .+, .+, `, 'mu'));
   // The score of the low card is there once, and the card above the limit has none.
   assert.deepEqual(report.match(/The model's confidence is \d+ of 10/gu), ["The model's confidence is 5 of 10"]);
-  assert.match(report, /^- controls\.shared\.Link has no card\. The model's card was wrong twice\. FORMAT .*level: not a word in our list/mu);
+  assert.match(report, /^- controls\.shared\.Link has no card\. The model's card was wrong twice\. FORMAT .*"level" is not a line of a card\./mu);
   // The Button has a card, and the build leaves it out on the phone. The list of the build says what it waits for.
   assert.match(report, /^- controls\.shared\.button has a card that is not built for mobile yet: The keyboard shortcut .* In: chats-control, /mu);
   for (const name of ['audio-player', 'heading', 'meter', 'slider']) assert.match(report, new RegExp(`${name} is not in the design system, and the answer was not now`, 'u'));

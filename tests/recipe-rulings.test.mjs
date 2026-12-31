@@ -9,7 +9,8 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { loadCatalog, loadRecipes, parseYaml } from '../atelier-engine/lib/recipe.mjs';
+import { loadCatalog, parseYaml } from '../atelier-engine/lib/recipe.mjs';
+import { formatFindings } from './helpers/format-findings.mjs';
 import { typedValues } from '../atelier-engine/lib/typed-values.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -32,7 +33,7 @@ function folder(t, files) {
   return directory;
 }
 const typed = (directory) => typedValues(directory, { catalog });
-const read = (directory) => loadRecipes(directory, { catalog }).problems;
+const read = (directory) => formatFindings(directory, catalog);
 const marked = (text) => text.split('\n').flatMap((line, at) => (line.includes('# n') ? [at + 1] : []));
 const lineOf = (text, anchor) => text.slice(0, text.indexOf(anchor) + anchor.length).split('\n').length;
 const show = (problems) => problems.map(({ file, line, message }) => `${file}:${line}: ${message}`).join('\n');
@@ -95,10 +96,10 @@ test('a wrong shape block is refused one time: the reader makes no second refusa
 test('platform does not take undecided, and the refusal says to ask Daniel', (t) => {
   const text = real('controls.shared.button-answer.yaml').replace(/^platform: \w+/m, 'platform: undecided');
   assert.match(text, /^platform: undecided/m);
-  const found = read(folder(t, { 'controls.shared.button-answer.yaml': text })).filter(({ message }) => message.includes('platform:'));
+  const found = read(folder(t, { 'controls.shared.button-answer.yaml': text })).filter(({ message }) => message.includes('is not a platform'));
   assert.equal(found.length, 1, show(found));
   assert.equal(found[0].line, lineOf(text, 'platform: undecided'));
-  assert.ok(found[0].message.endsWith('platform: write desktop, mobile or shared. If you do not know which, ask Daniel'), found[0].message);
+  assert.ok(found[0].message.endsWith('Write desktop, mobile or shared. If you do not know which, ask Daniel.'), found[0].message);
 });
 
 // ---------------------------------------------------------------- the shapes that a field takes
@@ -111,7 +112,7 @@ test('a shape in a field that is not on its list is refused by both checkers, at
   const directory = folder(t, { 'controls.shared.x.yaml': text });
   for (const problems of [typed(directory), read(directory).filter(({ message }) => message.includes('sides-4'))]) {
     assert.deepEqual(problems.map(({ line }) => line), marked(text), show(problems));
-    assert.match(problems[0].message, /min-height does not take the shape sides-4\. recipes\/shapes\.yaml gives it: padding, margin, inset/);
+    assert.match(problems[0].message, /min-height does not take the shape sides-4\. (recipes\/shapes\.yaml gives it|The shape goes in): padding, margin, inset/);
   }
 });
 
@@ -160,7 +161,7 @@ function repository(t) {
       const result = spawnSync(process.execPath, [path.join(root, 'scripts', script), '--candidate', cwd, ...more], { encoding: 'utf8' });
       return `${result.stdout}${result.stderr}`.split('\n');
     },
-    cards() { return this.run('check-cards.mjs', '--git-root', cwd, '--base', 'HEAD'); },
+    cards() { return this.run('check-recipe-cards.mjs', '--git-root', cwd, '--base', 'HEAD'); },
   };
 }
 const oneLine = (output, start, says) => assert.ok(output.some((line) => line.startsWith(start) && line.includes(says)),
@@ -220,7 +221,7 @@ test('undecided is refused on each other line of a card, one time, and the refus
   repo.write(`recipes/${name}`, text);
   const lines = text.split('\n').flatMap((line, at) => (/(default|max|textContent|place|gap|top): undecided/.test(line) ? [at + 1] : []));
   assert.equal(lines.length, 6);
-  const output = repo.cards().filter((line) => line.includes('undecided'));
+  const output = repo.cards().filter((line) => /undecided|left open/.test(line));
   for (const line of lines) {
     const found = output.filter((said) => said.startsWith(`recipes/${name}:${line}: `));
     assert.equal(found.length, 1, `line ${line}:\n${output.join('\n')}`);
@@ -232,10 +233,10 @@ test('undecided is refused on each other line of a card, one time, and the refus
 test('undecided passes on the motion line of the defaults, and a wrong shape block makes no refusal of it', (t) => {
   const repo = repository(t);
   assert.match(repo.read('recipes/defaults.yaml'), /^motion: undecided/m);
-  assert.deepEqual(repo.cards().filter((line) => line.includes('undecided')), []);
+  assert.deepEqual(repo.cards().filter((line) => /undecided|left open/.test(line)), []);
   const name = 'recipes/controls.shared.button-answer.yaml';
   repo.write(name, repo.read(name).replace('shape: border-clear', 'shape: nothing'));
-  assert.deepEqual(repo.cards().filter((line) => line.includes('undecided')), []);
+  assert.deepEqual(repo.cards().filter((line) => /undecided|left open/.test(line)), []);
 });
 
 test('a missing list of CSS names is refused with its message and no crash', (t) => {

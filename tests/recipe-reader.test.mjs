@@ -5,64 +5,23 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import {
-  checkCard, cssValue, followLinks, loadCatalog, loadRecipes, parseYaml, unusedValues,
-} from '../atelier-engine/lib/recipe.mjs';
+import { cssNames } from '../atelier-engine/lib/recipe-data.mjs';
+import { cssValue, loadCatalog, loadRecipes, parseYaml } from '../atelier-engine/lib/recipe.mjs';
+import { formatFindings } from './helpers/format-findings.mjs';
 import { FIELD, withCards } from './helpers/new-card.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const fixtures = path.join(root, 'tests/fixtures/recipes');
 const json = (file) => JSON.parse(readFileSync(path.join(fixtures, file), 'utf8'));
-const parity = json('parity.json.fixture');
 const catalogFromSnapshot = ({ values, groups, glyphs }) => (
   { values: new Map(values), groups: new Set(groups), glyphs: new Set(glyphs) }
 );
-// The parity cases were recorded against these cards and these catalog values. Both are frozen here,
-// so that a later, legitimate change to either does not change what the recorded cases mean.
+// Recipes and catalog values that are frozen here. The recorded cases of card-format-parity.test.mjs use them too.
 const frozen = loadRecipes(path.join(fixtures, 'frozen'), { catalog: catalogFromSnapshot(json('catalog.json.fixture')) });
-const cardNamed = (short) => frozen.cards.get([...frozen.cards.keys()].find((id) => id.split('.').at(-1) === short));
-
-test('the fixture holds the 80 cases', () => {
-  const count = Object.values(parity).reduce((sum, cases) => sum + cases.length, 0);
-  assert.equal(count, 80);
-});
-
 test('the frozen folder loads with no problem', () => {
   assert.deepEqual(frozen.problems, []);
   assert.equal(frozen.cards.size, 7);
 });
-
-for (const { card, messages } of parity.accepted) {
-  test(`parity, accepted card: ${card}`, () => {
-    assert.deepEqual(checkCard(cardNamed(card), frozen.context), messages);
-  });
-}
-
-for (const { name, card, messages } of parity.wrong) {
-  test(`parity, wrong card: ${name}`, () => {
-    assert.deepEqual(checkCard(card, frozen.context), messages);
-  });
-}
-
-for (const { name, start, pieces, values, messages } of parity.links) {
-  test(`parity, broken link: ${name}`, () => {
-    const lib = new Map(frozen.lib);
-    for (const [id, piece] of Object.entries(pieces)) lib.set(id, piece);
-    const catalog = new Map(frozen.catalog.values);
-    for (const [id, value] of Object.entries(values)) catalog.set(id, value);
-    const source = { lib, values: catalog, context: frozen.context };
-    const found = start ? followLinks(start, source).problems : [];
-    assert.deepEqual([...found, ...unusedValues(source)], messages);
-  });
-}
-
-for (const { card, yaml, messages } of parity.fit) {
-  test(`parity, a very different component: ${card}`, () => {
-    const parsed = parseYaml(yaml);
-    assert.deepEqual(parsed.problems, []);
-    assert.deepEqual(checkCard(parsed.data, frozen.context), messages);
-  });
-}
 
 function folder(t) {
   const directory = mkdtempSync(path.join(tmpdir(), 'recipe-reader-'));
@@ -73,6 +32,7 @@ function folder(t) {
 const catalog = loadCatalog(path.join(root, 'token_catalog'));
 const read = (directory) => loadRecipes(directory, { catalog });
 const problems = (directory) => read(directory).problems.map(({ file, message }) => `${file}: ${message}`);
+const findings = (directory, own = catalog) => formatFindings(directory, own).map(({ file, message }) => `${file}: ${message}`);
 const answer = 'controls.shared.button-answer';
 const source = readFileSync(path.join(root, 'recipes', `${answer}.yaml`), 'utf8');
 
@@ -87,12 +47,30 @@ test('a card with a new id is found and checked with no code change', (t) => {
   assert.deepEqual(problems(directory), []);
   assert.ok(read(directory).cards.has(id));
   writeFileSync(path.join(directory, `${id}.yaml`), source.replace(`id: ${answer}`, `id: ${id}`).replace('tier: 2', 'tier: 2\ncolour: red'));
-  assert.deepEqual(problems(directory), [`${id}.yaml: ${id}: colour: not a word in our list`]);
+  assert.ok(findings(directory).some((line) => line.startsWith(`${id}.yaml: "colour" is not a line of a card.`)), findings(directory).join('\n'));
+});
+
+// The reader judges nothing: it says only why it cannot read a thing. The format check judges (tests/card-format*.mjs).
+test('a card that breaks rules of the format is no problem for the reader, a file that it cannot read is one', (t) => {
+  const directory = folder(t);
+  writeFileSync(path.join(directory, `${answer}.yaml`), source.replace('tier: 2', 'tier: 9\ncolour: red').replace('height: auto', 'heigth: "{base.space.px-8}"'));
+  unlinkSync(path.join(directory, 'words.yaml'));
+  writeFileSync(path.join(directory, 'allowed.yaml'), 'owed: [{ card: zz }]\n');
+  assert.deepEqual(problems(directory), []);
+  assert.ok(read(directory).cards.has(answer));
+  assert.deepEqual(Object.keys(read(directory).context), ['groups']);
+  writeFileSync(path.join(directory, 'shapes.yaml'), 'shapes: [\n');
+  assert.ok(problems(directory).some((line) => line.startsWith('shapes.yaml: not readable YAML')), problems(directory).join('\n'));
+});
+
+test('a file name that is not the id is refused', (t) => {
+  const directory = folder(t);
+  writeFileSync(path.join(directory, 'controls.shared.other.yaml'), source.replace(`id: ${answer}`, 'id: controls.shared.else'));
+  assert.ok(findings(directory).some((line) => line.startsWith('controls.shared.other.yaml: The file must be named controls.shared.else.yaml')), findings(directory).join('\n'));
 });
 
 const wrongFiles = [
   ['two cards with one id', 'controls.shared.copy.yaml', source, /two cards have the id controls\.shared\.button-answer/],
-  ['a file name that is not the id', 'controls.shared.other.yaml', source.replace(`id: ${answer}`, 'id: controls.shared.else'), /the file must be named controls\.shared\.else\.yaml/],
   ['YAML that does not parse', 'broken.yaml', 'id: [', /not readable YAML/],
   ['a YAML alias', 'alias.yaml', 'id: &a x\nfixed: { b: *a }\n', /YAML aliases are not allowed/],
   ['a YAML tag', 'tag.yaml', 'id: !!str x\nfixed: {}\n', /YAML tags are not allowed/],
@@ -126,17 +104,17 @@ fixed:
     root: { contains: [input] }
     input: { component: controls.shared.one-line, slots: ${slots}, props: { isLabelHidden: true } }
 `;
-  const said = (slots) => withCards([FIELD, holder(slots)]).problems.map(({ file, message }) => `${file}: ${message}`);
+  const said = (slots) => withCards([FIELD, holder(slots)]).findings.map(({ file, message }) => `${file}: ${message}`);
   assert.deepEqual(said('{ label: Name, placeholder: Your name }'), []);
-  assert.deepEqual(said('{ label: Name }'), ['patterns.shared.ask.yaml: patterns.shared.ask: input: the words are hidden and there is no placeholder']);
+  assert.deepEqual(said('{ label: Name }'), ['patterns.shared.ask.yaml: The words are hidden and there is no placeholder. Give the card inside a placeholder.']);
 });
 
-test('the reader refuses a link from a card to a card of a higher tier', (t) => {
+test('a link from a card to a card of a higher tier is refused', (t) => {
   const directory = folder(t);
   const id = 'primitives.shared.icon';
   const file = path.join(directory, `${id}.yaml`);
   writeFileSync(file, readFileSync(file, 'utf8').replace('  anatomy:\n    root:\n', `  anatomy:\n    root:\n      component: ${answer}\n`));
-  assert.ok(problems(directory).some((line) => line.includes(`links up a tier, to the card ${answer}`)), problems(directory).join('\n'));
+  assert.ok(findings(directory).some((line) => line.includes(`links up a tier, to the card ${answer}`)), findings(directory).join('\n'));
 });
 
 test('the reader refuses a symlink, a missing rule file and a missing folder', (t) => {
@@ -145,7 +123,7 @@ test('the reader refuses a symlink, a missing rule file and a missing folder', (
   symlinkSync('moved.txt', path.join(directory, `${answer}.yaml`));
   assert.ok(problems(directory).some((line) => line.startsWith(`${answer}.yaml: `) && line.includes('symlink')));
   unlinkSync(path.join(directory, 'words.yaml'));
-  assert.ok(problems(directory).some((line) => line.startsWith('words.yaml: ') && line.includes('missing')));
+  assert.ok(findings(directory).some((line) => line.startsWith('words.yaml: words.yaml is not there.')), findings(directory).join('\n'));
   assert.match(problems(path.join(directory, 'absent'))[0], /no recipes folder/);
 });
 
@@ -153,17 +131,17 @@ test('a file that is not shaped like a card becomes a problem, not a crash', (t)
   const directory = folder(t);
   writeFileSync(path.join(directory, 'odd.yaml'), 'id: odd\nfixed: { anatomy: { root: [1] }, rules: 3 }\n');
   writeFileSync(path.join(directory, 'list.yaml'), '- one\n');
-  const found = problems(directory);
+  const found = findings(directory);
   assert.ok(found.some((line) => line.startsWith('odd.yaml: ')), found.join('\n'));
   assert.ok(found.some((line) => line.startsWith('list.yaml: ')), found.join('\n'));
 });
 
-test('a catalog entry with no card can be the sibling of a card', () => {
-  const card = structuredClone(cardNamed('flow-item-menu'));
-  card.isVariantOf = 'overlays.shared.menu';
-  assert.deepEqual(checkCard(card, frozen.context), []);
-  card.isVariantOf = 'overlays.shared.menuu';
-  assert.deepEqual(checkCard(card, frozen.context), ['isVariantOf: no recipe named overlays.shared.menuu']);
+test('a catalog entry with no card can be the sibling of a card', (t) => {
+  const card = 'overlays.shared.flow-item-menu.yaml';
+  const sibling = (name) => after(t, card, /^isVariantOf: .*$/m.exec(readFileSync(path.join(root, 'recipes', card), 'utf8'))[0], `isVariantOf: ${name}`);
+  assert.deepEqual(sibling('overlays.shared.menu'), []);
+  const found = sibling('overlays.shared.menuu');
+  assert.ok(found.length === 1 && found[0].includes('named "overlays.shared.menuu"'), found.join('\n'));
 });
 
 test('the unit of a catalog number comes from the place of use', () => {
@@ -183,7 +161,7 @@ test('a shared piece cannot carry a line of its own, also when pieces.yaml names
   const id = 'controls.shared.sneak';
   writeFileSync(path.join(directory, 'sneak.yaml'), `id: ${id}\ndescription: x\ntier: 2\nstyles: { width: 100% }\nkind: sneak\n`);
   appendFileSync(path.join(directory, 'pieces.yaml'), `  ${id}: [id, description, tier, styles > width, kind]\n`);
-  assert.deepEqual(problems(directory), [`sneak.yaml: ${id}: kind: not a word in our list`]);
+  assert.ok(findings(directory).some((line) => line.startsWith('sneak.yaml: "kind" is not ')), findings(directory).join('\n'));
 });
 
 test('cssValue still works a number out when nobody asks for a live one', () => {
@@ -207,65 +185,65 @@ function after(t, file, from, to) {
   const text = readFileSync(name, 'utf8');
   assert.ok(text.includes(from), `${file} holds ${from}`);
   writeFileSync(name, text.replace(from, to));
-  return problems(directory);
+  return findings(directory);
 }
 
 for (const [name, file, from, to, message] of [
   ['a space as the size of text', `${answer}.yaml`, WORDS, '"{base.space.px-12}"',
-    'font-size: base.space.px-12 is made for the space between things, and font-size takes the size of text (base.type.size)'],
+    'base.space.px-12 is made for the space between things, and font-size takes the size of text (base.type.size)'],
   ['a corner as the size of text', `${answer}.yaml`, WORDS, '"{base.radius.px-10}"',
-    'font-size: base.radius.px-10 is made for a round corner, and font-size takes the size of text (base.type.size)'],
+    'base.radius.px-10 is made for a round corner, and font-size takes the size of text (base.type.size)'],
   ['a value of another type', `${answer}.yaml`, WORDS, '"{base.opacity.fraction-0-5}"',
-    'font-size: base.opacity.fraction-0-5 is made for an opacity or the strength of a colour, and font-size takes the size of text (base.type.size)'],
+    'base.opacity.fraction-0-5 is made for an opacity or the strength of a colour, and font-size takes the size of text (base.type.size)'],
   ['the size of text as a corner', `${answer}.yaml`, 'border-radius: "{base.radius.px-10}"', 'border-radius: "{base.type.size.px-13}"',
-    'border-radius: base.type.size.px-13 is made for the size of text, and border-radius takes a round corner (base.radius)'],
+    'base.type.size.px-13 is made for the size of text, and border-radius takes a round corner (base.radius)'],
   ['the size of text as the size of the space around a card', `${permission}.yaml`, 'container: { max: "{base.size.px-384}" }', 'container: { max: "{base.type.size.px-14}" }',
-    'max-width: base.type.size.px-14 is made for the size of text, and max-width takes a width or a height (base.size), the space between things (base.space) or a share of a size (base.ratio)'],
+    'base.type.size.px-14 is made for the size of text, and max-width takes a width or a height (base.size), the space between things (base.space) or a share of a size (base.ratio)'],
   ['one link of four', `${answer}.yaml`, '{base.space.px-24}"', '{base.radius.px-10}"',
-    'fixed > anatomy > root > padding: left of the shape sides-4 takes base.space, and {base.radius.px-10} is base.radius.px-10'],
+    '"left" of the shape sides-4 takes base.space, and {base.radius.px-10} is base.radius.px-10'],
   ['a value of a component, followed to its foundation', `${question}.yaml`, 'font-size: "{overlays.shared.alert.hint-size}"', 'font-size: "{overlays.shared.alert.icon-size}"',
-    'font-size: overlays.shared.alert.icon-size is base.size.px-16, made for a width or a height, and font-size takes the size of text (base.type.size)'],
+    'overlays.shared.alert.icon-size is base.size.px-16, made for a width or a height, and font-size takes the size of text (base.type.size)'],
   ['one number of a sum', `${permission}.yaml`, 'first: "{overlays.shared.alert.icon-size}"', 'first: "{overlays.shared.alert.radius}"',
-    'fixed > anatomy > body > padding-left: first of the shape sum takes base.size or base.space, and {overlays.shared.alert.radius} is base.radius.xl'],
+    '"first" of the shape sum takes base.size or base.space, and {overlays.shared.alert.radius} is base.radius.xl'],
   ['a place in a gradient as a strength', 'layerStyles.yaml', '{base.opacity.fraction-0-26}', '{base.position.fraction-0-48}',
-    'danger-engaged > border-color: strength of the shape tint takes base.opacity, and {base.position.fraction-0-48} is base.position.fraction-0-48'],
+    '"strength" of the shape tint takes base.opacity, and {base.position.fraction-0-48} is base.position.fraction-0-48'],
   ['a strength as a colour', 'layerStyles.yaml', 'colour: "{sys.color.danger}"\n    strength: "{base.opacity.fraction-0-26}"', 'colour: "{base.opacity.fraction-0-26}"\n    strength: "{base.opacity.fraction-0-26}"',
-    'danger-engaged > border-color: colour of the shape tint takes base.color, and {base.opacity.fraction-0-26} is base.opacity.fraction-0-26'],
+    '"colour" of the shape tint takes base.color, and {base.opacity.fraction-0-26} is base.opacity.fraction-0-26'],
   ['a strength as an angle', `${question}.yaml`, 'angle: "{base.angle.degrees-125}"', 'angle: "{base.opacity.fraction-0-5}"',
-    'fixed > anatomy > root > background-image: angle of the shape edge-light takes base.angle, and {base.opacity.fraction-0-5} is base.opacity.fraction-0-5'],
+    '"angle" of the shape edge-light takes base.angle, and {base.opacity.fraction-0-5} is base.opacity.fraction-0-5'],
   ['a strength as a place in a gradient', `${question}.yaml`, 'falloff-at: "{primitives.shared.glass.falloff-at}"', 'falloff-at: "{primitives.shared.glass.tint}"',
-    'fixed > anatomy > root > background-image: falloff-at of the shape edge-light takes base.position, and {primitives.shared.glass.tint} is base.opacity.fraction-0-23'],
+    '"falloff-at" of the shape edge-light takes base.position, and {primitives.shared.glass.tint} is base.opacity.fraction-0-23'],
   ['a space as a blur, in a shared piece', 'primitives.shared.menuFeather.yaml', 'blur: "{primitives.shared.menuFeather.blur}"', 'blur: "{base.space.px-6}"',
-    'styles > ::before > filter: blur of the shape blur takes base.blur, and {base.space.px-6} is base.space.px-6'],
+    '"blur" of the shape blur takes base.blur, and {base.space.px-6} is base.space.px-6'],
   ['a corner in a shadow', 'layerStyles.yaml', 'y: "{base.space.px-0}"\n    blur: "{base.blur.px-12}"', 'y: "{base.space.px-0}"\n    blur: "{base.radius.px-11}"',
-    'danger-engaged > box-shadow: blur of the shape shadow takes base.blur, and {base.radius.px-11} is base.radius.px-11'],
+    '"blur" of the shape shadow takes base.blur, and {base.radius.px-11} is base.radius.px-11'],
   ['a space as the thickness of a line, in a shared piece', 'overlays.shared.alert.yaml', '{overlays.shared.alert.edge-width}', '{base.space.px-1}',
-    'styles > border: width of the shape border-tint takes base.border, and {base.space.px-1} is base.space.px-1'],
+    '"width" of the shape border-tint takes base.border, and {base.space.px-1} is base.space.px-1'],
   ['a default', 'defaults.yaml', '{primitives.shared.typography.size.label}', '{base.size.px-16}',
-    'font-size: base.size.px-16 is made for a width or a height, and font-size takes the size of text (base.type.size)'],
+    'base.size.px-16 is made for a width or a height, and font-size takes the size of text (base.type.size)'],
   ['a function in a property that does not take it', `${answer}.yaml`, 'height: auto', `height: "${mix('base.opacity.fraction-0-5')}"`,
-    'height: height does not take color-mix(). It takes a width or a height (base.size), the space between things (base.space) or a share of a size (base.ratio)'],
+    'height does not take color-mix(). It takes a width or a height (base.size), the space between things (base.space) or a share of a size (base.ratio)'],
   // No shape writes this function, so the test types the whole formula, on a card, as an author would have to.
   ['a function that has no line', `${answer}.yaml`, 'height: auto', 'height: auto\n      filter: "blur({base.blur.px-12}) brightness({base.opacity.fraction-0-5})"',
-    'filter: filter does not take brightness(). It takes blur() or saturate()'],
+    'filter does not take brightness(). It takes blur() or saturate()'],
   ['a property that has no line', `${answer}.yaml`, 'height: auto', 'height: auto\n      rotate: "{base.angle.degrees-100}"',
-    'rotate: recipes/scopes.yaml does not say which values rotate takes'],
+    'recipes/scopes.yaml does not say which values rotate takes'],
   ['a link with spaces, which the build would not follow', `${answer}.yaml`, WORDS, '"{ base.space.px-12 }"',
-    'font-size: { base.space.px-12 } is not a link'],
+    '"{ base.space.px-12 }" is not a link'],
   ['a space as the time of a motion', `${answer}.yaml`, 'height: auto', 'height: auto\n      transition-duration: "{base.space.px-12}"',
-    'transition-duration: base.space.px-12 is made for the space between things, and transition-duration takes how long a motion takes (base.motion.duration)'],
+    'base.space.px-12 is made for the space between things, and transition-duration takes how long a motion takes (base.motion.duration)'],
   ['the time of a motion as its curve', `${answer}.yaml`, 'height: auto', 'height: auto\n      transition-timing-function: "{base.motion.duration.ms-120}"',
-    'transition-timing-function: base.motion.duration.ms-120 is made for how long a motion takes, and transition-timing-function takes how the speed of a motion changes (base.motion.easing)'],
+    'base.motion.duration.ms-120 is made for how long a motion takes, and transition-timing-function takes how the speed of a motion changes (base.motion.easing)'],
   ['a whole group of values', `${answer}.yaml`, 'gap: "{base.space.px-15}"', 'gap: "{base.space}"',
-    'gap: base.space is a group of values, and gap takes the space between things (base.space)'],
+    'base.space is a group of values, and gap takes the space between things (base.space)'],
   ['what our app gives today, by the property that uses it', 'overlays.shared.flow-item-menu.yaml', 'compact: "{base.type.size.px-12}"', 'compact: "{base.space.px-12}"',
-    'font-size, needs-from-host text-size: base.space.px-12 is made for the space between things, and font-size takes the size of text (base.type.size)'],
+    'base.space.px-12 is made for the space between things, and font-size takes the size of text (base.type.size)'],
 ]) {
   test(`a value in a place that it is not made for is refused: ${name}`, (t) => {
     // A change can also leave a catalog value unused. That has its own message.
-    const found = after(t, file, from, to).filter((line) => !line.endsWith('is not used'));
+    const found = after(t, file, from, to).filter((line) => !line.includes('no card uses the catalog value'));
     assert.equal(found.length, 1, found.join('\n'));
-    assert.ok(found[0].endsWith(`: ${message}`), `${found[0]}\n${message}`);
+    assert.ok(found[0].startsWith(`${file}: ${message}`), `${found[0]}\n${message}`);
   });
 }
 
@@ -286,7 +264,8 @@ test('a value of a component with a value of its own, or with another type than 
     const own = { ...catalog, values: new Map(catalog.values).set('controls.shared.own', { ...value, s: null }) };
     const directory = folder(t);
     writeFileSync(path.join(directory, `${answer}.yaml`), source.replace(WORDS, '"{controls.shared.own}"'));
-    assert.deepEqual(loadRecipes(directory, { catalog: own }).problems.map((problem) => problem.message), [`${answer}: font-size: controls.shared.own ${message}`]);
+    const found = findings(directory, own).filter((line) => !line.includes('no card uses the catalog value'));
+    assert.ok(found.length === 1 && found[0].startsWith(`${answer}.yaml: controls.shared.own ${message}`), found.join('\n'));
   }
 });
 
@@ -296,14 +275,14 @@ test('a use on the list of allowed exceptions passes, and only that card, proper
     link: overlays.shared.alert.hint-size
 `;
   const found = (to) => after(t, 'allowed.yaml', row, row.replace(...to)).join('\n');
-  const refusal = /controls\.shared\.button: height: overlays\.shared\.alert\.hint-size is base\.type\.size\.px-11, made for the size of text/;
+  const refusal = /controls\.shared\.button\.yaml: overlays\.shared\.alert\.hint-size is base\.type\.size\.px-11, made for the size of text/;
   for (const to of [['shared.button', 'shared.input'], ['height', 'min-height'], ['hint-size', 'body-size']]) assert.match(found(to), refusal);
-  assert.match(found([/ {4}property: height\n/, '']), /each use outside its scope needs a card, a property, a link and a reason/);
+  assert.match(found([/ {4}property: height\n/, '']), /Each entry of "scopes" needs: card, property, link, reason\./);
 });
 
 test('each value on the list of values written by hand has a card, a line and a reason', (t) => {
   const row = 'written-by-hand:\n  - card: controls.shared.button\n    reason: because\n';
-  assert.deepEqual(after(t, 'allowed.yaml', 'written-by-hand: []\n', row), ['allowed.yaml: each value written by hand needs a card, a line and a reason']);
+  assert.deepEqual(after(t, 'allowed.yaml', 'written-by-hand: []\n', row), ['allowed.yaml: Each entry of "written-by-hand" needs: card, line, reason. Write each of them, with the reason.']);
 });
 
 test('a card can link the time and the curve of a motion', (t) => {
@@ -312,12 +291,12 @@ test('a card can link the time and the curve of a motion', (t) => {
 });
 
 test('the scopes name CSS properties, each once, and groups that the catalog has with words for the messages', () => {
-  const { context } = read(path.join(root, 'recipes'));
-  const { made, takes } = context.scopes;
-  const { scopes, functions } = parseYaml(readFileSync(path.join(root, 'recipes/scopes.yaml'), 'utf8')).data;
+  const { scopes, functions, 'made-for': made } = parseYaml(readFileSync(path.join(root, 'recipes/scopes.yaml'), 'utf8')).data;
   const properties = scopes.flatMap((row) => row.properties);
-  assert.deepEqual(properties.filter((name, at) => !context.css.has(name) || properties.indexOf(name) !== at), []);
-  assert.deepEqual([...takes.values()].flat().filter((group) => !(group in functions || (made.has(group) && context.groups.has(group)))), []);
-  const without = [...catalog.values.keys()].filter((name) => name.startsWith('base.') && ![...made.keys()].some((group) => name.startsWith(`${group}.`)));
+  const known = cssNames(path.join(root, 'recipes'));
+  assert.deepEqual(properties.filter((name, at) => !known.has(name) || properties.indexOf(name) !== at), []);
+  const takes = [...scopes.flatMap((row) => row.takes), ...Object.values(functions).flatMap((parts) => ['first', 'colour', 'number'].flatMap((part) => parts[part] ?? []))];
+  assert.deepEqual(takes.filter((group) => !(group in functions || (group in made && catalog.groups.has(group)))), []);
+  const without = [...catalog.values.keys()].filter((name) => name.startsWith('base.') && !Object.keys(made).some((group) => name.startsWith(`${group}.`)));
   assert.deepEqual(without, []);
 });

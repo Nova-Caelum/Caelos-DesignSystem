@@ -1,4 +1,4 @@
-# Each line of the shared pieces, the looks and the defaults. Read by atelier-engine/lib/recipe.mjs.
+# Each line of the shared pieces, the looks and the defaults. Read by atelier-engine/card-format/.
 # One such line can change many cards, so a line that is added or removed there is also added or removed here.
 # Anyone can change this list, together with the piece.
 

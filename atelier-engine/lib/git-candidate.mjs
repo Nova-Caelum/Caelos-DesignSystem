@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { lstatSync, readFileSync } from 'node:fs';
+import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const maxBuffer = 16 * 1024 * 1024;
@@ -119,4 +119,26 @@ export function guardBaseNone({ base, candidate, gitRoot }) {
       path.resolve(candidate) !== path.resolve(process.cwd())) {
     throw new Error("--base none is only for a repository's first commit; pass --base <ref>");
   }
+}
+
+// Every file under a candidate folder. A symlink counts as a file and is never followed.
+export function candidateFiles(context, folder) {
+  const out = [];
+  const walk = (relative) => {
+    let stat;
+    try {
+      stat = lstatSync(path.join(context.candidate, relative));
+    } catch (error) {
+      if (error.code === 'ENOENT') return;
+      throw error;
+    }
+    if (!stat.isDirectory()) out.push(relative);
+    else {
+      for (const name of readdirSync(path.join(context.candidate, relative)).sort()) {
+        if (name !== '.DS_Store') walk(`${relative}/${name}`);
+      }
+    }
+  };
+  walk(folder);
+  return out;
 }

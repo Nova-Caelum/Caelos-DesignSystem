@@ -14,6 +14,7 @@ import {
   accepting, audit, cardNamed, catalog, cssOf, diagnostics, exampleJsx, folder, html, NOTICE_LINE, permissionWithDeny, recipes, root,
   tokens, write, writeAll,
 } from './helpers/written-cards.mjs';
+import { formatFindings } from './helpers/format-findings.mjs';
 import { FIELD, withCards } from './helpers/new-card.mjs';
 
 const PLATFORMS = ['desktop', 'mobile'];
@@ -763,7 +764,7 @@ fixed:
   accessibility: { role: status, aria-live: polite, aria-labelledby: title, close: { aria-expanded: selected } }
 `);
     const from = loadRecipes(copy, { catalog: recipes.catalog });
-    assert.deepEqual(from.problems, []);
+    assert.deepEqual(formatFindings(copy, recipes.catalog), []);
     for (const platform of PLATFORMS) {
       const { files, results } = writeAll(platform, { from });
       const item = results.find(({ name }) => name === 'NoticeStrip');
@@ -800,7 +801,7 @@ test('the real audit says yes to a new card whose values are all accepted', () =
     cpSync(path.join(root, 'recipes'), copy, { recursive: true });
     writeFileSync(path.join(copy, `${NOTICE_LINE.id}.yaml`), NOTICE_LINE.text);
     const from = loadRecipes(copy, { catalog: recipes.catalog });
-    assert.deepEqual(from.problems, []);
+    assert.deepEqual(formatFindings(copy, recipes.catalog), []);
     const { status, reasons, manifest } = write('notice-line', { from, by: audit });
     assert.deepEqual([status, reasons], ['clean', undefined]);
     assert.ok(manifest.values.includes('base.space.px-8') && manifest.values.includes('sys.color.danger'));

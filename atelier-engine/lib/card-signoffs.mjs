@@ -15,10 +15,11 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
-import { parseNotBuilt } from '../../scripts/check-cards.mjs';
 import { readCatalog } from '../steps/openeasel-template.mjs';
 import { nameOf } from './card-parts.mjs';
+import { notBuiltFile } from './catalog-files.mjs';
 import { serves } from './catalog-platform.mjs';
+import { parseNotBuilt } from './not-built.mjs';
 import { hash } from './openeasel-hash.mjs';
 import { tokenName, trace } from './openeasel-lint.mjs';
 import { loadRecipes } from './recipe.mjs';
@@ -27,7 +28,7 @@ import { loadRecipes } from './recipe.mjs';
 const ts = createRequire(import.meta.url)('typescript');
 
 export const signoffsFile = 'token_catalog/signoffs.json';
-export const notBuiltFile = 'token_catalog/cards-not-built.json';
+export { notBuiltFile };
 // The folders of the repository that a fingerprint reads.
 export const componentFolders = ['recipes', 'token_catalog', 'generated/components', 'src'];
 
@@ -74,10 +75,10 @@ export function readComponents(root) {
   const recipes = loadRecipes(path.join(top, 'recipes'));
   const { cards } = recipes;
   // A card that does not parse is not in the list, so it would look as if it is gone. Every card has a dot in its name, and the
-  // other files of the format have none. What else is wrong with a card is for check:cards: an older commit can break a newer rule.
+  // other files of the format have none. What else is wrong with a card is for check:recipe-cards: an older commit can break a newer rule.
   const read = new Set(recipes.files.values());
   const unread = recipes.problems.find(({ file }) => /\..*\.yaml$/.test(file) && !read.has(file));
-  if (unread) throw new Error(`recipes/${unread.file} cannot be read. Run npm run check:cards, and correct what it says`);
+  if (unread) throw new Error(`recipes/${unread.file} cannot be read. Run npm run check:recipe-cards, and correct what it says`);
   const list = bytesOf(notBuiltFile);
   const notBuilt = list ? parseNotBuilt(JSON.parse(list), notBuiltFile) : new Map();
   // Without a mode this is the dark theme.
