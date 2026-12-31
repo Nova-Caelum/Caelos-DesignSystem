@@ -19,7 +19,7 @@ A field takes the groups of its line in `recipes/scopes.yaml`. A slot of a shape
 2. `shadow`: a number of `box-shadow` or `text-shadow`. A person names a shadow.
 3. `negative`: the number is below zero.
 4. `unit`: no group of the place takes the unit, such as `rem`, or the unit is missing. Seconds become `ms`, and `%` becomes a share where the group stores a share. A `0` with no unit is zero in every unit and never stops here.
-5. `no-job`: the place takes no number.
+5. `no-job`: the place takes no number. A number with a unit stops at 4 there.
 
 **The distance** is `|number - token| / |number| x 100`. For a 0, only a token that is 0 counts.
 

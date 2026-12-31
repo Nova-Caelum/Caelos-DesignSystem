@@ -61,7 +61,7 @@ export function decide({ typed, place, platform, exact = false }, { jobs, scopes
   if (digits === undefined || (unit === '%' && !inSlot && all.some((job) => job['slot-only']))) return stop('needs-shape');
   if (/^(?:box|text)-shadow\b/.test(place)) return stop('shadow');
   if (Number(digits) < 0) return stop('negative');
-  if (!all.length) return stop('no-job');
+  if (!all.length && unit === 'none') return stop('no-job');
   // A 0 with no unit is zero in every unit.
   const zero = Number(digits) === 0 && unit === 'none';
   const usable = all.filter((job) => inSlot || !job['slot-only']);

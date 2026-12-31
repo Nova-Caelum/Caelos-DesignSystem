@@ -76,12 +76,13 @@ function typedNumbers(folder, id, { document, lineAt, text }) {
 // ---------------------------------------------------------------- what a person reads
 
 const away = ({ distance }) => (distance ? `${distance}% away` : 'the same number');
+const noNumber = ({ place }) => `${place} takes no number from the catalog. Remove the line, or ask Daniel`;
 const WHY = {
   'needs-shape': () => 'it is not one single number, or it is a share of a size. Write it as a shape of recipes/shapes.yaml with one value in each slot, then run this command again',
   shadow: () => 'a person names a shadow. Link a shadow of the catalog, or ask Daniel',
   negative: () => 'it is below zero, and a person decides about that. Ask Daniel',
-  unit: ({ place, takes }) => `${place} takes ${takes.map((unit) => (unit === 'none' ? 'a number with no unit' : unit)).join(' or ')} here. Write it that way, then run this command again`,
-  'no-job': ({ place }) => `${place} takes no number from the catalog. Remove the line, or ask Daniel`,
+  unit: ({ place, takes }) => (!takes.length ? noNumber({ place }) : `${place} takes ${takes.map((unit) => (unit === 'none' ? 'a number with no unit' : unit)).join(' or ')} here. Write it that way, then run this command again`),
+  'no-job': noNumber,
   'blank-platform': ({ token }) => declarationFor(token),
   'named-group': () => 'the values of this group have words for names, so a person names a new one. Link a value that is there, or ask Daniel',
 };

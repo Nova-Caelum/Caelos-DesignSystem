@@ -198,13 +198,14 @@ test('what is no single number stays, and what is no number is not named', (t) =
     [8, 'padding', '8px 12px', 'stop', 'needs-shape'], [9, 'margin', '[8px, 8px]', 'stop', 'needs-shape'], [10, 'width', '50%', 'stop', 'needs-shape'],
     [11, 'height', 'calc({base.size.px-54} + 8px)', 'stop', 'needs-shape'], [12, 'margin-left', '-8px', 'stop', 'negative'],
     [13, 'box-shadow.x', '0', 'stop', 'shadow'], [13, 'box-shadow.y', '8px', 'stop', 'shadow'], [13, 'box-shadow.blur', '8px', 'stop', 'shadow'], [13, 'box-shadow.strength', '23%', 'stop', 'shadow'],
-    [14, 'font-weight', '900', 'stop', 'named-group'], [15, 'flex-grow', '2', 'stop', 'no-job'], [21, 'needs-from-host.text-size', '14px', 'stop', 'no-job'],
+    [14, 'font-weight', '900', 'stop', 'named-group'], [15, 'flex-grow', '2', 'stop', 'no-job'], [21, 'needs-from-host.text-size', '14px', 'stop', 'unit'],
     [23, 'max-width', '50%', 'stop', 'needs-shape'],
   ], 'a 100% is no typed number, also when the same field of another rule has one');
   for (const { token: name, nearest, distance, from, say } of said.numbers) {
     assert.deepEqual([name, nearest, distance, from], [null, null, null, null]);
     assert.match(say, /^recipes\/controls\.shared\.sample\.yaml:\d+ .* stays typed: .+\.$/);
   }
+  assert.match(said.numbers.find(({ line }) => line === 21).say, /needs-from-host\.text-size takes no number from the catalog/);
   assert.deepEqual(kit.state(), before, 'a run with no link writes nothing');
 });
 

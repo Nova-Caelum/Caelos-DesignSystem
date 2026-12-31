@@ -115,7 +115,11 @@ test('each number that the rule does not place has its reason, and the first rea
   stops('-1rem', 'gap', 'negative');
   for (const typed of ['1rem', '1em', '5vw', '5vh', '12pt', '1fr', '0rem', '12', '5%']) stops(typed, 'gap', 'unit');
   for (const [typed, place] of [['13', 'font-size'], ['1.5em', 'line-height'], ['0.02', 'letter-spacing'], ['1', 'width'], ['135', 'background-image.angle'], ['200', 'transition-duration']]) stops(typed, place, 'unit');
-  for (const [typed, place] of [['3', 'flex-grow'], ['5px', 'color'], ['5px', 'color.colour'], ['0.5', 'backdrop-filter.overlap'], ['3px', 'gap.block'], ['0', 'order'], ['14px', 'needs-from-host.text-size']]) stops(typed, place, 'no-job');
+  // A place that takes no number has no group. A number with a unit stops at its unit there, because that reason is looked at first.
+  for (const place of ['flex-grow', 'color', 'color.colour', 'backdrop-filter.overlap', 'gap.block', 'order', 'needs-from-host.text-size']) {
+    for (const typed of ['3', '0.5', '0']) stops(typed, place, 'no-job');
+    for (const typed of ['3px', '2rem', '0px', '5%']) stops(typed, place, 'unit');
+  }
 });
 
 test('a unit is changed only where the look stays the same', () => {
