@@ -1,0 +1,33 @@
+# The data of Daniel's number rule. rule.mjs reads no other number. A changed line here changes the decision.
+
+# Up to `link` percent away, a typed number links the token. Up to `add` percent away, it becomes a new token. Both limits are included.
+link: 10
+add: 25
+
+# One line for each group of the foundation that holds numbers. base.type.line stores two kinds, so it has two lines.
+#   unit       what its tokens store: px, ms, or none for a plain number
+#   takes      each unit that a card can type there, and how much of the stored unit one of it is. none is a number with no unit
+#   name       the start of the name of a new token
+#   add        whether the rule may add a token. Where the values have words for names, a person names a new one
+#   tie        larger: of two tokens that are as near, the larger one. Without this line it is the smaller one
+#   slot-only  true: only a slot of a shape takes it. As the whole value of a CSS field, a share of a size needs a shape
+groups:
+  - { group: base.space, unit: px, takes: { px: 1 }, name: px, add: true }
+  - { group: base.size, unit: px, takes: { px: 1 }, name: px, add: true }
+  - { group: base.radius, unit: px, takes: { px: 1 }, name: px, add: true }
+  - { group: base.border, unit: px, takes: { px: 1 }, name: px, add: true }
+  - { group: base.blur, unit: px, takes: { px: 1 }, name: px, add: true }
+  - { group: base.type.size, unit: px, takes: { px: 1 }, name: px, add: true, tie: larger }
+  - { group: base.type.line, unit: px, takes: { px: 1 }, name: px, add: true }
+  - { group: base.type.line, unit: none, takes: { none: 1 }, name: ratio, add: true }
+  - { group: base.motion.duration, unit: ms, takes: { ms: 1, s: 1000 }, name: ms, add: true }
+  - { group: base.opacity, unit: none, takes: { none: 1, "%": 0.01 }, name: fraction, add: true }
+  - { group: base.position, unit: none, takes: { none: 1, "%": 0.01 }, name: fraction, add: true }
+  - { group: base.ratio, unit: none, takes: { none: 1, "%": 0.01 }, name: fraction, add: true, slot-only: true }
+  - { group: base.saturation, unit: none, takes: { none: 1, "%": 0.01 }, name: factor, add: true }
+  # The catalog stores these three as plain numbers, and the place decides the unit (recipes/README.md, Numbers).
+  - { group: base.angle, unit: none, takes: { deg: 1 }, name: degrees, add: true }
+  - { group: base.type.tracking, unit: none, takes: { em: 1 }, name: em, add: false }
+  - { group: base.type.word-spacing, unit: none, takes: { em: 1 }, name: em, add: false }
+  - { group: base.type.weight, unit: none, takes: { none: 1 }, name: weight, add: false }
+  - { group: base.stack, unit: none, takes: { none: 1 }, name: layer, add: false }
