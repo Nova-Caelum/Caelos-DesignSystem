@@ -21,8 +21,8 @@ const STRENGTH = new Map([
   ['wrong-kind', 1], ['empty-value', 1.5],
   // A thing that is left open.
   ['undecided-outside-motion', 2],
-  // A wrong first word of an id: after each finding that can hide it.
-  ['tier-word', 3.5],
+  // A value for another place, and a wrong first word of an id: after each finding that can hide it.
+  ['scope', 3.4], ['tier-word', 3.5],
   // A line of pieces.yaml that is gone or new follows from any other fault of that line.
   ['pieces-line-gone', 4], ['pieces-line-new', 4],
 ]);
@@ -34,9 +34,12 @@ function hides(other, finding) {
   // A wrong id gives a wrong first word too. The file name, pieces.yaml or `undecided` names the id.
   if (finding.rule === 'tier-word' && finding.idMayBeWrong && (other.rule === 'file-name' || other.rule === 'pieces-entry-missing'
     || (other.rule === 'undecided-outside-motion' && other.steps.join() === 'id'))) return true;
-  // The same place, or under it. A rule with no strength of its own hides only a line of pieces.yaml.
-  return strength(other) < strength(finding) && (strength(other) !== 3 || strength(finding) === 4)
-    && other.steps.length > 0 && other.steps.every((step, at) => finding.steps[at] === step);
+  // The same place, or under it.
+  if (!other.steps.length || !other.steps.every((step, at) => finding.steps[at] === step)) return false;
+  // What a field takes is no question when the field is no CSS name, or no line of the defaults.
+  if (finding.rule === 'scope' && ['not-a-css-name', 'defaults-rule-line'].includes(other.rule)) return true;
+  // A rule with no strength of its own hides only a line of pieces.yaml.
+  return strength(other) < strength(finding) && (strength(other) !== 3 || strength(finding) === 4);
 }
 
 // The findings that stay. Each is judged against those that stay and are stronger, so a hidden finding always has a
@@ -96,8 +99,10 @@ export function checkFormat(folder, { draft = false, catalog = loadCatalog(path.
   const ariaNames = list(ARIA_NAMES, 'names', 'list');
   const ariaRoles = list(ARIA_NAMES, 'roles', 'list');
   const pieceLines = list(PIECES, 'pieces', 'map');
-  // The words of a field are judged by the format only as a list of names.
-  list(WORD_LIST, 'words', 'map');
+  // The CSS fields that can be left open: the ones with the word `undecided`.
+  const fieldWords = list(WORD_LIST, 'words', 'map');
+  const openFields = fieldWords && new Set([...fieldWords.keys()].filter((field) => (
+    fieldWords.get(field).items.some((word) => scalar(word) === 'undecided'))));
   const lineLists = { lists: pieceLines, css };
   const shapes = lists.has(SHAPES) ? checkShapes(lists.get(SHAPES), { css, groups: catalog.groups }, say(SHAPES)) : null;
   // Without the CSS names, no line is known to be a CSS field, so no rule of a field is judged.
@@ -135,7 +140,7 @@ export function checkFormat(folder, { draft = false, catalog = loadCatalog(path.
     sayHere('look-unknown', steps, `There is no look or shared piece named "${show(item)}".`, `${nearest(name, styles)}Name a look of layerStyles.yaml or a shared piece.`);
   };
   const context = {
-    cards, whyNot, look, css,
+    cards, whyNot, look, css, openFields,
     recipeIds: new Set([...cards.keys(), ...styles, ...[...broken].map(stemOf),
       ...[...catalog.groups].filter((name) => name.split('.').length === 3)]),
     words: words && new Set(words.keys()),
@@ -161,7 +166,7 @@ export function checkFormat(folder, { draft = false, catalog = loadCatalog(path.
     else { checkPieceKinds(root, css ?? new Set(), sayHere); checkPiece(root, context, sayHere); }
     if (kind !== 'card') {
       emptyValues(node, sayHere);
-      if (!draft) undecided(node, { css }, sayHere);
+      if (!draft) undecided(node, context, sayHere);
       // An id that is no id has its own finding. The lines of that piece are then found under its file name.
       const own = kind === 'look' ? id : scalar(get(root, 'id'));
       const usable = typeof own === 'string' && own.trim() !== '' && own !== 'undecided';
@@ -188,7 +193,7 @@ export function checkFormat(folder, { draft = false, catalog = loadCatalog(path.
     checkDefaultsKinds(defaults, css ?? new Set(), sayHere);
     checkDefaults(defaults, context, sayHere);
     emptyValues(defaults, sayHere);
-    if (!draft) undecided(defaults, { css, defaults: true }, sayHere);
+    if (!draft) undecided(defaults, context, sayHere, 'motion');
     if (pieceLines && css) listedLines({ id: 'defaults', node: defaults }, lineLists, sayHere);
     checkValues({ id: 'defaults', node: defaults }, { ...context, report: sayHere });
   }

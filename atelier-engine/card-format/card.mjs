@@ -78,7 +78,7 @@ export function checkCard(card, context, report, { draft = false, alsoStyles = f
   read.isState = (name) => read.states.includes(name) || (!props && [...ON_OFF, 'confirming'].includes(name));
   checkKinds(card, context.css ?? new Set(), report);
   emptyValues(card, report);
-  if (!draft) undecided(card, { css: context.css }, report);
+  if (!draft) undecided(card, context, report);
   for (const rules of [topLines, slotRules, propRules, partRules, stateRules, ruleRules, behaviorRules,
     accessibilityRules, hostRules, exampleRules]) rules(read);
 }

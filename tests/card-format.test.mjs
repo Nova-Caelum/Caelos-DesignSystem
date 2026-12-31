@@ -465,6 +465,16 @@ test('a slot that accepts nothing is not judged as an icon in the card that hold
   assert.ok(found.every((finding) => finding.file === 'controls.shared.button-menu-row.yaml'), JSON.stringify(rows(found)));
 });
 
+test('field-words.yaml says which fields can be left open', () => {
+  const open = [BUTTON_CARD, [['      display: inline-flex', '      display: inline-flex\n      transition: undecided']]];
+  const rules = (...changes) => damaged(Object.fromEntries(changes)).findings.map((finding) => finding.rule);
+  assert.deepEqual(rules(open), []);
+  assert.deepEqual(rules(open, [FIELD_LIST, [['  transition: [undecided]', '  transition: [none]']]]), ['undecided-outside-motion']);
+  const gap = [BUTTON_CARD, [['      gap: "{base.space.px-8}"', '      gap: undecided']]];
+  assert.deepEqual(rules(gap), ['undecided-outside-motion']);
+  assert.deepEqual(rules(gap, [FIELD_LIST, [['  transition: [undecided]', '  gap: [undecided]\n  transition: [undecided]']]]), []);
+});
+
 test('a number in the place of the variants gives one finding', () => {
   const found = damaged({ 'controls.shared.button.yaml': [['enum: [tonal, primary, text]', 'enum: 7']] }).findings;
   assert.deepEqual(found.map((finding) => finding.rule), ['wrong-kind'], JSON.stringify(rows(found)));
@@ -481,6 +491,11 @@ const ONE_FINDING = [
   ['a word as motion', at('defaults.yaml', /^motion:.*$/m, 'motion: zzz'), 'wrong-kind', 'defaults.yaml'],
   ['a number as motion', at('defaults.yaml', /^motion:.*$/m, 'motion: 7'), 'wrong-kind', 'defaults.yaml'],
   ['a list as motion', at('defaults.yaml', /^motion:.*$/m, 'motion: [zzz]'), 'wrong-kind', 'defaults.yaml'],
+  // What a field takes is no question when the field is no CSS name, or no line of the defaults.
+  ['a typing mistake in a CSS name of a card', { [BUTTON_CARD]: [['      gap: "{', '      gapp: "{']] }, 'not-a-css-name', BUTTON_CARD],
+  ['a typing mistake in a CSS name with a shape', { [BUTTON_CARD]: [['      padding:\n', '      paddin:\n']] }, 'not-a-css-name', BUTTON_CARD],
+  ['a typing mistake in a rule of the defaults', { 'defaults.yaml': [['text: { font-size:', 'text: { font-sizep:']] }, 'defaults-rule-line', 'defaults.yaml'],
+  ['a typing mistake in the space around a card', { 'overlays.shared.alert-question.yaml': [['container: { max:', 'container: { maxx:']] }, 'scope', 'overlays.shared.alert-question.yaml'],
   ['a word as a heading of the defaults', at('defaults.yaml', /^behavior:\n(  .*\n)+/m, 'behavior: zzz\n'), 'wrong-kind', 'defaults.yaml'],
   ['field words without "words"', at(FIELD_LIST, /^words:$/m, 'other:'), 'list-heading-missing', FIELD_LIST],
   ['field words as a word', { [FIELD_LIST]: '# Daniel changes this.\nwords: zzz\n' }, 'list-heading-missing', FIELD_LIST],

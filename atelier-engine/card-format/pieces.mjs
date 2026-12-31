@@ -33,18 +33,17 @@ export function emptyValues(node, report) {
   walk(node);
 }
 
-// `undecided` is for motion only: a CSS field whose name starts with transition or animation, and the `motion` line
-// of the defaults. The `platform` line has its own rule, and the slots of a shape have theirs.
-export function undecided(node, { css, defaults = false }, report) {
-  if (!css) return;
+// `undecided` is for motion only: a CSS field that has the word in field-words.yaml, and the `motion` line of the
+// defaults. The `platform` line has its own rule, and the slots of a shape have theirs.
+export function undecided(node, { css, openFields }, report, openLine) {
+  if (!css || !openFields) return;
   const walk = (at, field) => {
     const { steps } = at;
     if (at.kind === 'list') at.items.forEach((item) => walk(item, field));
     else if (at.kind === 'map') {
       if (field && at.entries.has('shape')) return;
-      for (const [name, item] of at.entries) walk(item, css?.has(name) ? name : field);
-    } else if (at.value === 'undecided' && !/^(transition|animation)/.test(field ?? '') && steps.join() !== 'platform'
-      && !(defaults && steps.join() === 'motion')) {
+      for (const [name, item] of at.entries) walk(item, css.has(name) ? name : field);
+    } else if (at.value === 'undecided' && !openFields.has(field) && !['platform', openLine].includes(steps.join())) {
       report('undecided-outside-motion', steps, `${steps.join(' > ')} is left open.`, 'Only motion can be left open. Ask Daniel for the value.');
     }
   };
