@@ -58,6 +58,7 @@
     "check:typed-values": "node scripts/check-typed-values.mjs",
     "lint:recipes": "node atelier-engine/cli.mjs lint-recipes",
     "lint:recipes:report": "node atelier-engine/cli.mjs lint-recipes --report",
+    "numbers": "node atelier-engine/number-rule/worker.mjs",
     "signoff": "node scripts/sign-off.mjs"
   },
   "peerDependencies": {
