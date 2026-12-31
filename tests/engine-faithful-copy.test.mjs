@@ -230,6 +230,7 @@ test('a difference that is not exactly the one of the rule is still a question',
     ['a number that became a token', padding, [{ ...NEAR, decision: 'add' }], false],
     ['the same number', padding, [{ ...NEAR, distance: 0 }], false],
     ['no near number', padding, [], false],
+    ['a number with no value of its token', padding, [{ ...NEAR, value: undefined }], false],
     ['a file from before the rule', padding, undefined, false],
   ]) {
     const { folder } = ruled(t, [difference], numbers);

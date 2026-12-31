@@ -48,9 +48,9 @@ function differences(jobFolder) {
 }
 
 // The numbers of the cards of this job that the number rule gave a near token: { id, field, typed, token, value, distance }.
-// A file from before the rule has none.
+// A file that an older engine wrote has no numbers, or no `value` in them.
 const nearNumbers = (jobFolder) => (rowsOf(jobFolder, 'generated-components.json', 'numbers') ?? [])
-  .filter(({ decision, distance }) => decision === 'link' && distance > 0);
+  .filter(({ decision, distance, value }) => decision === 'link' && distance > 0 && value);
 // The measured properties that a field sets, where the property is not the field itself. Observe measures the top and the left.
 const SETS = {
   padding: ['padding-top', 'padding-left'], 'padding-block': ['padding-top'], 'padding-inline': ['padding-left'],

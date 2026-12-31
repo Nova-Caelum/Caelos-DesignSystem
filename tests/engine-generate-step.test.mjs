@@ -104,11 +104,13 @@ const approvals = ({ reasons }) => reasons.filter(({ waitsFor }) => waitsFor ===
 test('a number near a token lands as its link, and the catalog and the log stay as they are', (t) => {
   const { clone } = cloneRepository(t);
   const before = [FOUNDATION, LOG].map((file) => textIn(clone, file));
-  const { landed, drafts, numbers } = made(clone, job(t, [sized('gap: 8.5px')]));
+  const folder = job(t, [sized('gap: 8.5px')]);
+  const { landed, drafts, numbers } = made(clone, folder);
   assert.deepEqual([landed.map(({ id }) => id), drafts], [[NOTICE.id], []]);
   assert.equal(textIn(clone, `recipes/${NOTICE.id}.yaml`), NOTICE.card);
   assert.deepEqual([FOUNDATION, LOG].map((file) => textIn(clone, file)), before);
   assert.deepEqual(numbers, [{ id: NOTICE.id, field: 'gap', typed: '8.5px', decision: 'link', token: 'base.space.px-8', value: '8px', nearest: 'base.space.px-8', distance: 5.88 }]);
+  assert.deepEqual(made(clone, folder).numbers, numbers, 'a second run says it too');
   assert.equal(run('git', ['status', '--porcelain'], clone), '');
 });
 
