@@ -278,6 +278,26 @@ test('the own answer of a person about a near value stays: the reason, and a sto
   }
 });
 
+test('what the rule accepts is kept nowhere: a later job on the same answers, with no near number, still asks', async (t) => {
+  const rows = [differs('padding-top'), differs('width', '320.5px', '320px')];
+  const { folder, make, parent } = ruled(t, rows, [NEAR], { store: true });
+  await faithfulCopy(folder);
+  await confirmAnswers(folder, ['1=accept:the gap made it']);
+  assert.equal((await faithfulCopy(folder)).paused, false);
+  assert.deepEqual(acceptedDifferences(folder).map(({ property }) => property), ['padding-top', 'width']);
+  for (const [where, name] of [[folder, 'kind-confirm.json'], [parent, 'kind-answers.json']]) {
+    assert.deepEqual(Object.keys(read(where, name).answers).map((key) => JSON.parse(key)[3]), ['width'], name);
+  }
+
+  const later = make('later');
+  generated(later, []);
+  const { paused, message } = await faithfulCopy(later);
+  assert.equal(paused, true);
+  assert.match(message, /- padding-top: the source screen has 8\.5px, the built screen has 8px/u);
+  assert.doesNotMatch(message, /- width:/u);
+  assert.throws(() => requireFaithfulCopy(later), /padding-top/u);
+});
+
 // ---------------------------------------------------------------- closed when nobody asks
 
 const never = new Proxy({}, { get: (_, name) => () => { throw new Error(`${String(name)} was called`); } });
