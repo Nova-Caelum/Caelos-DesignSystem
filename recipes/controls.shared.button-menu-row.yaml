@@ -64,6 +64,7 @@ fixed:                      # the same on every row
         gap: "{base.space.px-8}"
         border-radius: "{base.radius.px-10}"
         font-weight: "{base.type.weight.medium}"
+        overflow-wrap: anywhere
       icon: { width: "{base.space.px-13}", height: "{base.space.px-13}" }
       checkmark: { width: "{base.space.px-13}", height: "{base.space.px-13}" }
     - { id: desktop-selected, when: { size: desktop, state: selected }, root: { color: "{primitives.shared.typography.tone.default}" } }

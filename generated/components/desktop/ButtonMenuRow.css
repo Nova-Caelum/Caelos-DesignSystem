@@ -133,6 +133,7 @@
   gap: var(--base-space-px-8);
   border-radius: var(--base-radius-px-10);
   font-weight: var(--base-type-weight-medium);
+  overflow-wrap: anywhere;
 }
 :where(.caelos-desktop-button-menu-row[data-size="desktop"]) .caelos-desktop-button-menu-row__icon.caelos-desktop-button-menu-row__icon {
   width: var(--base-space-px-13);

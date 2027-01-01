@@ -117,6 +117,7 @@
   gap: var(--base-space-px-8);
   border-radius: var(--base-radius-px-10);
   font-weight: var(--base-type-weight-medium);
+  overflow-wrap: anywhere;
 }
 :where(.caelos-mobile-button-menu-row[data-size="desktop"]) .caelos-mobile-button-menu-row__icon.caelos-mobile-button-menu-row__icon {
   width: var(--base-space-px-13);

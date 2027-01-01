@@ -174,7 +174,7 @@ test('open', steps([
     }
   }, { closed: true, size: [1000, 700] }],
   ['it stays inside a narrow window, also one that is less wide than the menu', async (page) => {
-    for (const width of [300, 150]) {
+    for (const width of [300, 150, 120]) {
       await page.resize(width, 800);
       await page.rightClick([width / 2, 100]);
       const { left, right } = await page.box();
