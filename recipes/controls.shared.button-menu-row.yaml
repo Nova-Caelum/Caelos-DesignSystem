@@ -53,6 +53,8 @@ fixed:                      # the same on every row
   rules:
     - { id: compact,     when: { size: compact }, icon: { props: { size: compact } }, checkmark: { props: { size: compact } } }
     - { id: comfortable, when: { size: comfortable }, icon: { props: { size: comfortable } }, checkmark: { props: { size: comfortable } } }
+    # The fade of the highlight is undecided. The console fades it in and out, in base.motion.duration.ms-220.
+    # Here the highlight is not there at rest, so it has nothing to fade from. A highlight at rest would change the phone's row too.
     - id: desktop
       when: { size: desktop }
       root:
