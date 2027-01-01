@@ -1,10 +1,13 @@
 // npm run signoff, in a copy of this repository where nothing is signed off. Each test starts from the same commit.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { after, before, beforeEach, test } from 'node:test';
 
-import { fingerprintOf, readComponents, signoffsFile } from '../atelier-engine/lib/card-signoffs.mjs';
-import { BUTTON, FIELD, ICON, MENU, PERMISSION, QUESTION, draftDesign, env, recipe } from './helpers/signed-design.mjs';
+import { changesSinceSeen, componentFolders, fingerprintOf, readComponents, signoffsFile } from '../atelier-engine/lib/card-signoffs.mjs';
+import { BUTTON, FIELD, ICON, MENU, PERMISSION, QUESTION, draftDesign, env, filesOf, recipe } from './helpers/signed-design.mjs';
 
 const WORDS = '  "I love it", he said.\nYes, both of them. \n';
 const PULL = 'https://github.com/Nova-Caelum/Caelos-DesignSystem/pull/247';
@@ -155,6 +158,62 @@ test('a changed component gets a new sign-off below the old one, also while anot
   assert.match(stdout, new RegExp(`^recipes/${QUESTION}\\.yaml: signed off for desktop on ${TODAY}\\. The card says lifecycle: promoted\\.\n.*1 new entry\\. Commit it with the cards\\.\n` +
     `Still open:\n- recipes/${PERMISSION}\\.yaml: this component has a new version since Daniel signed it off for desktop on ${TODAY}\\. What changed: src/behavior/message-box\\.ts\\.`));
   assert.deepEqual(design.log().map(({ card }) => card), [PERMISSION, QUESTION, QUESTION]);
+});
+
+test('a rule file that changed since he saw it, and changes how the old card reads, asks for nothing', () => {
+  const list = 'recipes/shapes.yaml';
+  const now = design.read(list);
+  // The list of that day did not have the shape that the text field uses, so today's reader reads its card of that day in another way.
+  design.edit(list, (text) => text.replace(/^  sides-2:$/m, '  sides-two:'));
+  const seen = design.commit('the shapes of the day that he saw it');
+  design.write(list, now);
+  design.commit('the shapes of today');
+  assert.deepEqual(signoff([FIELD], { commit: seen }), { status: 0, stderr: '', stdout:
+    `recipes/${FIELD}.yaml: signed off for desktop on ${TODAY}. The card says lifecycle: promoted.\n${signoffsFile}: 1 new entry. Commit it with the cards.\n` });
+  assert.deepEqual(design.log()[0].fingerprint, fingerprintOf(readComponents(design.folder).parts(FIELD, 'desktop')));
+});
+
+test('what changed since he saw it: what he could see counts, and what he could not does not', (t) => {
+  const seen = mkdtempSync(path.join(tmpdir(), 'seen-'));
+  t.after(() => rmSync(seen, { recursive: true, force: true }));
+  for (const folder of componentFolders) cpSync(design.file(folder), path.join(seen, folder), { recursive: true });
+  const then = filesOf(seen);
+  const changes = (card, platform = 'desktop') => changesSinceSeen(seen, design.folder, card, platform);
+  // One change to the design of today, and what it does to each component that is named. Then the design is as it was.
+  const after = (change, expected) => {
+    change();
+    for (const [card, list] of expected) assert.deepEqual(changes(card), list, card);
+    design.git('reset', '-q', '--hard', design.first);
+    design.git('clean', '-qfd');
+  };
+  const addDrawing = () => design.edit('generated/components/desktop/Icon.tsx', (text) => text.replace('const drawings = {\n', "const drawings = {\n  MadeUp: { default: ['0 0 1 1', ''] },\n"));
+  const foundations = 'token_catalog/00-foundations.tokens.json';
+
+  after(() => {}, [[FIELD, []], [PERMISSION, []], [ICON, []]]);
+  after(() => design.edit(recipe(FIELD), (text) => `# a comment\n${text.replace(/^lifecycle: draft$/m, 'lifecycle: promoted # another one')}`), [[FIELD, []]]);
+  after(() => design.edit(recipe(FIELD), (text) => text.replace(/^description: /m, 'description: Now. ')), [[FIELD, [recipe(FIELD)]]]);
+  after(() => design.edit('generated/components/desktop/Input.css', (text) => `${text} `), [[FIELD, ['generated/components/desktop/Input.css']]]);
+  after(() => design.edit('src/behavior/message-box.ts', (text) => `${text}export const more = 1;\n`), [[PERMISSION, ['src/behavior/message-box.ts']], [FIELD, []]]);
+  after(() => design.editJson(foundations, (data) => { data.base.type.tracking.ui.$value = 0.5; }),
+    [[FIELD, ['the value --base-type-tracking-ui, 0.019 then and 0.5 now']]]);
+  after(() => design.editJson(foundations, (data) => { data.base.madeUp = { $type: 'number', $value: 1 }; }), [[FIELD, []]]);
+  after(addDrawing, [[PERMISSION, []], [ICON, []]]);
+  after(() => design.edit('generated/components/desktop/Icon.tsx', (text) => text.replace(/^(  Command: \{ default: \['[^']*', ')/m, '$1<g/>')),
+    [[PERMISSION, ['the drawing Command']], [FIELD, []]]);
+  // It named a drawing that was not there when he saw it, so he saw it without that one.
+  then.edit('generated/components/desktop/Icon.tsx', (text) => text.replace(/^  Command: .*\n/m, ''));
+  assert.deepEqual(changes(PERMISSION), ['the drawing Command, which is new']);
+
+  // Not built there: he did not see it. Not built today: it is not what he saw.
+  const list = 'token_catalog/cards-not-built.json';
+  const without = JSON.stringify([{ card: FIELD, platform: 'desktop', reason: 'a test' }]);
+  after(() => design.write(list, without), [[FIELD, [`${recipe(FIELD)}, which is not built for desktop today`]]]);
+  after(() => design.remove(recipe(FIELD)), [[FIELD, [`${recipe(FIELD)}, which is not built for desktop today`]]]);
+  assert.equal(changes(FIELD, 'mobile'), undefined);
+  then.write(list, without);
+  assert.equal(changes(FIELD), undefined);
+  then.remove(recipe(PERMISSION));
+  assert.equal(changes(PERMISSION), undefined);
 });
 
 test('--withdraw logs that he takes it back, and the card is a draft', () => {
