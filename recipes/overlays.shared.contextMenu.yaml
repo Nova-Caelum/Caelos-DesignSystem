@@ -32,6 +32,7 @@ fixed:                      # the same on every menu
         shape: share-of-screen-height
         share: "{base.ratio.fraction-0-7}"
       overflow-y: auto
+      scrollbar-width: thin
       user-select: none
       padding: "{base.space.px-7}"
       border:

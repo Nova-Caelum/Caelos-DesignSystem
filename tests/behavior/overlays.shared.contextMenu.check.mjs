@@ -290,18 +290,37 @@ test('open', steps([
   }],
   ['the row of the keyboard has the look of the row under the mouse, and no ring', async (page) => {
     const look = () => page.row('Add Subtask').evaluate((element) => ['', '::before'].map((layer) => {
-      const { color, outlineStyle, boxShadow, backgroundImage, filter, content } = getComputedStyle(element, layer || null);
-      return { color, outlineStyle, boxShadow, backgroundImage, filter, content };
+      const { color, outlineColor, boxShadow, backgroundImage, filter, content } = getComputedStyle(element, layer || null);
+      return { color, outlineColor, boxShadow, backgroundImage, filter, content };
     }));
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
     await page.lit('Add Subtask');
     const byKey = await look();
-    assert.deepEqual([byKey[0].outlineStyle, byKey[0].boxShadow], ['none', 'none']);
+    assert.match(byKey[0].outlineColor, /[/,] 0\)$/, 'nobody can see the outline');
+    assert.equal(byKey[0].boxShadow, 'none');
     await page.moveTo('Duplicate');
     await page.moveTo('Add Subtask');
     await page.lit('Add Subtask');
     assert.deepEqual(await look(), byKey);
+  }],
+  ['when the system forces its own colours, only the lit row has a line around it', async (page) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    // Safari has no such colours, so no row has a line there.
+    const forced = await page.evaluate(() => CSS.supports('forced-color-adjust', 'none'));
+    const lined = async (...names) => assert.deepEqual(await page.$$eval('[role=menuitem]', (all) => all.filter((one) => {
+      const { outlineStyle, outlineColor } = getComputedStyle(one);
+      return outlineStyle !== 'none' && !/[/,] 0\)$/.test(outlineColor);
+    }).map((one) => one.textContent)), forced ? names : []);
+    await lined();
+    await page.keyboard.press('ArrowDown');
+    await page.lit('View / Edit');
+    await lined('View / Edit');
+    await page.moveTo('Duplicate');
+    await page.lit('Duplicate');
+    await lined('Duplicate');
+    await page.mouse.down();
+    await lined('Duplicate');
   }],
 ]));
 

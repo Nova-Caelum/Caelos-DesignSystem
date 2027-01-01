@@ -132,6 +132,7 @@
 }
 .caelos-mobile-button-menu-row:where([data-size="desktop"]:is(:focus-visible, [data-state="focus"])) {
   color: var(--primitives-shared-typography-tone-default);
+  outline: var(--base-border-px-2) solid color-mix(in srgb, var(--primitives-shared-typography-tone-default) calc(var(--base-opacity-fraction-0) * 100%), transparent);
 }
 .caelos-mobile-button-menu-row:where([data-size="desktop"]:is(:active, [data-state="pressed"]):not(:disabled)) {
   position: relative;
@@ -149,6 +150,7 @@
 }
 .caelos-mobile-button-menu-row:where([data-size="desktop"]:is(:active, [data-state="pressed"]):not(:disabled)) {
   color: var(--primitives-shared-typography-tone-default);
+  outline: var(--base-border-px-2) solid color-mix(in srgb, var(--primitives-shared-typography-tone-default) calc(var(--base-opacity-fraction-0) * 100%), transparent);
 }
 .caelos-mobile-button-menu-row:where([data-size="desktop"][data-confirming]) {
   color: var(--sys-color-danger);

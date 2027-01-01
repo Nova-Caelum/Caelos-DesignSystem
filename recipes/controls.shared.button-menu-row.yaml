@@ -70,9 +70,10 @@ fixed:                      # the same on every row
       icon: { width: "{base.space.px-13}", height: "{base.space.px-13}" }
       checkmark: { width: "{base.space.px-13}", height: "{base.space.px-13}" }
     - { id: desktop-selected, when: { size: desktop, state: selected }, root: { color: "{primitives.shared.typography.tone.default}" } }
-    - { id: desktop-focus, when: { size: desktop, state: focus }, root: { color: "{primitives.shared.typography.tone.default}" } }
-    - { id: desktop-hover, when: { size: desktop, state: hover }, root: { color: "{primitives.shared.typography.tone.default}" } }
-    - { id: desktop-pressed, when: { size: desktop, state: pressed }, root: { layerStyle: primitives.shared.menuFeather, color: "{primitives.shared.typography.tone.default}" } }
+    # Nobody can see the outline of these three, until a system that forces its own colours draws it. There it shows which row is lit.
+    - { id: desktop-focus, when: { size: desktop, state: focus }, root: { color: "{primitives.shared.typography.tone.default}", outline: { shape: border-tint, width: "{base.border.px-2}", colour: "{primitives.shared.typography.tone.default}", strength: "{base.opacity.fraction-0}" } } }
+    - { id: desktop-hover, when: { size: desktop, state: hover }, root: { color: "{primitives.shared.typography.tone.default}", outline: { shape: border-tint, width: "{base.border.px-2}", colour: "{primitives.shared.typography.tone.default}", strength: "{base.opacity.fraction-0}" } } }
+    - { id: desktop-pressed, when: { size: desktop, state: pressed }, root: { layerStyle: primitives.shared.menuFeather, color: "{primitives.shared.typography.tone.default}", outline: { shape: border-tint, width: "{base.border.px-2}", colour: "{primitives.shared.typography.tone.default}", strength: "{base.opacity.fraction-0}" } } }
     - { id: desktop-confirming, when: { size: desktop, state: confirming }, root: { layerStyle: primitives.shared.layerStyles.danger-rest } }
     - { id: desktop-disabled, when: { size: desktop, state: disabled }, root: { color: "{primitives.shared.typography.tone.default}", opacity: "{base.opacity.fraction-0-5}" } }
     - { id: confirming, when: { state: confirming }, label: { textContent: "Are you sure?" } }

@@ -48,6 +48,7 @@
   z-index: var(--base-stack-dropdown);
   max-height: calc(100vh * var(--base-ratio-fraction-0-7));
   overflow-y: auto;
+  scrollbar-width: thin;
   user-select: none;
   padding: var(--base-space-px-7);
   border: var(--base-border-px-1) solid color-mix(in srgb, var(--primitives-shared-surface-hairline-color) calc(var(--primitives-shared-surface-hairline-alpha) * 100%), transparent);

@@ -57,6 +57,7 @@ words:
   overflow-y: [visible, hidden, clip, scroll, auto]
   pointer-events: [auto, none]
   position: [static, relative, absolute, fixed, sticky]
+  scrollbar-width: [auto, thin, none]
   stroke: [none, currentColor]
   stroke-linecap: [butt, round, square]
   stroke-linejoin: [miter, round, bevel]
