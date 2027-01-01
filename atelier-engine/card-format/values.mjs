@@ -8,11 +8,13 @@ export const rankOf = (id) => TIER.get(String(id).split('.')[0]);
 export const LINK = /\{([\w.-]+)\}/g;
 const linksIn = (text) => [...text.matchAll(LINK)].map(([, link]) => link);
 // Lines whose text is a name or words for the screen, and no value.
-const NOT_VALUES = new Set(['id', 'textContent', 'props', 'slots', 'contains', 'component', 'layerStyle', 'trigger']);
+export const NOT_VALUES = new Set(['id', 'textContent', 'props', 'slots', 'contains', 'component', 'layerStyle', 'trigger']);
 // Lines of sentences, and needs-from-host, which is judged where the card uses it: no scope is judged on them.
 const QUIET = new Set(['behavior', 'accessibility', 'needs-from-host']);
 const SAME_PLACE = ['', 'calc', 'min', 'max', 'clamp', 'minmax', 'repeat', 'fit-content'];
 const PARTS = { first: 'the first part of', colour: 'the colour in', number: 'the number in' };
+export const FUNCTION_PARTS = Object.keys(PARTS);
+export const SCOPE_ROW = ['properties', 'takes'];
 
 // Which groups of values each place takes, from recipes/scopes.yaml. Null when the list cannot be read in full: then
 // its own file names the fault, and no value is judged against it.

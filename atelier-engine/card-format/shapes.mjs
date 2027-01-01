@@ -4,6 +4,7 @@ import { entries, get, names, nearest, scalar, show } from './document.mjs';
 
 const SLOT = /\{([a-z][a-z0-9-]*)\}/g;
 const LINES = ['made-for', 'text', 'slots'];
+export const SHAPE_LINES = [...LINES, 'fields'];
 export const needsCalc = (text) => / [*/] /.test(text.replace(/calc\((?:[^()]|\([^()]*\))*\)/g, ''));
 
 // The shapes by name. A shape with a fault is marked `bad`: its own file names it, and no block of it is judged.

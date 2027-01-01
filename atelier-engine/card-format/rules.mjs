@@ -71,6 +71,8 @@ export const RULES = new Map([
   ['list-layout', 'Each list is YAML in one layout'],
   ['list-heading-missing', 'then the entries under named headings'],
   ['list-entry', 'then the entries under named headings'],
+  ['list-name-unknown', 'then the entries under named headings'],
+  ['word-missing', 'Every other word must be in `words.yaml`'],
   ['word-entry', 'with where it is used, its source'],
   ['allowed-entry', 'holds the exceptions, each with its reason'],
   ['value-unused', 'each value is used by a card or has its reason'],

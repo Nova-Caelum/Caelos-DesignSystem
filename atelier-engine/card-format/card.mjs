@@ -2,7 +2,8 @@
 import { PLATFORMS } from '../lib/catalog-platform.mjs';
 import { blank, EMPTY, entries, filled, get, itemsOf, listed, names, nearest, scalar, show, unreadable } from './document.mjs';
 import { checkKinds } from './kinds.mjs';
-import { emptyValues, lookLines, undecided } from './pieces.mjs';
+import { BEFORE, emptyValues, lookLines, PIECE, undecided } from './pieces.mjs';
+import { NOT_VALUES } from './values.mjs';
 
 const TOP = ['id', 'isVariantOf', 'description', 'tier', 'platform', 'lifecycle', 'slots', 'props', 'examples', 'fixed'];
 const FIXED = ['anatomy', 'states', 'rules', 'behavior', 'accessibility', 'needs-from-host'];
@@ -20,6 +21,14 @@ const BASE_STATES = ['default', 'hover', 'focus', 'pressed'];
 const ON_OFF = ['success', 'disabled', 'selected'];
 const HOST_VALUE = /^\{host\.[\w-]+\}$/;
 const WHEN_WORDS = ['state', 'container', 'first', 'last'];
+// The words that the check reads one at a time, and the values that it knows by name.
+const ONE = { when: 'when', order: 'precedence', confirming: 'confirming', role: 'role' };
+const ACCEPT_WORDS = ['text', 'free-content'];
+const PROP_TYPES = ['boolean', 'string'];
+const COUNTED = ['aria-posinset', 'aria-setsize'];
+// Each word of a card, a shared piece or the defaults that the check knows by itself. words.yaml has each one.
+export const CARD_WORDS = new Set([TOP, FIXED, SLOT_LINES, PROP_LINES, PART_LINES, BASE_STATES, ON_OFF, WHEN_WORDS,
+  Object.values(ONE), ACCEPT_WORDS, PROP_TYPES, COUNTED, PIECE, NOT_VALUES, [BEFORE]].flatMap((words) => [...words]));
 
 const takes = (slot) => listed(get(slot, 'accepts')).map(scalar);
 const takesFreeContent = (slot) => takes(slot).includes('free-content');
@@ -72,10 +81,10 @@ export function checkCard(card, context, report, { draft = false, alsoStyles = f
     anatomy: names(get(fixed, 'anatomy')),
     // The states of this card. Without its props, only the four that each card has are sure.
     states: [...BASE_STATES, ...[...(props ?? EMPTY).keys()].filter((name) => ON_OFF.includes(name)),
-      ...(props?.has('confirm') ? ['confirming'] : [])],
+      ...(props?.has('confirm') ? [ONE.confirming] : [])],
   };
   // A state that the card can have: the name is not judged when the props cannot be read.
-  read.isState = (name) => read.states.includes(name) || (!props && [...ON_OFF, 'confirming'].includes(name));
+  read.isState = (name) => read.states.includes(name) || (!props && [...ON_OFF, ONE.confirming].includes(name));
   checkKinds(card, context.css ?? new Set(), report);
   emptyValues(card, report);
   if (!draft) undecided(card, context, report);
@@ -128,12 +137,12 @@ function slotRules({ slots, props, anatomy, context, report }) {
     if (!get(slot, 'accepts')) report('slot-accepts', [...at, 'accepts'], `Slot "${name}" does not say what it accepts.`, 'Add the "accepts" line.');
     listed(get(slot, 'accepts')).forEach((item, index) => {
       const word = String(scalar(item));
-      if (item.kind === 'empty' || word === 'text' || word === 'free-content' || (slots.has(word) && word !== name)) return;
+      if (item.kind === 'empty' || ACCEPT_WORDS.includes(word) || (slots.has(word) && word !== name)) return;
       const steps = [...at, 'accepts', index];
       if (word.startsWith('component:')) {
         const id = word.slice('component:'.length);
         if (!context.cards.has(id)) report('component-unknown', steps, `Slot "${name}" accepts the card "${id}": ${context.whyNot(id)}`, 'Name a card that can be read.');
-      } else report('slot-accepts', steps, `Slot "${name}" accepts "${show(item)}", which it cannot take.`, `${nearest(word, ['text', 'free-content', ...slots.keys()])}Write text, free-content, component: with a card, or another slot of this card.`);
+      } else report('slot-accepts', steps, `Slot "${name}" accepts "${show(item)}", which it cannot take.`, `${nearest(word, [...ACCEPT_WORDS, ...slots.keys()])}Write text, free-content, component: with a card, or another slot of this card.`);
     });
     if (takesFreeContent(slot)) {
       if (takes(slot).length > 1) report('free-content-alone', [...at, 'accepts'], `Slot "${name}" accepts free-content and something else.`, 'Let free-content be the only thing that this slot accepts.');
@@ -154,7 +163,7 @@ function propRules({ props, report, draft }) {
       if (!PROP_LINES.includes(key)) report('prop-line-unknown', ['props', name, key], `"${key}" is not a line of a prop.`, `${nearest(key, PROP_LINES)}A prop takes only enum, type, default and required.`);
     }
     const type = get(prop, 'type');
-    if (scalar(type) !== undefined && !['boolean', 'string'].includes(type.value)) report('prop-type', ['props', name, 'type'], `"${show(type)}" is not a type of a prop.`, `${nearest(show(type), ['boolean', 'string'])}Write boolean or string.`);
+    if (scalar(type) !== undefined && !PROP_TYPES.includes(type.value)) report('prop-type', ['props', name, 'type'], `"${show(type)}" is not a type of a prop.`, `${nearest(show(type), PROP_TYPES)}Write boolean or string.`);
     const needed = get(prop, 'required');
     if (scalar(needed) !== undefined && typeof needed.value !== 'boolean') report('prop-required-not-boolean', ['props', name, 'required'], `The "required" of "${name}" is not true or false.`, 'Write true or false.');
     const values = get(prop, 'enum');
@@ -188,11 +197,11 @@ function partLines(read, part, inside, held) {
     if (inside && NEVER_INSIDE.has(key)) report('set-on-card-inside', at, `"${key}" cannot be set on a card inside this card.`, 'Take the line out.');
     if (key === 'textContent') {
       for (const [, counted] of String(scalar(value) ?? '').matchAll(/\{([^}]*)\}/g)) {
-        if (counted !== 'aria-posinset' && counted !== 'aria-setsize') report('card-cannot-count', at, `The card cannot count {${counted}}.`, 'A card counts only {aria-posinset} and {aria-setsize}.');
+        if (!COUNTED.includes(counted)) report('card-cannot-count', at, `The card cannot count {${counted}}.`, 'A card counts only {aria-posinset} and {aria-setsize}.');
       }
     }
     if (PART_LINES.includes(key)) continue;
-    if (key === 'when') {
+    if (key === ONE.when) {
       for (const [name, item] of props ? entries(value) : EMPTY) {
         if (!props.has(name)) report('part-when-not-prop', [...at, name], `"when" names "${name}", which is not a prop of the card.`, `${nearest(name, props.keys())}On a part, "when" names props only.`);
         else whenValue(read, name, item, [...at, name]);
@@ -345,13 +354,13 @@ function stateRules(read) {
       if (!row.entries.has(state)) report('state-missing', [...steps, state], `The looks${where} have no "${state}".`, `Add a look for "${state}".`);
     }
     for (const [state, look] of row.entries) {
-      if (state === 'precedence') continue;
+      if (state === ONE.order) continue;
       if (!isState(state)) report('state-unknown', [...steps, state], `"${state}" is not a state of this card.`, `${nearest(state, needed)}Use only: ${needed.join(', ')}.`);
       if (look.kind !== 'map') continue;
       if (!look.entries.has('layerStyle')) report('look-unknown', [...steps, state, 'layerStyle'], `The look of "${state}"${where} names no look.`, 'Name a look in "layerStyle".');
       lookLines(look, context, report);
     }
-    const order = row.entries.get('precedence');
+    const order = row.entries.get(ONE.order);
     if (props && order?.kind === 'list' && order.items.every((item) => item.kind === 'value' && !blank(item)) && order.items.map(scalar).sort().join() !== [...needed].sort().join()) {
       report('precedence', [...steps, 'precedence'], `"precedence"${where} does not name each state one time.`, `Name each of these one time: ${needed.join(', ')}.`);
     }
@@ -370,7 +379,7 @@ function ruleRules(read) {
     }
     for (const [key, value] of entries(rule)) {
       if (key === 'id') continue;
-      if (key === 'when') {
+      if (key === ONE.when) {
         for (const [name, item] of entries(value)) {
           if (props?.has(name)) whenValue(read, name, item, [...at, key, name]);
           else if (props && !WHEN_WORDS.includes(name)) report('rule-when-unknown', [...at, key, name], `Rule "${id}" looks at "${name}", which is not a prop, state or container.`, `${nearest(name, [...props.keys(), ...WHEN_WORDS])}Use a prop, ${WHEN_WORDS.join(', ')}.`);
@@ -410,7 +419,7 @@ function accessibilityRules({ fixed, anatomy, context, report }) {
         if (anatomy?.has(key)) walk(value);
         else if (anatomy) report('accessibility-part', steps, `There is no part called "${key}".`, `${nearest(key, anatomy.keys())}Name a part of this card.`);
       } else if (!context.aria) continue;
-      else if (key === 'role') {
+      else if (key === ONE.role) {
         if (value.kind !== 'empty' && !context.aria.has(`role ${value.value}`)) report('aria-role', steps, `"${show(value)}" is not a W3C role.`, `${nearest(`role ${value.value}`, context.aria)}Use a role of W3C ARIA.`);
       } else if (!context.aria.has(key)) report('aria-name', steps, `"${key}" is not a W3C ARIA name.`, `${nearest(key, context.aria)}Use a name of W3C ARIA.`);
     }
