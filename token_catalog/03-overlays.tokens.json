@@ -1436,6 +1436,28 @@
               "note": "Measured from the approved Composer (D53), not written down as its own decision."
             }
           }
+        },
+        "open-move": {
+          "$type": "dimension",
+          "$value": "{base.motion.distance.px-7}",
+          "$description": "How far above its place the menu starts, and where it goes when it closes.",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "draft"
+            }
+          }
+        },
+        "open-scale": {
+          "$type": "number",
+          "$value": "{base.motion.scale.factor-0-94}",
+          "$description": "How large the menu is when it starts, and when it is gone.",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "draft",
+              "status": "draft"
+            }
+          }
         }
       },
       "notification": {

@@ -30,13 +30,31 @@ function place(menu: HTMLElement, at: BehaviorProps['at']) {
   const toRight = x + beside + offsetWidth <= clientWidth - edge;
   const toLeft = x - beside - offsetWidth >= edge;
   const down = y + offsetHeight <= clientHeight - edge;
+  // Within that distance of the lower edge the menu ends at the mouse.
+  const ends = clientHeight - y < edge;
   Object.assign(menu.style, {
     left: toRight ? `${x + beside}px` : 'auto',
     right: toRight ? 'auto' : `${toLeft ? clientWidth - x + beside : edge}px`,
     top: down ? `${y}px` : 'auto',
-    // A mouse that is nearer to the edge than that still touches the menu.
-    bottom: down ? 'auto' : `${Math.min(edge, clientHeight - y)}px`,
+    bottom: down ? 'auto' : `${ends ? clientHeight - y : edge}px`,
+    // The corner that the motion starts from.
+    transformOrigin: `${toRight ? 'left' : 'right'} ${ends ? 'bottom' : 'top'}`,
   });
+}
+
+/** The menu grows out of its corner, or goes back into it. Nothing for a person who asks for less motion. */
+function play(menu: HTMLElement, way: 'open' | 'close') {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const look = getComputedStyle(menu);
+  const value = (name: string) => look.getPropertyValue(`--overlays-shared-context-menu-${name}`).trim();
+  // The browser writes a time of the catalog in seconds.
+  const time = value(`${way}-ms`);
+  const ms = parseFloat(time) * (time.endsWith('ms') ? 1 : 1000);
+  const away = `translateY(-${value('open-move')}) scale(${value('open-scale')})`;
+  return menu.animate(
+    way === 'open' ? { opacity: [0, 1], transform: [away, 'none'] } : { opacity: [1, 0], transform: ['none', away] },
+    { duration: ms, easing: value(`${way}-curve`), fill: way === 'open' ? 'none' : 'forwards' },
+  );
 }
 
 /** The mouse, the keyboard and a screen reader pass by everything beside the menu. Gives what undoes it. */
@@ -65,8 +83,8 @@ function stopPress() {
 
 export function useBehavior({ group, behavior: { at, byKeyboard = false, onClose } }: ContextMenuProps): ContextMenuBehavior {
   const root = useRef<HTMLDivElement>(null);
-  // Gives the page back, and then the keyboard. Nothing while the menu is on its way out: then no row runs any more.
-  const leave = useRef<(() => () => void) | undefined>(undefined);
+  // The menu is done: the page works again, a row runs, and the menu goes out. Once, so that no row runs on the way out.
+  const shut = useRef<(how?: { run?: () => void; now?: boolean }) => void>(() => {});
   const close = useEffectEvent(() => onClose());
 
   useLayoutEffect(() => {
@@ -75,20 +93,37 @@ export function useBehavior({ group, behavior: { at, byKeyboard = false, onClose
     const startPage = stopPage(menu);
     const listening = new AbortController();
     const on = { capture: true, signal: listening.signal };
+    // The menu is there, also while it goes out.
+    const drawn = new AbortController();
     const back = () => {
       if (menu.contains(document.activeElement) && before instanceof HTMLElement) before.focus({ preventScroll: true });
     };
-    leave.current = () => {
-      leave.current = undefined;
+    const leave = () => {
       listening.abort();
       keepDark(null);
       startPage();
-      return back;
     };
-    const shut = () => {
-      const giveBack = leave.current?.();
+    const gone = () => {
+      if (drawn.signal.aborted) return;
+      drawn.abort();
       close();
-      giveBack?.();
+    };
+    shut.current = ({ run, now = false } = {}) => {
+      if (listening.signal.aborted) return;
+      leave();
+      run?.();
+      // The row can have taken the menu away, or moved it to another place.
+      const motion = now || drawn.signal.aborted ? undefined : play(menu, 'close');
+      if (motion) {
+        motion.onfinish = gone;
+        drawn.signal.addEventListener('abort', () => motion.cancel());
+        // The page works already. What a person does there can ask for the next menu, so this one is gone first.
+        for (const name of ['pointerdown', 'keydown']) window.addEventListener(name, gone, { capture: true, signal: drawn.signal });
+      } else gone();
+      // The second click of a double-click, or a second Enter, would land on what is there now.
+      if (run) moveKeyboard({ focus: back });
+      else back();
+      if (motion) menu.inert = true;
     };
 
     const rows = () => [...menu.querySelectorAll<HTMLElement>(ROW)];
@@ -122,8 +157,7 @@ export function useBehavior({ group, behavior: { at, byKeyboard = false, onClose
       if (event.x === mouse.x && event.y === mouse.y) return;
       mouse = { x: event.x, y: event.y };
       keepDark(null);
-      const { row } = under(mouse);
-      light(row);
+      light(under(mouse).row);
     }, on);
 
     // The row that the press began on. The mouse button that goes up on another row runs that one.
@@ -141,7 +175,7 @@ export function useBehavior({ group, behavior: { at, byKeyboard = false, onClose
         event.stopImmediatePropagation();
         stopPress();
       }
-      shut();
+      shut.current({ now: asks });
     }, on);
     window.addEventListener('pointerup', (event) => {
       const { row } = under(event);
@@ -179,7 +213,7 @@ export function useBehavior({ group, behavior: { at, byKeyboard = false, onClose
         const wanted = same ? word.letters[0] : word.letters;
         const found = [...all.slice(from), ...all.slice(0, from)].find((row) => row.textContent!.trim().toLowerCase().startsWith(wanted));
         if (found) useKeyboard(found);
-      } else if (key === 'Escape') shut();
+      } else if (key === 'Escape') shut.current();
       else if ((key === 'Enter' || key === ' ') && !event.repeat) all[here]?.click();
     }, on);
 
@@ -188,24 +222,23 @@ export function useBehavior({ group, behavior: { at, byKeyboard = false, onClose
     }, { ...on, passive: false });
     window.addEventListener('resize', () => place(menu, at), on);
 
+    menu.inert = false;
     place(menu, at);
     menu.style.overscrollBehavior = 'contain';
     useKeyboard((byKeyboard && rows()[0]) || menu);
-    return () => leave.current?.()();
+    const opening = play(menu, 'open');
+    return () => {
+      opening?.cancel();
+      drawn.abort();
+      if (!listening.signal.aborted) leave();
+      back();
+    };
   }, [at.x, at.y, byKeyboard]);
 
-  const run = (onRun: () => void) => {
-    const giveBack = leave.current?.();
-    if (!giveBack) return;
-    onRun();
-    onClose();
-    // The second click of a double-click, or a second Enter, would land on what is there now.
-    moveKeyboard({ focus: giveBack });
-  };
   return {
     parts: {
       root: { ref: root, tabIndex: -1 },
-      row: (at, place) => ({ behavior: { onRun: () => run(group[at].row[place].behavior.onRun) } }),
+      row: (inGroup, inRow) => ({ behavior: { onRun: () => shut.current({ run: group[inGroup].row[inRow].behavior.onRun }) } }),
     },
   };
 }

@@ -385,6 +385,8 @@
   --overlays-shared-context-menu-close-ms: var(--base-motion-duration-ms-160);
   --overlays-shared-context-menu-open-curve: var(--base-motion-easing-curve-0-16-1-0-3-1);
   --overlays-shared-context-menu-close-curve: var(--base-motion-easing-curve-0-4-0-0-8-0-3);
+  --overlays-shared-context-menu-open-move: var(--base-motion-distance-px-7); /** How far above its place the menu starts, and where it goes when it closes. */
+  --overlays-shared-context-menu-open-scale: var(--base-motion-scale-factor-0-94); /** How large the menu is when it starts, and when it is gone. */
   --overlays-shared-menu-open-ms: var(--base-motion-duration-ms-260);
   --overlays-shared-menu-close-ms: var(--base-motion-duration-ms-160);
   --overlays-shared-menu-open-curve: var(--base-motion-easing-curve-0-16-1-0-3-1);

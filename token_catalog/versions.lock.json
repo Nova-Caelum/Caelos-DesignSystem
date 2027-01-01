@@ -2759,25 +2759,25 @@
       "variants": {}
     },
     "overlays.shared.contextMenu": {
-      "contentFingerprint": "a9c2fe7e25aa82c252c665c0ac270951a69b646854f407504e780064169504fd",
-      "fingerprint": "d508c76e5796e104580e154467c2b5992b61c15f6dfd902859387fee6ea9926f",
+      "contentFingerprint": "431f5ed6c0527df0ab599092492b8fc5a583a931f1bc180ec2c89dc06b15ac39",
+      "fingerprint": "b6f3bfd91b7a5bcac87f89afeb4c5f40b78b1775f851545c403b160a81030910",
       "variantContentFingerprints": {
-        "target=chat": "0f1ceaf3d83d12ba6d41090636c1868006fcefaa9c992510ef2f86bfddf90941",
-        "target=cycle": "0af53cedae96697c025e6ab709c423e8aaf06c9af063139a3275a3465862c42e",
-        "target=file": "4be67b215ee082bf9be059190f13efaf879d3beb569b83a64d5541833a0ca8b7",
-        "target=initiative": "5c12c90b2ec5c7420766b5bec916f200847970ef5e128a412d1163a11307a489",
-        "target=module": "42c5c51316aa7c5386be8a46ad2cfc5ef32cb2ae1498b3c48cb408223e5c4ecc",
-        "target=project": "190d67322b130858fdedb155c16c225927c543cb28a0912cd6a2ae1a0848a889",
-        "target=task": "c466db7c38355e2b5e1984de549e5ca912b2523cd6fb5bc4b2c20e0684062242"
+        "target=chat": "93d996d4933484b48e1740715e2081937e480362624dde6614692cd4a5c774e3",
+        "target=cycle": "de7adb141413642bfc66e53bedd7055fe050c3672651be6b7a2cbf57234b9560",
+        "target=file": "ae8c66f3e0505646efc0d15125438714489b387e62c057d8c66cb5c2fe2931eb",
+        "target=initiative": "cfa19ae3ce4d970b883ae589a4163d40f8132b7a06027edc6f0101d92c99258e",
+        "target=module": "38f15909bb95755e878218a46b90e92a1e47e7d314bb878bb75abc7b1717ad8f",
+        "target=project": "15bd2881cf3a13229344f590422061febe773728b0a8721673265c6bb4c2e3c4",
+        "target=task": "17b64228c67a138025d8283015545a5bff3fc597327637736e1f13ec77944a43"
       },
       "variants": {
-        "target=chat": "5bf46b895fe02bc7846525a470a6b9da6f91cb8f825fb7c0c38c458752d16d3a",
-        "target=cycle": "648895804795a639d7b92b9035bb6efa83bce3021be9c183c8cb129dfcb42042",
-        "target=file": "95049d9c117047f2c759187865886b7ecacd94f2b7ecea47081ea14c59a0491f",
-        "target=initiative": "22e6f6f319acead1c44b4353863a93775aa4422b28091c23a2d9fe43411c9bd1",
-        "target=module": "5048cf76cf2467bf5f2bd581a690ef843c23f29323650495a796f62206ec92b7",
-        "target=project": "cf70818d7db38fff4c2e4cc0fde0848b9a0e258a60d1e4cccb614a5679f228e9",
-        "target=task": "b9d6dc01f5e6daf2ffb61e9e5c6aac82e410d89572c7cec3dc6b56fbde07538a"
+        "target=chat": "1fab71341c7373aceef5e5b9b559f8dd3a7943ecfc66f3e421b18e5c9c2bfdb2",
+        "target=cycle": "cc208c188e57bbecb618f34db0c0c88fb380c329983a7202598c13f3a994e8fe",
+        "target=file": "c7781305c3f4cdeccd49888437f1b08b933946a35cccd2e5c3048a1d2c228a46",
+        "target=initiative": "7fbcdffec19b269d02027bac0f7297f04e6f7abdeb675c67abe7b6eaf4f78b4e",
+        "target=module": "4f14a441a493719fa4015b548d20bdb8c21f8b547d997cc78729ece218de6ae0",
+        "target=project": "6a89770d6c709d1d0570214e96f9fa093201816914bb05c59e5b2559bfd33bb1",
+        "target=task": "1140e93bd8b4ee84b89d42779b3036cd8e8bdc317c6690ef7b0fbc7a769cb44b"
       }
     },
     "overlays.shared.contextMenu.close-curve": {
@@ -2798,9 +2798,21 @@
       "variantContentFingerprints": {},
       "variants": {}
     },
+    "overlays.shared.contextMenu.open-move": {
+      "contentFingerprint": "e937dccf31874315f517ed7fb207527dc046057fc4f684d144d3e23d31deedc3",
+      "fingerprint": "f2c2a80dd645698aceff144d43a3e37bfe25290ef936634b341f163f27b97839",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
     "overlays.shared.contextMenu.open-ms": {
       "contentFingerprint": "bc8b998278fe5227a9deb17bb84ab20651ca1ea952667f13e1703ee4b38e9454",
       "fingerprint": "b3561d0c272e037c2726ffe939e537bdbd70fbda6b4b12a9f6e0688d29ca5a7b",
+      "variantContentFingerprints": {},
+      "variants": {}
+    },
+    "overlays.shared.contextMenu.open-scale": {
+      "contentFingerprint": "8f322bcea13aad3f2eb8a6f3a898791fb7cf9c24d89fbdba64277b5004e919a0",
+      "fingerprint": "8c4bef84f30520d53e0df6a6ea3f2e867c38f435105e966ff6b5b87ce5a950ad",
       "variantContentFingerprints": {},
       "variants": {}
     },

@@ -30,7 +30,7 @@ const APP = `
     const [dialog, setDialog] = useState(false);
     const field = useRef(null);
     window.takeMenu = () => flushSync(() => setMenu(null));
-    const ran = { 'Add Subtask': () => setDialog(true), Rename: () => field.current.focus() };
+    const ran = { 'Add Subtask': () => setDialog(true), Rename: () => field.current.focus(), Leave: () => window.takeMenu() };
     const row = (icon, label, given) => ({ icon, label, ...given, behavior: { onRun: () => { record.heard.push(label); ran[label]?.(); } } });
     const task = (name, top) => <button id={name} style={{ position: 'absolute', top, left: 0, width: '100%', height: 340 }}
       onClick={() => { record.pressed.push(name); }}
@@ -65,15 +65,31 @@ async function open(browser, { size, more = [], strict = false }) {
   return Object.assign(page, {
     menu,
     row: (name) => page.getByRole('menuitem', { name, exact: true }),
+    /** The motion is at its end: the menu is in its place, or gone. */
+    still: () => page.evaluate(() => Promise.allSettled(document.getAnimations().map((one) => one.finished)).then(() => new Promise(requestAnimationFrame))),
+    /** The motion that runs now, stopped at its first or its last moment. */
+    motion: (at) => page.evaluate((end) => {
+      const menu = document.querySelector('[role=menu]');
+      const [one] = menu.getAnimations();
+      one.pause();
+      const { duration, easing } = one.effect.getTiming();
+      one.currentTime = end ? duration : 0;
+      const { opacity, transform, transformOrigin } = getComputedStyle(menu);
+      const corner = transformOrigin.split(' ').map((place, side) => (parseFloat(place) ? ['right', 'bottom'] : ['left', 'top'])[side]).join(' ');
+      one.play();
+      return [duration, easing, opacity, transform, corner];
+    }, at === 'end'),
     resize: (width, height) => page.setViewportSize({ width, height }),
     rightClick: (place) => page.mouse.click(...place, { button: 'right' }),
     /** The middle of a row, for a mouse that is moved by hand. */
     async middle(name) {
+      await page.still();
       const { x, y, width, height } = await page.row(name).boundingBox();
       return [x + width / 2, y + height / 2];
     },
     async moveTo(name) { await page.mouse.move(...await page.middle(name)); },
     async box() {
+      await page.still();
       const { x, y, width, height } = await menu.boundingBox();
       return { left: x, top: y, right: x + width, bottom: y + height, width, height };
     },
@@ -85,6 +101,7 @@ async function open(browser, { size, more = [], strict = false }) {
     },
     /** What the app heard, whether the menu is there, and where the keyboard is. */
     async told(expected) {
+      await page.still();
       const said = await page.evaluate(() => {
         const at = document.activeElement;
         return { ...window.record, open: document.querySelectorAll('[role=menu]').length, keyboard: at === document.body ? 'nowhere' : at.id || at.getAttribute('aria-label') || at.textContent };
@@ -115,6 +132,10 @@ const steps = (all) => async (t) => {
 };
 const near = (given, wanted, what) => assert.ok(Math.abs(given - wanted) <= 1, `${what}: ${given}, and it has to be ${wanted}`);
 const OPEN = { open: 1, keyboard: 'Task actions' };
+// The motion of the menu in the catalog, as the browser gives it back: its time in ms and its curve, then how the menu looks when it is not there.
+const OPENS = [260, 'cubic-bezier(0.16, 1, 0.3, 1)'];
+const CLOSES = [160, 'cubic-bezier(0.4, 0, 0.8, 0.3)'];
+const AWAY = ['0', 'matrix(0.94, 0, 0, 0.94, 0, -7)'];
 
 test('open', steps([
   ['a right-click opens it beside the mouse, and no row is lit', async (page) => {
@@ -201,6 +222,23 @@ test('open', steps([
     await page.waitForTimeout(300);
     assert.notEqual((await reached())[0], 0);
   }],
+  ['it grows out of its corner at the mouse', async (page) => {
+    for (const [place, corner] of [[AT, 'left top'], [[950, 200], 'right top'], [[300, 600], 'left top'], [[300, 695], 'left bottom']]) {
+      await page.rightClick(place);
+      assert.deepEqual(await page.motion('start'), [...OPENS, ...AWAY, corner]);
+      await page.still();
+      assert.equal(await page.menu.evaluate((element) => getComputedStyle(element).transform), 'none');
+      await page.keyboard.press('Escape');
+      await page.still();
+    }
+  }, { closed: true, size: [1000, 700] }],
+  ['a person who asks for less motion gets none', async (page) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.rightClick(AT);
+    assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.menu.count(), 0);
+  }, { closed: true }],
   ['in a low window it is 70% of the height, and it scrolls', async (page) => {
     near((await page.box()).height, 210, 'the height');
     const scrolled = () => page.evaluate(() => window.scrollY);
@@ -352,6 +390,25 @@ test('close', steps([
     await page.row('Add Subtask').click();
     await page.told({ heard: ['Add Subtask'], keyboard: 'dialog' });
   }],
+  ['it goes back into its corner, and the page works before it is gone', async (page) => {
+    await page.still();
+    await page.keyboard.press('Escape');
+    assert.deepEqual(await page.motion('end'), [...CLOSES, ...AWAY, 'left top']);
+    assert.deepEqual(await page.evaluate(() => [document.activeElement.id, document.querySelectorAll('[inert]:not([role=menu])').length]), ['one', 0]);
+    await page.told();
+  }],
+  ['a right-click at the same place while it goes out opens it again', async (page) => {
+    await page.still();
+    await page.keyboard.press('Escape');
+    await page.rightClick(AT);
+    await page.told(OPEN);
+    await page.keyboard.press('ArrowDown');
+    await page.told({ open: 1, keyboard: 'View / Edit' });
+  }],
+  ['a row can take the menu away itself', async (page) => {
+    await page.row('Leave').click();
+    await page.told({ heard: ['Leave'] });
+  }, { more: [{ label: 'Leave' }] }],
   ['after a row that gives the keyboard to a field, it stays there', async (page) => {
     await page.keyboard.press('End');
     await page.keyboard.press('Enter');

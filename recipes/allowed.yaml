@@ -82,6 +82,13 @@ families:
     question-word-spacing: the same as the default
     collapsed-axis: it is 0, and the cards write 0
     stack-gap: the catalog says no Alert uses it
+  overlays.shared.contextMenu:
+    open-ms: motion, version 2
+    close-ms: motion, version 2
+    open-curve: motion, version 2
+    close-curve: motion, version 2
+    open-move: motion, version 2
+    open-scale: motion, version 2
   overlays.shared.menu:
     open-ms: motion, version 2
     close-ms: motion, version 2
