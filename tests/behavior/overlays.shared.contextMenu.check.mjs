@@ -256,10 +256,13 @@ test('open', steps([
     assert.equal(await page.menu.count(), 0);
   }, { closed: true }],
   ['in a low window it is 70% of the height, and it scrolls', async (page) => {
-    near((await page.box()).height, 210, 'the height');
     const scrolled = () => page.evaluate(() => window.scrollY);
-    const before = await scrolled();
-    assert.notEqual(before, 0, 'the page can scroll up');
+    const before = 30;
+    await page.evaluate((to) => window.scrollTo(0, to), before);
+    await page.waitForFunction((to) => window.scrollY === to, before);
+    await page.rightClick(AT);
+    near((await page.box()).height, 210, 'the height');
+    assert.equal(await scrolled(), before);
     await page.keyboard.press('End');
     await page.told({ open: 1, keyboard: 'Archive' });
     const [{ left, top, bottom }, last] = [await page.box(), await page.row('Archive').boundingBox()];
@@ -269,7 +272,7 @@ test('open', steps([
     await page.mouse.wheel(0, -500);
     await page.waitForFunction(() => document.querySelector('[role=menu]').scrollTop === 0, null, { timeout: 5000 });
     assert.equal(await scrolled(), before);
-  }, { size: [1000, 300] }],
+  }, { closed: true, size: [1000, 300] }],
   ['a screen reader hears its name and the words of the rows, and no drawing', async (page) => {
     assert.equal(await page.getByRole('menu', { name: 'Task actions', exact: true }).count(), 1);
     assert.equal(await page.getByRole('separator').count(), 2);
