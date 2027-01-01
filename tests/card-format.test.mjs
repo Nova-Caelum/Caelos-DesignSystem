@@ -5,11 +5,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import { ALLOWED_ROWS } from '../atelier-engine/card-format/folder.mjs';
 import { checkFormat, visible } from '../atelier-engine/card-format/index.mjs';
 import { RULES } from '../atelier-engine/card-format/rules.mjs';
-import { SHAPE_LINES } from '../atelier-engine/card-format/shapes.mjs';
-import { FUNCTION_PARTS } from '../atelier-engine/card-format/values.mjs';
 import { loadCatalog } from '../atelier-engine/lib/recipe.mjs';
 import { DEFAULTS, LISTS, LOOKS_FILE } from '../atelier-engine/lib/recipe-data.mjs';
 
@@ -928,16 +925,6 @@ test('every property and every function of the rows is judged, each on its own',
   assert.equal(found.length, renamed);
 });
 
-// The names that a list has a place for. Every other name under a heading is data, and one of them stands for all.
-const TABLE_NAMES = {
-  'scopes.yaml': ['properties', 'takes', ...FUNCTION_PARTS],
-  'allowed.yaml': Object.values(ALLOWED_ROWS).flat(),
-  'shapes.yaml': SHAPE_LINES,
-  'words.yaml': ['where', 'source', 'status'],
-};
-// The table has no place in defaults.yaml, so there one heading stands for all.
-const placeName = (file, name, depth) => ((depth === 0 && file !== DEFAULTS) || (depth > 1 && TABLE_NAMES[file]?.includes(name)) ? name : '*');
-
 // Each kind of key and of value comes from the real lists, so a new kind of place is tried by itself.
 // A kind that takes any name is named here, with the reason.
 const FREE_PLACES = [
@@ -974,7 +961,7 @@ test('each kind of name in the real lists gives a finding when it is misspelled'
     const visit = (node, steps, kind, depth) => {
       if (isSeq(node)) node.items.forEach((item, index) => visit(item, [...steps, index], `${kind} > *`, depth + 1));
       else if (isMap(node)) node.items.forEach((pair, index) => {
-        const name = placeName(file, pair.key.value, depth);
+        const name = depth === 1 ? '*' : pair.key.value;
         attempt(`${kind} > ${name} (key)`, (document) => (steps.length ? document.getIn(steps, true) : document.contents).items[index].key);
         visit(pair.value, [...steps, pair.key.value], `${kind} > ${name}`, depth + 1);
       });
@@ -982,7 +969,7 @@ test('each kind of name in the real lists gives a finding when it is misspelled'
     };
     visit(parseDocument(text).contents, [], file, 0);
   }
-  assert.ok(tried.size > 40, String(tried.size));
+  assert.ok(tried.size > 50, String(tried.size));
   assert.deepEqual(silent, []);
 });
 
@@ -1000,7 +987,8 @@ const namesIn = (value) => (value && typeof value === 'object'
   ? Object.entries(value).flatMap(([name, item]) => [name, ...namesIn(item)]) : [String(value)]);
 
 test('no shape at any place of the real lists stops the check or gets a right name refused', () => {
-  // The lists and no card: the shapes are put into the lists, and reading all the cards for each try is slow.
+  // One folder for all tries, with the lists and no card: the shapes are put into the lists, and to copy the folder
+  // and read all the cards for each try is slow.
   const small = path.join(mkdtempSync(path.join(tmpdir(), 'card-format-')), 'recipes');
   for (const name of LISTS) cpSync(path.join(repo, 'recipes', name), path.join(small, name));
   const bad = [];
@@ -1011,7 +999,7 @@ test('no shape at any place of the real lists stops the check or gets a right na
     const visit = (node, steps, kind, depth) => {
       if (!kinds.has(kind)) kinds.set(kind, steps);
       if (isSeq(node)) node.items.forEach((item, index) => visit(item, [...steps, index], `${kind} > *`, depth + 1));
-      else if (isMap(node)) node.items.forEach((pair) => visit(pair.value, [...steps, pair.key.value], `${kind} > ${placeName(file, pair.key.value, depth)}`, depth + 1));
+      else if (isMap(node)) node.items.forEach((pair) => visit(pair.value, [...steps, pair.key.value], `${kind} > ${depth === 1 ? '*' : pair.key.value}`, depth + 1));
     };
     visit(parseDocument(text).contents, [], file, 0);
     for (const [kind, steps] of kinds) {
@@ -1041,7 +1029,7 @@ test('no shape at any place of the real lists stops the check or gets a right na
     }
     writeFileSync(path.join(small, file), text);
   }
-  assert.ok(tries > 300, String(tries));
+  assert.ok(tries > 400, String(tries));
   assert.deepEqual(bad, []);
 });
 
