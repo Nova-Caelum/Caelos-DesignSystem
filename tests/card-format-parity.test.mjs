@@ -20,12 +20,20 @@ const catalog = { values: new Map(snapshot.values), groups: new Set(snapshot.gro
 const LOOKS = 'primitives.shared.layerStyles.';
 const OF_THE_FOLDER = ['field-words.yaml', 'shapes.yaml'];
 
+// The folder is also older than the platform of a group in the defaults, so each group gets one, here and in pieces.yaml.
+function withPlatforms(directory) {
+  const edit = (name, how) => writeFileSync(path.join(directory, name), how(readFileSync(path.join(directory, name), 'utf8')));
+  edit('defaults.yaml', (text) => text.replace(/^(?:text|surface|spacing):.*\n/gm, '$&  platform: shared\n'));
+  edit('pieces.yaml', (text) => text.replace('  defaults:\n', '$&    - "text > platform"\n    - "surface > platform"\n    - "spacing > platform"\n'));
+}
+
 // What the format check finds after `change(directory)`, without the two findings of the folder itself.
 function judged(t, change, values = {}) {
   const directory = mkdtempSync(path.join(tmpdir(), 'card-format-parity-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   cpSync(path.join(fixtures, 'frozen'), directory, { recursive: true });
   change(directory);
+  withPlatforms(directory);
   return checkFormat(directory, { catalog: { ...catalog, values: new Map([...catalog.values, ...Object.entries(values)]) } })
     .filter(({ rule, file }) => !(rule === 'file-missing' && OF_THE_FOLDER.includes(file))).map(findingLine);
 }

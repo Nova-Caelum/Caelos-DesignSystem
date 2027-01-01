@@ -355,9 +355,9 @@ test('each file of a wrong tier, a lost shape line and a broken list is named al
   }
 });
 
-test('the frozen folder of the reader test lacks two lists of today, and gives no other finding', () => {
+test('the frozen folder of the reader test lacks two lists and the platform of each group, and gives no other finding', () => {
   assert.deepEqual(rows(checkFormat(path.join(repo, 'tests/fixtures/recipes/frozen'), { catalog })),
-    [['file-missing', 'field-words.yaml', null], ['file-missing', 'shapes.yaml', null]]);
+    [...[3, 13, 20].map((line) => ['platform', 'defaults.yaml', line]), ['file-missing', 'field-words.yaml', null], ['file-missing', 'shapes.yaml', null]]);
 });
 
 test('findings come in order: by file, then by line', () => {
@@ -414,7 +414,7 @@ for (const empty of ['[]', '""', '" "', '']) {
 
 // The groups of the defaults are no closed list. One that is added follows the rules of the first three.
 const ADDED = 'color: "{primitives.shared.typography.tone.default}"';
-for (const [name, group, rule, expected, platform] of [
+for (const [name, group, rule, expected, platform = 'shared'] of [
   ['changes a line of an added group', ADDED, `added: { ${ADDED} }`, []],
   ['changes a line that the added group does not have', ADDED, 'added: { gap: "{base.space.px-8}" }', ['defaults-rule-line']],
   ['changes a group that is not there', ADDED, `other: { ${ADDED} }`, ['defaults-rule-line']],
@@ -422,9 +422,10 @@ for (const [name, group, rule, expected, platform] of [
   ['changes what a state means', ADDED, 'states: { hover: none }', ['defaults-rule-line']],
   ['stands next to a look that is not there', 'layerStyle: primitives.shared.layerStyles.zzz', `text: { ${ADDED} }`, ['look-unknown']],
   // The group says which platform it is for.
-  ...['shared', 'mobile'].map((word) => [`changes a group for ${word}`, ADDED, `added: { ${ADDED} }`, [], word]),
+  ['stands next to a group that does not say it', ADDED, `text: { ${ADDED} }`, ['platform'], null],
+  ['changes a group for the phone', ADDED, `added: { ${ADDED} }`, [], 'mobile'],
   ['changes a group that is only for the desktop', ADDED, `added: { ${ADDED} }`, ['defaults-rule-line'], 'desktop'],
-  ...['shared', undefined].map((word) => [`changes the platform of a group for ${word}`, ADDED, 'added: { platform: mobile }', ['defaults-rule-line'], word]),
+  ['changes the platform of a group', ADDED, 'added: { platform: mobile }', ['defaults-rule-line']],
   ...[['tablet', 'platform'], ['[mobile]', 'platform'], ['{ zzz: mobile }', 'platform'], ['""', 'empty-value'], ['undecided', 'undecided-outside-motion']]
     .map(([word, finding]) => [`stands next to a group for ${word}`, ADDED, `text: { ${ADDED} }`, [finding], word]),
 ]) {

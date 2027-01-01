@@ -2,7 +2,7 @@
 
 **Daniel reviewed:** yes, 2026-12-30
 
-**Locked by Daniel, 2026-12-25.** chief-pm · 2026-12-24. This is the only recipe format. It covers every component at every tier. The default values in `defaults.yaml` are not part of the lock. To change a rule here, ask Daniel.
+**Locked by Daniel, 2026-12-25.** chief-pm · 2026-12-24. This is the only recipe format. It covers every component at every tier. The default values in `defaults.yaml` are part of the lock. To change a rule here, ask Daniel.
 
 **Changed on 2026-12-28:** the section "What a CSS field holds" and the lines that point to it. Daniel approved it on 2026-12-29.
 
@@ -43,7 +43,8 @@ One file is one component. These rules are the same for every card, so no card r
 - `{aria-posinset}` and `{aria-setsize}` are numbers that the card counts by itself: this one, and how many there are.
 - `{host.name}` is a value that the app around the card supplies. `needs-from-host` lists them, with what our app gives today.
 - When a card says nothing about something, `defaults.yaml` decides. When that also says nothing, it is the normal CSS starting value, not the browser's own look for a button.
-- A line in `defaults.yaml` can have its own value for one platform. On that platform it beats the shared line. A rule there asks only for the platform, and changes only lines that the defaults have.
+- Each group of lines in `defaults.yaml` has a `platform` line. A `shared` group is for both platforms, and a group for `desktop` or `mobile` is used only there. A line in `defaults.yaml` can have its own value for one platform. On that platform it beats the shared line. A rule there asks only for the platform, and changes only lines that the defaults have.
+- A card whose `root` names no look gets our standard one. From the overlays up that is the standard box, and an overlay gets it in glass. A button that has no `states` gets the look of the tonal Button. A card that wants neither names the look `plain`.
 - The `platform` line of a card says `desktop`, `mobile` or `shared`. It never says `undecided`: if you do not know which, ask Daniel.
 - `tier` is where the component sits: 0 raw values, 1 primitives, 2 controls, 3 overlays, 4 patterns, 5 product units, 6 regions of the screen. A card links only to its own tier or lower.
 - When `layerStyle` names two looks, the second beats the first. The lines on the part itself beat both.
@@ -96,7 +97,7 @@ A component can ship before we design its motion.
 Outside motion, give each field and each slot its value. If you do not know it, ask Daniel.
 
 ### Changes of the locked files
-A change of `shapes.yaml`, `field-words.yaml`, `scopes.yaml`, `css-properties.yaml`, `aria-names.yaml` or this file needs Daniel's yes. His yes is an entry in `token_catalog/card-rules.exceptions.json` that is on main before the change.
+A change of `defaults.yaml`, `shapes.yaml`, `field-words.yaml`, `scopes.yaml`, `css-properties.yaml`, `aria-names.yaml` or this file needs Daniel's yes. His yes is an entry in `token_catalog/card-rules.exceptions.json` that is on main before the change.
 
 ### Ruled on 2026-12-29
 These pass:
