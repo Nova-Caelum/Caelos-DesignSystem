@@ -93,5 +93,11 @@
     "sha256": "d3d3f9f3000f12b022410e93601394ea7dd7f1b1a5b813de9d7df2f85e48a221",
     "words": "yes to both [asked: the check may accept and later require the platform field; two sentences on it go in front of the line on defaults.yaml]",
     "date": "2026-12-31"
+  },
+  {
+    "file": "recipes/field-words.yaml",
+    "sha256": "dfdbcc2482ea622f3f9299a088903595004dab45b277a8d6bb60c18ccdb23aeb",
+    "words": "2) yes! [asked: can one line, `scrollbar-width: [auto, thin, none]`, go into the locked word list field-words.yaml?]",
+    "date": "2027-01-01"
   }
 ]
