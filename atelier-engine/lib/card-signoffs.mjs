@@ -22,6 +22,7 @@ import { serves } from './catalog-platform.mjs';
 import { parseNotBuilt } from './not-built.mjs';
 import { hash } from './openeasel-hash.mjs';
 import { tokenName, trace } from './openeasel-lint.mjs';
+import { loadCatalog, parseYaml } from './recipe-data.mjs';
 import { loadRecipes } from './recipe.mjs';
 
 // createRequire, not import: the commit hook runs a snapshot that finds packages through NODE_PATH.
@@ -57,10 +58,10 @@ function stringsIn(node, found = new Set()) {
   return found;
 }
 
-// The components of the checkout `root`, which is only read: no code of it runs.
-export function readComponents(root) {
+// The bytes of a regular file below `root`, by its path from there. A link has none, and neither has a name in other letters:
+// macOS opens it, Linux does not.
+function filesIn(root) {
   const top = realpathSync.native(root);
-  // The bytes of a regular file below `root`. A link has none, and neither has a name in other letters: macOS opens it, Linux does not.
   const bytesOf = (file) => {
     const full = path.join(top, file);
     try {
@@ -70,20 +71,16 @@ export function readComponents(root) {
       throw error;
     }
   };
-  // A checkout from before the cards has none, and nothing in it is built from one.
-  if (!existsSync(path.join(top, 'recipes'))) return { cards: new Map(), isBuilt: () => false };
-  const recipes = loadRecipes(path.join(top, 'recipes'));
-  const { cards } = recipes;
-  // A card that does not parse is not in the list, so it would look as if it is gone. Every card has a dot in its name, and the
-  // other files of the format have none. What else is wrong with a card is for check:recipe-cards: an older commit can break a newer rule.
-  const read = new Set(recipes.files.values());
-  const unread = recipes.problems.find(({ file }) => /\..*\.yaml$/.test(file) && !read.has(file));
-  if (unread) throw new Error(`recipes/${unread.file} cannot be read. Run npm run check:recipe-cards, and correct what it says`);
+  return { top, bytesOf };
+}
+
+// What is built in a checkout, for a card that the caller has read. It reads no rule file.
+function builtIn({ top, bytesOf }) {
   const list = bytesOf(notBuiltFile);
   const notBuilt = list ? parseNotBuilt(JSON.parse(list), notBuiltFile) : new Map();
   // Without a mode this is the dark theme.
   const catalog = readCatalog(top);
-  const links = new Map([...recipes.catalog.values.keys()].map((link) => [tokenName(link.split('.')), link]));
+  const links = new Map([...loadCatalog(path.join(top, 'token_catalog')).values.keys()].map((link) => [tokenName(link.split('.')), link]));
 
   // The final value of each CSS variable in a text.
   const valuesIn = (file, text) => Object.fromEntries([...text.matchAll(/var\(\s*(--[\w-]+)/g)].map(([, variable]) => variable)
@@ -93,14 +90,15 @@ export function readComponents(root) {
       return [variable, value];
     }));
 
-  // Everything that makes one built component. `named` are the drawings that count for it, and `drawings` are all that it could name.
-  function parts(id, platform) {
-    const { lifecycle, ...card } = cards.get(id);
+  // Everything that makes one built component. `named` are the drawings that count for it, `inOwnFile` are the ones in its own file,
+  // and `drawings` are all that it could name.
+  function parts(card, platform) {
     const own = `generated/components/${platform}/${nameOf(card)}.tsx`;
     const files = new Map();
     const values = {};
     const drawings = new Map();
     const strings = new Set();
+    const inOwnFile = [];
     const follow = (file, bytes) => {
       if (files.has(file)) return;
       const text = bytes.toString('utf8');
@@ -112,7 +110,7 @@ export function readComponents(root) {
       // A drawing has its own values, so that a new one with a color of the catalog asks for no new sign-off.
       for (const [name, drawing] of split.drawings) drawings.set(name, hash([drawing, valuesIn(file, drawing)]));
       if (!split.drawings.size) stringsIn(source, strings);
-      else if (file === own) for (const name of split.drawings.keys()) strings.add(name);
+      else if (file === own) for (const name of split.drawings.keys()) { strings.add(name); inOwnFile.push(name); }
       for (const { fileName } of ts.preProcessFile(text).importedFiles.filter(({ fileName: name }) => name.startsWith('.'))) {
         const target = path.posix.join(path.posix.dirname(file), fileName);
         const found = [target, `${target}.ts`, `${target}.tsx`, `${target}/index.ts`].find(bytesOf);
@@ -123,12 +121,36 @@ export function readComponents(root) {
       }
     };
     const bytes = bytesOf(own);
-    if (!bytes) throw new Error(`${own} is no file here, and ${id} is a card that is built. ${build}`);
+    if (!bytes) throw new Error(`${own} is no file here, and ${card.id} is a card that is built. ${build}`);
     follow(own, bytes);
-    return { card, files: sorted(files), drawings: sorted(drawings), named: [...drawings.keys()].filter((name) => strings.has(name)), values };
+    return { card, files: sorted(files), drawings: sorted(drawings), named: [...drawings.keys()].filter((name) => strings.has(name)), inOwnFile, values };
   }
 
-  const isBuilt = (id, platform) => serves(cards.get(id).platform, platform) && !notBuilt.has(`${id} on ${platform}`);
+  const isBuilt = (card, platform) => serves(card.platform, platform) && !notBuilt.has(`${card.id} on ${platform}`);
+  return { parts, isBuilt };
+}
+
+// The components of the checkout `root`, which is only read: no code of it runs.
+export function readComponents(root) {
+  const files = filesIn(root);
+  const { top } = files;
+  // A checkout from before the cards has none, and nothing in it is built from one.
+  if (!existsSync(path.join(top, 'recipes'))) return { cards: new Map(), isBuilt: () => false };
+  const recipes = loadRecipes(path.join(top, 'recipes'));
+  const { cards } = recipes;
+  // A card that does not parse is not in the list, so it would look as if it is gone. Every card has a dot in its name, and the
+  // other files of the format have none. What else is wrong with a card is for check:recipe-cards: an older commit can break a newer rule.
+  const read = new Set(recipes.files.values());
+  const unread = recipes.problems.find(({ file }) => /\..*\.yaml$/.test(file) && !read.has(file));
+  if (unread) throw new Error(`recipes/${unread.file} cannot be read. Run npm run check:recipe-cards, and correct what it says`);
+  const built = builtIn(files);
+
+  function parts(id, platform) {
+    const { lifecycle, ...card } = cards.get(id);
+    return built.parts(card, platform);
+  }
+
+  const isBuilt = (id, platform) => built.isBuilt(cards.get(id), platform);
   return { cards, parts, isBuilt };
 }
 
@@ -154,6 +176,42 @@ export function changesSince(signed, now, then) {
     ...(signed.card === hash(now.card) ? [] : [`recipes/${now.card.id}.yaml`]),
     ...compare(signed.files, now.files, ''), ...compare(signed.drawings, drawings, 'the drawing '), ...values(),
   ];
+}
+
+// A card as plain data, without its comments and its lifecycle line. No shape in it is expanded and no rule judges it, so a
+// card of an older day reads as it did then. Nothing when its file is not there.
+function plainCard(bytesOf, id) {
+  const file = `recipes/${id}.yaml`;
+  const bytes = bytesOf(file);
+  if (!bytes) return undefined;
+  const { data, problems } = parseYaml(bytes.toString('utf8'));
+  if (problems.length) throw new Error(`${file} cannot be read: ${problems.join('; ')}`);
+  if (data?.id !== id) return undefined;
+  const { lifecycle, ...card } = data;
+  return card;
+}
+
+// A card and its component in the checkout `root`, or nothing when it is not built there.
+function builtAt(root, id, platform) {
+  const files = filesIn(root);
+  const card = plainCard(files.bytesOf, id);
+  if (!card) return undefined;
+  const built = builtIn(files);
+  return built.isBuilt(card, platform) ? built.parts(card, platform) : undefined;
+}
+
+// Is a component in `today` what Daniel saw in `seen`, the files of the commit that he saw? What changed, in words, and an
+// empty list when nothing did. Nothing at all (undefined) when it was not built in `seen`, so that he did not see it there.
+// Both sides are read the same way, and neither side goes through the card reader, which follows the rules of today.
+export function changesSinceSeen(seen, today, id, platform) {
+  const then = builtAt(seen, id, platform);
+  if (!then) return undefined;
+  const now = builtAt(today, id, platform);
+  if (!now) return [`recipes/${id}.yaml, which is not built for ${platform} today`];
+  // A drawing that it names and that was not there then: he saw the component without it. The icon has all drawings in its own
+  // file, so a new one there is not one that it names.
+  const added = now.named.filter((name) => !then.named.includes(name) && !now.inOwnFile.includes(name));
+  return [...changesSince(fingerprintOf(then), now, then), ...added.map((name) => `the drawing ${name}, which is new`)];
 }
 
 // The last word of Daniel on each component and platform: "<card> on <platform>" -> its entry, and its number in the log.

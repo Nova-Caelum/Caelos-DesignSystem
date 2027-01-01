@@ -7,7 +7,7 @@
 //
 // --card and --evidence can come more than once. --date is the day of his answer, when that was not today. --withdraw takes
 // the sign-off back. An entry on main never changes: when one is wrong, withdraw it and sign off again.
-// The entry is about the component as it was at --commit, because that is what he saw.
+// The component has to be what it was at --commit, because that is what he saw. The entry has its fingerprint of today.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -15,7 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 
-import { changesSince, componentFolders, fingerprintOf, lastSignoffs, readComponents, signoffsFile } from '../atelier-engine/lib/card-signoffs.mjs';
+import { changesSinceSeen, componentFolders, fingerprintOf, lastSignoffs, readComponents, signoffsFile } from '../atelier-engine/lib/card-signoffs.mjs';
 import { withTree } from './check-landing.mjs';
 import { FIELDS, PLATFORMS, checkSignoffs, wrongComponent } from './check-signoffs.mjs';
 
@@ -83,15 +83,12 @@ function promotions({ ids, fields, asked }, design, last) {
   const { status, stdout, stderr } = spawnSync(process.execPath, [at('scripts/check-generated.mjs'), '--candidate', root], { cwd: root, encoding: 'utf8' });
   if (status !== 0) throw new Refused(`The built files are not what the cards make. Run npm run build:all, and show Daniel the result.\n${stdout}${stderr}`.trimEnd());
 
-  const seen = withTree(`${commit}^{tree}`, componentFolders, { gitRoot: root }, (folder) => {
-    const then = readComponents(folder);
-    return ids.map((card) => (wrongComponent({ card, platform }, then) ? undefined : then.parts(card, platform)));
-  });
+  const seen = withTree(`${commit}^{tree}`, componentFolders, { gitRoot: root }, (folder) => ids.map((card) => changesSinceSeen(folder, root, card, platform)));
   const entries = ids.map((card, index) => {
     const name = `${card} on ${platform}`;
-    if (!seen[index]) { wrong.push(`${name} is not built at ${asked}, so Daniel did not see it there. Give the commit that he saw.`); return undefined; }
-    const fingerprint = fingerprintOf(seen[index]);
-    const changes = changesSince(fingerprint, design.parts(card, platform), seen[index]);
+    const changes = seen[index];
+    if (!changes) { wrong.push(`${name} is not built at ${asked}, so Daniel did not see it there. Give the commit that he saw.`); return undefined; }
+    const fingerprint = fingerprintOf(design.parts(card, platform));
     const before = last.get(name);
     if (changes.length) {
       wrong.push(`${name} is not what Daniel saw at ${asked}. It has changed since then: ${changes.join('; ')}. Show him this one, or give the commit that he saw.`);
