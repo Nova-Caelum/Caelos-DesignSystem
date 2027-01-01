@@ -1,19 +1,21 @@
 // A name that a list does not know does nothing, so it is refused. One table says what each list holds.
 import { ALLOWED, ARIA_NAMES, CSS_NAMES, PIECES, SCOPES, SHAPES, WORD_LIST, WORDS } from '../lib/recipe-data.mjs';
 import { CARD_WORDS } from './card.mjs';
-import { entries, get, listed, nearest, scalar } from './document.mjs';
+import { blank, entries, get, listed, nearest, scalar } from './document.mjs';
 import { ALLOWED_ROWS } from './folder.mjs';
+import { KIND_NAMES } from './kinds.mjs';
 import { SHAPE_LINES } from './shapes.mjs';
 import { FUNCTION_PARTS } from './values.mjs';
 
+// Each spec says which shape its node has: a map, a list, or one name (`value`).
 // What a map takes. `known` are its names, and without them any name goes. `under(name)` is what a name holds.
-const map = (known, thing, advice, under = () => undefined) => ({ known: known && new Set(known), thing, advice, under });
+const map = (known, thing, advice, under = () => undefined) => ({ shape: 'map', known: known && new Set(known), thing, advice, under });
 // A map with these names and no other, each with what it holds.
 const fields = (thing, holds) => map(Object.keys(holds), thing, `It has: ${Object.keys(holds).join(', ')}.`, (name) => holds[name]);
 const plain = (names) => Object.fromEntries(names.map((name) => [name, undefined]));
-const rows = (row) => ({ row });
+const rows = (row) => ({ shape: 'list', row });
 // What a list of names takes. `passes` lets a name go that is not in `known`.
-const each = (known, thing, advice, passes = () => false) => ({ item: known && { known: new Set(known), thing, advice, passes } });
+const each = (known, thing, advice, passes = () => false) => rows(known && { shape: 'value', known: new Set(known), thing, advice, passes });
 
 // No source, no judgement: a list or a catalog that cannot be read, or holds nothing, has its own findings, and no
 // name is judged against it.
@@ -39,6 +41,8 @@ function table({ css, catalog, scopes, root }) {
   css = source(css);
   const cssField = map(css, 'a CSS name', 'Use a CSS name, or take the line out.');
   const takesSpec = takenSpec(root);
+  // Each field of field-words.yaml holds a list of words, and any word goes.
+  const wordFields = { ...cssField, under: () => each() };
   const row = (name, names) => rows(fields(`a field of an entry of "${name}"`, plain(names)));
   // The functions that a row, or a part of a function, takes. Without rows, the parts alone do not say them all.
   const taken = source(scopes?.rows && [...scopes.takes.values()].flat().filter((name) => name.endsWith('()')));
@@ -47,7 +51,7 @@ function table({ css, catalog, scopes, root }) {
   const headings = (file, holds) => [file, fields(`a heading of ${file}`, holds)];
   return new Map([
     headings(SHAPES, { ceiling: undefined, shapes: map(undefined, '', '', () => fields('a line of a shape', plain(SHAPE_LINES))) }),
-    headings(WORD_LIST, { words: cssField, 'layout-numbers-not-ruled': cssField }),
+    headings(WORD_LIST, { words: wordFields, 'layout-numbers-not-ruled': wordFields }),
     headings(SCOPES, {
       'made-for': map(groups, 'a group of the token catalog', 'Write a group of the catalog.'),
       scopes: rows(fields('a field of a row of "scopes"', { properties: each(css, 'a CSS name', 'Write a CSS name.'), takes: takesSpec })),
@@ -84,16 +88,20 @@ export function checkListNames({ lists, css, words, catalog, scopes }, findings,
     if (!lists.has(file)) continue;
     const report = say(file);
     const before = findings.filter((finding) => finding.file === file);
-    const judge = (node, item, steps) => {
-      const name = scalar(node);
-      if (typeof name !== 'string' || item.known.has(name) || item.passes(name) || before.some((finding) => same(finding.steps, steps))) return;
-      report('list-name-unknown', steps, `"${name}" is not ${item.thing}.`, `${nearest(name, item.known)}${item.advice}`);
-    };
     const walk = (node, spec, steps) => {
-      if (!spec) return;
-      if (node.kind === 'list') node.items.forEach((child, index) => (spec.item ? judge(child, spec.item, [...steps, index]) : walk(child, spec.row, [...steps, index])));
-      if (node.kind !== 'map' || spec.row) return;
-      for (const [name, item] of node.entries) {
+      // An empty node is left alone: a list of exceptions can be empty.
+      if (!spec || blank(node) || (node.kind === 'map' && !node.entries.size)) return;
+      if (node.kind !== spec.shape) {
+        // A finding of another rule at this node, or under it, names the mistake, and this one would hide it.
+        if (before.some((finding) => same(finding.steps.slice(0, steps.length), steps))) return;
+        const wanted = KIND_NAMES[spec.shape];
+        report('wrong-kind', steps, `${steps.join(' > ') || 'the file'} is ${KIND_NAMES[node.kind]}, and ${wanted} belongs here.`, `Write ${wanted} here.`);
+      } else if (node.kind === 'list') node.items.forEach((child, index) => walk(child, spec.row, [...steps, index]));
+      else if (node.kind === 'value') {
+        const name = node.value;
+        if (typeof name !== 'string' || spec.known.has(name) || spec.passes(name) || before.some((finding) => same(finding.steps, steps))) return;
+        report('list-name-unknown', steps, `"${name}" is not ${spec.thing}.`, `${nearest(name, spec.known)}${spec.advice}`);
+      } else for (const [name, item] of node.entries) {
         if (!spec.known || spec.known.has(name)) walk(item, spec.under(name), [...steps, name]);
         else if (!named(before, node.entries, spec.known, steps, name)) {
           report('list-name-unknown', [...steps, name], `"${name}" is not ${spec.thing}.`, `${nearest(name, spec.known)}${spec.advice}`);

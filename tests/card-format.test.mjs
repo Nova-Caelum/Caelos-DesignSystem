@@ -972,3 +972,84 @@ test('each kind of name in the real lists gives a finding when it is misspelled'
   assert.ok(tried.size > 50, String(tried.size));
   assert.deepEqual(silent, []);
 });
+
+// A person can type any shape at any place. Every kind of node of the real lists gets every other shape.
+const PUT = 'zz-put';
+const SHAPES_TO_PUT = [
+  ['a map', () => ({ [PUT]: PUT })], ['a map with an empty value', () => ({ [PUT]: null })],
+  ['a list', () => [PUT]], ['a list in a list', () => [[PUT]]],
+  ['a word', () => PUT], ['a number', () => 7], ['true', () => true], ['null', () => null],
+  // The same names in the other brackets: {a, b} for [a, b], [a, b] for a map, and {a} for a.
+  ['its names in the other brackets', (old) => (Array.isArray(old) ? Object.fromEntries(old.map((item) => [String(item), null]))
+    : old && typeof old === 'object' ? Object.keys(old) : { [String(old)]: null })],
+];
+const namesIn = (value) => (value && typeof value === 'object'
+  ? Object.entries(value).flatMap(([name, item]) => [name, ...namesIn(item)]) : [String(value)]);
+
+test('no shape at any place of the real lists stops the check or gets a right name refused', () => {
+  const bad = [];
+  let tries = 0;
+  for (const file of LISTS) {
+    const text = realText(file);
+    const kinds = new Map();
+    const visit = (node, steps, kind, depth) => {
+      if (!kinds.has(kind)) kinds.set(kind, steps);
+      if (isSeq(node)) node.items.forEach((item, index) => visit(item, [...steps, index], `${kind} > *`, depth + 1));
+      else if (isMap(node)) node.items.forEach((pair) => visit(pair.value, [...steps, pair.key.value], `${kind} > ${depth === 1 ? '*' : pair.key.value}`, depth + 1));
+    };
+    visit(parseDocument(text).contents, [], file, 0);
+    for (const [kind, steps] of kinds) {
+      for (const [shape, make] of SHAPES_TO_PUT) {
+        const document = parseDocument(text);
+        const node = steps.length ? document.getIn(steps, true) : document.contents;
+        const old = node?.toJSON() ?? null;
+        const put = document.createNode(make(old));
+        if (steps.length) document.setIn(steps, put);
+        else document.contents = put;
+        tries += 1;
+        let found;
+        try {
+          found = damaged({ [file]: String(document) }).findings;
+        } catch (error) {
+          bad.push(`${kind}, ${shape}: ${error.message}`);
+          continue;
+        }
+        for (const finding of found.filter((one) => one.rule === 'list-name-unknown')) {
+          const name = /^"(.*?)" is not /s.exec(finding.what)[1];
+          const inside = finding.file === file && steps.every((step, at) => finding.steps[at] === String(step));
+          // Inside the new node only a put name is wrong. Elsewhere, only a name that the old node listed.
+          if (inside ? name !== PUT : name !== PUT && !namesIn(old).includes(name)) bad.push(`${kind}, ${shape}: ${finding.what}`);
+        }
+      }
+    }
+  }
+  assert.ok(tries > 400, String(tries));
+  assert.deepEqual(bad, []);
+});
+
+// [what, the list, the steps to the node, the shape put there, the sentence of the finding].
+// `null`: the rule that reads the list speaks at this node already (`list-entry`), so the list check says nothing.
+const WRONG_SHAPES = [
+  ['the properties of a row in braces', 'scopes.yaml', ['scopes', 0, 'properties'], { 'font-family': null }, null],
+  ['what a row takes in braces', 'scopes.yaml', ['scopes', 0, 'takes'], { 'base.type.family': null }, null],
+  ['a part of a function in braces', 'scopes.yaml', ['functions', 'blur()', 'first'], { 'base.blur': null }, null],
+  ['one name where a list of names belongs', 'scopes.yaml', ['scopes', 0, 'takes'], 'base.type.family', null],
+  ['a list where a name belongs', 'scopes.yaml', ['scopes', 0, 'properties', 0], ['font-family'], null],
+  ['a word for made-for', 'scopes.yaml', ['made-for'], 'zz-put', 'made-for is one value, and a map belongs here.'],
+  ['a list for the parts of a function', 'scopes.yaml', ['functions', 'blur()'], ['zz-put'], 'functions > blur() is a list, and a map belongs here.'],
+  ['a word for the parts of a function', 'scopes.yaml', ['functions', 'blur()'], 'zz-put', 'functions > blur() is one value, and a map belongs here.'],
+  ['a word for the layout numbers', 'field-words.yaml', ['layout-numbers-not-ruled'], 'zz-put', 'layout-numbers-not-ruled is one value, and a map belongs here.'],
+  ['a map for the values of a layout number', 'field-words.yaml', ['layout-numbers-not-ruled', 'top'], { 'zz-put': 'x' }, 'layout-numbers-not-ruled > top is a map, and a list belongs here.'],
+  ['a word for the values of a layout number', 'field-words.yaml', ['layout-numbers-not-ruled', 'top'], 'zz-put', 'layout-numbers-not-ruled > top is one value, and a list belongs here.'],
+];
+for (const [what, file, steps, shape, sentence] of WRONG_SHAPES) {
+  test(`${what} gives one finding at that node`, () => {
+    const document = parseDocument(realText(file));
+    assert.ok(document.getIn(steps, true), steps.join(' > '));
+    document.setIn(steps, document.createNode(shape));
+    const there = damaged({ [file]: String(document) }).findings
+      .filter((finding) => finding.file === file && steps.every((step, at) => finding.steps[at] === String(step)));
+    assert.deepEqual(there.map((finding) => finding.rule), [sentence ? 'wrong-kind' : 'list-entry']);
+    if (sentence) assert.equal(there[0].what, sentence);
+  });
+}

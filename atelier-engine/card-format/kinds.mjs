@@ -2,7 +2,7 @@
 // An empty node is not judged here: it has one fault, and the empty-value rule names it.
 import { blank, get } from './document.mjs';
 
-const KIND_NAMES = { map: 'a map', list: 'a list', value: 'one value' };
+export const KIND_NAMES = { map: 'a map', list: 'a list', value: 'one value' };
 
 const of = (kinds, inside = {}) => ({ kinds, ...inside });
 const value = of(['value']);
