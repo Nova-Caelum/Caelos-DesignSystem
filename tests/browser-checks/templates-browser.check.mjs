@@ -96,6 +96,14 @@ before(async () => {
 
 after(async () => browser?.close());
 
+// A component gives the focus back to its trigger one frame after it closes, so a key sent before that frame can
+// land on the trigger. Wait for the closed part to go, let that frame run, then see the focus on the trigger.
+async function focusBackOn(trigger, closed) {
+  await closed.waitFor({ state: "hidden" });
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.waitForFunction((node) => document.activeElement === node, await trigger.elementHandle());
+}
+
 test("moving menu ArrowDown by two enabled items makes this browser test red", async () => {
   const menu = page.getByTestId("menu");
   await menu.getByRole("button", { name: "Menu" }).click();
@@ -162,7 +170,7 @@ test("removing cancel handling makes Escape focus restoration red", async () => 
   await dialog.waitFor();
   await page.keyboard.press("Escape");
   assert.equal(await dialog.count(), 0);
-  await page.waitForFunction(() => document.activeElement?.textContent === 'Sheet');
+  await focusBackOn(trigger, dialog);
 });
 
 test("every composite primary control forwards activation while disabled controls forward nothing", async () => {
@@ -170,10 +178,12 @@ test("every composite primary control forwards activation while disabled control
   await menu.locator("[data-live-control]").focus();
   await menu.locator("[data-live-control]").press("Enter");
   await page.keyboard.press("Escape");
+  await focusBackOn(menu.locator("[data-live-control]"), menu.getByRole("menu"));
   const sheet = page.getByTestId("sheet");
   await sheet.locator("[data-live-control]").focus();
   await sheet.locator("[data-live-control]").press("Space");
   await sheet.getByRole("button", { name: "Close Sheet title" }).press("Escape");
+  await focusBackOn(sheet.locator("[data-live-control]"), sheet.getByRole("dialog"));
   const tabs = page.getByTestId("tabs");
   await tabs.locator("[data-live-control]").first().focus();
   await tabs.locator("[data-live-control]").first().press("Enter");
@@ -181,6 +191,7 @@ test("every composite primary control forwards activation while disabled control
   await disclosure.locator("[data-live-control]").focus();
   await disclosure.locator("[data-live-control]").press("Enter");
   await page.keyboard.press("Escape");
+  await focusBackOn(disclosure.locator("[data-live-control]"), disclosure.getByRole("button", { name: "Panel action" }));
   const disabledMenu = page.getByTestId("disabled-menu").locator("[data-live-control]");
   await disabledMenu.evaluate((node) => { node.click(); node.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); });
   const disabledSheet = page.getByTestId("disabled-sheet").locator("[data-live-control]");
@@ -223,6 +234,7 @@ test("replacing the native dialog inside a backdrop-filter ancestor makes viewpo
   });
   assert.equal(covered, true);
   await page.keyboard.press("Escape");
+  await focusBackOn(sheet.getByRole("button", { name: "Sheet", exact: true }), dialog);
 });
 
 test("a pointer-down on the sheet's own padding keeps it open while a backdrop pointer-down closes it", async () => {
