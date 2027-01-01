@@ -1,7 +1,7 @@
 // A name that a list does not know does nothing, so it is refused. One table says what each list holds.
 import { ALLOWED, ARIA_NAMES, CSS_NAMES, PIECES, SCOPES, SHAPES, WORD_LIST, WORDS } from '../lib/recipe-data.mjs';
 import { CARD_WORDS } from './card.mjs';
-import { entries, get, listed, nearest, scalar } from './document.mjs';
+import { nearest } from './document.mjs';
 import { ALLOWED_ROWS } from './folder.mjs';
 import { SHAPE_LINES } from './shapes.mjs';
 import { FUNCTION_PARTS, SCOPE_ROW } from './values.mjs';
@@ -13,16 +13,21 @@ const fields = (thing, holds) => map(Object.keys(holds), thing, `It has: ${Objec
 const plain = (names) => Object.fromEntries(names.map((name) => [name, undefined]));
 const rows = (row) => ({ row });
 
+// No source, no judgement: a list or a catalog that cannot be read, or holds nothing, has its own findings, and no
+// name is judged against it.
+const source = (names) => (names && [...names].length ? names : undefined);
+
 // defaults.yaml is not here: a heading of it can be added, and pieces.yaml names each line of it.
 function table({ css, catalog, scopes }) {
-  // A catalog or a CSS list that cannot be read has its own finding, and then no name is judged against it.
-  const groups = catalog.problems?.length ? undefined : catalog.groups;
+  const readable = !catalog.problems?.length;
+  const groups = source(readable && catalog.groups);
+  const values = source(readable && [...catalog.values.keys()]);
+  css = source(css);
   const cssField = map(css, 'a CSS name', 'Use a CSS name, or take the line out.');
   const row = (name, names) => rows(fields(`a field of an entry of "${name}"`, plain(names)));
-  // The functions that a row, or a part of a function, takes.
-  const taken = [...listed(get(scopes, 'scopes')), ...entries(get(scopes, 'functions')).values()]
-    .flatMap((holder) => [...entries(holder).values()].flatMap(listed)).map(scalar).filter((name) => String(name).endsWith('()'));
-  const family = (name) => map(catalog.problems?.length ? undefined : [...catalog.values.keys()].filter((value) => value.startsWith(`${name}.`)).map((value) => value.slice(name.length + 1)),
+  // The functions that a row, or a part of a function, takes. Without rows, the parts alone do not say them all.
+  const taken = source(scopes?.rows && [...scopes.takes.values()].flat().filter((name) => name.endsWith('()')));
+  const family = (name) => map(values?.filter((value) => value.startsWith(`${name}.`)).map((value) => value.slice(name.length + 1)),
     `a value of the catalog under ${name}`, 'Name a value of that family.');
   const headings = (file, holds) => [file, fields(`a heading of ${file}`, holds)];
   return new Map([
@@ -59,8 +64,8 @@ function named(before, present, known, steps, name) {
 }
 
 // `findings` are those of every other rule: a mistake that one of them names gets no second finding here.
-export function checkListNames({ lists, css, words, catalog }, findings, say) {
-  for (const [file, holds] of table({ css, catalog, scopes: lists.get(SCOPES) })) {
+export function checkListNames({ lists, css, words, catalog, scopes }, findings, say) {
+  for (const [file, holds] of table({ css, catalog, scopes })) {
     if (!lists.has(file)) continue;
     const report = say(file);
     const before = findings.filter((finding) => finding.file === file);

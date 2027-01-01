@@ -43,7 +43,7 @@ export function readScopes(root, groups, report) {
   for (const [name, parts] of entries(get(root, 'functions'))) {
     for (const [part, words] of Object.entries(PARTS)) if (entries(parts).has(part)) takes.set(`${words} ${name}`, strings(get(parts, part), [...parts.steps, part], group));
   }
-  return sound ? { takes, made: new Map([...entries(get(root, 'made-for'))].map(([name, words]) => [name, show(words)])) } : null;
+  return sound ? { takes, rows: rows.items.length, made: new Map([...entries(get(root, 'made-for'))].map(([name, words]) => [name, show(words)])) } : null;
 }
 
 // Each written value under `node`, with the CSS field or the line that it stands in.

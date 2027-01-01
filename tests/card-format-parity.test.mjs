@@ -20,10 +20,10 @@ const catalog = { values: new Map(snapshot.values), groups: new Set(snapshot.gro
 const LOOKS = 'primitives.shared.layerStyles.';
 const OF_THE_FOLDER = ['field-words.yaml', 'shapes.yaml'];
 
-// It is older than the word `free-content` in words.yaml too, which the format check now asks for.
+// It is older than the words `free-content` and `shape` in words.yaml too, which the format check now asks for.
 function withWords(directory) {
   const file = path.join(directory, 'words.yaml');
-  writeFileSync(file, readFileSync(file, 'utf8').replace(/^words:\n/m, '$&  free-content: { where: "slots", source: "none", status: "ours" }\n'));
+  writeFileSync(file, readFileSync(file, 'utf8').replace(/^words:\n/m, '$&  free-content: { where: "slots", source: "none", status: "ours" }\n  shape: { where: "a shape block", source: "none", status: "ours" }\n'));
 }
 
 // The folder is also older than the platform of a group in the defaults, so each group gets one, here and in pieces.yaml.

@@ -357,9 +357,9 @@ test('each file of a wrong tier, a lost shape line and a broken list is named al
   }
 });
 
-test('the frozen folder of the reader test lacks two lists, the platform of each group and one word, and gives no other finding', () => {
+test('the frozen folder of the reader test lacks two lists, the platform of each group and two words, and gives no other finding', () => {
   assert.deepEqual(rows(checkFormat(path.join(repo, 'tests/fixtures/recipes/frozen'), { catalog })),
-    [...[3, 13, 20].map((line) => ['platform', 'defaults.yaml', line]), ['file-missing', 'field-words.yaml', null], ['file-missing', 'shapes.yaml', null], ['word-missing', 'words.yaml', 5]]);
+    [...[3, 13, 20].map((line) => ['platform', 'defaults.yaml', line]), ['file-missing', 'field-words.yaml', null], ['file-missing', 'shapes.yaml', null], ['word-missing', 'words.yaml', 5], ['word-missing', 'words.yaml', 5]]);
 });
 
 test('findings come in order: by file, then by line', () => {
@@ -801,7 +801,7 @@ test('a misspelled line of the format check is a missing word, with the likely o
   assert.match(found[0].fix, /Did you mean slotz\?/);
 });
 
-for (const word of ['id', 'part', 'hover', 'styles', 'trigger', 'when', 'precedence', 'confirming', 'role', 'text', 'free-content', 'string', 'aria-setsize', '::before']) {
+for (const word of ['id', 'part', 'hover', 'styles', 'trigger', 'when', 'precedence', 'confirming', 'role', 'text', 'free-content', 'string', 'aria-setsize', '::before', 'shape']) {
   test(`the word "${word}" cannot leave words.yaml`, () => {
     const document = parseDocument(realText('words.yaml'));
     assert.ok(document.getIn(['words', word]), word);
@@ -818,6 +818,8 @@ const NAMED_BEFORE = [
   ['a misspelled line of a shape', 'shapes.yaml', '  tint:\n    made-for:', '  tint:\n    made-fr:', 'shape-line-missing'],
   ['a misspelled field of a row of scopes.yaml', 'scopes.yaml', 'takes: [base.type.family]', 'take: [base.type.family]', 'list-entry'],
   ['a misspelled field of a row of allowed.yaml', 'allowed.yaml', '    reason: agreed', '    reson: agreed', 'allowed-entry'],
+  ['a misspelled heading of the rows of scopes.yaml', 'scopes.yaml', '\nscopes:\n', '\nscopez:\n', 'list-heading-missing'],
+  ['a misspelled field of the only row that takes a function', 'scopes.yaml', 'takes: [linear-gradient()', 'take: [linear-gradient()', 'list-entry'],
   ['a misspelled value of a family', 'allowed.yaml', '    sage: the sage', '    sag: the sage', 'value-unused'],
 ];
 for (const [what, file, from, to, rule] of NAMED_BEFORE) {
@@ -833,7 +835,8 @@ test('an unknown name in allowed.yaml hides no finding of a card', () => {
 });
 
 // The headings and the rows come from the real lists, so a new list, heading or kind of row is tried by itself.
-// A place that takes any name is named here, with the reason.
+// A place that takes any name is named here, with the reason. The names of words.yaml and of the shapes are open too;
+// a try there is refused for its value, and an unused shape or word does no harm to the lines that are there.
 const OPEN_NAMES = { 'pieces.yaml > pieces': 'each name is a piece, a look or the defaults, and those that are there must be in it' };
 test('each heading and each kind of row of the real lists refuses a name that it does not know', () => {
   const passed = new Set();
@@ -863,4 +866,29 @@ test('each heading and each kind of row of the real lists refuses a name that it
   }
   assert.ok(tried.size > LISTS.length, [...tried].join());
   assert.deepEqual([...passed].sort(), Object.keys(OPEN_NAMES));
+});
+
+// The check compares names against a list or the catalog. With nothing to read there, it refuses no name.
+test('a source that cannot be read, or holds nothing, refuses no name that is spelled right', () => {
+  const refused = [];
+  const judge = (what, found) => {
+    for (const { rule, file, what: said } of found) if (rule === 'list-name-unknown' || rule === 'word-missing') refused.push(`${what}: ${file}: ${said}`);
+  };
+  for (const file of LISTS) {
+    for (const { key } of parseDocument(realText(file)).contents.items) {
+      for (const [kind, value] of [['another kind', 'zzz'], ['nothing', null], ['an empty list', []], ['an empty map', {}]]) {
+        // words.yaml with an empty map is read, and then each word is gone.
+        if (file === 'words.yaml' && kind === 'an empty map') continue;
+        const document = parseDocument(realText(file));
+        document.set(key.value, document.createNode(value));
+        judge(`${file} ${key.value} as ${kind}`, damaged({ [file]: String(document) }).findings);
+      }
+    }
+    judge(`${file} is no YAML`, damaged({ [file]: '# Daniel changes this.\n: [\n' }).findings);
+  }
+  const none = { values: new Map(), groups: new Set(), glyphs: new Set() };
+  for (const [what, problems] of [['a catalog that cannot be read', ['zzz']], ['an empty catalog', []]]) {
+    judge(what, checkFormat(path.join(repo, 'recipes'), { catalog: { ...none, problems } }));
+  }
+  assert.deepEqual(refused.slice(0, 8), [], `${refused.length} right names are refused`);
 });

@@ -3,6 +3,7 @@ import { PLATFORMS } from '../lib/catalog-platform.mjs';
 import { blank, EMPTY, entries, filled, get, itemsOf, listed, names, nearest, scalar, show, unreadable } from './document.mjs';
 import { checkKinds } from './kinds.mjs';
 import { BEFORE, emptyValues, lookLines, PIECE, undecided } from './pieces.mjs';
+import { SHAPE } from './shapes.mjs';
 import { NOT_VALUES } from './values.mjs';
 
 const TOP = ['id', 'isVariantOf', 'description', 'tier', 'platform', 'lifecycle', 'slots', 'props', 'examples', 'fixed'];
@@ -28,7 +29,7 @@ const PROP_TYPES = ['boolean', 'string'];
 const COUNTED = ['aria-posinset', 'aria-setsize'];
 // Each word of a card, a shared piece or the defaults that the check knows by itself. words.yaml has each one.
 export const CARD_WORDS = new Set([TOP, FIXED, SLOT_LINES, PROP_LINES, PART_LINES, BASE_STATES, ON_OFF, WHEN_WORDS,
-  Object.values(ONE), ACCEPT_WORDS, PROP_TYPES, COUNTED, PIECE, NOT_VALUES, [BEFORE]].flatMap((words) => [...words]));
+  Object.values(ONE), ACCEPT_WORDS, PROP_TYPES, COUNTED, PIECE, NOT_VALUES, [BEFORE, SHAPE]].flatMap((words) => [...words]));
 
 const takes = (slot) => listed(get(slot, 'accepts')).map(scalar);
 const takesFreeContent = (slot) => takes(slot).includes('free-content');

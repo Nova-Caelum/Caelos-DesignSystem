@@ -205,7 +205,7 @@ export function checkFormat(folder, { draft = false, catalog = loadCatalog(path.
   const recipeFiles = new Set([...documents.map(({ file }) => file), ...broken, ...notRecipes, DEFAULTS, ALLOWED, SHAPES]);
   if (!findings.some((finding) => recipeFiles.has(finding.file))) unused({ documents, defaults, cards, families, shapes, catalog }, say);
   // Last: it says nothing of a mistake that is named, and its findings silence no other rule.
-  checkListNames({ lists, css, words, catalog }, findings, say);
+  checkListNames({ lists, css, words, catalog, scopes }, findings, say);
   return visible(findings).sort((a, b) => (a.file === b.file ? a.line - b.line : a.file < b.file ? -1 : 1));
 }
 

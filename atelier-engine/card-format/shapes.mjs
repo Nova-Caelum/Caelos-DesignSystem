@@ -5,6 +5,8 @@ import { entries, get, names, nearest, scalar, show } from './document.mjs';
 const SLOT = /\{([a-z][a-z0-9-]*)\}/g;
 const LINES = ['made-for', 'text', 'slots'];
 export const SHAPE_LINES = [...LINES, 'fields'];
+// The line of a card that makes a block a shape.
+export const SHAPE = 'shape';
 export const needsCalc = (text) => / [*/] /.test(text.replace(/calc\((?:[^()]|\([^()]*\))*\)/g, ''));
 
 // The shapes by name. A shape with a fault is marked `bad`: its own file names it, and no block of it is judged.
@@ -71,11 +73,11 @@ export function checkShapes(root, { css, groups }, report) {
 
 // One block in the CSS field `field`. Gives the formula with its links in place, or null when it cannot be judged.
 export function checkBlock(block, field, { shapes, kindOf }, report) {
-  const name = scalar(get(block, 'shape'));
+  const name = scalar(get(block, SHAPE));
   const shape = shapes?.get(name);
   if (!shapes || shape?.bad) return null;
   if (!shape) {
-    report('shape-unknown', [...block.steps, 'shape'], `There is no shape named "${show(get(block, 'shape'))}".`, `${nearest(name, shapes.keys())}Use a shape of recipes/shapes.yaml.`);
+    report('shape-unknown', [...block.steps, SHAPE], `There is no shape named "${show(get(block, SHAPE))}".`, `${nearest(name, shapes.keys())}Use a shape of recipes/shapes.yaml.`);
     return null;
   }
   let sound = true;
@@ -93,7 +95,7 @@ export function checkBlock(block, field, { shapes, kindOf }, report) {
     if (kind && !kinds.some((group) => kind === group || kind.startsWith(`${group}.`))) fault('shape-slot-kind', item.steps, `"${slot}" of the shape ${name} takes ${kinds.join(' or ')}, and ${link} is ${kind}.`, 'Link a value of that kind.');
   }
   for (const [key, item] of entries(block)) {
-    if (key !== 'shape' && !shape.slots.has(key)) fault('shape-slot-unknown', item.steps, `The shape ${name} has no slot named "${key}".`, `${nearest(key, shape.slots.keys())}Take the line out.`);
+    if (key !== SHAPE && !shape.slots.has(key)) fault('shape-slot-unknown', item.steps, `The shape ${name} has no slot named "${key}".`, `${nearest(key, shape.slots.keys())}Take the line out.`);
   }
   if (!sound) return null;
   return shape.text.replace(SLOT, (whole, slot) => (shape.slots.has(slot) ? String(scalar(get(block, slot))) : whole));
