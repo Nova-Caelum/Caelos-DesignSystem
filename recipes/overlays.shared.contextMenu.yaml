@@ -81,3 +81,4 @@ fixed:                      # the same on every menu
 
   needs-from-host:
     place: at the end of the page, beside everything else and inside nothing that moves or cuts what is in it
+    scroll-bar: its colour, from the app's own style for scroll bars. The console gives one. In an app that gives none, the browser's own light strip shows

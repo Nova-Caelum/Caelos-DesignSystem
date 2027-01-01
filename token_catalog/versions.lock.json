@@ -74,7 +74,7 @@
     },
     "base.blur.px-44": {
       "contentFingerprint": "84a2defd8fb356ee2dc01a9fc98edbc02655cdbb3a42989baea013b5cc6f780e",
-      "fingerprint": "026a38296b5a38acd420649eec56443737487f0552c0b712d3e1f41cd9da66c6",
+      "fingerprint": "a6ccb00eb4091a17b7bbe1d044a7f19ea62c76cca235605936a03e60ee76db95",
       "variantContentFingerprints": {},
       "variants": {}
     },
@@ -278,7 +278,7 @@
     },
     "base.motion.distance.px-7": {
       "contentFingerprint": "e937dccf31874315f517ed7fb207527dc046057fc4f684d144d3e23d31deedc3",
-      "fingerprint": "ec8dbdcce87ea0e637279a1245bbce197c372da6c2b26706d8892a8bcb3a0e4d",
+      "fingerprint": "a86925e4a631831437651e1816f2e9aeadd16f5c197fa735886f1710944e08d9",
       "variantContentFingerprints": {},
       "variants": {}
     },
@@ -440,7 +440,7 @@
     },
     "base.motion.scale.factor-0-94": {
       "contentFingerprint": "8f322bcea13aad3f2eb8a6f3a898791fb7cf9c24d89fbdba64277b5004e919a0",
-      "fingerprint": "558a5d061ea67ff3c404e085062290ba8e5221909d80c94c8e121042dff1f4be",
+      "fingerprint": "5768f43f7d92e656f335694378f8e25d0273fb273178e433fafa683bdf108bd7",
       "variantContentFingerprints": {},
       "variants": {}
     },
@@ -2760,7 +2760,7 @@
     },
     "overlays.shared.contextMenu": {
       "contentFingerprint": "431f5ed6c0527df0ab599092492b8fc5a583a931f1bc180ec2c89dc06b15ac39",
-      "fingerprint": "b6f3bfd91b7a5bcac87f89afeb4c5f40b78b1775f851545c403b160a81030910",
+      "fingerprint": "52578803d298975c69cb0b84a6bbf6dd87708411a408682d1b26cb1997785da7",
       "variantContentFingerprints": {
         "target=chat": "93d996d4933484b48e1740715e2081937e480362624dde6614692cd4a5c774e3",
         "target=cycle": "de7adb141413642bfc66e53bedd7055fe050c3672651be6b7a2cbf57234b9560",
@@ -2771,13 +2771,13 @@
         "target=task": "17b64228c67a138025d8283015545a5bff3fc597327637736e1f13ec77944a43"
       },
       "variants": {
-        "target=chat": "1fab71341c7373aceef5e5b9b559f8dd3a7943ecfc66f3e421b18e5c9c2bfdb2",
-        "target=cycle": "cc208c188e57bbecb618f34db0c0c88fb380c329983a7202598c13f3a994e8fe",
-        "target=file": "c7781305c3f4cdeccd49888437f1b08b933946a35cccd2e5c3048a1d2c228a46",
-        "target=initiative": "7fbcdffec19b269d02027bac0f7297f04e6f7abdeb675c67abe7b6eaf4f78b4e",
-        "target=module": "4f14a441a493719fa4015b548d20bdb8c21f8b547d997cc78729ece218de6ae0",
-        "target=project": "6a89770d6c709d1d0570214e96f9fa093201816914bb05c59e5b2559bfd33bb1",
-        "target=task": "1140e93bd8b4ee84b89d42779b3036cd8e8bdc317c6690ef7b0fbc7a769cb44b"
+        "target=chat": "2771c2d4ab4263f22b96ec6b9b9d3a8fa676b8505833ee71c93d3723c1182238",
+        "target=cycle": "071facfef00df5b571e81ca2cbe6e91ddc297d3fdd8de856a9022856492510e7",
+        "target=file": "94b8451d0187bbe563148a85709981a4a8d21bc8df905f4275751379325720fc",
+        "target=initiative": "bc6cd2d95f457a3842f29012b4d77b3f3196be29571a6fa626b50bd1c3b5dfa5",
+        "target=module": "64507ed9af0c48fde610ca5da28c206458dfbc66a2eba0114d218654c6e8263f",
+        "target=project": "421c716e7737e8357f62bf912c01fa9561a5d9493e1ac0c0a339bfd455f85b67",
+        "target=task": "6c539cac13d449979e7eee50a6c2f1936fad8e5b97c33b4463cfbccd3c2c4cef"
       }
     },
     "overlays.shared.contextMenu.close-curve": {
@@ -2800,7 +2800,7 @@
     },
     "overlays.shared.contextMenu.open-move": {
       "contentFingerprint": "e937dccf31874315f517ed7fb207527dc046057fc4f684d144d3e23d31deedc3",
-      "fingerprint": "f2c2a80dd645698aceff144d43a3e37bfe25290ef936634b341f163f27b97839",
+      "fingerprint": "9916ec41295cea4fe1fa3e5cc1a61f8335c4e32a180153b3c1e921605fb57822",
       "variantContentFingerprints": {},
       "variants": {}
     },
@@ -2812,7 +2812,7 @@
     },
     "overlays.shared.contextMenu.open-scale": {
       "contentFingerprint": "8f322bcea13aad3f2eb8a6f3a898791fb7cf9c24d89fbdba64277b5004e919a0",
-      "fingerprint": "8c4bef84f30520d53e0df6a6ea3f2e867c38f435105e966ff6b5b87ce5a950ad",
+      "fingerprint": "b567f54440466128ad6ae9cf786f5f491f206d9021b882d5f82c401c8495d6ab",
       "variantContentFingerprints": {},
       "variants": {}
     },

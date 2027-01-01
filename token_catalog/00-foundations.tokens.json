@@ -5623,7 +5623,9 @@
               "status": "canon",
               "platform": "shared",
               "family": "base.motion.distance",
-              "figmaName": "motion/distance/px-7"
+              "figmaName": "motion/distance/px-7",
+              "formerPaths": [],
+              "decision": "Daniel, 2026-12-31. His words are in token_catalog/new-values.json."
             }
           }
         }
@@ -5672,7 +5674,9 @@
               "status": "canon",
               "platform": "shared",
               "family": "base.motion.scale",
-              "figmaName": "motion/scale/factor-0-94"
+              "figmaName": "motion/scale/factor-0-94",
+              "formerPaths": [],
+              "decision": "Daniel, 2026-12-31. His words are in token_catalog/new-values.json."
             }
           }
         }
@@ -6039,7 +6043,9 @@
             "status": "canon",
             "platform": "desktop",
             "family": "base.blur",
-            "figmaName": "blur/px-44"
+            "figmaName": "blur/px-44",
+            "formerPaths": [],
+            "decision": "Daniel, 2026-12-31. His words are in token_catalog/new-values.json."
           }
         }
       }

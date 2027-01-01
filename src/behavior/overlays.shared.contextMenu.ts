@@ -148,6 +148,8 @@ export function useBehavior({ group, behavior: { at, byKeyboard = false, onClose
       keepDark(null);
       to.focus();
       keepDark(under(mouse).row);
+      // Safari keeps the row lit for about 0.2 seconds after the mouse goes through it, unless the row leaves the page.
+      if (dark?.matches(':hover')) dark.parentElement!.insertBefore(dark, dark.nextSibling);
     };
     let lit: HTMLElement | null = null;
     const light = (row: HTMLElement | null) => {

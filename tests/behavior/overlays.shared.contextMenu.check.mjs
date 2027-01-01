@@ -524,20 +524,22 @@ test('keyboard', steps([
     await page.mouse.up();
     await page.told({ heard: ['Duplicate'] });
   }],
-  ['the row under a mouse that rests stays dark', async (page) => {
+  ['the row under a mouse that rests goes dark with the key press, and stays dark', async (page) => {
     await page.moveTo('Duplicate');
     await page.lit('Duplicate');
-    await page.keyboard.press('ArrowDown');
-    await page.lit('Move…');
-    const frames = await page.evaluate(() => new Promise((done) => {
-      const seen = [];
-      const look = () => {
-        seen.push(window.litRows().join());
-        if (seen.length < 30) requestAnimationFrame(look); else done(seen);
-      };
-      look();
+    const frames = page.evaluate(() => new Promise((done) => {
+      window.addEventListener('keydown', () => {
+        const seen = [];
+        const look = () => {
+          seen.push(window.litRows().join());
+          if (seen.length < 30) requestAnimationFrame(look); else done(seen);
+        };
+        requestAnimationFrame(look);
+      }, { capture: true, once: true });
     }));
-    assert.deepEqual([...new Set(frames)], ['Move…']);
+    await page.evaluate(() => 0);
+    await page.keyboard.press('ArrowDown');
+    assert.deepEqual([...new Set(await frames)], ['Move…']);
   }],
   ['the arrows go on from the row under the mouse', async (page) => {
     await page.moveTo('Duplicate');
