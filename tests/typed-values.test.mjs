@@ -134,10 +134,12 @@ test('a look, a piece with its blocks and the defaults hold CSS fields', (t) => 
   color: "#101418"          # n
 two:
   opacity: 0.9          # n
+  platform: mobile          # n
 `);
   names(t, 'primitives.shared.x.yaml', `id: primitives.shared.x
 styles:
   position: relative
+  platform: mobile          # n
   "::before":
     inset: 1px 0          # n
   "@media (prefers-reduced-transparency: reduce)":
@@ -146,12 +148,16 @@ styles:
   names(t, 'defaults.yaml', `text: { line-height: 1.5 }          # n
 surface: { border: none }
 spacing: { padding: 4px }          # n
-added: { height: 44px }          # n
+added:
+  platform: mobile
+  height: 44px          # n
+  pressed: { platform: mobile }          # n
 behavior:
   cursor: pointer on anything you can press
 rules:
   - { id: phone, when: { platform: mobile }, text: { font-size: 16px } }          # n
   - { id: phone-added, when: { platform: mobile }, added: { height: 48px } }          # n
+  - { id: phone-mark, when: { platform: mobile }, added: { platform: mobile } }          # n
 `);
 });
 

@@ -174,6 +174,77 @@ test('a card that names glass itself is written as it was', () => {
   holds(lines(css, '.caelos-mobile-popover'), { border: 'none', 'box-shadow': 'none', display: 'grid', 'flex-direction': undefined });
 });
 
+// ---------------------------------------------------------------- the platform of a group
+
+test('a group of the defaults for one platform gives its lines there, and none on the other', () => {
+  const samples = [sample({ name: 'solid' }), sample({ family: 'overlays', name: 'glass' }), sample({ family: 'controls', name: 'press', role: 'button', props: SWITCHES })];
+  const defaults = readFileSync(path.join(root, 'recipes/defaults.yaml'), 'utf8');
+  const sheets = (change) => {
+    const from = withCards(samples, { change });
+    return { from, ...Object.fromEntries(PLATFORMS.map((platform) => [platform, ['solid', 'glass', 'press'].map((name) => sheetOf(name, platform, from)).join('\n')])) };
+  };
+  const today = sheets({});
+  for (const group of ['text', 'surface', 'spacing', 'shell', 'filling', 'floating', 'press', 'press-looks']) {
+    const line = `    - "${group} > platform"\n`;
+    const marked = (word) => sheets({
+      'defaults.yaml': (text) => text.replace(new RegExp(`^(${group}:.*\\n)(?:  platform:.*\\n)?`, 'm'), `$1  platform: ${word}\n`),
+      'pieces.yaml': (text) => (text.includes(line) ? text : text.replace('  defaults:\n', `  defaults:\n${line}`)),
+    });
+    const both = marked('shared');
+    assert.deepEqual([both.from.findings, both.desktop, both.mobile], [[], today.desktop, today.mobile], `${group}: shared`);
+    // The defaults with nothing in that group.
+    const without = sheets({ 'defaults.yaml': () => defaults.replace(new RegExp(`^${group}:.*\\n(?:  .*\\n)+`, 'm'), `${group}: {}\n`) });
+    // A group with a line that a phone rule changes cannot be for the desktop only: the format check refuses that.
+    const phoneRule = new RegExp(`^  - \\{ id: .* ${group}: \\{`, 'm').test(defaults);
+    for (const [here, other] of [['mobile', 'desktop'], ...(phoneRule ? [] : [PLATFORMS])]) {
+      const one = marked(here);
+      assert.deepEqual(one.from.findings, [], `${group}: ${here}`);
+      assert.equal(one[here], today[here], `${group}: ${here} on ${here}`);
+      assert.equal(one[other], without[other], `${group}: ${here} on ${other}`);
+      assert.notEqual(one[other], today[other], `${group}: it has lines on ${other} today`);
+    }
+  }
+});
+
+// A button on the phone, with some texts of the defaults changed. It goes the whole way: the files, the loader, the CSS.
+const phonePress = (...changes) => {
+  const swap = (name) => (text) => changes.filter(([file]) => file === name).reduce((now, [, from, to]) => {
+    assert.ok(now.includes(from), from);
+    return now.replace(from, to);
+  }, text);
+  const changed = withCards([sample({ family: 'controls', role: 'button', props: SWITCHES })], {
+    change: { 'defaults.yaml': swap('defaults'), 'pieces.yaml': swap('pieces') },
+  });
+  assert.deepEqual([...changed.problems, ...changed.findings], []);
+  return sheetOf('sample', 'mobile', changed);
+};
+const PHONE_PRESSED = 'pressed: { layerStyle: primitives.shared.layerStyles.glass-pressed, height: "{base.size.px-42}" }';
+
+test('a phone rule with one line for the look of a state keeps the other lines of that look', () => {
+  assert.equal(phonePress(['defaults', PHONE_PRESSED, 'pressed: { height: "{base.size.px-42}" }']), phonePress());
+});
+
+test('a phone rule changes one line at any depth, and keeps the lines next to it', () => {
+  const deep = (rule) => phonePress(
+    ['defaults', 'height: "{base.space.px-30}" }', 'height: "{base.space.px-30}", "::before": { width: "{base.size.px-32}", height: "{base.size.px-32}" } }'],
+    ['pieces', '    - "press-looks > pressed > height"\n', '    - "press-looks > pressed > ::before > height"\n    - "press-looks > pressed > ::before > width"\n    - "press-looks > pressed > height"\n'],
+    ['defaults', PHONE_PRESSED, `pressed: { "::before": { ${rule} } }`],
+  );
+  const one = deep('height: "{base.size.px-42}"');
+  assert.match(one, /::before \{[^}]*height: var\(--base-size-px-42\);/);
+  assert.equal(one, deep('width: "{base.size.px-32}", height: "{base.size.px-42}"'));
+});
+
+// The loader writes a shape as one text, and the rule replaces that text.
+test('a phone rule replaces a value with a shape whole', () => {
+  const four = phonePress(['defaults', 'padding: { shape: sides-2, block: "{base.space.px-8}", inline: "{base.space.px-15}" }',
+    'padding: { shape: sides-4, top: "{base.space.px-1}", right: "{base.space.px-2}", bottom: "{base.space.px-3}", left: "{base.space.px-4}" }']);
+  const today = phonePress();
+  const sides = (...values) => `padding: ${values.map((value) => `var(--base-space-px-${value})`).join(' ')};`;
+  assert.ok(today.includes(sides(8, 15)));
+  assert.equal(four, today.replaceAll(sides(8, 15), sides(1, 2, 3, 4)));
+});
+
 // ---------------------------------------------------------------- the width of the shell, in a real browser
 
 test('the box fills the space around it, stops at 780px and stays in the middle, and each line of a card wins', async (t) => {

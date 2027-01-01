@@ -1,7 +1,7 @@
 // The lines of looks, shared pieces and the defaults, and the two rules that hold for every document.
 import { PLATFORMS } from '../lib/catalog-platform.mjs';
 import { isLineGroup } from '../lib/recipe-data.mjs';
-import { blank, get, listed, names, nearest, scalar, show } from './document.mjs';
+import { blank, entries, get, listed, names, nearest, scalar, show } from './document.mjs';
 
 const PIECE = ['id', 'description', 'tier', 'styles', 'needs-from-host'];
 const PIECE_NEEDS = ['id', 'description', 'tier', 'styles'];
@@ -71,6 +71,13 @@ const ASKED = PLATFORMS.filter((name) => name !== 'shared');
 
 // The defaults have no props and no states, so a rule of theirs can ask one thing: the platform of the card.
 export function checkDefaults(root, context, report) {
+  // The platform that a group is for. A group that names none is for both.
+  for (const [heading, group] of entries(root)) {
+    const mark = isLineGroup(heading) && get(group, 'platform');
+    if (mark && !blank(mark) && !PLATFORMS.includes(scalar(mark))) {
+      report('platform', mark.steps, `"${show(mark)}" is not a platform.`, `${nearest(show(mark), PLATFORMS)}Write one of: ${PLATFORMS.join(', ')}.`);
+    }
+  }
   for (const rule of listed(get(root, 'rules'))) {
     const id = show(get(rule, 'id'));
     const when = names(get(rule, 'when'));
@@ -82,14 +89,22 @@ export function checkDefaults(root, context, report) {
     if (rule.kind !== 'map') continue;
     for (const [group, lines] of rule.entries) {
       if (group === 'id' || group === 'when') continue;
+      const own = isLineGroup(group) ? get(root, group) : undefined;
       // A heading that cannot be read has its own finding, and then its lines are not known.
-      if (isLineGroup(group) && get(root, group) && get(root, group).kind !== 'map') continue;
+      if (own && own.kind !== 'map') continue;
       if (lines.kind !== 'map') {
         report('defaults-rule-line', lines.steps, `Rule "${id}" changes "${group}", which is not lines of the defaults.`, 'Change only lines that the defaults have.');
         continue;
       }
-      for (const [name, item] of lines.entries) {
-        if (!isLineGroup(group) || !names(get(root, group))?.has(name)) report('defaults-rule-line', item.steps, `Rule "${id}" changes "${group} ${name}", which is not a line of the defaults.`, 'Change only lines that the defaults have.');
+      const [only, asked] = [get(own, 'platform'), platform].map(scalar);
+      if (ASKED.includes(only) && ASKED.includes(asked) && only !== asked) {
+        report('defaults-rule-line', lines.steps, `Rule "${id}" is for ${asked}, and the group "${group}" is only for ${only}.`, 'Change only lines that the defaults have.');
+        continue;
+      }
+      const known = new Map(own && lineNames(own, group, context.css));
+      for (const [line, steps] of lineNames(lines, group, context.css)) {
+        // The platform of a group is no line that a rule changes.
+        if (!known.has(line) || line === `${group} > platform`) report('defaults-rule-line', steps, `Rule "${id}" changes "${line.replaceAll(' > ', ' ')}", which is not a line of the defaults.`, 'Change only lines that the defaults have.');
       }
     }
   }

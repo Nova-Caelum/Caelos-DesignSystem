@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -7,7 +8,10 @@ import test from 'node:test';
 import { checkFormat, visible } from '../atelier-engine/card-format/index.mjs';
 import { RULES } from '../atelier-engine/card-format/rules.mjs';
 import { loadCatalog } from '../atelier-engine/lib/recipe.mjs';
+import { DEFAULTS, LISTS, LOOKS_FILE } from '../atelier-engine/lib/recipe-data.mjs';
 
+// createRequire, not import: the commit hook runs a snapshot that finds packages through NODE_PATH.
+const { isMap, isSeq, parseDocument } = createRequire(import.meta.url)('yaml');
 const repo = path.resolve(import.meta.dirname, '..');
 const catalog = loadCatalog(path.join(repo, 'token_catalog'));
 const folder = path.join(mkdtempSync(path.join(tmpdir(), 'card-format-')), 'recipes');
@@ -410,22 +414,104 @@ for (const empty of ['[]', '""', '" "', '']) {
 
 // The groups of the defaults are no closed list. One that is added follows the rules of the first three.
 const ADDED = 'color: "{primitives.shared.typography.tone.default}"';
-for (const [name, group, rule, expected] of [
+for (const [name, group, rule, expected, platform] of [
   ['changes a line of an added group', ADDED, `added: { ${ADDED} }`, []],
   ['changes a line that the added group does not have', ADDED, 'added: { gap: "{base.space.px-8}" }', ['defaults-rule-line']],
   ['changes a group that is not there', ADDED, `other: { ${ADDED} }`, ['defaults-rule-line']],
   ['changes the cursor, which is no CSS line', ADDED, 'behavior: { cursor: none }', ['defaults-rule-line']],
   ['changes what a state means', ADDED, 'states: { hover: none }', ['defaults-rule-line']],
   ['stands next to a look that is not there', 'layerStyle: primitives.shared.layerStyles.zzz', `text: { ${ADDED} }`, ['look-unknown']],
+  // The group says which platform it is for.
+  ...['shared', 'mobile'].map((word) => [`changes a group for ${word}`, ADDED, `added: { ${ADDED} }`, [], word]),
+  ['changes a group that is only for the desktop', ADDED, `added: { ${ADDED} }`, ['defaults-rule-line'], 'desktop'],
+  ...['shared', undefined].map((word) => [`changes the platform of a group for ${word}`, ADDED, 'added: { platform: mobile }', ['defaults-rule-line'], word]),
+  ...[['tablet', 'platform'], ['[mobile]', 'platform'], ['{ zzz: mobile }', 'platform'], ['""', 'empty-value'], ['undecided', 'undecided-outside-motion']]
+    .map(([word, finding]) => [`stands next to a group for ${word}`, ADDED, `text: { ${ADDED} }`, [finding], word]),
 ]) {
   test(`a rule of the defaults that ${name}: ${expected.join() || 'no finding'}`, () => {
     const { findings: found } = damaged({
-      'defaults.yaml': [['\nstates:', `\nadded:\n  ${group}\nstates:`], ['\nmotion:', `\n  - { id: zz, when: { platform: mobile }, ${rule} }\nmotion:`]],
-      'pieces.yaml': [['  defaults:\n', `  defaults:\n    - "added > ${group.split(':')[0]}"\n`]],
+      'defaults.yaml': [['\nstates:', `\nadded:\n${platform ? `  platform: ${platform}\n` : ''}  ${group}\nstates:`], ['\nmotion:', `\n  - { id: zz, when: { platform: mobile }, ${rule} }\nmotion:`]],
+      'pieces.yaml': [['  defaults:\n', `  defaults:\n    - "added > ${group.split(':')[0]}"\n${platform ? '    - "added > platform"\n' : ''}`]],
     });
     assert.deepEqual(found.map((finding) => finding.rule), expected, JSON.stringify(found));
   });
 }
+
+// The look of a state in the defaults has lines of its own.
+for (const [name, rule, expected] of [
+  ['a line that the look has', 'pressed: { height: "{base.size.px-44}" }', []],
+  ['a line that the look does not have', 'hover: { height: "{base.size.px-44}" }', ['defaults-rule-line']],
+  ['a line deeper than the look goes', 'pressed: { "::before": { height: "{base.size.px-44}" } }', ['defaults-rule-line']],
+  ['a state that the group does not have', 'selected: { height: "{base.size.px-44}" }', ['defaults-rule-line']],
+]) {
+  test(`a rule of the defaults for the look of a state, ${name}: ${expected.join() || 'no finding'}`, () => {
+    const { findings: found } = damaged({ 'defaults.yaml': [['\nmotion:', `\n  - { id: zz, when: { platform: mobile }, press-looks: { ${rule} } }\nmotion:`]] });
+    assert.deepEqual(found.map((finding) => finding.rule), expected, JSON.stringify(found));
+  });
+}
+
+// ---------------------------------------------------------------- a bad line in every kind of place
+
+// Each kind of nested place in the cards, the pieces, the looks and the defaults, with one place of that kind. It is read
+// from the files of today, so a new kind of place is found by itself. An item of a list is `*`, and so is a name when
+// each name next to it is a map too, such as the parts of a card.
+function places() {
+  const kinds = new Map();
+  for (const file of readdirSync(path.join(repo, 'recipes')).filter((name) => name.endsWith('.yaml') && (name === DEFAULTS || !LISTS.includes(name)))) {
+    const text = readFileSync(path.join(repo, 'recipes', file), 'utf8');
+    const document = parseDocument(text);
+    const walk = (node, steps, kind) => {
+      if (isSeq(node)) node.items.forEach((item, index) => walk(item, [...steps, index], `${kind} > *`));
+      if (!isMap(node)) return;
+      if (!kinds.has(kind)) kinds.set(kind, { file, text, steps });
+      const alike = node.items.every(({ value }) => isMap(value));
+      for (const { key, value } of node.items) walk(value, [...steps, key.value], `${kind} > ${alike ? '*' : key.value}`);
+    };
+    walk(document.contents, [], file === DEFAULTS ? 'defaults' : file === LOOKS_FILE ? 'looks' : document.has('fixed') ? 'card' : 'piece');
+  }
+  return kinds;
+}
+
+// The places where any name is right.
+const ANY_NAME = {
+  'card > fixed > needs-from-host': 'each name is a value that the app supplies, or a setting of the app under it',
+  'card > fixed > behavior > keyboard': 'each name is a key, or the words for a few of them',
+};
+
+test('a line that does not belong is refused in every kind of place of the recipes', () => {
+  const passed = [];
+  const withLine = ({ file, text, steps }, [name, value]) => {
+    const document = parseDocument(text);
+    document.setIn([...steps, name], value);
+    return damaged({ [file]: String(document) }).findings;
+  };
+  const kinds = places();
+  // The value is a good one, so that the name is judged.
+  for (const [kind, place] of kinds) if (!withLine(place, ['zzz-no-line', '{base.space.px-8}']).length) passed.push(kind);
+  const free = Object.keys(ANY_NAME);
+  assert.deepEqual(passed.filter((kind) => !free.some((name) => `${kind} > `.startsWith(`${name} > `))), []);
+  assert.deepEqual(free.filter((name) => !passed.includes(name)), [], 'a place that is named here refuses a line now');
+
+  // In a rule of the defaults, also a good CSS line that the defaults have somewhere else.
+  const defaults = parseDocument(readFileSync(path.join(repo, 'recipes', DEFAULTS), 'utf8'));
+  const good = defaults.contents.items.filter(({ value }) => isMap(value)).flatMap(({ value }) => value.items)
+    .filter(({ value }) => String(value).startsWith('{')).map(({ key, value }) => [key.value, value.value]);
+  const inRules = [...kinds].filter(([kind]) => kind.startsWith('defaults > rules > *'));
+  assert.ok(inRules.length > 1);
+  for (const [kind, place] of inRules) {
+    const own = defaults.getIn(place.steps.slice(2));
+    const line = good.find(([name]) => !(isMap(own) && own.has(name)));
+    assert.deepEqual([kind, line, withLine(place, line).length > 0], [kind, line, true]);
+  }
+});
+
+test('only a card and a group of the defaults say a platform: a part, a look and a piece do not', () => {
+  for (const [file, from] of [[BUTTON_CARD, '    root:\n'], ['layerStyles.yaml', 'cloud-rest:\n'], [CLOUD_PIECE, 'styles:\n']]) {
+    const indent = /^ */.exec(from)[0];
+    const { findings: found } = damaged({ [file]: [[from, `${from}${indent}  platform: mobile\n`]] });
+    assert.deepEqual(found.map((finding) => finding.rule), ['not-a-css-name'], `${file}: ${JSON.stringify(found)}`);
+  }
+});
 
 test('a list with an entry that is no name is named alone', () => {
   for (const [file, from, to] of [['css-properties.yaml', '  - align-content', '  - 7'], ['pieces.yaml', '    - "styles > isolation"', '    - [a]']]) {

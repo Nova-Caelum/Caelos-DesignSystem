@@ -58,9 +58,10 @@ function judgeFile(kind, root, book, words, say) {
 
   // A map of CSS fields. A key that is no CSS name and holds a map is a block of fields, such as ::before or @media.
   // Any other value under such a name is judged too, as a field with no word list.
-  const fields = (node, steps) => {
+  // `mark` is a line of the node itself that is no CSS field.
+  const fields = (node, steps, mark) => {
     for (const [name, , value] of pairs(node)) {
-      if (PART_LINES.has(name)) continue;
+      if (PART_LINES.has(name) || name === mark) continue;
       if (!book.css.has(name) && isMap(value)) fields(value, [...steps, name]);
       else judge(name, value, [...steps, name]);
     }
@@ -98,7 +99,8 @@ function judgeFile(kind, root, book, words, say) {
     each(root, [], fields);
   } else if (kind === 'defaults') {
     const groups = pairs(root).map(([name]) => name).filter(isLineGroup);
-    for (const group of groups) fields(child(root, group), [group]);
+    // The format check judges the platform of a group.
+    for (const group of groups) fields(child(root, group), [group], 'platform');
     const rules = child(root, 'rules');
     (isSeq(rules) ? rules.items : []).forEach((rule, index) => {
       for (const group of groups) fields(child(rule, group), ['rules', index, group]);
