@@ -212,6 +212,8 @@ styles:
 `;
 // rule name: [the changes, the file of the finding, a mark of its line (null: line 1)]
 const FOLDER_BAD = {
+  'list-name-unknown': [{ 'allowed.yaml': [['families:\n', 'familys:\n']] }, 'allowed.yaml', 'familys:'],
+  'word-missing': [{ 'words.yaml': [['  slots: {', '  slotz: {']] }, 'words.yaml', 'words:'],
   'not-a-file': [{ extra: 'folder' }, 'extra', null],
   'file-type': [{ 'note.md': 'x\n' }, 'note.md', null],
   'file-kind': [{ 'zzz.yaml': 'name: 1\n' }, 'zzz.yaml', null],
@@ -355,9 +357,9 @@ test('each file of a wrong tier, a lost shape line and a broken list is named al
   }
 });
 
-test('the frozen folder of the reader test lacks two lists and the platform of each group, and gives no other finding', () => {
+test('the frozen folder of the reader test lacks two lists, the platform of each group and two words, and gives no other finding', () => {
   assert.deepEqual(rows(checkFormat(path.join(repo, 'tests/fixtures/recipes/frozen'), { catalog })),
-    [...[3, 13, 20].map((line) => ['platform', 'defaults.yaml', line]), ['file-missing', 'field-words.yaml', null], ['file-missing', 'shapes.yaml', null]]);
+    [...[3, 13, 20].map((line) => ['platform', 'defaults.yaml', line]), ['file-missing', 'field-words.yaml', null], ['file-missing', 'shapes.yaml', null], ['word-missing', 'words.yaml', 5], ['word-missing', 'words.yaml', 5]]);
 });
 
 test('findings come in order: by file, then by line', () => {
@@ -760,3 +762,300 @@ test('parts that hold each other in a ring are refused', () => {
   assert.deepEqual(findings(ring).filter((finding) => finding.rule === 'parts-tree').map(({ line }) => line).sort(),
     [lineOf(ring, 'extra: {'), lineOf(ring, '    tag:')].sort());
 });
+
+// ---------------------------------------------------------------- a name that a list does not know
+
+const realText = (file) => readFileSync(path.join(repo, 'recipes', file), 'utf8');
+
+// [what, the list, the text to replace, the new text]. The finding is on the line of the new name.
+const UNKNOWN = [
+  ['a heading', 'pieces.yaml', 'pieces:\n', 'zzz: {}\npieces:\n', 'zzz: {}'],
+  ['a misspelled heading that a list can do without', 'allowed.yaml', 'written-by-hand: []', 'written-by-hans: []', 'written-by-hans'],
+  ['a field of field-words.yaml that is no CSS name', 'field-words.yaml', '  cursor: [', '  cursr: [', 'cursr'],
+  ['a field of the layout numbers that is no CSS name', 'field-words.yaml', '  top: ["100%"]', '  top: ["100%"]\n  topp: ["100%"]', 'topp'],
+  ['a made-for name that is no group', 'scopes.yaml', '  base.color: a colour', '  base.colr: a colour', 'base.colr'],
+  ['a field of a row of scopes.yaml', 'scopes.yaml', '- { properties: [font-family],', '- { tkes: [], properties: [font-family],', 'tkes'],
+  ['a function that no row takes', 'scopes.yaml', '  saturate(): {', '  saturat(): { first: [base.saturation] }\n  saturate(): {', 'saturat():'],
+  ['a part of a function', 'scopes.yaml', 'saturate(): { first:', 'saturate(): { frist: [base.saturation], first:', 'frist'],
+  ['a field of a row of allowed.yaml', 'allowed.yaml', 'written-by-hand: []', 'written-by-hand:\n  - { card: a, line: b, reason: c, why: d }', 'why: d'],
+  ['a family that is no group', 'allowed.yaml', '  primitives.shared.menuFeather: {}', '  primitives.shared.menuFether: {}', 'menuFether'],
+  ['a value of a family that the catalog does not have', 'allowed.yaml', '  primitives.shared.menuFeather: {}', '  primitives.shared.menuFeather: { zzz: a reason }', 'zzz: a reason'],
+  ['a line of a shape', 'shapes.yaml', '  tint:\n', '  tint:\n    slot: {}\n', 'slot: {}'],
+];
+for (const [what, file, from, to, mark] of UNKNOWN) {
+  test(`${what} gives one finding on its line`, () => {
+    const { findings: found, text } = damaged({ [file]: [[from, to]] });
+    assert.deepEqual(rows(found), [['list-name-unknown', file, lineOf(text(file), mark)]], JSON.stringify(found));
+    assert.ok(found[0].what && found[0].fix);
+  });
+}
+
+test('an unknown name gets the likely one', () => {
+  const [found] = damaged({ 'shapes.yaml': [['  tint:\n', '  tint:\n    slot: {}\n']] }).findings;
+  assert.match(found.fix, /Did you mean slots\?/);
+});
+
+test('a misspelled line of the format check is a missing word, with the likely one', () => {
+  const found = damaged({ 'words.yaml': [['  slots: {', '  slotz: {']] }).findings;
+  assert.deepEqual(found.map((finding) => finding.rule), ['word-missing'], JSON.stringify(rows(found)));
+  assert.match(found[0].fix, /Did you mean slotz\?/);
+});
+
+for (const word of ['id', 'part', 'hover', 'styles', 'trigger', 'when', 'precedence', 'confirming', 'role', 'text', 'free-content', 'string', 'aria-setsize', '::before', 'shape']) {
+  test(`the word "${word}" cannot leave words.yaml`, () => {
+    const document = parseDocument(realText('words.yaml'));
+    assert.ok(document.getIn(['words', word]), word);
+    document.deleteIn(['words', word]);
+    const found = damaged({ 'words.yaml': String(document) }).findings.filter((finding) => finding.file === 'words.yaml');
+    assert.deepEqual(found.map((finding) => finding.rule), ['word-missing'], JSON.stringify(rows(found)));
+  });
+}
+
+// A mistake that the check named before keeps that one finding, and gets no second one.
+const NAMED_BEFORE = [
+  ['a misspelled heading that a list needs', 'words.yaml', 'words:\n', 'wordz:\n', 'list-heading-missing'],
+  ['a misspelled ceiling', 'shapes.yaml', 'ceiling: 30', 'ceilin: 30', 'shapes-ceiling'],
+  ['a misspelled line of a shape', 'shapes.yaml', '  tint:\n    made-for:', '  tint:\n    made-fr:', 'shape-line-missing'],
+  ['a misspelled field of a row of scopes.yaml', 'scopes.yaml', 'takes: [base.type.family]', 'take: [base.type.family]', 'list-entry'],
+  ['a misspelled field of a row of allowed.yaml', 'allowed.yaml', '    reason: agreed', '    reson: agreed', 'allowed-entry'],
+  ['a misspelled heading of the rows of scopes.yaml', 'scopes.yaml', '\nscopes:\n', '\nscopez:\n', 'list-heading-missing'],
+  ['a misspelled field of the only row that takes a function', 'scopes.yaml', 'takes: [linear-gradient()', 'take: [linear-gradient()', 'list-entry'],
+  ['a misspelled value of a family', 'allowed.yaml', '    sage: the sage', '    sag: the sage', 'value-unused'],
+];
+for (const [what, file, from, to, rule] of NAMED_BEFORE) {
+  test(`${what} keeps its one finding`, () => {
+    const found = damaged({ [file]: [[from, to]] }).findings.filter((finding) => finding.file === file);
+    assert.deepEqual(found.map((finding) => finding.rule), [rule], JSON.stringify(rows(found)));
+  });
+}
+
+test('an unknown name in allowed.yaml hides no finding of a card', () => {
+  const found = damaged({ 'allowed.yaml': [['\nowed:', '\nowd:']] }).findings;
+  assert.deepEqual([...new Set(found.map((finding) => finding.rule))].sort(), ['link-up-tier', 'list-name-unknown'], JSON.stringify(rows(found)));
+});
+
+// The headings and the rows come from the real lists, so a new list, heading or kind of row is tried by itself.
+// A place that takes any name is named here, with the reason. The names of words.yaml and of the shapes are open too;
+// a try there is refused for its value, and an unused shape or word does no harm to the lines that are there.
+const OPEN_NAMES = { 'pieces.yaml > pieces': 'each name is a piece, a look or the defaults, and those that are there must be in it' };
+test('each heading and each kind of row of the real lists refuses a name that it does not know', () => {
+  const passed = new Set();
+  const tried = new Set();
+  const judged = (file, document) => damaged({ [file]: String(document) }).findings.length;
+  for (const file of LISTS) {
+    const text = realText(file);
+    const visit = (node, steps, kind) => {
+      if (isSeq(node)) node.items.forEach((item, index) => visit(item, [...steps, index], `${kind} > *`));
+      if (!isMap(node)) return;
+      // One try for each kind of row: the rows of a list, and the entries under one heading.
+      if (!tried.has(kind)) {
+        tried.add(kind);
+        const document = parseDocument(text);
+        document.setIn([...steps, 'zzz-no-line'], document.createNode(['zzz']));
+        if (!judged(file, document)) passed.add(kind);
+      }
+      for (const { key, value } of node.items) visit(value, [...steps, key.value], steps.length === 1 ? `${kind} > *` : `${kind} > ${key.value}`);
+    };
+    const document = parseDocument(text);
+    visit(document.contents, [], file);
+    for (const { key } of document.contents.items) {
+      const renamed = parseDocument(text);
+      renamed.contents.items.find((pair) => pair.key.value === key.value).key = renamed.createNode(`${key.value}x`);
+      assert.ok(judged(file, renamed), `${file}: the heading ${key.value}x passes`);
+    }
+  }
+  assert.ok(tried.size > LISTS.length, [...tried].join());
+  assert.deepEqual([...passed].sort(), Object.keys(OPEN_NAMES));
+});
+
+// The check compares names against a list or the catalog. With nothing to read there, it refuses no name.
+test('a source that cannot be read, or holds nothing, refuses no name that is spelled right', () => {
+  const refused = [];
+  const judge = (what, found) => {
+    for (const { rule, file, what: said } of found) if (rule === 'list-name-unknown' || rule === 'word-missing') refused.push(`${what}: ${file}: ${said}`);
+  };
+  for (const file of LISTS) {
+    for (const { key } of parseDocument(realText(file)).contents.items) {
+      for (const [kind, value] of [['another kind', 'zzz'], ['nothing', null], ['an empty list', []], ['an empty map', {}]]) {
+        // words.yaml with an empty map is read, and then each word is gone.
+        if (file === 'words.yaml' && kind === 'an empty map') continue;
+        const document = parseDocument(realText(file));
+        document.set(key.value, document.createNode(value));
+        judge(`${file} ${key.value} as ${kind}`, damaged({ [file]: String(document) }).findings);
+      }
+    }
+    judge(`${file} is no YAML`, damaged({ [file]: '# Daniel changes this.\n: [\n' }).findings);
+  }
+  const none = { values: new Map(), groups: new Set(), glyphs: new Set() };
+  for (const [what, problems] of [['a catalog that cannot be read', ['zzz']], ['an empty catalog', []]]) {
+    judge(what, checkFormat(path.join(repo, 'recipes'), { catalog: { ...none, problems } }));
+  }
+  assert.deepEqual(refused.slice(0, 8), [], `${refused.length} right names are refused`);
+});
+
+// Each function that a row of scopes.yaml or a part of a function takes is listed under "functions", and the other way.
+const SCOPES_FILE = 'scopes.yaml';
+const NAMES_OF_SCOPES = [
+  ['a property that is no CSS name', '[font-family]', '[font-familx]', ['font-familx']],
+  ['a function that "functions" does not list', 'takes: [base.color, color-mix()]', 'takes: [base.color, color-mix(), made-up()]', ['made-up()']],
+  ['a function in a part that "functions" does not list', 'number: [base.opacity] }', 'number: [base.opacity, made-up()] }', ['made-up()']],
+  // The heading is wrong, and many rows are right: one finding, at the heading.
+  ['a misspelled heading of a function that many places take', '  color-mix(): {', '  color-mux(): {', ['color-mux(): {']],
+];
+for (const [what, from, to, marks] of NAMES_OF_SCOPES) {
+  test(`${what} is named where it is`, () => {
+    const text = realText(SCOPES_FILE);
+    assert.ok(text.includes(from), from);
+    const changed = text.replace(from, () => to);
+    const found = damaged({ [SCOPES_FILE]: changed }).findings.filter((finding) => finding.file === SCOPES_FILE);
+    assert.deepEqual(rows(found), marks.map((mark) => ['list-name-unknown', SCOPES_FILE, lineOf(changed, mark)]), JSON.stringify(found));
+  });
+}
+
+test('every property and every function of the rows is judged, each on its own', () => {
+  const document = parseDocument(realText(SCOPES_FILE));
+  let renamed = 0;
+  for (const row of document.get('scopes').items) {
+    for (const item of row.get('properties').items) { item.value = `${item.value}x`; renamed += 1; }
+    row.get('takes').add('made-up()');
+    renamed += 1;
+  }
+  const found = damaged({ [SCOPES_FILE]: String(document) }).findings.filter((finding) => finding.rule === 'list-name-unknown' && finding.file === SCOPES_FILE);
+  assert.ok(renamed > 100, String(renamed));
+  assert.equal(found.length, renamed);
+});
+
+// Each kind of key and of value comes from the real lists, so a new kind of place is tried by itself.
+// A kind that takes any name is named here, with the reason.
+const FREE_PLACES = [
+  [/^aria-names\.yaml > (names|roles) > \* \(value\)$/, 'the list that the names are judged against'],
+  [/^css-properties\.yaml > properties > \* \(value\)$/, 'the list that the names are judged against'],
+  [/^field-words\.yaml > (words|layout-numbers-not-ruled) > \* > \* \(value\)$/, 'a published word that a field takes'],
+  [/^words\.yaml > words > \* > (where|source|status) \(value\)$/, 'a sentence'],
+  [/^scopes\.yaml > made-for > \* \(value\)$/, 'a sentence: what a group is made for'],
+  [/^shapes\.yaml > shapes > \* > made-for \(value\)$/, 'a sentence: what a shape is made for'],
+  [/^shapes\.yaml > shapes > \* > text \(value\)$/, 'a formula, not a name'],
+  [/^allowed\.yaml > .*reason \(value\)$|^allowed\.yaml > families > \* > [^>]+ \(value\)$/, 'a sentence: the reason'],
+];
+test('each kind of name in the real lists gives a finding when it is misspelled', () => {
+  const typo = (name) => {
+    const [, stem, call] = /^(.*?)(\(\))?$/s.exec(name);
+    return `${stem.slice(0, -1)}${stem.endsWith('x') ? 'y' : 'x'}${call ?? ''}`;
+  };
+  const silent = [];
+  const tried = new Set();
+  for (const file of LISTS.filter((name) => name !== DEFAULTS)) {
+    const text = realText(file);
+    // `at` picks the scalar of a fresh document, so that one name is changed at a time.
+    const attempt = (kind, at) => {
+      const name = at(parseDocument(text)).value;
+      if (typeof name !== 'string') return;
+      const id = name.endsWith('()') ? `${kind} of a function` : kind;
+      if (tried.has(id)) return;
+      tried.add(id);
+      const document = parseDocument(text);
+      at(document).value = typo(name);
+      if (!damaged({ [file]: String(document) }).findings.length && !FREE_PLACES.some(([place]) => place.test(kind))) silent.push(`${kind}: ${name}`);
+    };
+    // The entries under a heading and the items of a list are one kind each.
+    const visit = (node, steps, kind, depth) => {
+      if (isSeq(node)) node.items.forEach((item, index) => visit(item, [...steps, index], `${kind} > *`, depth + 1));
+      else if (isMap(node)) node.items.forEach((pair, index) => {
+        const name = depth === 1 ? '*' : pair.key.value;
+        attempt(`${kind} > ${name} (key)`, (document) => (steps.length ? document.getIn(steps, true) : document.contents).items[index].key);
+        visit(pair.value, [...steps, pair.key.value], `${kind} > ${name}`, depth + 1);
+      });
+      else attempt(`${kind} (value)`, (document) => document.getIn(steps, true));
+    };
+    visit(parseDocument(text).contents, [], file, 0);
+  }
+  assert.ok(tried.size > 50, String(tried.size));
+  assert.deepEqual(silent, []);
+});
+
+// A person can type any shape at any place. Every kind of node of the real lists gets every other shape.
+const PUT = 'zz-put';
+const SHAPES_TO_PUT = [
+  ['a map', () => ({ [PUT]: PUT })], ['a map with an empty value', () => ({ [PUT]: null })],
+  ['a list', () => [PUT]], ['a list in a list', () => [[PUT]]],
+  ['a word', () => PUT], ['a number', () => 7], ['true', () => true], ['null', () => null],
+  // The same names in the other brackets: {a, b} for [a, b], [a, b] for a map, and {a} for a.
+  ['its names in the other brackets', (old) => (Array.isArray(old) ? Object.fromEntries(old.map((item) => [String(item), null]))
+    : old && typeof old === 'object' ? Object.keys(old) : { [String(old)]: null })],
+];
+const namesIn = (value) => (value && typeof value === 'object'
+  ? Object.entries(value).flatMap(([name, item]) => [name, ...namesIn(item)]) : [String(value)]);
+
+test('no shape at any place of the real lists stops the check or gets a right name refused', () => {
+  // One folder for all tries, with the lists and no card: the shapes are put into the lists, and to copy the folder
+  // and read all the cards for each try is slow.
+  const small = path.join(mkdtempSync(path.join(tmpdir(), 'card-format-')), 'recipes');
+  for (const name of LISTS) cpSync(path.join(repo, 'recipes', name), path.join(small, name));
+  const bad = [];
+  let tries = 0;
+  for (const file of LISTS) {
+    const text = realText(file);
+    const kinds = new Map();
+    const visit = (node, steps, kind, depth) => {
+      if (!kinds.has(kind)) kinds.set(kind, steps);
+      if (isSeq(node)) node.items.forEach((item, index) => visit(item, [...steps, index], `${kind} > *`, depth + 1));
+      else if (isMap(node)) node.items.forEach((pair) => visit(pair.value, [...steps, pair.key.value], `${kind} > ${depth === 1 ? '*' : pair.key.value}`, depth + 1));
+    };
+    visit(parseDocument(text).contents, [], file, 0);
+    for (const [kind, steps] of kinds) {
+      for (const [shape, make] of SHAPES_TO_PUT) {
+        const document = parseDocument(text);
+        const node = steps.length ? document.getIn(steps, true) : document.contents;
+        const old = node?.toJSON() ?? null;
+        const put = document.createNode(make(old));
+        if (steps.length) document.setIn(steps, put);
+        else document.contents = put;
+        tries += 1;
+        let found;
+        writeFileSync(path.join(small, file), String(document));
+        try {
+          found = checkFormat(small, { catalog });
+        } catch (error) {
+          bad.push(`${kind}, ${shape}: ${error.message}`);
+          continue;
+        }
+        for (const finding of found.filter((one) => one.rule === 'list-name-unknown')) {
+          const name = /^"(.*?)" is not /s.exec(finding.what)[1];
+          const inside = finding.file === file && steps.every((step, at) => finding.steps[at] === String(step));
+          // Inside the new node only a put name is wrong. Elsewhere, only a name that the old node listed.
+          if (inside ? name !== PUT : name !== PUT && !namesIn(old).includes(name)) bad.push(`${kind}, ${shape}: ${finding.what}`);
+        }
+      }
+    }
+    writeFileSync(path.join(small, file), text);
+  }
+  assert.ok(tries > 400, String(tries));
+  assert.deepEqual(bad, []);
+});
+
+// [what, the list, the steps to the node, the shape put there, the sentence of the finding].
+// `null`: the rule that reads the list speaks at this node already (`list-entry`), so the list check says nothing.
+const WRONG_SHAPES = [
+  ['the properties of a row in braces', 'scopes.yaml', ['scopes', 0, 'properties'], { 'font-family': null }, null],
+  ['what a row takes in braces', 'scopes.yaml', ['scopes', 0, 'takes'], { 'base.type.family': null }, null],
+  ['a part of a function in braces', 'scopes.yaml', ['functions', 'blur()', 'first'], { 'base.blur': null }, null],
+  ['one name where a list of names belongs', 'scopes.yaml', ['scopes', 0, 'takes'], 'base.type.family', null],
+  ['a list where a name belongs', 'scopes.yaml', ['scopes', 0, 'properties', 0], ['font-family'], null],
+  ['a word for made-for', 'scopes.yaml', ['made-for'], 'zz-put', 'made-for is one value, and a map belongs here.'],
+  ['a list for the parts of a function', 'scopes.yaml', ['functions', 'blur()'], ['zz-put'], 'functions > blur() is a list, and a map belongs here.'],
+  ['a word for the parts of a function', 'scopes.yaml', ['functions', 'blur()'], 'zz-put', 'functions > blur() is one value, and a map belongs here.'],
+  ['a word for the layout numbers', 'field-words.yaml', ['layout-numbers-not-ruled'], 'zz-put', 'layout-numbers-not-ruled is one value, and a map belongs here.'],
+  ['a map for the values of a layout number', 'field-words.yaml', ['layout-numbers-not-ruled', 'top'], { 'zz-put': 'x' }, 'layout-numbers-not-ruled > top is a map, and a list belongs here.'],
+  ['a word for the values of a layout number', 'field-words.yaml', ['layout-numbers-not-ruled', 'top'], 'zz-put', 'layout-numbers-not-ruled > top is one value, and a list belongs here.'],
+];
+for (const [what, file, steps, shape, sentence] of WRONG_SHAPES) {
+  test(`${what} gives one finding at that node`, () => {
+    const document = parseDocument(realText(file));
+    assert.ok(document.getIn(steps, true), steps.join(' > '));
+    document.setIn(steps, document.createNode(shape));
+    const there = damaged({ [file]: String(document) }).findings
+      .filter((finding) => finding.file === file && steps.every((step, at) => finding.steps[at] === String(step)));
+    assert.deepEqual(there.map((finding) => finding.rule), [sentence ? 'wrong-kind' : 'list-entry']);
+    if (sentence) assert.equal(there[0].what, sentence);
+  });
+}

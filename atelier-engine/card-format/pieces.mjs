@@ -3,14 +3,15 @@ import { PLATFORMS } from '../lib/catalog-platform.mjs';
 import { isLineGroup } from '../lib/recipe-data.mjs';
 import { blank, entries, get, listed, names, nearest, scalar, show } from './document.mjs';
 
-const PIECE = ['id', 'description', 'tier', 'styles', 'needs-from-host'];
+export const PIECE = ['id', 'description', 'tier', 'styles', 'needs-from-host'];
 const PIECE_NEEDS = ['id', 'description', 'tier', 'styles'];
+export const BEFORE = '::before';
 
 // The CSS names of a look, of the `styles` of a piece, and of a look in a state of a card.
 export function lookLines(node, context, report) {
   if (node?.kind !== 'map') return;
   for (const [name, item] of node.entries) {
-    if (name === '::before' || name.startsWith('@media (') || name.startsWith('@supports ')) {
+    if (name === BEFORE || name.startsWith('@media (') || name.startsWith('@supports ')) {
       if (item.kind === 'map') lookLines(item, context, report);
       else if (!blank(item)) report('wrong-kind', item.steps, `${name} is not a map.`, 'Write the CSS lines under it.');
     } else if (name === 'layerStyle') {

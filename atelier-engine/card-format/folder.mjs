@@ -135,12 +135,20 @@ export function checkWords(words, say) {
   }
 }
 
+// The fields of an entry of each list of exceptions in allowed.yaml.
+export const ALLOWED_ROWS = {
+  owed: ['card', 'link', 'reason'],
+  scopes: ['card', 'property', 'link', 'reason'],
+  'written-by-hand': ['card', 'line', 'reason'],
+};
+
 // allowed.yaml: each exception has its reason. Gives the exceptions.
 export function readAllowed(root, say) {
   const owed = new Set();
   const outside = new Set();
   const families = new Map();
-  const rows = (name, lines, take) => {
+  const rows = (name, take) => {
+    const lines = ALLOWED_ROWS[name];
     const list = get(root, name);
     if (list && list.kind !== 'list' && list.kind !== 'empty') say('wrong-kind', [name], `${name} is not a list.`, 'Write a list of exceptions.');
     for (const row of list?.kind === 'list' ? list.items : []) {
@@ -150,9 +158,9 @@ export function readAllowed(root, say) {
     }
   };
   if (!root) return { owed, outside, families };
-  rows('owed', ['card', 'link', 'reason'], ([card, link]) => owed.add(`${card} ${link}`));
-  rows('scopes', ['card', 'property', 'link', 'reason'], ([card, property, link]) => outside.add(`${card} ${property} ${link}`));
-  rows('written-by-hand', ['card', 'line', 'reason']);
+  rows('owed', ([card, link]) => owed.add(`${card} ${link}`));
+  rows('scopes', ([card, property, link]) => outside.add(`${card} ${property} ${link}`));
+  rows('written-by-hand');
   const byFamily = get(root, 'families');
   if (byFamily && byFamily.kind !== 'map' && byFamily.kind !== 'empty') say('wrong-kind', ['families'], 'families is not a map.', 'Write each family with its values and reasons.');
   for (const [family, reasons] of entries(byFamily)) {

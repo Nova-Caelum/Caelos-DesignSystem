@@ -8,11 +8,12 @@ export const rankOf = (id) => TIER.get(String(id).split('.')[0]);
 export const LINK = /\{([\w.-]+)\}/g;
 const linksIn = (text) => [...text.matchAll(LINK)].map(([, link]) => link);
 // Lines whose text is a name or words for the screen, and no value.
-const NOT_VALUES = new Set(['id', 'textContent', 'props', 'slots', 'contains', 'component', 'layerStyle', 'trigger']);
+export const NOT_VALUES = new Set(['id', 'textContent', 'props', 'slots', 'contains', 'component', 'layerStyle', 'trigger']);
 // Lines of sentences, and needs-from-host, which is judged where the card uses it: no scope is judged on them.
 const QUIET = new Set(['behavior', 'accessibility', 'needs-from-host']);
 const SAME_PLACE = ['', 'calc', 'min', 'max', 'clamp', 'minmax', 'repeat', 'fit-content'];
 const PARTS = { first: 'the first part of', colour: 'the colour in', number: 'the number in' };
+export const FUNCTION_PARTS = Object.keys(PARTS);
 
 // Which groups of values each place takes, from recipes/scopes.yaml. Null when the list cannot be read in full: then
 // its own file names the fault, and no value is judged against it.
@@ -41,7 +42,7 @@ export function readScopes(root, groups, report) {
   for (const [name, parts] of entries(get(root, 'functions'))) {
     for (const [part, words] of Object.entries(PARTS)) if (entries(parts).has(part)) takes.set(`${words} ${name}`, strings(get(parts, part), [...parts.steps, part], group));
   }
-  return sound ? { takes, made: new Map([...entries(get(root, 'made-for'))].map(([name, words]) => [name, show(words)])) } : null;
+  return sound ? { takes, rows: rows.items.length, made: new Map([...entries(get(root, 'made-for'))].map(([name, words]) => [name, show(words)])) } : null;
 }
 
 // Each written value under `node`, with the CSS field or the line that it stands in.

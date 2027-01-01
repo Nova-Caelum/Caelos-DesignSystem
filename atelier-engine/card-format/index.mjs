@@ -6,6 +6,7 @@ import { checkCard, hostNames } from './card.mjs';
 import { entries, get, lineAt, nearest, scalar, show, unreadable } from './document.mjs';
 import { checkIds, checkWords, heading, LOOKS_FILE, readAllowed, readFolder, stemOf } from './folder.mjs';
 import { checkDefaults, checkLook, checkPiece, emptyValues, listedLines, undecided } from './pieces.mjs';
+import { checkListNames } from './lists.mjs';
 import { checkDefaultsKinds, checkLookKinds, checkPieceKinds } from './kinds.mjs';
 import { checkShapes } from './shapes.mjs';
 import { checkValues, LINK, rankOf, readScopes } from './values.mjs';
@@ -203,6 +204,8 @@ export function checkFormat(folder, { draft = false, catalog = loadCatalog(path.
   // nothing uses it, or why it looks unused.
   const recipeFiles = new Set([...documents.map(({ file }) => file), ...broken, ...notRecipes, DEFAULTS, ALLOWED, SHAPES]);
   if (!findings.some((finding) => recipeFiles.has(finding.file))) unused({ documents, defaults, cards, families, shapes, catalog }, say);
+  // Last: it says nothing of a mistake that is named, and its findings silence no other rule.
+  checkListNames({ lists, css, words, catalog, scopes }, findings, say);
   return visible(findings).sort((a, b) => (a.file === b.file ? a.line - b.line : a.file < b.file ? -1 : 1));
 }
 
