@@ -116,7 +116,6 @@ export function useBehavior({ group, behavior: { at, byKeyboard = false, onClose
       const motion = now || drawn.signal.aborted ? undefined : play(menu, 'close');
       if (motion) {
         motion.onfinish = gone;
-        drawn.signal.addEventListener('abort', () => motion.cancel());
         // The page works already. What a person does there can ask for the next menu, so this one is gone first.
         for (const name of ['pointerdown', 'keydown']) window.addEventListener(name, gone, { capture: true, signal: drawn.signal });
       } else gone();
@@ -128,9 +127,13 @@ export function useBehavior({ group, behavior: { at, byKeyboard = false, onClose
 
     const rows = () => [...menu.querySelectorAll<HTMLElement>(ROW)];
     const under = ({ x, y }: BehaviorProps['at']) => {
-      const found = document.elementFromPoint(x, y);
-      const inside = menu.contains(found);
-      return { inside, row: inside ? found!.closest<HTMLElement>(ROW) : null };
+      const inside = menu.contains(document.elementFromPoint(x, y));
+      // By its place: the browser does not find a row that lets the mouse through.
+      const row = inside && rows().find((one) => {
+        const { left, right, top, bottom } = one.getBoundingClientRect();
+        return x >= left && x < right && y >= top && y < bottom;
+      });
+      return { inside, row: row || null };
     };
     // The lit row is the one that has the keyboard. The mouse gives it to the row that it moves on. A row that comes
     // under a mouse that does not move stays dark: it lets the mouse through, until the mouse moves or is pressed.
@@ -225,10 +228,13 @@ export function useBehavior({ group, behavior: { at, byKeyboard = false, onClose
     menu.inert = false;
     place(menu, at);
     menu.style.overscrollBehavior = 'contain';
+    // Safari does not read the `user-select` of the card.
+    menu.style.webkitUserSelect = 'none';
     useKeyboard((byKeyboard && rows()[0]) || menu);
-    const opening = play(menu, 'open');
+    play(menu, 'open');
     return () => {
-      opening?.cancel();
+      // Not before: a menu that is out would show again until React takes it away.
+      for (const motion of menu.getAnimations()) motion.cancel();
       drawn.abort();
       if (!listening.signal.aborted) leave();
       back();

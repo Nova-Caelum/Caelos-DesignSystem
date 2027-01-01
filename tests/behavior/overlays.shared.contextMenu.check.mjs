@@ -9,12 +9,14 @@ import { writeAll } from '../helpers/written-cards.mjs';
 const { files } = writeAll('desktop');
 const browsers = bothBrowsers();
 
-// Two tasks fill the page, so there is always one behind the menu. `record` is what the app hears: the rows that ran,
-// the presses on a task, and the keys that reach the page. "Add Subtask" opens a dialog, "Rename" a field of the page.
+// Two tasks fill the page, so there is always one behind the menu. With a tabIndex, Safari gives them the keyboard too.
+// `record` is what the app hears: the rows that ran, the presses on a task, and the keys that reach the page. `litRows`
+// is the rows that have the soft highlight behind them. "Add Subtask" opens a dialog, "Rename" a field of the page.
 const APP = `
   import { Fragment, StrictMode, useEffect } from 'react';
   const record = { heard: [], pressed: [], keys: [] };
-  Object.assign(window, { record });
+  const litRows = () => [...document.querySelectorAll('[role=menuitem]')].filter((one) => getComputedStyle(one, '::before').content !== 'none').map((one) => one.textContent);
+  Object.assign(window, { record, litRows });
   window.addEventListener('keydown', (event) => { record.keys.push(event.key); });
   function Dialog() {
     const button = useRef(null);
@@ -32,7 +34,7 @@ const APP = `
     window.takeMenu = () => flushSync(() => setMenu(null));
     const ran = { 'Add Subtask': () => setDialog(true), Rename: () => field.current.focus(), Leave: () => window.takeMenu() };
     const row = (icon, label, given) => ({ icon, label, ...given, behavior: { onRun: () => { record.heard.push(label); ran[label]?.(); } } });
-    const task = (name, top) => <button id={name} style={{ position: 'absolute', top, left: 0, width: '100%', height: 340 }}
+    const task = (name, top) => <button id={name} tabIndex={0} style={{ position: 'absolute', top, left: 0, width: '100%', height: 340 }}
       onClick={() => { record.pressed.push(name); }}
       onContextMenu={(event) => { event.preventDefault(); setMenu({ at: { x: event.clientX, y: event.clientY } }); }}
       onKeyDown={(event) => {
@@ -65,18 +67,31 @@ async function open(browser, { size, more = [], strict = false }) {
   return Object.assign(page, {
     menu,
     row: (name) => page.getByRole('menuitem', { name, exact: true }),
-    /** The motion is at its end: the menu is in its place, or gone. */
-    still: () => page.evaluate(() => Promise.allSettled(document.getAnimations().map((one) => one.finished)).then(() => new Promise(requestAnimationFrame))),
-    /** The motion that runs now, stopped at its first or its last moment. */
+    /** The menu is in its place, or gone. One that goes out keeps its motion until React takes it away, in a later task than the end of the motion. */
+    still: () => page.waitForFunction(() => document.getAnimations().length === 0),
+    /** Does `act`, and stops the motion that it starts. So a slow machine has the time to look at it. */
+    async hold(act) {
+      const held = page.evaluate(() => new Promise((done) => {
+        const look = () => {
+          const [one] = document.getAnimations();
+          if (!one) return requestAnimationFrame(look);
+          one.pause();
+          done();
+        };
+        look();
+      }));
+      await act();
+      await held;
+    },
+    go: () => page.evaluate(() => { for (const one of document.getAnimations()) one.play(); }),
+    /** The motion that is held, at its first or its last moment. */
     motion: (at) => page.evaluate((end) => {
       const menu = document.querySelector('[role=menu]');
       const [one] = menu.getAnimations();
-      one.pause();
       const { duration, easing } = one.effect.getTiming();
       one.currentTime = end ? duration : 0;
       const { opacity, transform, transformOrigin } = getComputedStyle(menu);
       const corner = transformOrigin.split(' ').map((place, side) => (parseFloat(place) ? ['right', 'bottom'] : ['left', 'top'])[side]).join(' ');
-      one.play();
       return [duration, easing, opacity, transform, corner];
     }, at === 'end'),
     resize: (width, height) => page.setViewportSize({ width, height }),
@@ -95,7 +110,7 @@ async function open(browser, { size, more = [], strict = false }) {
     },
     /** The rows that have the soft highlight behind them. The browser needs a moment to say what the mouse is on. */
     async lit(...names) {
-      const read = () => page.$$eval('[role=menuitem]', (all) => all.filter((one) => getComputedStyle(one, '::before').content !== 'none').map((one) => one.textContent));
+      const read = () => page.evaluate(() => window.litRows());
       for (let wait = 0; wait < 20 && String(await read()) !== String(names); wait += 1) await page.waitForTimeout(25);
       assert.deepEqual(await read(), names);
     },
@@ -224,8 +239,9 @@ test('open', steps([
   }],
   ['it grows out of its corner at the mouse', async (page) => {
     for (const [place, corner] of [[AT, 'left top'], [[950, 200], 'right top'], [[300, 600], 'left top'], [[300, 695], 'left bottom']]) {
-      await page.rightClick(place);
+      await page.hold(() => page.rightClick(place));
       assert.deepEqual(await page.motion('start'), [...OPENS, ...AWAY, corner]);
+      await page.go();
       await page.still();
       assert.equal(await page.menu.evaluate((element) => getComputedStyle(element).transform), 'none');
       await page.keyboard.press('Escape');
@@ -392,14 +408,32 @@ test('close', steps([
   }],
   ['it goes back into its corner, and the page works before it is gone', async (page) => {
     await page.still();
-    await page.keyboard.press('Escape');
+    await page.hold(() => page.keyboard.press('Escape'));
     assert.deepEqual(await page.motion('end'), [...CLOSES, ...AWAY, 'left top']);
     assert.deepEqual(await page.evaluate(() => [document.activeElement.id, document.querySelectorAll('[inert]:not([role=menu])').length]), ['one', 0]);
+    await page.go();
     await page.told();
+  }],
+  ['once it fades, it does not show again before it is gone', async (page) => {
+    await page.still();
+    await page.evaluate(() => {
+      window.shown = [];
+      const look = () => {
+        const menu = document.querySelector('[role=menu]');
+        if (!menu) return;
+        window.shown.push(Number(getComputedStyle(menu).opacity));
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await page.keyboard.press('Escape');
+    await page.menu.waitFor({ state: 'detached' });
+    const shown = await page.evaluate(() => window.shown);
+    assert.deepEqual(shown, shown.toSorted((one, next) => next - one));
   }],
   ['a right-click at the same place while it goes out opens it again', async (page) => {
     await page.still();
-    await page.keyboard.press('Escape');
+    await page.hold(() => page.keyboard.press('Escape'));
     await page.rightClick(AT);
     await page.told(OPEN);
     await page.keyboard.press('ArrowDown');
@@ -470,6 +504,21 @@ test('keyboard', steps([
     await page.mouse.down();
     await page.mouse.up();
     await page.told({ heard: ['Duplicate'] });
+  }],
+  ['the row under a mouse that rests stays dark', async (page) => {
+    await page.moveTo('Duplicate');
+    await page.lit('Duplicate');
+    await page.keyboard.press('ArrowDown');
+    await page.lit('Move…');
+    const frames = await page.evaluate(() => new Promise((done) => {
+      const seen = [];
+      const look = () => {
+        seen.push(window.litRows().join());
+        if (seen.length < 30) requestAnimationFrame(look); else done(seen);
+      };
+      look();
+    }));
+    assert.deepEqual([...new Set(frames)], ['Move…']);
   }],
   ['the arrows go on from the row under the mouse', async (page) => {
     await page.moveTo('Duplicate');
