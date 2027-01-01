@@ -892,3 +892,83 @@ test('a source that cannot be read, or holds nothing, refuses no name that is sp
   }
   assert.deepEqual(refused.slice(0, 8), [], `${refused.length} right names are refused`);
 });
+
+// Each function that a row of scopes.yaml or a part of a function takes is listed under "functions", and the other way.
+const SCOPES_FILE = 'scopes.yaml';
+const NAMES_OF_SCOPES = [
+  ['a property that is no CSS name', '[font-family]', '[font-familx]', ['font-familx']],
+  ['a function that "functions" does not list', 'takes: [base.color, color-mix()]', 'takes: [base.color, color-mix(), made-up()]', ['made-up()']],
+  ['a function in a part that "functions" does not list', 'number: [base.opacity] }', 'number: [base.opacity, made-up()] }', ['made-up()']],
+  // The heading is wrong, and many rows are right: one finding, at the heading.
+  ['a misspelled heading of a function that many places take', '  color-mix(): {', '  color-mux(): {', ['color-mux(): {']],
+];
+for (const [what, from, to, marks] of NAMES_OF_SCOPES) {
+  test(`${what} is named where it is`, () => {
+    const text = realText(SCOPES_FILE);
+    assert.ok(text.includes(from), from);
+    const changed = text.replace(from, () => to);
+    const found = damaged({ [SCOPES_FILE]: changed }).findings.filter((finding) => finding.file === SCOPES_FILE);
+    assert.deepEqual(rows(found), marks.map((mark) => ['list-name-unknown', SCOPES_FILE, lineOf(changed, mark)]), JSON.stringify(found));
+  });
+}
+
+test('every property and every function of the rows is judged, each on its own', () => {
+  const document = parseDocument(realText(SCOPES_FILE));
+  let renamed = 0;
+  for (const row of document.get('scopes').items) {
+    for (const item of row.get('properties').items) { item.value = `${item.value}x`; renamed += 1; }
+    row.get('takes').add('made-up()');
+    renamed += 1;
+  }
+  const found = damaged({ [SCOPES_FILE]: String(document) }).findings.filter((finding) => finding.rule === 'list-name-unknown' && finding.file === SCOPES_FILE);
+  assert.ok(renamed > 100, String(renamed));
+  assert.equal(found.length, renamed);
+});
+
+// Each kind of key and of value comes from the real lists, so a new kind of place is tried by itself.
+// A kind that takes any name is named here, with the reason.
+const FREE_PLACES = [
+  [/^aria-names\.yaml > (names|roles) > \* \(value\)$/, 'the list that the names are judged against'],
+  [/^css-properties\.yaml > properties > \* \(value\)$/, 'the list that the names are judged against'],
+  [/^field-words\.yaml > (words|layout-numbers-not-ruled) > \* > \* \(value\)$/, 'a published word that a field takes'],
+  [/^words\.yaml > words > \* > (where|source|status) \(value\)$/, 'a sentence'],
+  [/^scopes\.yaml > made-for > \* \(value\)$/, 'a sentence: what a group is made for'],
+  [/^shapes\.yaml > shapes > \* > made-for \(value\)$/, 'a sentence: what a shape is made for'],
+  [/^shapes\.yaml > shapes > \* > text \(value\)$/, 'a formula, not a name'],
+  [/^allowed\.yaml > .*reason \(value\)$|^allowed\.yaml > families > \* > [^>]+ \(value\)$/, 'a sentence: the reason'],
+];
+test('each kind of name in the real lists gives a finding when it is misspelled', () => {
+  const typo = (name) => {
+    const [, stem, call] = /^(.*?)(\(\))?$/s.exec(name);
+    return `${stem.slice(0, -1)}${stem.endsWith('x') ? 'y' : 'x'}${call ?? ''}`;
+  };
+  const silent = [];
+  const tried = new Set();
+  for (const file of LISTS.filter((name) => name !== DEFAULTS)) {
+    const text = realText(file);
+    // `at` picks the scalar of a fresh document, so that one name is changed at a time.
+    const attempt = (kind, at) => {
+      const name = at(parseDocument(text)).value;
+      if (typeof name !== 'string') return;
+      const id = name.endsWith('()') ? `${kind} of a function` : kind;
+      if (tried.has(id)) return;
+      tried.add(id);
+      const document = parseDocument(text);
+      at(document).value = typo(name);
+      if (!damaged({ [file]: String(document) }).findings.length && !FREE_PLACES.some(([place]) => place.test(kind))) silent.push(`${kind}: ${name}`);
+    };
+    // The entries under a heading and the items of a list are one kind each.
+    const visit = (node, steps, kind, depth) => {
+      if (isSeq(node)) node.items.forEach((item, index) => visit(item, [...steps, index], `${kind} > *`, depth + 1));
+      else if (isMap(node)) node.items.forEach((pair, index) => {
+        const name = depth === 1 ? '*' : pair.key.value;
+        attempt(`${kind} > ${name} (key)`, (document) => (steps.length ? document.getIn(steps, true) : document.contents).items[index].key);
+        visit(pair.value, [...steps, pair.key.value], `${kind} > ${name}`, depth + 1);
+      });
+      else attempt(`${kind} (value)`, (document) => document.getIn(steps, true));
+    };
+    visit(parseDocument(text).contents, [], file, 0);
+  }
+  assert.ok(tried.size > 50, String(tried.size));
+  assert.deepEqual(silent, []);
+});

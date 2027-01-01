@@ -1,10 +1,10 @@
 // A name that a list does not know does nothing, so it is refused. One table says what each list holds.
 import { ALLOWED, ARIA_NAMES, CSS_NAMES, PIECES, SCOPES, SHAPES, WORD_LIST, WORDS } from '../lib/recipe-data.mjs';
 import { CARD_WORDS } from './card.mjs';
-import { nearest } from './document.mjs';
+import { entries, get, listed, nearest, scalar } from './document.mjs';
 import { ALLOWED_ROWS } from './folder.mjs';
 import { SHAPE_LINES } from './shapes.mjs';
-import { FUNCTION_PARTS, SCOPE_ROW } from './values.mjs';
+import { FUNCTION_PARTS } from './values.mjs';
 
 // What a map takes. `known` are its names, and without them any name goes. `under(name)` is what a name holds.
 const map = (known, thing, advice, under = () => undefined) => ({ known: known && new Set(known), thing, advice, under });
@@ -12,18 +12,33 @@ const map = (known, thing, advice, under = () => undefined) => ({ known: known &
 const fields = (thing, holds) => map(Object.keys(holds), thing, `It has: ${Object.keys(holds).join(', ')}.`, (name) => holds[name]);
 const plain = (names) => Object.fromEntries(names.map((name) => [name, undefined]));
 const rows = (row) => ({ row });
+// What a list of names takes. `passes` lets a name go that is not in `known`.
+const each = (known, thing, advice, passes = () => false) => ({ item: known && { known: new Set(known), thing, advice, passes } });
 
 // No source, no judgement: a list or a catalog that cannot be read, or holds nothing, has its own findings, and no
 // name is judged against it.
 const source = (names) => (names && [...names].length ? names : undefined);
 
+// Each function in a "takes", and in a part of a function, is one that the heading "functions" lists. When many places
+// take a name that is near a heading that no place takes, the heading is misspelled, and its own finding says so.
+function takenSpec(root) {
+  const functions = entries(get(root, 'functions'));
+  const taking = [...listed(get(root, 'scopes')).map((row) => get(row, 'takes')), ...[...functions.values()].flatMap((parts) => [...entries(parts).values()])]
+    .flatMap(listed).map(scalar);
+  const unused = [...functions.keys()].filter((name) => !taking.includes(name));
+  const passes = (name) => !name.endsWith('()')
+    || (taking.filter((other) => other === name).length > 1 && unused.some((other) => nearest(name, [other])));
+  return each(source([...functions.keys()]), 'a function that "functions" lists', 'Write a function of "functions".', passes);
+}
+
 // defaults.yaml is not here: a heading of it can be added, and pieces.yaml names each line of it.
-function table({ css, catalog, scopes }) {
+function table({ css, catalog, scopes, root }) {
   const readable = !catalog.problems?.length;
   const groups = source(readable && catalog.groups);
   const values = source(readable && [...catalog.values.keys()]);
   css = source(css);
   const cssField = map(css, 'a CSS name', 'Use a CSS name, or take the line out.');
+  const takesSpec = takenSpec(root);
   const row = (name, names) => rows(fields(`a field of an entry of "${name}"`, plain(names)));
   // The functions that a row, or a part of a function, takes. Without rows, the parts alone do not say them all.
   const taken = source(scopes?.rows && [...scopes.takes.values()].flat().filter((name) => name.endsWith('()')));
@@ -35,8 +50,8 @@ function table({ css, catalog, scopes }) {
     headings(WORD_LIST, { words: cssField, 'layout-numbers-not-ruled': cssField }),
     headings(SCOPES, {
       'made-for': map(groups, 'a group of the token catalog', 'Write a group of the catalog.'),
-      scopes: rows(fields('a field of a row of "scopes"', plain(SCOPE_ROW))),
-      functions: map(taken, 'a function that a row takes', 'Write a function that "takes" names.', () => fields('a part of a function', plain(FUNCTION_PARTS))),
+      scopes: rows(fields('a field of a row of "scopes"', { properties: each(css, 'a CSS name', 'Write a CSS name.'), takes: takesSpec })),
+      functions: map(taken, 'a function that a row takes', 'Write a function that "takes" names.', () => fields('a part of a function', Object.fromEntries(FUNCTION_PARTS.map((part) => [part, takesSpec])))),
     }),
     headings(ALLOWED, {
       ...Object.fromEntries(Object.entries(ALLOWED_ROWS).map(([name, names]) => [name, row(name, names)])),
@@ -65,13 +80,18 @@ function named(before, present, known, steps, name) {
 
 // `findings` are those of every other rule: a mistake that one of them names gets no second finding here.
 export function checkListNames({ lists, css, words, catalog, scopes }, findings, say) {
-  for (const [file, holds] of table({ css, catalog, scopes })) {
+  for (const [file, holds] of table({ css, catalog, scopes, root: lists.get(SCOPES) })) {
     if (!lists.has(file)) continue;
     const report = say(file);
     const before = findings.filter((finding) => finding.file === file);
+    const judge = (node, item, steps) => {
+      const name = scalar(node);
+      if (typeof name !== 'string' || item.known.has(name) || item.passes(name) || before.some((finding) => same(finding.steps, steps))) return;
+      report('list-name-unknown', steps, `"${name}" is not ${item.thing}.`, `${nearest(name, item.known)}${item.advice}`);
+    };
     const walk = (node, spec, steps) => {
       if (!spec) return;
-      if (node.kind === 'list') node.items.forEach((item, index) => walk(item, spec.row, [...steps, index]));
+      if (node.kind === 'list') node.items.forEach((child, index) => (spec.item ? judge(child, spec.item, [...steps, index]) : walk(child, spec.row, [...steps, index])));
       if (node.kind !== 'map' || spec.row) return;
       for (const [name, item] of node.entries) {
         if (!spec.known || spec.known.has(name)) walk(item, spec.under(name), [...steps, name]);
