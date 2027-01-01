@@ -2617,6 +2617,16 @@
                   "figmaComponent": "690:861",
                   "approval": "Daniel visual approval 2026-11-14",
                   "construction": "Shared icon geometry and semantic interaction ink; no consumer-local artwork."
+                },
+                {
+                  "glyph": "FolderInput",
+                  "action": "Move item",
+                  "meaning": "Move the selected item to another place.",
+                  "source": "assets/icons/authored/FolderInput/default.svg",
+                  "profileSources": {
+                    "default": "assets/icons/authored/FolderInput/default.svg",
+                    "comfortable": "assets/icons/authored/FolderInput/comfortable.svg"
+                  }
                 }
               ],
               "harnesses": [
@@ -4054,6 +4064,7 @@
           "app.caelos": {
             "lifecycle": "promoted",
             "status": "canon",
+            "platform": "shared",
             "figmaComponent": "677:863",
             "figmaLimit": "Gradient stop alpha and angle are derived from these aliases; native Figma gradient colors bind semantic variables 677:856 and 677:858. No per-row paint overrides.",
             "inventoryName": "menuFeather"

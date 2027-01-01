@@ -253,7 +253,7 @@ test('wrong use does not compile', () => {
 });
 
 test('a card that needs a setting from the app does not compile without it', () => {
-  const row = 'group={[{ row: [{ icon: "Pencil", label: "Rename", onClick: () => {} }] }]}';
+  const row = 'group={[{ row: [{ icon: "Pencil", label: "Rename", behavior: { onRun: () => {} } }] }]}';
   const files = (use) => ({ ...every.mobile.files, '/use.tsx': `import { FlowItemMenu } from './generated/components/mobile';\nexport const use = ${use};\n` });
   assert.deepEqual(diagnostics(files(`<FlowItemMenu aria-label="Chat" host="compact" ${row} />`)), []);
   assert.match(diagnostics(files(`<FlowItemMenu aria-label="Chat" ${row} />`)).join('\n'), /host/);

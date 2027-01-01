@@ -1213,7 +1213,7 @@ async function catalogData(options, generation, files) {
             if (live) {
               const family = familyFor(recordPath, recordName, recordNode);
               family.componentName = live.componentName;
-              for (const [state, props] of live.states) addCard(family, state, { ...recordCard, props });
+              for (const [state, props] of live.states) addCard(family, state, { ...recordCard, still: live.still, props });
             } else if (recordTokens.length > 0) {
               for (const token of recordTokens) {
                 const familyPath = token.path === recordPath ? recordPath : token.path.split('.').slice(0, -1).join('.');
@@ -1272,7 +1272,7 @@ function dataPlugin(catalog, generated, written) {
     name: 'viewer-data',
     setup(buildContext) {
       // The components can be built into any folder. The behavior file that one imports, named by its card, stays in this package.
-      buildContext.onResolve({ filter: /^[./]+\/src\/behavior\/[a-z]+\.[a-z]+\.[a-z-]+$/ }, ({ path: name }) => ({ path: path.join(root, 'src/behavior', `${path.basename(name)}.ts`) }));
+      buildContext.onResolve({ filter: /^[./]+\/src\/behavior\/[a-z]+\.[a-z]+\.[A-Za-z-]+$/ }, ({ path: name }) => ({ path: path.join(root, 'src/behavior', `${path.basename(name)}.ts`) }));
       buildContext.onResolve({ filter: /^viewer:data$/ }, () => ({ path: 'viewer:data', namespace: 'viewer-data' }));
       buildContext.onLoad({ filter: /.*/, namespace: 'viewer-data' }, () => ({
         loader: 'ts',

@@ -201,7 +201,7 @@ const waiting = (short, platform, reason = 'the phone defaults are not approved'
 const listed = (...entries) => (fixture) => fixture.write(notBuilt, JSON.stringify(entries));
 
 test('the first list of cards that are not built is accepted, and it may only shrink', (t) => {
-  const fixture = candidate(t);
+  const fixture = candidate(t, { before: ({ file }) => rmSync(file(notBuilt)) });
   listed(waiting('button', 'mobile'), waiting('button-menu-row', 'mobile'))(fixture);
   passes(fixture);
 

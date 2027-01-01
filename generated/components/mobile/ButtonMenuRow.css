@@ -1,0 +1,163 @@
+/* Written by the engine from recipes/controls.shared.button-menu-row.yaml. Do not edit it: change the card. */
+.caelos-mobile-button-menu-row {
+  all: unset;
+  cursor: pointer;
+}
+.caelos-mobile-button-menu-row:where(:disabled) {
+  cursor: not-allowed;
+}
+.caelos-mobile-button-menu-row,
+.caelos-mobile-button-menu-row__label {
+  background-color: transparent;
+  background-image: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  border: none;
+  outline: none;
+  padding: var(--base-space-px-0);
+  margin: var(--base-space-px-0);
+  gap: var(--base-space-px-0);
+  display: block;
+  box-sizing: border-box;
+}
+.caelos-mobile-button-menu-row {
+  font-family: var(--primitives-shared-typography-family-ui);
+  font-size: var(--primitives-shared-typography-size-mobile-label);
+  line-height: var(--primitives-shared-typography-line-mobile-label);
+  font-weight: var(--base-type-weight-medium);
+  letter-spacing: calc(var(--base-type-tracking-ui) * 1em);
+  word-spacing: calc(var(--base-type-word-spacing-ui) * 1em);
+  color: var(--primitives-shared-typography-tone-default);
+  text-shadow: none;
+  text-decoration-line: none;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: var(--base-size-px-44);
+  padding: var(--base-space-px-12);
+  gap: var(--base-space-px-12);
+  border-radius: var(--base-radius-md);
+}
+.caelos-mobile-button-menu-row__checkmark.caelos-mobile-button-menu-row__checkmark {
+  margin-left: auto;
+}
+.caelos-mobile-button-menu-row {
+  position: unset;
+  isolation: unset;
+  background-color: transparent;
+  color: var(--primitives-shared-typography-tone-default);
+}
+.caelos-mobile-button-menu-row::before {
+  content: none;
+}
+.caelos-mobile-button-menu-row:where([data-selected]) {
+  background-color: transparent;
+  position: relative;
+  isolation: isolate;
+  color: var(--primitives-shared-recipes-focus-foreground);
+}
+.caelos-mobile-button-menu-row:where([data-selected])::before {
+  content: "";
+  position: absolute;
+  inset: var(--base-space-px-1) var(--base-space-px-0);
+  z-index: var(--base-stack-below);
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: linear-gradient(calc(var(--primitives-shared-menu-feather-angle) * 1deg), color-mix(in srgb, var(--primitives-shared-menu-feather-start) calc(var(--primitives-shared-menu-feather-start-alpha) * 100%), transparent), color-mix(in srgb, var(--primitives-shared-menu-feather-end) calc(var(--primitives-shared-menu-feather-end-alpha) * 100%), transparent));
+  filter: blur(var(--primitives-shared-menu-feather-blur));
+}
+.caelos-mobile-button-menu-row:where(:is(:focus-visible, [data-state="focus"])) {
+  background-color: transparent;
+  position: relative;
+  isolation: isolate;
+  color: var(--primitives-shared-recipes-focus-foreground);
+}
+.caelos-mobile-button-menu-row:where(:is(:focus-visible, [data-state="focus"]))::before {
+  content: "";
+  position: absolute;
+  inset: var(--base-space-px-1) var(--base-space-px-0);
+  z-index: var(--base-stack-below);
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: linear-gradient(calc(var(--primitives-shared-menu-feather-angle) * 1deg), color-mix(in srgb, var(--primitives-shared-menu-feather-start) calc(var(--primitives-shared-menu-feather-start-alpha) * 100%), transparent), color-mix(in srgb, var(--primitives-shared-menu-feather-end) calc(var(--primitives-shared-menu-feather-end-alpha) * 100%), transparent));
+  filter: blur(var(--primitives-shared-menu-feather-blur));
+}
+.caelos-mobile-button-menu-row:where(:is(:active, [data-state="pressed"]):not(:disabled)) {
+  position: unset;
+  isolation: unset;
+  background-color: transparent;
+  color: var(--primitives-shared-recipes-focus-foreground);
+}
+.caelos-mobile-button-menu-row:where(:is(:active, [data-state="pressed"]):not(:disabled))::before {
+  content: none;
+}
+.caelos-mobile-button-menu-row:where([data-confirming]) {
+  position: unset;
+  isolation: unset;
+  color: var(--sys-color-danger);
+  background-color: color-mix(in srgb, var(--sys-color-danger) calc(var(--base-opacity-fraction-36-of-255) * 100%), transparent);
+}
+.caelos-mobile-button-menu-row:where([data-confirming])::before {
+  content: none;
+}
+.caelos-mobile-button-menu-row:where(:disabled) {
+  position: unset;
+  isolation: unset;
+  background-color: transparent;
+  color: var(--primitives-shared-typography-tone-dim);
+}
+.caelos-mobile-button-menu-row:where(:disabled)::before {
+  content: none;
+}
+.caelos-mobile-button-menu-row:where([data-size="desktop"]) {
+  min-height: var(--base-space-px-0);
+  padding: var(--base-space-px-10) var(--base-space-px-12);
+  gap: var(--base-space-px-8);
+  border-radius: var(--base-radius-px-10);
+  font-weight: var(--base-type-weight-medium);
+}
+:where(.caelos-mobile-button-menu-row[data-size="desktop"]) .caelos-mobile-button-menu-row__icon.caelos-mobile-button-menu-row__icon {
+  width: var(--base-space-px-13);
+  height: var(--base-space-px-13);
+}
+:where(.caelos-mobile-button-menu-row[data-size="desktop"]) .caelos-mobile-button-menu-row__checkmark.caelos-mobile-button-menu-row__checkmark {
+  width: var(--base-space-px-13);
+  height: var(--base-space-px-13);
+}
+.caelos-mobile-button-menu-row:where([data-size="desktop"][data-selected]) {
+  color: var(--primitives-shared-typography-tone-default);
+}
+.caelos-mobile-button-menu-row:where([data-size="desktop"]:is(:focus-visible, [data-state="focus"])) {
+  color: var(--primitives-shared-typography-tone-default);
+}
+.caelos-mobile-button-menu-row:where([data-size="desktop"]:is(:active, [data-state="pressed"]):not(:disabled)) {
+  position: relative;
+  isolation: isolate;
+}
+.caelos-mobile-button-menu-row:where([data-size="desktop"]:is(:active, [data-state="pressed"]):not(:disabled))::before {
+  content: "";
+  position: absolute;
+  inset: var(--base-space-px-1) var(--base-space-px-0);
+  z-index: var(--base-stack-below);
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: linear-gradient(calc(var(--primitives-shared-menu-feather-angle) * 1deg), color-mix(in srgb, var(--primitives-shared-menu-feather-start) calc(var(--primitives-shared-menu-feather-start-alpha) * 100%), transparent), color-mix(in srgb, var(--primitives-shared-menu-feather-end) calc(var(--primitives-shared-menu-feather-end-alpha) * 100%), transparent));
+  filter: blur(var(--primitives-shared-menu-feather-blur));
+}
+.caelos-mobile-button-menu-row:where([data-size="desktop"]:is(:active, [data-state="pressed"]):not(:disabled)) {
+  color: var(--primitives-shared-typography-tone-default);
+}
+.caelos-mobile-button-menu-row:where([data-size="desktop"][data-confirming]) {
+  color: var(--sys-color-danger);
+  background-color: color-mix(in srgb, var(--sys-color-danger) calc(var(--base-opacity-fraction-36-of-255) * 100%), transparent);
+}
+.caelos-mobile-button-menu-row:where([data-size="desktop"]:disabled) {
+  color: var(--primitives-shared-typography-tone-default);
+  opacity: var(--base-opacity-fraction-0-5);
+}
+.caelos-mobile-button-menu-row:where([hidden]),
+.caelos-mobile-button-menu-row__label:where([hidden]) {
+  display: none;
+}

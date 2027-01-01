@@ -145,6 +145,7 @@ export async function html(files, platform, jsx) {
 // An app that gives a card with a behavior file what it asks for, and does nothing with what it hears.
 const QUIET_APP = `behavior={{
   onAnswer() {}, onAnswers() {}, onClarify() {}, messageBox: { focus() {} },
+  at: { x: 0, y: 0 }, onClose() {}, onRun() {},
 } as any}`;
 
 // One example of a card, as JSX. A card with a size setting from the app gets the setting named here.

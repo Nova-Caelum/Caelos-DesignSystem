@@ -24,6 +24,8 @@ const showing = (card, state) => {
 // A card with a behavior file also needs what the app gives it. This page is only data, so it says that the card needs
 // it, and StateCard.tsx gives it.
 const fromApp = (audit, id) => (audit.behavior(id) ? { behavior: {} } : {});
+// A card that lies over the page, such as a menu, stops the page under it and takes the keyboard. Here it is a picture.
+const still = (card) => card.fixed.anatomy.root.position === 'fixed';
 
 // One row for each choice of the card: every variant in every size, then the same with each switch on. A switch that
 // is a state has a column instead. A switch with its own row of looks has the same look for every variant, so it is
@@ -65,7 +67,7 @@ export function liveCard({ recipes, audit, written }, id) {
   if (!found) return undefined;
   const card = recipes.cards.get(id);
   const props = toProps(card, Object.fromEntries(must(card).map((name) => [name, card.examples.default[name]])), recipes);
-  return { componentName: `${found.platform}/${found.name}`, states: statesOf(card).map((state) => [state, { ...props, ...fromApp(audit, id), ...showing(card, state) }]) };
+  return { componentName: `${found.platform}/${found.name}`, still: still(card), states: statesOf(card).map((state) => [state, { ...props, ...fromApp(audit, id), ...showing(card, state) }]) };
 }
 
 export function cardsPage({ recipes, audit, signoffs, written, notBuilt }, sourceUrl) {
@@ -89,7 +91,7 @@ export function cardsPage({ recipes, audit, signoffs, written, notBuilt }, sourc
       path: [family.path, ...title].join('.'), title: [name, ...title].join(' · '), recipe: JSON.stringify(props, null, 2),
       leftOut: glyphsLeftOut, componentName: `${platform}/${name}`, states: columns.map(([column]) => column),
       cards: Object.fromEntries(columns.map(([column, more]) => [column, {
-        tokens: [], source, sourceHref: `${sourceUrl}/${source}`, sourcePath: id, lifecycle: card.lifecycle, props: { ...props, ...fromApp(audit, id), ...more },
+        tokens: [], source, sourceHref: `${sourceUrl}/${source}`, sourcePath: id, lifecycle: card.lifecycle, still: still(card), props: { ...props, ...fromApp(audit, id), ...more },
       }])),
     }));
   }
