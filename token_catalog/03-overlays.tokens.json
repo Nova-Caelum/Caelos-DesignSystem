@@ -265,7 +265,6 @@
               "use": "Commands for a target; pointer and keyboard invocation.",
               "members": [
                 "overlays.shared.contextMenu",
-                "overlays.shared.TargetContextMenu",
                 "overlays.shared.ContextMenu",
                 "overlays.shared.ContextMenuTrigger"
               ],
@@ -2274,36 +2273,6 @@
             "status": "open",
             "inventoryName": "components.ui.tooltip.TooltipTrigger",
             "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "TargetContextMenu": {
-        "$description": "Specify target context menu overlay or feedback presentation if retained; overlay, menu or feedback part.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "packages.ui.src.TargetContextMenu.TargetContextMenu",
-            "recipeInStaging": false,
-            "variants": {
-              "disabled": [
-                "boolean"
-              ],
-              "allowMove": [
-                "boolean"
-              ]
-            },
-            "states": [
-              "focus",
-              "disabled",
-              "open"
-            ],
             "modes": [
               "dark",
               "light",

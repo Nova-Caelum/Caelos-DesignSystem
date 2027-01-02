@@ -7,7 +7,7 @@ import test from 'node:test';
 
 import { cloneRepository, run } from './helpers/clone.mjs';
 import { fakeModel, probe, sure } from './helpers/fake-model.mjs';
-import { read, realJob, root, write } from './helpers/real-job.mjs';
+import { read, realJob, restoreRun6RowsInClone, root, write } from './helpers/real-job.mjs';
 
 const POPOVER = 'overlays.shared.Popover';
 const TAB = 'controls.shared.tabTrigger';
@@ -15,7 +15,7 @@ const LINK = 'controls.shared.Link';
 const DRAFTED = [LINK, TAB, POPOVER];
 
 test('the real screen goes from Match to the report, and no card with an open line lands', async (t) => {
-  const { clone } = cloneRepository(t);
+  const { clone } = cloneRepository(t, restoreRun6RowsInClone);
   const { folder, parent } = await realJob(t);
   const model = fakeModel(parent);
   const { steps } = JSON.parse(readFileSync(path.join(root, 'atelier-engine/chains/apply.chain.json'), 'utf8'));
