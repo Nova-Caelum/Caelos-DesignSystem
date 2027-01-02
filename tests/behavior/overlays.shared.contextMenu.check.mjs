@@ -365,6 +365,7 @@ test('activate', steps([
     await page.told({ open: 1, keyboard: 'Duplicate' });
   }],
   ['a press on a line, or on the space around the rows, does nothing', async (page) => {
+    await page.still();
     const line = await page.locator('[role=separator]').filter({ visible: true }).first().boundingBox();
     await page.mouse.click(line.x + 30, line.y);
     const { left, top } = await page.box();
