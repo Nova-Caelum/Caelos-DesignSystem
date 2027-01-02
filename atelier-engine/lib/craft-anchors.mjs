@@ -114,6 +114,45 @@ export function sourceElements(source, filename) {
   return inventory(elements(source, filename));
 }
 
+const nonempty = value => typeof value === 'string' && value.length > 0;
+const isLocatorWord = value => typeof value === 'string' && /^[a-z][a-z0-9-]*$/u.test(value);
+
+function closed(value, ...keys) {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    && Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));
+}
+
+function namedLocatorShape(locator) {
+  return closed(locator, 'role', 'name') && nonempty(locator.role) && nonempty(locator.name);
+}
+
+export function observedLocatorKind(locator) {
+  if (namedLocatorShape(locator)) return 'named';
+  if (closed(locator, 'part') && isLocatorWord(locator.part)) return 'part';
+  if (closed(locator, 'role', 'within') && nonempty(locator.role)
+      && namedLocatorShape(locator.within)) return 'within';
+  if (nonempty(locator?.inside) && ['tag', 'part'].some(key =>
+    closed(locator, key, 'inside') && isLocatorWord(locator[key]))) return 'inside';
+  return null;
+}
+
+export const isScopedLocator = locator => locator?.within !== undefined || locator?.inside !== undefined;
+
+export function scopedLocatorProblem(need, needsById) {
+  const locator = need.observedAs;
+  if (!isScopedLocator(locator)) return;
+  const kind = observedLocatorKind(locator);
+  if (kind === 'within') {
+    if (locator.role !== need.role) return `observedAs.role must equal the need's role ${JSON.stringify(need.role)}`;
+  } else if (kind === 'inside') {
+    const owner = needsById.get(locator.inside);
+    if (!owner) return `observedAs.inside names no need ${JSON.stringify(locator.inside)}`;
+    if (observedLocatorKind(owner.observedAs) !== 'within') {
+      return `observedAs.inside names ${JSON.stringify(locator.inside)}, which must use observedAs.within`;
+    }
+  } else return 'has an invalid observedAs.within or observedAs.inside locator';
+}
+
 // Descriptions, expectations and trigger words cannot establish identity. A declared
 // event occurrence can only narrow a match already supported by the source.
 function resolveNeed(need, entries, covers, lines) {
@@ -147,7 +186,7 @@ function resolveNeed(need, entries, covers, lines) {
   if (!options.length && ordinal) {
     const repeat = matches(id.slice(0, ordinal.index));
     const instance = repeat[Number(ordinal[1]) - 1];
-    if (instance) options = [instance];
+    if (repeat.length > 1 && instance) options = [instance];
   }
   for (const trigger of need.triggers) {
     const sites = covers.get(trigger);
@@ -173,6 +212,15 @@ export function craftAnchors(source, wireframe, behaviours = {}) {
   const entries = elements(source);
   const needs = wireframe?.needs;
   if (!Array.isArray(needs) || !needs.length) throw new Error('Craft needs a nonempty wireframe.json needs array');
+  const needsById = new Map(needs.map(need => [need.id, need]));
+  for (const need of needs) {
+    const problem = scopedLocatorProblem(need, needsById);
+    if (problem) throw new Error(`Craft need ${JSON.stringify(need.id)} ${problem}`);
+    const owner = need.observedAs?.within;
+    if (owner && !entries.some(({ anchor }) => anchor.role === owner.role && anchor.name === owner.name)) {
+      throw new Error(`Craft need ${JSON.stringify(need.id)} observedAs.within owner (${owner.role}, ${JSON.stringify(owner.name)}) is absent from source-screen`);
+    }
+  }
   const covers = new Map();
   const declared = new Map();
   const handlers = behaviours.screen && findActionHandlers(source, 'screen.tsx', { componentRoles: behaviours.componentRoles });

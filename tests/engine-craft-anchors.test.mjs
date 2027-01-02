@@ -221,3 +221,22 @@ test('a tied action needs a source binding even without explicit covers', () => 
   // The same scenario may also assert a sibling with no action.
   assert.deepEqual(inventory, craftAnchors(jsx, frame([run, button('other')]), list).inventory);
 });
+
+test('a loop has one anchor, even if Craft names only its first numbered copy', () => {
+  const jsx = 'items.map(item => <button data-part="flow" aria-label={item.label} />)';
+  assert.throws(() => craftAnchors(jsx, frame([button('flow-1'), button('flow-2')])), /flow-1.*flow-2/u);
+  assert.throws(() => craftAnchors(jsx, frame([button('flow-1')])), /flow-1/u);
+  assert.equal(craftAnchors(jsx, frame([button('flow')])).anchors[0].tag, 'button');
+});
+
+test('Craft grounds within owners in JSX and inside children in an owning need', () => {
+  const jsx = '<nav aria-label="Flows">{items.map(item => <button data-part="flow"><svg/></button>)}</nav>';
+  const owner = { ...button('flow'), observedAs: { role: 'button', within: { role: 'navigation', name: 'Flows' } } };
+  const child = { ...button('svg'), role: 'visual', observedAs: { tag: 'svg', inside: 'flow' } };
+  assert.deepEqual(craftAnchors(jsx, frame([child, owner])).anchors.map(a => a.need), ['flow', 'svg']);
+  assert.throws(() => craftAnchors(jsx, frame([{ ...owner, observedAs: {
+    ...owner.observedAs, within: { role: 'navigation', name: 'Elsewhere' },
+  } }])), /flow.*Elsewhere/u);
+  assert.throws(() => craftAnchors(jsx, frame([child])), /svg.*inside.*flow/u);
+  assert.throws(() => craftAnchors(jsx, frame([child, button('flow')])), /svg.*inside.*flow.*within/u);
+});

@@ -267,3 +267,21 @@ test('verify-diff refuses a rebuilt URL without HTTP 200 and gives the resume co
     /start the rebuilt app at http:\/\/127\.0\.0\.1:1, then resume with ae try --resume/iu,
   );
 });
+
+test('verify-diff compares the selected group and reports its loss', async () => {
+  const { compareMeasurements } = await import('../atelier-engine/steps/verify-diff.mjs');
+  const look = color => ({ visible: true, disabled: false, text: 'Files', box: [28, 28], style: { color } });
+  const rest = look('black');
+  const copy = { ...look('blue'), as: ['selected'], evidence: ['aria-current'], instances: 1 };
+  const observation = copies => ({ needs: { flow: { found: true, states: { rest: { ...rest, copies } } } } });
+  const original = observation([copy]);
+  const rebuilt = observation([{ ...copy, ...look('red') }]);
+  const rows = [{ need: 'flow', state: 'rest', property: 'color', outcome: 'apply', canon: { value: 'red' } }];
+  assert.deepEqual(compareMeasurements(original, rebuilt, rows).unexplained, [{
+    need: 'flow', state: 'rest', as: ['selected'], property: 'color', category: 'colour',
+    original: 'blue', rebuilt: 'red',
+  }]);
+  assert.deepEqual(compareMeasurements(original, observation([]), rows).vanished, [{
+    need: 'flow', state: 'rest', as: ['selected'], reason: 'copy group is missing',
+  }]);
+});

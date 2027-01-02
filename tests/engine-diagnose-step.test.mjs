@@ -353,3 +353,32 @@ test('diagnose passes a region without slotRoles: there is nothing to compare', 
 
   await assert.doesNotReject(diagnose({ jobFolder: job, catalog: composerCatalog() }));
 });
+
+test('diagnose accepts within and both inside locators without behaviour names or parts', async (t) => {
+  const owner = {
+    ...composerNeeds[1], id: 'flow', observedAs: { role: 'button', within: { role: 'navigation', name: 'Flows' } },
+  };
+  const children = [
+    { id: 'icon', observedAs: { tag: 'svg', inside: 'flow' } },
+    { id: 'indicator', observedAs: { part: 'indicator', inside: 'flow' } },
+  ].map(child => ({ ...composerNeeds[1], ...child, role: 'visual' }));
+  const needs = [composerNeeds[0], ...children, owner];
+  const job = jobWithMatches(t, needs.map(({ id, region, parent }) => ({
+    need: id, match: 'none', ...(region && { region }), ...(parent && { parent }),
+  })), { needs, behaviours: { lines: [] } });
+  await diagnose({ jobFolder: job, catalog: [], templates: new Map(), design: [] });
+});
+
+test('diagnose checks within role and inside reference', (t) => {
+  const button = { ...composerNeeds[1], id: 'flow', parent: undefined };
+  const mismatch = { ...button, observedAs: { role: 'link', within: { role: 'navigation', name: 'Flows' } } };
+  const child = { ...button, id: 'icon', role: 'visual', observedAs: { tag: 'svg', inside: 'flow' } };
+  for (const [needs, error] of [
+    [[mismatch], /flow.*observedAs.role.*button/u],
+    [[child], /icon.*inside.*flow/u],
+    [[child, button], /icon.*inside.*flow.*within/u],
+  ]) {
+    const job = jobWithMatches(t, [], { needs });
+    assert.match(diagnoseFailure(job), error);
+  }
+});
