@@ -141,6 +141,42 @@ test('selected', async () => inBar(async ({ page, button, update }) => {
   assert.equal(await line.evaluate((element) => element.getAnimations().length), 0);
 }, { variant: 'overline' }));
 
+test('the colour of the line starts from the old look and arrives at the new one', async () => inBar(async ({ page, button }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const changes = await button('Chat').locator(LINE).evaluate((line) => {
+    const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    // What a person sees: the colour of the line, with the flat wash of its picture over it.
+    const seen = () => {
+      const { backgroundColor, backgroundImage } = getComputedStyle(line);
+      const wash = backgroundImage.match(/(?:rgba?|color)\([^)]*\)/)?.[0];
+      for (const fill of ['black', backgroundColor, ...(wash ? [wash] : [])]) {
+        context.fillStyle = fill;
+        context.fillRect(0, 0, 1, 1);
+      }
+      return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    };
+    return [true, false].map((textFieldFocused) => {
+      const before = seen();
+      window.update({ textFieldFocused });
+      const [animation] = line.getAnimations();
+      animation.pause();
+      const [start, middle, end] = [0, 160, 319.99].map((time) => {
+        animation.currentTime = time;
+        return seen();
+      });
+      animation.finish();
+      return { before, start, middle, end, after: seen() };
+    });
+  });
+  const near = (one, other) => one.every((value, index) => Math.abs(value - other[index]) <= 1);
+  for (const { before, start, middle, end, after } of changes) {
+    const message = JSON.stringify({ before, start, middle, end, after });
+    assert.ok(!near(before, after), message);
+    assert.ok(near(start, before) && near(end, after), message);
+    assert.ok(!near(middle, before) && !near(middle, after), message);
+  }
+}, { variant: 'overline' }));
+
 async function allowSelectionTransitions(page) {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   // draw() suppresses CSS motion for its usual paint assertions. A browser gives its selector back as "*, ::before".

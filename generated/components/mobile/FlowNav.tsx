@@ -20,12 +20,10 @@ export type FlowNavProps = Own & Omit<ComponentPropsWithRef<'div'>, keyof Own | 
 export type FlowNavBehavior = {
   parts: {
     root?: ComponentPropsWithRef<'div'>;
-    header?: ComponentPropsWithRef<'div'>;
     list?: ComponentPropsWithRef<'div'>;
     item?: (itemIndex: number) => ComponentPropsWithRef<'div'>;
     control?: (itemIndex: number) => Partial<FlowNavButtonProps>;
     spacer?: ComponentPropsWithRef<'div'>;
-    status?: ComponentPropsWithRef<'div'>;
   };
 };
 
@@ -40,23 +38,21 @@ export function FlowNavPart(props: FlowNavProps & { held?: string }) {
   const { parts }: FlowNavBehavior = useBehavior(props);
   return (
     <div
+      role="navigation"
       {...rest}
       {...parts.root}
       className={held ? `caelos-mobile-flow-nav ${held}` : 'caelos-mobile-flow-nav'}
       data-variant={variant}
       data-size={size}
     >
-      <div role="navigation" {...parts.header} className="caelos-mobile-flow-nav__header">
-        <div role="list" {...parts.list} className="caelos-mobile-flow-nav__list">
-          {item.map((itemItem, itemIndex) => (
-            <div key={itemIndex} role="listitem" {...parts.item?.(itemIndex)} className="caelos-mobile-flow-nav__item">
-              <FlowNavButtonPart {...itemItem.control} {...parts.control?.(itemIndex)} held="caelos-mobile-flow-nav__control" />
-            </div>
-          ))}
-        </div>
-        <div aria-hidden={true} {...parts.spacer} className="caelos-mobile-flow-nav__spacer" />
+      <div role="list" {...parts.list} className="caelos-mobile-flow-nav__list">
+        {item.map((itemItem, itemIndex) => (
+          <div key={itemIndex} role="listitem" {...parts.item?.(itemIndex)} className="caelos-mobile-flow-nav__item">
+            <FlowNavButtonPart {...itemItem.control} {...parts.control?.(itemIndex)} held="caelos-mobile-flow-nav__control" />
+          </div>
+        ))}
       </div>
-      <div role="status" {...parts.status} className="caelos-mobile-flow-nav__status" />
+      <div aria-hidden={true} {...parts.spacer} className="caelos-mobile-flow-nav__spacer" />
     </div>
   );
 }

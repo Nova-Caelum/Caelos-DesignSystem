@@ -7,8 +7,10 @@ import { flowNavApp } from '../helpers/flow-nav-app.mjs';
 const inBar = flowNavApp();
 const names = ['Chat', 'Task graph', 'Files', 'Apps'];
 
-test('header', async () => inBar(async ({ page }) => {
+test('root', async () => inBar(async ({ page }) => {
   assert.equal(await page.getByRole('navigation', { name: 'Flows' }).count(), 1);
+  // The app speaks the name of the new screen.
+  assert.equal(await page.getByRole('status').count(), 0);
 }));
 
 test('list', async () => {
@@ -67,34 +69,6 @@ test('activate', async () => inBar(async ({ nav, button, update, record }) => {
   await button('Task graph').click();
   assert.deepEqual(await record(), ['taskGraph', 'taskGraph']);
   assert.equal(await current(), 'Task graph');
-}));
-
-test('status', async () => inBar(async ({ page, button }) => {
-  const status = page.getByRole('status');
-  assert.equal(await status.textContent(), '');
-  await button('Files').click();
-  assert.equal(await status.textContent(), '');
-  const commit = (next) => page.evaluate((state) => {
-    window.update(state);
-    return [
-      document.querySelector('[aria-current=page]').getAttribute('aria-label'),
-      document.querySelector('[role=status]').textContent,
-    ];
-  }, next);
-  assert.deepEqual(await commit({ current: 'files' }), ['Files', 'Files']);
-  assert.equal(await status.evaluate((element) => getComputedStyle(element).overflow), 'hidden');
-  const repeat = await status.evaluate((element) => {
-    const observer = new MutationObserver(() => {});
-    observer.observe(element, { childList: true, characterData: true, subtree: true });
-    window.update({ current: 'files' });
-    const records = observer.takeRecords();
-    observer.disconnect();
-    return records.length;
-  });
-  assert.equal(repeat, 0);
-  assert.deepEqual(await commit({ keyboardUp: true, current: 'apps' }), ['Apps', 'Apps']);
-  assert.equal(await page.getByRole('navigation').count(), 0);
-  assert.deepEqual(await commit({ keyboardUp: false, current: 'chat' }), ['Chat', 'Chat']);
 }));
 
 test('disabled', async () => inBar(async ({ page, nav, button, update, tab, record }) => {
