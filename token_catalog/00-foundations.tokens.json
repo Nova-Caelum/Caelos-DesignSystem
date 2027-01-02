@@ -2779,7 +2779,7 @@
             "lifecycle": "promoted",
             "status": "canon",
             "platform": "shared",
-            "decision": "Pending sign-off: linked for the phone menu, which Daniel has not approved",
+            "decision": "Daniel, 2026-12-31. His words are in token_catalog/new-values.json.",
             "family": "base.ratio",
             "figmaName": "ratio/fraction-0-7",
             "formerPaths": []
@@ -7126,7 +7126,7 @@
             "lifecycle": "promoted",
             "status": "canon",
             "platform": "shared",
-            "decision": "Pending sign-off: linked for the phone menu, which Daniel has not approved",
+            "decision": "Daniel, 2026-12-31. His words are in token_catalog/new-values.json.",
             "family": "base.stack",
             "figmaName": "stack/dropdown",
             "formerPaths": []

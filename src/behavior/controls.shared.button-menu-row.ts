@@ -23,9 +23,17 @@ export function useBehavior({ confirm = false, behavior }: { confirm?: boolean; 
     for (const press of ['pointerdown', 'click']) window.addEventListener(press, cancel, on);
     // A menu can give the keyboard to the row under the mouse. Only a key that moves it counts.
     let key = false;
-    window.addEventListener('keydown', () => { key = true; }, on);
+    let moved: FocusEvent | undefined;
+    window.addEventListener('keydown', (event) => {
+      key = true;
+      // The menu can hear the key first, and has moved the keyboard already.
+      if (moved && moved.timeStamp >= event.timeStamp) cancel(moved);
+    }, on);
     window.addEventListener('keyup', () => { key = false; }, on);
-    window.addEventListener('focusin', (event) => { if (key) cancel(event); }, on);
+    window.addEventListener('focusin', (event) => {
+      moved = event;
+      if (key) cancel(event);
+    }, on);
     return () => listening.abort();
   }, [asking]);
 

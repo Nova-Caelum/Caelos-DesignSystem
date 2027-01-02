@@ -34,7 +34,7 @@ export type ButtonMenuRowBehavior = {
   state: { confirming?: boolean };
 };
 
-/** One row in a menu, such as Rename. A small picture, then the words, on the left. It has no box. Under the mouse it turns blue on a soft blue highlight. In the small desktop size its words stay cream. A check mark shows on the right of the row that is chosen. */
+/** One row in a menu, such as Rename. A small picture, then the words, on the left. It has no box. Under the mouse it turns blue on a soft blue highlight. A check mark shows on the right of the row that is chosen. */
 export function ButtonMenuRow(props: ButtonMenuRowProps) {
   return <ButtonMenuRowPart {...props} />;
 }
