@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { copyAttributes, copyEvidence, declaredCopyStates, groupCopies } from '../lib/copy-states.mjs';
+import { copyAttributes, copyEvidence, declaredCopyStates, groupCopies, unnamedReason } from '../lib/copy-states.mjs';
 import { isScopedLocator, observedLocatorKind, scopedLocatorProblem } from '../lib/craft-anchors.mjs';
 
 const require = createRequire(import.meta.url);
@@ -291,30 +291,41 @@ function pageCopies(page, state, needsById) {
       const matches = locator.part === undefined ? namedLocator(page, locator) : page.locator(partSelector(locator.part));
       return readCopies(matches, need.states);
     }
-    const copies = await withinCopies(needsById.get(locator.inside));
+    const owner = needsById.get(locator.inside);
+    const copies = await withinCopies(owner);
+    const owners = await Promise.all(copies.map(copy => copy.locator.elementHandle()));
+    const children = namedLocator(page, owner.observedAs.within).locator(locator.tag ?? partSelector(locator.part));
     const output = [];
-    for (const [index, copy] of copies.entries()) {
-      const child = copy.locator.locator(locator.tag ?? partSelector(locator.part));
-      const count = await child.count();
-      if (count !== 1) {
-        throw new ObserveError(
-          `need ${JSON.stringify(need.id)} locator ${locatorLabel(locator)} in copy ${index + 1} matched ${count} elements in page state ${JSON.stringify(state.name)}. Next: match exactly one child per copy.`,
-        );
-      }
-      const { measurement } = await readElement(child);
-      output.push({ ...copy, measurement });
+    const filled = new Set();
+    for (const child of await children.all()) {
+      // A copy can hold another copy, so a child belongs to the nearest one.
+      const index = await child.evaluate((node, elements) => {
+        let parent = node.parentElement;
+        while (parent && !elements.includes(parent)) parent = parent.parentElement;
+        return elements.indexOf(parent);
+      }, owners);
+      if (index === -1) continue;
+      filled.add(index);
+      output.push({ ...copies[index], measurement: (await readElement(child)).measurement });
+    }
+    const empty = copies.findIndex((_, index) => !filled.has(index));
+    if (empty !== -1) {
+      throw new ObserveError(
+        `need ${JSON.stringify(need.id)} locator ${locatorLabel(locator)} in copy ${empty + 1} matched 0 elements in page state ${JSON.stringify(state.name)}. Next: match at least one child in each copy.`,
+      );
     }
     return output;
   };
 }
 
-function observeCopies(need, state, copies) {
+// `owner` is the need that declares the states: the one that an `inside` need points to, or the need itself.
+function observeCopies(need, state, copies, owner) {
   if (!copies.length) return { present: false };
   const { observation, difference } = groupCopies(copies, { scoped: isScopedLocator(need.observedAs) });
   if (difference) {
-    const { property, first, copy, firstValue, otherValue, unsupported } = difference;
-    const guidance = unsupported.length
-      ? `The attribute evidence is ${unsupported.join(', ')} and the card format has no word for it.`
+    const { property, first, copy, firstValue, otherValue, unnamed } = difference;
+    const guidance = unnamed.length
+      ? `No state can explain it: ${unnamed.map(name => unnamedReason(name, owner)).join('; ')}.`
       : 'Next: give the differing elements distinct accessible names and needs, or make them identical.';
     throw new ObserveError(
       `need ${JSON.stringify(need.id)} locator ${locatorLabel(need.observedAs)} matched ${copies.length} elements in page state ${JSON.stringify(state.name)} that differ in ${property}: instance ${first} has ${firstValue}, instance ${copy} has ${otherValue}. ${guidance}`,
@@ -377,7 +388,7 @@ export async function observe({ url, wireframe, pageStates }) {
           const copies = await copiesFor(need);
           const words = observedWords.get(need.id);
           for (const copy of copies) for (const word of copy.as) words.add(word);
-          needs[need.id].states[state.name] = observeCopies(need, state, copies);
+          needs[need.id].states[state.name] = observeCopies(need, state, copies, needsById.get(need.observedAs.inside) ?? need);
         }
       } finally {
         await context.close();

@@ -1,36 +1,52 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { copyEvidence, declaredCopyStates, groupCopies } from '../atelier-engine/lib/copy-states.mjs';
+import { copyEvidence, declaredCopyStates, groupCopies, unnamedReason } from '../atelier-engine/lib/copy-states.mjs';
+
+const declared = ['aria-current', 'aria-selected', 'aria-pressed', 'aria-disabled'];
 
 test('copy evidence retains both card words in precedence order and reports actual attributes', () => {
   const result = copyEvidence({
     'aria-current': 'page', 'aria-selected': 'true', 'aria-pressed': 'true',
     'aria-disabled': 'true', disabled: '', 'aria-checked': 'true', 'aria-expanded': 'true',
-  }, []);
+  }, declared);
   assert.deepEqual(result, {
     as: ['disabled', 'selected'],
     evidence: ['disabled', 'aria-disabled', 'aria-current', 'aria-selected', 'aria-pressed'],
-    unsupported: ['aria-checked', 'aria-expanded'],
+    unnamed: ['aria-checked', 'aria-expanded'],
   });
 });
 
-test('mixed is unsupported and data attributes require a matching declaration', () => {
+test('mixed names no state and data attributes require a matching declaration', () => {
   const attributes = {
     'aria-pressed': 'mixed', 'aria-current': 'false', 'aria-selected': 'false', 'aria-disabled': 'false',
-    'data-current': '', 'data-selected': 'true', 'data-pressed': 'true', 'data-disabled': 'false',
+    'data-current': '', 'data-selected': 'true', 'data-pressed': 'mixed', 'data-disabled': 'false',
   };
-  assert.deepEqual(copyEvidence(attributes, []), { as: [], evidence: [], unsupported: ['aria-pressed'] });
-  assert.deepEqual(copyEvidence(attributes, ['aria-current', 'aria-disabled']), {
-    as: ['selected'], evidence: ['data-current'], unsupported: ['aria-pressed'],
+  assert.deepEqual(copyEvidence(attributes, []), { as: [], evidence: [], unnamed: ['aria-pressed'] });
+  assert.deepEqual(copyEvidence(attributes, ['aria-current', 'aria-pressed', 'aria-disabled']), {
+    as: ['selected'], evidence: ['data-current'], unnamed: ['aria-pressed', 'data-pressed'],
   });
   assert.deepEqual(declaredCopyStates(['aria-current', 'aria-pressed', 'aria-expanded', 'aria-disabled']),
     ['disabled', 'selected']);
 });
 
+test('an attribute that the need does not declare names no state', () => {
+  const attributes = { 'aria-pressed': 'true', 'aria-current': '', disabled: '' };
+  assert.deepEqual(copyEvidence(attributes, ['aria-current']), { as: [], evidence: [], unnamed: ['disabled', 'aria-pressed'] });
+  for (const word of ['disabled', 'aria-disabled']) {
+    assert.deepEqual(copyEvidence({ disabled: '' }, [word]), { as: ['disabled'], evidence: ['disabled'], unnamed: [] });
+  }
+});
+
+test('the reason of a stop says why an attribute names no state', () => {
+  assert.equal(unnamedReason('aria-expanded', { id: 'flow', states: ['aria-expanded'] }), 'the card format has no word for aria-expanded');
+  assert.equal(unnamedReason('aria-pressed', { id: 'flow', states: ['aria-current'] }), 'aria-pressed is not in the states of the need "flow"');
+  assert.equal(unnamedReason('data-pressed', { id: 'flow', states: ['aria-pressed'] }), 'the card format has no word for data-pressed="mixed"');
+});
+
 const sample = (text, width, color, attributes = {}) => ({
   measurement: { disabled: false, visible: true, box: [width, 24], text, style: { width: width + 'px', color } },
-  ...copyEvidence(attributes, []),
+  ...copyEvidence(attributes, declared),
 });
 
 test('groupCopies picks a rest representative and preserves the variant measurement', () => {
@@ -44,22 +60,46 @@ test('groupCopies picks a rest representative and preserves the variant measurem
   } });
 });
 
-test('groupCopies identifies unexplained and unsupported differences by copy', () => {
+test('groupCopies identifies unexplained and unnamed differences by copy', () => {
   const rest = sample('Chat', 50, 'black');
   assert.deepEqual(groupCopies([rest, sample('Apps', 50, 'blue')], { scoped: true }).difference, {
-    first: 1, copy: 2, property: 'color', firstValue: 'black', otherValue: 'blue', unsupported: [],
+    first: 1, copy: 2, property: 'color', firstValue: 'black', otherValue: 'blue', unnamed: [],
   });
   assert.deepEqual(groupCopies([rest, sample('Apps', 50, 'blue', { 'aria-expanded': 'true' })],
-    { scoped: true }).difference?.unsupported, ['aria-expanded']);
+    { scoped: true }).difference?.unnamed, ['aria-expanded']);
 });
 
 test('groupCopies names no state when an attribute without a word could explain the same difference', () => {
   const rest = sample('Chat', 50, 'black');
   const both = { 'aria-expanded': 'true', 'aria-current': 'page' };
   assert.deepEqual(groupCopies([rest, sample('Apps', 50, 'blue', both)], { scoped: true }).difference, {
-    first: 1, copy: 2, property: 'color', firstValue: 'black', otherValue: 'blue', unsupported: ['aria-expanded'],
+    first: 1, copy: 2, property: 'color', firstValue: 'black', otherValue: 'blue', unnamed: ['aria-expanded'],
   });
-  assert.deepEqual(groupCopies([rest, sample('Apps', 50, 'black', both)], { scoped: true }).observation.copies[0].as, ['selected']);
+  const { observation } = groupCopies([rest, sample('Apps', 50, 'black', both)], { scoped: true });
+  assert.deepEqual(observation.copies[0].as, ['selected']);
+  assert.deepEqual(observation.unnamed, ['aria-expanded']);
+});
+
+test('groupCopies trusts a state when another copy proves that the other attribute changes nothing, in any order', () => {
+  const copies = [
+    sample('Chat', 50, 'blue', { 'aria-current': 'page' }),
+    sample('Graph', 50, 'black', { 'aria-checked': 'true' }),
+    sample('Files', 50, 'black'),
+  ];
+  for (const order of [[0, 1, 2], [0, 2, 1], [1, 2, 0], [2, 1, 0]]) {
+    const { observation } = groupCopies(order.map(index => copies[index]), { scoped: true });
+    assert.deepEqual(observation.copies.map(copy => copy.as), [['selected']]);
+    assert.deepEqual(observation.unnamed, ['aria-checked']);
+  }
+  assert.deepEqual(groupCopies(copies.slice(0, 2), { scoped: true }).difference.unnamed, ['aria-checked']);
+});
+
+test('groupCopies lists an attribute that names no state in a scoped observation and leaves the other form as it was', () => {
+  const open = sample('Chat', 50, 'black', { 'aria-expanded': 'true' });
+  const rest = sample('Apps', 50, 'black');
+  assert.deepEqual(groupCopies([rest, open], { scoped: true }).observation,
+    { ...rest.measurement, instances: 2, copies: [], unnamed: ['aria-expanded'] });
+  assert.deepEqual(groupCopies([rest, open]).observation, { ...rest.measurement, instances: 2 });
 });
 
 test('groupCopies ignores label-dependent widths and still compares height and equal labels', () => {

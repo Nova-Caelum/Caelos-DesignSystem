@@ -489,9 +489,9 @@ const flowNeed = { ...need('flow', { role: 'button', within: { role: 'navigation
 function flowPage(attribute = 'aria-current="page"', { widths = false } = {}) {
   return `<!doctype html><style>
     button { width: ${widths ? 'auto' : '100px'}; height: 32px; background: white }
-    button[aria-current], button[aria-expanded], button.different { background: blue }
+    button[aria-current], button[aria-expanded], button[aria-pressed], button.different { background: blue }
     svg { width: 12px; height: 12px }
-    button[aria-current] svg { color: blue }
+    button[aria-current] svg, button[aria-selected] svg, svg.different { color: blue }
   </style><button>Outside</button><nav aria-label="Flows">
     <button ${attribute}><svg aria-hidden="true"></svg>Chat</button>
     <button><svg aria-hidden="true"></svg>Task graph</button>
@@ -531,10 +531,12 @@ test('observe records the current button and its child as selected and exits wit
   });
 });
 
-test('observe rejects a differently coloured copy with no evidence or with an unsupported attribute', async (t) => {
+test('observe rejects a differently coloured copy when nothing names its state', async (t) => {
   for (const [attribute, error] of [
     ['class="different"', /flow.*background-color.*instance 2/u],
-    ['aria-expanded="true"', /flow.*aria-expanded.*card format has no word/u],
+    ['aria-expanded="true"', /flow.*card format has no word for aria-expanded/u],
+    ['aria-pressed="true"', /flow.*aria-pressed is not in the states of the need/u],
+    ['aria-current="page" aria-pressed="true"', /flow.*aria-pressed is not in the states of the need/u],
   ]) {
     await withHtmlFixture(t, flowPage(attribute), async (url) => {
       await assert.rejects(observe({ url, wireframe: wireframe([flowNeed]), pageStates: [pageStates[0]] }), error);
@@ -554,14 +556,41 @@ test('observe records widths in DOM order when button labels explain the width d
   });
 });
 
-test('observe requires exactly one within owner and one inside match per copy', async (t) => {
+test('observe lists an attribute that changes no look and names no state', async (t) => {
+  const page = flowPage().replace('<button><svg', '<button aria-haspopup="menu" aria-checked="true"><svg');
+  await withHtmlFixture(t, page, async (url) => {
+    const { needs } = await observe({ url, wireframe: wireframe([flowNeed]), pageStates: [pageStates[0]] });
+    assert.deepEqual(needs.flow.states.rest.unnamed, ['aria-checked']);
+    assert.deepEqual(needs.flow.states.rest.copies.map(copy => copy.as), [['selected']]);
+  });
+});
+
+test('observe gives each child to its nearest copy and groups the children by the state of that copy', async (t) => {
+  const child = need('glyph', { tag: 'svg', inside: 'flow' });
+  const item = { ...need('flow', { role: 'listitem', within: { role: 'list', name: 'Flows' } }), role: 'listitem',
+    states: ['aria-current'] };
+  const page = `<!doctype html><style>[aria-current] > svg { color: blue }</style>
+    <div role="list" aria-label="Flows">
+      <div role="listitem" aria-current="page"><svg></svg><svg></svg><div role="listitem"><svg></svg></div></div>
+      <div role="listitem"><svg></svg><svg></svg><svg></svg></div>
+    </div>`;
+  await withHtmlFixture(t, page, async (url) => {
+    const { needs } = await observe({ url, wireframe: wireframe([item, child]), pageStates: [pageStates[0]] });
+    const { instances, copies } = needs.glyph.states.rest;
+    assert.equal(instances, 6);
+    assert.deepEqual(copies.map(copy => [copy.as, copy.instances]), [[['selected'], 2]]);
+  });
+});
+
+test('observe requires exactly one within owner and at least one inside match per copy', async (t) => {
   const html = flowPage();
   const child = need('glyph', { tag: 'svg', inside: 'flow' });
   for (const [page, error] of [
     [html.replace('aria-label="Flows"', 'aria-label="Other"'), /flow.*Flows.*matched 0.*exactly one/u],
     [html + '<nav aria-label="Flows"></nav>', /flow.*Flows.*matched 2.*exactly one/u],
     [html.replace('<svg aria-hidden="true"></svg>', ''), /glyph.*copy 1.*matched 0/u],
-    [html.replace('>Chat', '><svg></svg>Chat'), /glyph.*copy 1.*matched 2/u],
+    [flowPage('aria-selected="true"'), /glyph.*aria-selected is not in the states of the need "flow"/u],
+    [html.replace('<svg aria-hidden="true"></svg>Files', '<svg></svg><svg class="different"></svg>Files'), /glyph.*differ in color/u],
   ]) {
     await withHtmlFixture(t, page, async (url) => {
       await assert.rejects(observe({ url, wireframe: wireframe([flowNeed, child]), pageStates: [pageStates[0]] }), error);
