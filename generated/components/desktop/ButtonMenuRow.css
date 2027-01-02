@@ -143,15 +143,10 @@
   width: var(--base-space-px-13);
   height: var(--base-space-px-13);
 }
-.caelos-desktop-button-menu-row:where([data-size="desktop"][data-selected]) {
-  color: var(--primitives-shared-typography-tone-default);
-}
 .caelos-desktop-button-menu-row:where([data-size="desktop"]:is(:focus-visible, [data-state="focus"])) {
-  color: var(--primitives-shared-typography-tone-default);
   outline: var(--base-border-px-2) solid color-mix(in srgb, var(--primitives-shared-typography-tone-default) calc(var(--base-opacity-fraction-0) * 100%), transparent);
 }
 .caelos-desktop-button-menu-row:where([data-size="desktop"]:is(:hover, [data-state="hover"]):not(:disabled)) {
-  color: var(--primitives-shared-typography-tone-default);
   outline: var(--base-border-px-2) solid color-mix(in srgb, var(--primitives-shared-typography-tone-default) calc(var(--base-opacity-fraction-0) * 100%), transparent);
 }
 .caelos-desktop-button-menu-row:where([data-size="desktop"]:is(:active, [data-state="pressed"]):not(:disabled)) {
@@ -169,7 +164,7 @@
   filter: blur(var(--primitives-shared-menu-feather-blur));
 }
 .caelos-desktop-button-menu-row:where([data-size="desktop"]:is(:active, [data-state="pressed"]):not(:disabled)) {
-  color: var(--primitives-shared-typography-tone-default);
+  color: var(--primitives-shared-recipes-focus-foreground);
   outline: var(--base-border-px-2) solid color-mix(in srgb, var(--primitives-shared-typography-tone-default) calc(var(--base-opacity-fraction-0) * 100%), transparent);
 }
 .caelos-desktop-button-menu-row:where([data-size="desktop"][data-confirming]) {

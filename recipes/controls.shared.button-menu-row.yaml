@@ -1,6 +1,6 @@
 id: controls.shared.button-menu-row
 isVariantOf: controls.shared.button   # its family. Only a link: nothing is copied from it
-description: One row in a menu, such as Rename. A small picture, then the words, on the left. It has no box. Under the mouse it turns blue on a soft blue highlight. In the small desktop size its words stay cream. A check mark shows on the right of the row that is chosen.
+description: One row in a menu, such as Rename. A small picture, then the words, on the left. It has no box. Under the mouse it turns blue on a soft blue highlight. A check mark shows on the right of the row that is chosen.
 tier: 2
 platform: shared
 lifecycle: draft
@@ -69,11 +69,10 @@ fixed:                      # the same on every row
         overflow-wrap: anywhere
       icon: { width: "{base.space.px-13}", height: "{base.space.px-13}" }
       checkmark: { width: "{base.space.px-13}", height: "{base.space.px-13}" }
-    - { id: desktop-selected, when: { size: desktop, state: selected }, root: { color: "{primitives.shared.typography.tone.default}" } }
     # Nobody can see the outline of these three, until a system that forces its own colours draws it. There it shows which row is lit.
-    - { id: desktop-focus, when: { size: desktop, state: focus }, root: { color: "{primitives.shared.typography.tone.default}", outline: { shape: border-tint, width: "{base.border.px-2}", colour: "{primitives.shared.typography.tone.default}", strength: "{base.opacity.fraction-0}" } } }
-    - { id: desktop-hover, when: { size: desktop, state: hover }, root: { color: "{primitives.shared.typography.tone.default}", outline: { shape: border-tint, width: "{base.border.px-2}", colour: "{primitives.shared.typography.tone.default}", strength: "{base.opacity.fraction-0}" } } }
-    - { id: desktop-pressed, when: { size: desktop, state: pressed }, root: { layerStyle: primitives.shared.menuFeather, color: "{primitives.shared.typography.tone.default}", outline: { shape: border-tint, width: "{base.border.px-2}", colour: "{primitives.shared.typography.tone.default}", strength: "{base.opacity.fraction-0}" } } }
+    - { id: desktop-focus, when: { size: desktop, state: focus }, root: { outline: { shape: border-tint, width: "{base.border.px-2}", colour: "{primitives.shared.typography.tone.default}", strength: "{base.opacity.fraction-0}" } } }
+    - { id: desktop-hover, when: { size: desktop, state: hover }, root: { outline: { shape: border-tint, width: "{base.border.px-2}", colour: "{primitives.shared.typography.tone.default}", strength: "{base.opacity.fraction-0}" } } }
+    - { id: desktop-pressed, when: { size: desktop, state: pressed }, root: { layerStyle: primitives.shared.layerStyles.highlight-engaged, outline: { shape: border-tint, width: "{base.border.px-2}", colour: "{primitives.shared.typography.tone.default}", strength: "{base.opacity.fraction-0}" } } }
     - { id: desktop-confirming, when: { size: desktop, state: confirming }, root: { layerStyle: primitives.shared.layerStyles.danger-rest } }
     - { id: desktop-disabled, when: { size: desktop, state: disabled }, root: { color: "{primitives.shared.typography.tone.default}", opacity: "{base.opacity.fraction-0-5}" } }
     - { id: confirming, when: { state: confirming }, label: { textContent: "Are you sure?" } }

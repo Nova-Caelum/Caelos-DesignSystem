@@ -401,6 +401,29 @@ test('activate', steps([
     await page.row('Are you sure?').click();
     await page.told({ heard: ['Remove'] });
   }, { more: [{ label: 'Remove', confirm: true }] }],
+  ['a double-click or an Enter that stays down only asks, and the next press runs it', async (page) => {
+    await page.row('Remove').dblclick();
+    await page.told({ open: 1, keyboard: 'Are you sure?' });
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('End');
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await page.told({ open: 1, keyboard: 'Are you sure?' });
+    await page.keyboard.press('Enter');
+    await page.told({ heard: ['Remove'] });
+  }, { more: [{ label: 'Remove', confirm: true }] }],
+  ['a key that goes to another row cancels the question', async (page) => {
+    for (const [key, lit] of [['ArrowUp', 'Archive'], ['Home', 'View / Edit'], ['d', 'Duplicate']]) {
+      await page.keyboard.press('End');
+      await page.keyboard.press('Enter');
+      await page.told({ open: 1, keyboard: 'Are you sure?' });
+      await page.keyboard.press(key);
+      await page.lit(lit);
+      assert.equal(await page.row('Are you sure?').count(), 0, key);
+    }
+    await page.told({ open: 1, keyboard: 'Duplicate' });
+  }, { more: [{ label: 'Remove', confirm: true }] }],
 ]));
 
 test('close', steps([
@@ -555,15 +578,22 @@ test('keyboard', steps([
 ]));
 
 test('row', steps([
-  ['the words are the same cream at rest and lit, and small', async (page) => {
+  ['the words and the picture are cream at rest and blue when lit, also while the mouse is down, and the words stay small', async (page) => {
     const look = () => page.row('View / Edit').evaluate((element) => {
       const { color, fontSize, lineHeight } = getComputedStyle(element);
-      return [color, fontSize, lineHeight];
+      return [color, getComputedStyle(element.querySelector('svg')).stroke, fontSize, lineHeight];
     });
-    const rest = await look();
-    assert.deepEqual(rest, ['rgb(237, 227, 207)', '13px', '19.5px']);
+    const [cream, blue] = ['rgb(237, 227, 207)', 'rgb(119, 156, 255)'].map((ink) => [ink, ink, '13px', '19.5px']);
+    assert.deepEqual(await look(), cream);
     await page.keyboard.press('ArrowDown');
     await page.lit('View / Edit');
-    assert.deepEqual(await look(), rest);
+    assert.deepEqual(await look(), blue, 'the keyboard');
+    await page.keyboard.press('ArrowDown');
+    assert.deepEqual(await look(), cream, 'the keyboard left');
+    await page.moveTo('View / Edit');
+    await page.lit('View / Edit');
+    assert.deepEqual(await look(), blue, 'the mouse');
+    await page.mouse.down();
+    assert.deepEqual(await look(), blue, 'the mouse is down');
   }],
 ]));
