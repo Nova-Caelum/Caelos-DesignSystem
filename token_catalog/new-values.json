@@ -206,5 +206,21 @@
     "agent": "chief-pm",
     "session": "bac94072-7e9a-415e-9a80-e17df79a959b",
     "words": "yes please! execute [asked: can I add the number 0.4 as a draft? The line above the current icon of the nav bar starts at 0.4 of its full width, as in the app today.]"
+  },
+  {
+    "date": "2027-01-02",
+    "decision": "approve",
+    "token": "base.motion.scale.factor-0-4",
+    "value": "0.4",
+    "platform": "mobile",
+    "from": null,
+    "nearest": null,
+    "distance": null,
+    "card": null,
+    "field": null,
+    "typed": null,
+    "agent": "chief-pm",
+    "session": "bac94072-7e9a-415e-9a80-e17df79a959b",
+    "words": "yes [asked: Can 0.4 be a full catalog number? It's the starting width of the line above the current icon, the same as in the app today. I recommend yes. You approved it as a draft, but a built card can't use a draft number.]"
   }
 ]
