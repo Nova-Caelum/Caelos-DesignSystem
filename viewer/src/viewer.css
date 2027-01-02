@@ -280,8 +280,9 @@ h1 {
 .live-component[data-still] { isolation: isolate; }
 .live-component[data-still] > * { position: relative; }
 
-/* A card with its own space (StateCard.tsx finds it) takes the width that the app gives it, and this place is narrower
-   than a chat. So the card is laid out at 360px, and StateCard.tsx scales it down to its place. */
+/* A card with its own space, or too wide for this place (StateCard.tsx finds both), takes the width that the app gives
+   it, and this place is narrower than a chat. So the card is laid out at 360px, and StateCard.tsx scales it down to its
+   place. */
 .live-component[data-own-space] > * {
   flex: none;
   transform-origin: top left;

@@ -46,8 +46,10 @@ export function StateCard({ family, state, stateId, components, slot }: {
     const element = place?.firstElementChild;
     if (!place || !element) return;
     const show = (bounds: { width: number; height: number }) => setSize(`${Math.round(bounds.width)} × ${Math.round(bounds.height)} px`);
-    if (!(element instanceof HTMLElement) || getComputedStyle(element).containerType === 'normal') return show(element.getBoundingClientRect());
-    // A card with its own space. With this mark it gets the width in viewer.css, which is wider than its place.
+    // A card with its own space, or one that is too wide for this place, as the bar of the phone.
+    const wide = element instanceof HTMLElement && (getComputedStyle(element).containerType !== 'normal' || element.scrollWidth > element.clientWidth);
+    if (!wide) return show(element.getBoundingClientRect());
+    // With this mark it gets the width in viewer.css, which is wider than its place.
     place.dataset.ownSpace = '';
     const { paddingLeft, paddingRight } = getComputedStyle(place);
     const room = place.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
