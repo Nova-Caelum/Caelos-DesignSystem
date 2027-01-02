@@ -83,7 +83,6 @@
   --base-radius-px-13: 13px; /** Reusable radius value. Original applications and evidence are retained in provenance. */
   --base-radius-px-11: 11px; /** Reusable radius value. Original applications and evidence are retained in provenance. */
   --base-radius-px-44: 44px;
-  --base-radius-px-0: 0px;
   --base-radius-px-10: 10px;
   --base-border-px-1: 1px; /** Reusable border value. Original applications and evidence are retained in provenance. */
   --base-border-px-1-667: 1.667px; /** Reusable border value. */
@@ -285,7 +284,6 @@
   --primitives-shared-surface-chat-list-sheet-files-border-strong-alpha: var(--base-opacity-fraction-0-34);
   --primitives-shared-surface-chat-list-sheet-backdrop-scrim-alpha: var(--base-opacity-fraction-0-68);
   --primitives-shared-surface-chat-list-sheet-sheet-top-corner-radius: var(--base-radius-px-44);
-  --primitives-shared-surface-chat-list-sheet-sheet-bottom-corner-radius: var(--base-radius-px-0);
   --primitives-shared-surface-chat-list-sheet-grabber-width: var(--base-size-px-34);
   --primitives-shared-surface-chat-list-sheet-grabber-height: var(--base-size-px-6);
   --primitives-shared-surface-chat-list-sheet-list-min-height: var(--base-size-px-0);

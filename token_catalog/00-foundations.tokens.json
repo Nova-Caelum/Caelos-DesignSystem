@@ -3124,32 +3124,6 @@
           }
         }
       },
-      "px-0": {
-        "$type": "dimension",
-        "$value": {
-          "value": 0,
-          "unit": "px"
-        },
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "draft",
-            "status": "draft",
-            "gapFill": "reference",
-            "platform": "mobile",
-            "valueKind": "radius",
-            "draftedBy": "openeasel-gap-repair",
-            "draftedAt": "2026-12-16T04:46:45.173Z",
-            "gaps": [
-              "9a8386e04cca950ef8263961445ef735943b933e390ec8b56c86166df4251bf4",
-              "9193e9a6f82dae7b5121acd029991ce7fd2b087a2f9fd02ada17336a1928e872"
-            ],
-            "family": "base.radius",
-            "figmaName": "radius/px-0",
-            "formerPaths": [],
-            "decision": "Pending sign-off: drafted by gap repair from the screen value (CLS-192); not approved"
-          }
-        }
-      },
       "px-10": {
         "$type": "dimension",
         "$value": {

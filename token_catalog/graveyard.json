@@ -1,0 +1,722 @@
+[
+  {
+    "name": "base.radius.px-0",
+    "date": "2027-01-01",
+    "reason": "Daniel ruled on 2026-12-31 that the system has no square corner.",
+    "code": "Nova-Caelum/Caelos-DesignSystem@c7f3b09 token_catalog/00-foundations.tokens.json"
+  },
+  {
+    "name": "overlays.shared.TargetContextMenu",
+    "date": "2027-01-01",
+    "reason": "The new task menu, overlays.shared.contextMenu, replaces it.",
+    "code": "Nova-Caelum/Caelos-DesignSystem@c7f3b09 token_catalog/03-overlays.tokens.json"
+  },
+  {
+    "name": "primitives.shared.surface.chat-list-sheet.sheet-bottom-corner-radius",
+    "date": "2027-01-01",
+    "reason": "It linked the square corner. Where a sheet touches the edge of the screen, it writes no corner at all (Daniel, 2026-12-31).",
+    "code": "Nova-Caelum/Caelos-DesignSystem@c7f3b09 token_catalog/01-primitives.tokens.json"
+  },
+  {
+    "name": "units.chat.Addressed",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/chat/message.tsx"
+  },
+  {
+    "name": "units.chat.ApprovalAlert",
+    "date": "2027-01-01",
+    "reason": "Daniel ruled on 2026-12-31 that both approval cards leave.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/chat/approval-alert.tsx"
+  },
+  {
+    "name": "units.chat.ApprovalCard",
+    "date": "2027-01-01",
+    "reason": "Daniel ruled on 2026-12-31 that both approval cards leave.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/chat/approval-card.tsx"
+  },
+  {
+    "name": "units.chat.Attribution",
+    "date": "2027-01-01",
+    "reason": "It is a part in the file of the approval card, which leaves.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/chat/approval-card.tsx"
+  },
+  {
+    "name": "units.chat.ChatItem",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/chat/sidebar-history-item.tsx"
+  },
+  {
+    "name": "units.chat.CodeBlock",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: the only file that imports it is not used.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/code-block.tsx"
+  },
+  {
+    "name": "units.chat.CodeBlockActions",
+    "date": "2027-01-01",
+    "reason": "It was declared and never used.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/code-block.tsx"
+  },
+  {
+    "name": "units.chat.CodeBlockBody",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/code-block.tsx"
+  },
+  {
+    "name": "units.chat.CodeBlockContainer",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/code-block.tsx"
+  },
+  {
+    "name": "units.chat.CodeBlockContent",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/code-block.tsx"
+  },
+  {
+    "name": "units.chat.CodeBlockCopyButton",
+    "date": "2027-01-01",
+    "reason": "It was declared and never used.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/code-block.tsx"
+  },
+  {
+    "name": "units.chat.CodeBlockFilename",
+    "date": "2027-01-01",
+    "reason": "It was declared and never used.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/code-block.tsx"
+  },
+  {
+    "name": "units.chat.CodeBlockHeader",
+    "date": "2027-01-01",
+    "reason": "It was declared and never used.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/code-block.tsx"
+  },
+  {
+    "name": "units.chat.CodeBlockLanguageSelector",
+    "date": "2027-01-01",
+    "reason": "It was declared and never used.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/code-block.tsx"
+  },
+  {
+    "name": "units.chat.CodeBlockLanguageSelectorContent",
+    "date": "2027-01-01",
+    "reason": "It was declared and never used.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/code-block.tsx"
+  },
+  {
+    "name": "units.chat.CodeBlockLanguageSelectorItem",
+    "date": "2027-01-01",
+    "reason": "It was declared and never used.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/code-block.tsx"
+  },
+  {
+    "name": "units.chat.CodeBlockLanguageSelectorTrigger",
+    "date": "2027-01-01",
+    "reason": "It was declared and never used.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/code-block.tsx"
+  },
+  {
+    "name": "units.chat.CodeBlockLanguageSelectorValue",
+    "date": "2027-01-01",
+    "reason": "It was declared and never used.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/code-block.tsx"
+  },
+  {
+    "name": "units.chat.CodeBlockTitle",
+    "date": "2027-01-01",
+    "reason": "It was declared and never used.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/code-block.tsx"
+  },
+  {
+    "name": "units.chat.CommsActions",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/chat/message.tsx"
+  },
+  {
+    "name": "units.chat.CommsChatRow",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/chat/sidebar-history.tsx"
+  },
+  {
+    "name": "units.chat.Conversation",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/conversation.tsx"
+  },
+  {
+    "name": "units.chat.ConversationContent",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/conversation.tsx"
+  },
+  {
+    "name": "units.chat.ConversationDownload",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/conversation.tsx"
+  },
+  {
+    "name": "units.chat.ConversationEmptyState",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/conversation.tsx"
+  },
+  {
+    "name": "units.chat.ConversationScrollButton",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/conversation.tsx"
+  },
+  {
+    "name": "units.chat.DocumentContent",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/chat/document-preview.tsx"
+  },
+  {
+    "name": "units.chat.DocumentToolCall",
+    "date": "2027-01-01",
+    "reason": "It was declared and never used.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/chat/document.tsx"
+  },
+  {
+    "name": "units.chat.Field",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/chat/launch/launch-sheet.tsx"
+  },
+  {
+    "name": "units.chat.LineSpan",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/code-block.tsx"
+  },
+  {
+    "name": "units.chat.MessageBranchNext",
+    "date": "2027-01-01",
+    "reason": "It was declared and never used.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/message.tsx"
+  },
+  {
+    "name": "units.chat.MessageBranchPrevious",
+    "date": "2027-01-01",
+    "reason": "It was declared and never used.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/message.tsx"
+  },
+  {
+    "name": "units.chat.ModelSelector",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/model-selector.tsx"
+  },
+  {
+    "name": "units.chat.ModelSelectorContent",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/model-selector.tsx"
+  },
+  {
+    "name": "units.chat.ModelSelectorEmpty",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/model-selector.tsx"
+  },
+  {
+    "name": "units.chat.ModelSelectorGroup",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/model-selector.tsx"
+  },
+  {
+    "name": "units.chat.ModelSelectorInput",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/model-selector.tsx"
+  },
+  {
+    "name": "units.chat.ModelSelectorItem",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/model-selector.tsx"
+  },
+  {
+    "name": "units.chat.ModelSelectorList",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/model-selector.tsx"
+  },
+  {
+    "name": "units.chat.ModelSelectorLogo",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/model-selector.tsx"
+  },
+  {
+    "name": "units.chat.ModelSelectorLogoGroup",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/model-selector.tsx"
+  },
+  {
+    "name": "units.chat.ModelSelectorName",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/model-selector.tsx"
+  },
+  {
+    "name": "units.chat.ModelSelectorSeparator",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/model-selector.tsx"
+  },
+  {
+    "name": "units.chat.ModelSelectorShortcut",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/model-selector.tsx"
+  },
+  {
+    "name": "units.chat.ModelSelectorTrigger",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/model-selector.tsx"
+  },
+  {
+    "name": "units.chat.Output",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/tool.tsx"
+  },
+  {
+    "name": "units.chat.OverviewChoice",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/chat/chat-overview-view.tsx"
+  },
+  {
+    "name": "units.chat.PromptInput",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputActionAddAttachments",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputActionMenu",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputActionMenuContent",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputActionMenuItem",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputActionMenuTrigger",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputBody",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputButton",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputCommand",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputCommandEmpty",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputCommandGroup",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputCommandInput",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputCommandItem",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputCommandList",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputCommandSeparator",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputFooter",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputHeader",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputHoverCard",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputHoverCardContent",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputHoverCardTrigger",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputSelect",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputSelectContent",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputSelectItem",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputSelectTrigger",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputSelectValue",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputSubmit",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputTab",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputTabBody",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputTabItem",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputTabLabel",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputTabsList",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputTextarea",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.PromptInputTools",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/prompt-input.tsx"
+  },
+  {
+    "name": "units.chat.ReadingLevelSelector",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/chat/toolbar.tsx"
+  },
+  {
+    "name": "units.chat.ReasoningContent",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: the only file that imports it is not used.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/reasoning.tsx"
+  },
+  {
+    "name": "units.chat.ReasoningTrigger",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: the only file that imports it is not used.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/reasoning.tsx"
+  },
+  {
+    "name": "units.chat.ReplyFormat",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 packages/ui/src/composer-internal.jsx"
+  },
+  {
+    "name": "units.chat.Settled",
+    "date": "2027-01-01",
+    "reason": "It is a part in the file of the approval card, which leaves.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/chat/approval-card.tsx"
+  },
+  {
+    "name": "units.chat.SettledRow",
+    "date": "2027-01-01",
+    "reason": "It is a part in the file of the approval card, which leaves.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/chat/approval-card.tsx"
+  },
+  {
+    "name": "units.chat.Shimmer",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: the only file that imports it is not used.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/shimmer.tsx"
+  },
+  {
+    "name": "units.chat.ShimmerComponent",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/shimmer.tsx"
+  },
+  {
+    "name": "units.chat.SignOutForm",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/chat/sign-out-form.tsx"
+  },
+  {
+    "name": "units.chat.Suggestion",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/suggestion.tsx"
+  },
+  {
+    "name": "units.chat.Suggestions",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/suggestion.tsx"
+  },
+  {
+    "name": "units.chat.TokenSpan",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/code-block.tsx"
+  },
+  {
+    "name": "units.chat.Tool",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/chat/toolbar.tsx"
+  },
+  {
+    "name": "units.chat.ToolContent",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/tool.tsx"
+  },
+  {
+    "name": "units.chat.ToolHeader",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/tool.tsx"
+  },
+  {
+    "name": "units.chat.ToolInput",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/tool.tsx"
+  },
+  {
+    "name": "units.chat.ToolOutput",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/ai-elements/tool.tsx"
+  },
+  {
+    "name": "units.chat.Tools",
+    "date": "2027-01-01",
+    "reason": "No screen shows it: nothing imports its file.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/chat/toolbar.tsx"
+  },
+  {
+    "name": "units.dashboard.HealthChipView",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 client/pages/dashboard/DashboardView.tsx"
+  },
+  {
+    "name": "units.dashboard.Linkified",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 client/pages/dashboard/DashboardView.tsx"
+  },
+  {
+    "name": "units.dashboard.Outline",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 client/pages/dashboard/DashboardView.tsx"
+  },
+  {
+    "name": "units.dashboard.PanelNote",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 client/pages/dashboard/DashboardView.tsx"
+  },
+  {
+    "name": "units.task-graph.AcceptanceCriteria",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/taskgraph/pages/project-drawers.tsx"
+  },
+  {
+    "name": "units.task-graph.ActionField",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/taskgraph/graph-actions.tsx"
+  },
+  {
+    "name": "units.task-graph.CyclesTab",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/taskgraph/pages/project-page.tsx"
+  },
+  {
+    "name": "units.task-graph.DocumentRow",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/taskgraph/document-links.tsx"
+  },
+  {
+    "name": "units.task-graph.Harness",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/taskgraph/pages/project-agents.tsx"
+  },
+  {
+    "name": "units.task-graph.InfoTab",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/taskgraph/pages/project-page.tsx"
+  },
+  {
+    "name": "units.task-graph.InitiativeCard",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/taskgraph/pages/overview-page.tsx"
+  },
+  {
+    "name": "units.task-graph.LinkRow",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/taskgraph/pages/initiative-page.tsx"
+  },
+  {
+    "name": "units.task-graph.LinkedItem",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/taskgraph/linked-work/chat-linked-work.tsx"
+  },
+  {
+    "name": "units.task-graph.LinkedProject",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/taskgraph/linked-work/chat-linked-work.tsx"
+  },
+  {
+    "name": "units.task-graph.Loadout",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/taskgraph/pages/project-agents.tsx"
+  },
+  {
+    "name": "units.task-graph.PreviewError",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/taskgraph/linked-work/chat-linked-work.tsx"
+  },
+  {
+    "name": "units.task-graph.ProfileEdit",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/taskgraph/pages/project-agents.tsx"
+  },
+  {
+    "name": "units.task-graph.Prose",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/taskgraph/pages/project-drawers.tsx"
+  },
+  {
+    "name": "units.task-graph.SourceLink",
+    "date": "2027-01-01",
+    "reason": "It is a small part inside a larger card, not a component of its own.",
+    "code": "Nova-Caelum/Caelos_staging@adf70d7 components/taskgraph/pages/project-agents.tsx"
+  }
+]

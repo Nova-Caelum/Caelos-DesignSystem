@@ -1722,28 +1722,6 @@
               }
             }
           },
-          "sheet-bottom-corner-radius": {
-            "$type": "dimension",
-            "$value": "{base.radius.px-0}",
-            "$extensions": {
-              "app.caelos": {
-                "lifecycle": "draft",
-                "status": "draft",
-                "gapFill": "reference",
-                "platform": "mobile",
-                "valueKind": "radius",
-                "draftedBy": "openeasel-gap-repair",
-                "draftedAt": "2026-12-16T04:46:45.173Z",
-                "gaps": [
-                  "9a8386e04cca950ef8263961445ef735943b933e390ec8b56c86166df4251bf4",
-                  "9193e9a6f82dae7b5121acd029991ce7fd2b087a2f9fd02ada17336a1928e872"
-                ],
-                "part": "dialog",
-                "property": "border-radius",
-                "owner": "overlays.shared.Sheet"
-              }
-            }
-          },
           "grabber-width": {
             "$type": "dimension",
             "$value": "{base.size.px-34}",

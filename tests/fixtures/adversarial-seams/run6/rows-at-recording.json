@@ -1,0 +1,176 @@
+{
+  "rows": {
+    "units": {
+      "chat": {
+        "ChatItem": {
+          "$description": "Specify chat item chat content presentation and actions if retained; chat/content product unit.",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "open",
+              "inventoryName": "components.chat.sidebar-history-item.ChatItem",
+              "recipeInStaging": false,
+              "modes": [
+                "dark",
+                "light",
+                "reduced-motion",
+                "reduced-transparency"
+              ]
+            }
+          }
+        },
+        "Conversation": {
+          "$description": "Specify conversation chat content presentation and actions if retained; chat/content product unit.",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "open",
+              "inventoryName": "components.ai-elements.conversation.Conversation",
+              "recipeInStaging": false,
+              "modes": [
+                "dark",
+                "light",
+                "reduced-motion",
+                "reduced-transparency"
+              ]
+            }
+          }
+        },
+        "ConversationScrollButton": {
+          "$description": "Specify conversation scroll button chat content presentation and actions if retained; chat/content product unit.",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "open",
+              "inventoryName": "components.ai-elements.conversation.ConversationScrollButton",
+              "recipeInStaging": false,
+              "states": [
+                "hover"
+              ],
+              "modes": [
+                "dark",
+                "light",
+                "reduced-motion",
+                "reduced-transparency"
+              ]
+            }
+          }
+        },
+        "ModelSelector": {
+          "$description": "Specify model selector coordinated control layout and states if retained; coordinated controls or reusable pattern.",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "open",
+              "inventoryName": "components.ai-elements.model-selector.ModelSelector",
+              "recipeInStaging": false,
+              "modes": [
+                "dark",
+                "light",
+                "reduced-motion",
+                "reduced-transparency"
+              ],
+              "movedFromTier": 4
+            }
+          }
+        },
+        "ModelSelectorContent": {
+          "$description": "Specify model selector content coordinated control layout and states if retained; coordinated controls or reusable pattern.",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "open",
+              "inventoryName": "components.ai-elements.model-selector.ModelSelectorContent",
+              "recipeInStaging": false,
+              "modes": [
+                "dark",
+                "light",
+                "reduced-motion",
+                "reduced-transparency"
+              ],
+              "movedFromTier": 4
+            }
+          }
+        },
+        "ModelSelectorInput": {
+          "$description": "Specify model selector input coordinated control layout and states if retained; coordinated controls or reusable pattern.",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "open",
+              "inventoryName": "components.ai-elements.model-selector.ModelSelectorInput",
+              "recipeInStaging": false,
+              "modes": [
+                "dark",
+                "light",
+                "reduced-motion",
+                "reduced-transparency"
+              ],
+              "movedFromTier": 4
+            }
+          }
+        },
+        "ModelSelectorItem": {
+          "$description": "Specify model selector item coordinated control layout and states if retained; coordinated controls or reusable pattern.",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "open",
+              "inventoryName": "components.ai-elements.model-selector.ModelSelectorItem",
+              "recipeInStaging": false,
+              "modes": [
+                "dark",
+                "light",
+                "reduced-motion",
+                "reduced-transparency"
+              ],
+              "movedFromTier": 4
+            }
+          }
+        },
+        "ReasoningContent": {
+          "$description": "Specify reasoning content chat content presentation and actions if retained; chat/content product unit.",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "open",
+              "inventoryName": "components.ai-elements.reasoning.ReasoningContent",
+              "recipeInStaging": false,
+              "states": [
+                "open"
+              ],
+              "modes": [
+                "dark",
+                "light",
+                "reduced-motion",
+                "reduced-transparency"
+              ]
+            }
+          }
+        },
+        "ReasoningTrigger": {
+          "$description": "Specify reasoning trigger chat content presentation and actions if retained; chat/content product unit.",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "open",
+              "inventoryName": "components.ai-elements.reasoning.ReasoningTrigger",
+              "recipeInStaging": false,
+              "states": [
+                "hover",
+                "open"
+              ],
+              "modes": [
+                "dark",
+                "light",
+                "reduced-motion",
+                "reduced-transparency"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "why": "Run 6 was recorded when the catalog had these rows. They left on 2027-01-01 (token_catalog/graveyard.json)."
+}

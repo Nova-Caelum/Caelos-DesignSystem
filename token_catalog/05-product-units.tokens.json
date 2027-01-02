@@ -28,7 +28,7 @@
         "$description": "Present live activity and expandable work groups inside a conversation.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "activity",
             "recipeInStaging": true,
@@ -85,7 +85,7 @@
         "$description": "Present agent-authored message content and its metadata.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "agentMessage",
             "recipeInStaging": true,
@@ -112,7 +112,7 @@
         "$description": "Present inline artifact previews with a shared card and content surface.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "artifactPreview",
             "recipeInStaging": true,
@@ -148,7 +148,7 @@
         "$description": "Present chat status labels and contextual status indicators.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "chatStatus",
             "recipeInStaging": true,
@@ -186,7 +186,7 @@
         "$description": "Arrange conversation message content and associated actions.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "conversationMessage",
             "recipeInStaging": true,
@@ -232,7 +232,7 @@
         "$description": "Present a chat error and its recovery actions.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "errorMessage",
             "recipeInStaging": true,
@@ -261,7 +261,7 @@
         "$description": "Present file identity, metadata and file actions in a card.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "fileCard",
             "recipeInStaging": true,
@@ -294,7 +294,7 @@
         "$description": "Present a source citation inline with conversation content.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "inlineSource",
             "recipeInStaging": true,
@@ -316,7 +316,7 @@
         "$description": "Present retry, jump-to-latest and compact error recovery controls.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "recovery",
             "recipeInStaging": true,
@@ -343,7 +343,7 @@
         "$description": "Present user-authored message content and its associated metadata.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "userMessage",
             "recipeInStaging": true,
@@ -374,7 +374,7 @@
         "$description": "Present the composer shell, selection menus, attachments and action controls.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "composerCss",
             "recipeInStaging": true,
@@ -404,7 +404,7 @@
         "$description": "Position the responsive conversation review pane.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "ResponsiveConversationPreview.style",
             "recipeInStaging": true,
@@ -421,1477 +421,10 @@
         "$description": "Position a docked selection surface relative to its trigger and available viewport.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "composer-internal.style",
             "recipeInStaging": true,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "TokenSpan": {
-        "$description": "Specify token span chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.code-block.TokenSpan",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "LineSpan": {
-        "$description": "Specify line span chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.code-block.LineSpan",
-            "recipeInStaging": false,
-            "variants": {
-              "showLineNumbers": [
-                "boolean"
-              ]
-            },
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "CodeBlockBody": {
-        "$description": "Specify code block body chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.code-block.CodeBlockBody",
-            "recipeInStaging": false,
-            "variants": {
-              "showLineNumbers": [
-                "boolean"
-              ]
-            },
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "CodeBlockContainer": {
-        "$description": "Specify code block container chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.code-block.CodeBlockContainer",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "CodeBlockHeader": {
-        "$description": "Specify code block header chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.code-block.CodeBlockHeader",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "CodeBlockTitle": {
-        "$description": "Specify code block title chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.code-block.CodeBlockTitle",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "CodeBlockFilename": {
-        "$description": "Specify code block filename chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.code-block.CodeBlockFilename",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "CodeBlockActions": {
-        "$description": "Specify code block actions chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.code-block.CodeBlockActions",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "CodeBlockContent": {
-        "$description": "Specify code block content chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.code-block.CodeBlockContent",
-            "recipeInStaging": false,
-            "variants": {
-              "showLineNumbers": [
-                "boolean"
-              ]
-            },
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "CodeBlock": {
-        "$description": "Specify code block chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.code-block.CodeBlock",
-            "recipeInStaging": false,
-            "variants": {
-              "showLineNumbers": [
-                "boolean"
-              ]
-            },
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "CodeBlockCopyButton": {
-        "$description": "Specify code block copy button chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.code-block.CodeBlockCopyButton",
-            "recipeInStaging": false,
-            "states": [
-              "error"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "CodeBlockLanguageSelector": {
-        "$description": "Specify code block language selector chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.code-block.CodeBlockLanguageSelector",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "CodeBlockLanguageSelectorTrigger": {
-        "$description": "Specify code block language selector trigger chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.code-block.CodeBlockLanguageSelectorTrigger",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "CodeBlockLanguageSelectorValue": {
-        "$description": "Specify code block language selector value chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.code-block.CodeBlockLanguageSelectorValue",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "CodeBlockLanguageSelectorContent": {
-        "$description": "Specify code block language selector content chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.code-block.CodeBlockLanguageSelectorContent",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "CodeBlockLanguageSelectorItem": {
-        "$description": "Specify code block language selector item chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.code-block.CodeBlockLanguageSelectorItem",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "Conversation": {
-        "$description": "Specify conversation chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.conversation.Conversation",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "ConversationContent": {
-        "$description": "Specify conversation content chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.conversation.ConversationContent",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "ConversationEmptyState": {
-        "$description": "Specify conversation empty state chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.conversation.ConversationEmptyState",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "ConversationScrollButton": {
-        "$description": "Specify conversation scroll button chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.conversation.ConversationScrollButton",
-            "recipeInStaging": false,
-            "states": [
-              "hover"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "ConversationDownload": {
-        "$description": "Specify conversation download chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.conversation.ConversationDownload",
-            "recipeInStaging": false,
-            "states": [
-              "hover"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "MessageBranchPrevious": {
-        "$description": "Specify message branch previous chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.message.MessageBranchPrevious",
-            "recipeInStaging": false,
-            "states": [
-              "disabled"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "MessageBranchNext": {
-        "$description": "Specify message branch next chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.message.MessageBranchNext",
-            "recipeInStaging": false,
-            "states": [
-              "disabled"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "ModelSelector": {
-        "$description": "Specify model selector coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.model-selector.ModelSelector",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "ModelSelectorTrigger": {
-        "$description": "Specify model selector trigger coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.model-selector.ModelSelectorTrigger",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "ModelSelectorContent": {
-        "$description": "Specify model selector content coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.model-selector.ModelSelectorContent",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "ModelSelectorInput": {
-        "$description": "Specify model selector input coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.model-selector.ModelSelectorInput",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "ModelSelectorList": {
-        "$description": "Specify model selector list coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.model-selector.ModelSelectorList",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "ModelSelectorEmpty": {
-        "$description": "Specify model selector empty coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.model-selector.ModelSelectorEmpty",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "ModelSelectorGroup": {
-        "$description": "Specify model selector group coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.model-selector.ModelSelectorGroup",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "ModelSelectorItem": {
-        "$description": "Specify model selector item coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.model-selector.ModelSelectorItem",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "ModelSelectorShortcut": {
-        "$description": "Specify model selector shortcut coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.model-selector.ModelSelectorShortcut",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "ModelSelectorSeparator": {
-        "$description": "Specify model selector separator coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.model-selector.ModelSelectorSeparator",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "ModelSelectorLogo": {
-        "$description": "Specify model selector logo coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.model-selector.ModelSelectorLogo",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "ModelSelectorLogoGroup": {
-        "$description": "Specify model selector logo group coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.model-selector.ModelSelectorLogoGroup",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "ModelSelectorName": {
-        "$description": "Specify model selector name coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.model-selector.ModelSelectorName",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "PromptInputActionAddAttachments": {
-        "$description": "Specify prompt input action add attachments chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputActionAddAttachments",
-            "recipeInStaging": false,
-            "states": [
-              "open"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInput": {
-        "$description": "Specify prompt input chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInput",
-            "recipeInStaging": false,
-            "variants": {
-              "multiple": [
-                "boolean"
-              ],
-              "globalDrop": [
-                "boolean"
-              ],
-              "syncHiddenInput": [
-                "boolean"
-              ],
-              "code": [
-                "max_files",
-                "max_file_size",
-                "accept"
-              ]
-            },
-            "states": [
-              "open",
-              "error"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputBody": {
-        "$description": "Specify prompt input body chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputBody",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputTextarea": {
-        "$description": "Specify prompt input textarea chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputTextarea",
-            "recipeInStaging": false,
-            "states": [
-              "active",
-              "disabled"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputHeader": {
-        "$description": "Specify prompt input header chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputHeader",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputFooter": {
-        "$description": "Specify prompt input footer chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputFooter",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputTools": {
-        "$description": "Specify prompt input tools chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputTools",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputButton": {
-        "$description": "Specify prompt input button chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputButton",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputActionMenu": {
-        "$description": "Specify prompt input action menu chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputActionMenu",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputActionMenuTrigger": {
-        "$description": "Specify prompt input action menu trigger chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputActionMenuTrigger",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputActionMenuContent": {
-        "$description": "Specify prompt input action menu content chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputActionMenuContent",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputActionMenuItem": {
-        "$description": "Specify prompt input action menu item chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputActionMenuItem",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputSubmit": {
-        "$description": "Specify prompt input submit chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputSubmit",
-            "recipeInStaging": false,
-            "states": [
-              "error"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputSelect": {
-        "$description": "Specify prompt input select chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputSelect",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputSelectTrigger": {
-        "$description": "Specify prompt input select trigger chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputSelectTrigger",
-            "recipeInStaging": false,
-            "states": [
-              "hover",
-              "open"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputSelectContent": {
-        "$description": "Specify prompt input select content chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputSelectContent",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputSelectItem": {
-        "$description": "Specify prompt input select item chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputSelectItem",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputSelectValue": {
-        "$description": "Specify prompt input select value chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputSelectValue",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputHoverCard": {
-        "$description": "Specify prompt input hover card chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputHoverCard",
-            "recipeInStaging": false,
-            "states": [
-              "open"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputHoverCardTrigger": {
-        "$description": "Specify prompt input hover card trigger chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputHoverCardTrigger",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputHoverCardContent": {
-        "$description": "Specify prompt input hover card content chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputHoverCardContent",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputTabsList": {
-        "$description": "Specify prompt input tabs list chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputTabsList",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputTab": {
-        "$description": "Specify prompt input tab chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputTab",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputTabLabel": {
-        "$description": "Specify prompt input tab label chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputTabLabel",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputTabBody": {
-        "$description": "Specify prompt input tab body chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputTabBody",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputTabItem": {
-        "$description": "Specify prompt input tab item chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputTabItem",
-            "recipeInStaging": false,
-            "states": [
-              "hover"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputCommand": {
-        "$description": "Specify prompt input command chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputCommand",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputCommandInput": {
-        "$description": "Specify prompt input command input chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputCommandInput",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputCommandList": {
-        "$description": "Specify prompt input command list chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputCommandList",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputCommandEmpty": {
-        "$description": "Specify prompt input command empty chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputCommandEmpty",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputCommandGroup": {
-        "$description": "Specify prompt input command group chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputCommandGroup",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputCommandItem": {
-        "$description": "Specify prompt input command item chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputCommandItem",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "PromptInputCommandSeparator": {
-        "$description": "Specify prompt input command separator chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.prompt-input.PromptInputCommandSeparator",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "ReasoningTrigger": {
-        "$description": "Specify reasoning trigger chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.reasoning.ReasoningTrigger",
-            "recipeInStaging": false,
-            "states": [
-              "hover",
-              "open"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "ReasoningContent": {
-        "$description": "Specify reasoning content chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.reasoning.ReasoningContent",
-            "recipeInStaging": false,
-            "states": [
-              "open"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "ShimmerComponent": {
-        "$description": "Specify shimmer component coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.shimmer.ShimmerComponent",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "Shimmer": {
-        "$description": "Specify shimmer coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.shimmer.Shimmer",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "Suggestions": {
-        "$description": "Specify suggestions chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.suggestion.Suggestions",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "Suggestion": {
-        "$description": "Specify suggestion chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.suggestion.Suggestion",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "ToolHeader": {
-        "$description": "Specify tool header chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.tool.ToolHeader",
-            "recipeInStaging": false,
-            "states": [
-              "open"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "ToolContent": {
-        "$description": "Specify tool content chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.tool.ToolContent",
-            "recipeInStaging": false,
-            "states": [
-              "open",
-              "closed"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "ToolInput": {
-        "$description": "Specify tool input chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.tool.ToolInput",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "ToolOutput": {
-        "$description": "Specify tool output chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.tool.ToolOutput",
-            "recipeInStaging": false,
-            "states": [
-              "error"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "Output": {
-        "$description": "Specify output chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.ai-elements.tool.Output",
-            "recipeInStaging": false,
             "modes": [
               "dark",
               "light",
@@ -1905,7 +438,7 @@
         "$description": "Specify add agent dialog overlay or feedback presentation if retained; overlay, menu or feedback part.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.chat.add-agent-dialog.AddAgentDialog",
             "recipeInStaging": false,
@@ -1935,7 +468,7 @@
         "$description": "Specify addressee field coordinated control layout and states if retained; coordinated controls or reusable pattern.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.chat.addressee-field.AddresseeField",
             "recipeInStaging": false,
@@ -1959,143 +492,11 @@
           }
         }
       },
-      "ApprovalAlert": {
-        "$description": "Specify approval alert chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.chat.approval-alert.ApprovalAlert",
-            "recipeInStaging": false,
-            "states": [
-              "open",
-              "loading"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "decisions": [
-              "D63"
-            ],
-            "note": "Permission alert: peach-gold opaque tonal wash, danger-text Deny, tonal Clarify, primary Allow (D63). The wash's exact colour derivation is not recorded."
-          }
-        }
-      },
-      "Attribution": {
-        "$description": "Specify attribution chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.chat.approval-card.Attribution",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "Settled": {
-        "$description": "Specify settled chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.chat.approval-card.Settled",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "SettledRow": {
-        "$description": "Specify settled row chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.chat.approval-card.SettledRow",
-            "recipeInStaging": false,
-            "variants": {
-              "kind": [
-                "approval",
-                "trust"
-              ]
-            },
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "ApprovalCard": {
-        "$description": "Specify approval card chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.chat.approval-card.ApprovalCard",
-            "recipeInStaging": false,
-            "variants": {
-              "current": [
-                "boolean"
-              ],
-              "primary": [
-                "boolean"
-              ]
-            },
-            "states": [
-              "disabled",
-              "open",
-              "loading"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "OverviewChoice": {
-        "$description": "Specify overview choice chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.chat.chat-overview-view.OverviewChoice",
-            "recipeInStaging": false,
-            "states": [
-              "selected"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
       "CommsComposer": {
         "$description": "Specify comms composer chat content presentation and actions if retained; chat/content product unit.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.chat.comms-composer.CommsComposer",
             "recipeInStaging": false,
@@ -2121,7 +522,7 @@
         "$description": "Specify document preview card chat content presentation and actions if retained; chat/content product unit.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.chat.document-preview.DocumentPreviewCard",
             "recipeInStaging": false,
@@ -2148,7 +549,7 @@
         "$description": "Specify document preview chat content presentation and actions if retained; chat/content product unit.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.chat.document-preview.DocumentPreview",
             "recipeInStaging": false,
@@ -2172,47 +573,13 @@
           }
         }
       },
-      "DocumentContent": {
-        "$description": "Specify document content chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.chat.document-preview.DocumentContent",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
       "DocumentToolResult": {
         "$description": "Specify document tool result chat content presentation and actions if retained; chat/content product unit.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.chat.document.DocumentToolResult",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "DocumentToolCall": {
-        "$description": "Specify document tool call chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.chat.document.DocumentToolCall",
             "recipeInStaging": false,
             "modes": [
               "dark",
@@ -2227,7 +594,7 @@
         "$description": "Specify agent picker coordinated control layout and states if retained; coordinated controls or reusable pattern.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.chat.launch.agent-picker.AgentPicker",
             "recipeInStaging": false,
@@ -2251,7 +618,7 @@
         "$description": "Specify launch progress chat content presentation and actions if retained; chat/content product unit.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.chat.launch.launch-progress.LaunchProgress",
             "recipeInStaging": false,
@@ -2272,7 +639,7 @@
         "$description": "Specify new session dialog overlay or feedback presentation if retained; overlay, menu or feedback part.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.chat.launch.launch-sheet.NewSessionDialog",
             "recipeInStaging": false,
@@ -2290,32 +657,11 @@
           }
         }
       },
-      "Field": {
-        "$description": "Specify field coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.chat.launch.launch-sheet.Field",
-            "recipeInStaging": false,
-            "states": [
-              "error"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
       "MessageActions": {
         "$description": "Specify message actions chat content presentation and actions if retained; chat/content product unit.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.chat.message-actions.MessageActions",
             "recipeInStaging": false,
@@ -2335,7 +681,7 @@
         "$description": "Specify message reasoning chat content presentation and actions if retained; chat/content product unit.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.chat.message-reasoning.MessageReasoning",
             "recipeInStaging": false,
@@ -2361,7 +707,7 @@
         "$description": "Specify message turn chat content presentation and actions if retained; chat/content product unit.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.chat.message-turn.MessageTurn",
             "recipeInStaging": false,
@@ -2378,7 +724,7 @@
         "$description": "Specify thinking message chat content presentation and actions if retained; chat/content product unit.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.chat.message.ThinkingMessage",
             "recipeInStaging": false,
@@ -2395,48 +741,11 @@
           }
         }
       },
-      "CommsActions": {
-        "$description": "Specify comms actions chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.chat.message.CommsActions",
-            "recipeInStaging": false,
-            "states": [
-              "disabled"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "Addressed": {
-        "$description": "Specify addressed chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.chat.message.Addressed",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
       "CommsMessageItem": {
         "$description": "Specify comms message item chat content presentation and actions if retained; chat/content product unit.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.chat.message.CommsMessageItem",
             "recipeInStaging": false,
@@ -2461,7 +770,7 @@
         "$description": "Specify preview attachment chat content presentation and actions if retained; chat/content product unit.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.chat.preview-attachment.PreviewAttachment",
             "recipeInStaging": false,
@@ -2490,7 +799,7 @@
         "$description": "Specify side chat action chat content presentation and actions if retained; chat/content product unit.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.chat.side-chat-action.SideChatAction",
             "recipeInStaging": false,
@@ -2513,68 +822,11 @@
           }
         }
       },
-      "ChatItem": {
-        "$description": "Specify chat item chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.chat.sidebar-history-item.ChatItem",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "CommsChatRow": {
-        "$description": "Specify comms chat row chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.chat.sidebar-history.CommsChatRow",
-            "recipeInStaging": false,
-            "states": [
-              "active",
-              "disabled",
-              "open"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "SignOutForm": {
-        "$description": "Specify sign out form coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.chat.sign-out-form.SignOutForm",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
       "SuggestedActions": {
         "$description": "Specify suggested actions chat content presentation and actions if retained; chat/content product unit.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.chat.suggested-actions.SuggestedActions",
             "recipeInStaging": false,
@@ -2594,7 +846,7 @@
         "$description": "Specify surface switch chat content presentation and actions if retained; chat/content product unit.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.chat.surface-switch.SurfaceSwitch",
             "recipeInStaging": false,
@@ -2613,92 +865,11 @@
           }
         }
       },
-      "Tool": {
-        "$description": "Specify tool chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.chat.toolbar.Tool",
-            "recipeInStaging": false,
-            "variants": {
-              "isToolbarVisible": [
-                "boolean"
-              ],
-              "isAnimating": [
-                "boolean"
-              ]
-            },
-            "states": [
-              "open",
-              "selected"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "ReadingLevelSelector": {
-        "$description": "Specify reading level selector coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.chat.toolbar.ReadingLevelSelector",
-            "recipeInStaging": false,
-            "variants": {
-              "isAnimating": [
-                "boolean"
-              ]
-            },
-            "states": [
-              "open",
-              "selected"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "Tools": {
-        "$description": "Specify tools chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.chat.toolbar.Tools",
-            "recipeInStaging": false,
-            "variants": {
-              "isAnimating": [
-                "boolean"
-              ]
-            },
-            "states": [
-              "selected"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
       "TrustCard": {
         "$description": "Specify trust card chat content presentation and actions if retained; chat/content product unit.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.chat.trust-card.TrustCard",
             "recipeInStaging": false,
@@ -2725,7 +896,7 @@
         "$description": "Compose a thread message and coordinate context, agent settings, reply format, dictation, live conversation and send/stop actions.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "madeOf": [
               "base.border.px-1",
               "base.motion.duration.ms-0",
@@ -3455,7 +1626,7 @@
         "$description": "Specify permission control chat content presentation and actions if retained; chat/content product unit.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "packages.ui.src.Composer.PermissionControl",
             "recipeInStaging": false,
@@ -3481,31 +1652,10 @@
         "$description": "Specify composer choice chat content presentation and actions if retained; chat/content product unit.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "packages.ui.src.Composer.ComposerChoice",
             "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ]
-          }
-        }
-      },
-      "ReplyFormat": {
-        "$description": "Specify reply format chat content presentation and actions if retained; chat/content product unit.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "packages.ui.src.composer-internal.ReplyFormat",
-            "recipeInStaging": false,
-            "states": [
-              "active",
-              "open"
-            ],
             "modes": [
               "dark",
               "light",
@@ -3519,7 +1669,7 @@
         "$description": "Specify composer choice chat content presentation and actions if retained; chat/content product unit.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "packages.ui.src.composer-internal.ComposerChoiceInternal",
             "recipeInStaging": false,
@@ -3536,7 +1686,7 @@
         "$description": "Specify permission control chat content presentation and actions if retained; chat/content product unit.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "packages.ui.src.composer-internal.PermissionControlInternal",
             "recipeInStaging": false,
@@ -3553,7 +1703,7 @@
         "$description": "Specify preview message chat content presentation and actions if retained; chat/content product unit.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.chat.message.PreviewMessage",
             "recipeInStaging": false,
@@ -3567,106 +1717,12 @@
         }
       }
     },
-    "dashboard": {
-      "PanelNote": {
-        "$description": "Specify panel note coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "client.pages.dashboard.DashboardView.PanelNote",
-            "recipeInStaging": false,
-            "states": [
-              "error"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "HealthChipView": {
-        "$description": "Specify health chip view coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "client.pages.dashboard.DashboardView.HealthChipView",
-            "recipeInStaging": false,
-            "variants": {
-              "causeMono": [
-                "boolean"
-              ],
-              "primary": [
-                "boolean"
-              ],
-              "retryable": [
-                "boolean"
-              ]
-            },
-            "states": [
-              "open"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "Linkified": {
-        "$description": "Specify linkified coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "client.pages.dashboard.DashboardView.Linkified",
-            "recipeInStaging": false,
-            "states": [
-              "open"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "Outline": {
-        "$description": "Specify outline coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "client.pages.dashboard.DashboardView.Outline",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      }
-    },
     "task-graph": {
       "ArchiveDialog": {
         "$description": "Specify archive dialog overlay or feedback presentation if retained; overlay, menu or feedback part.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.taskgraph.archive-dialog.ArchiveDialog",
             "recipeInStaging": false,
@@ -3691,37 +1747,11 @@
           }
         }
       },
-      "DocumentRow": {
-        "$description": "Specify document row coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.taskgraph.document-links.DocumentRow",
-            "recipeInStaging": false,
-            "variants": {
-              "disabled": [
-                "boolean"
-              ]
-            },
-            "states": [
-              "disabled"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
       "DocumentLinks": {
         "$description": "Specify document links coordinated control layout and states if retained; coordinated controls or reusable pattern.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.taskgraph.document-links.DocumentLinks",
             "recipeInStaging": false,
@@ -3743,7 +1773,7 @@
         "$description": "Specify gated coordinated control layout and states if retained; coordinated controls or reusable pattern.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.taskgraph.gated.Gated",
             "recipeInStaging": false,
@@ -3770,43 +1800,11 @@
           }
         }
       },
-      "ActionField": {
-        "$description": "Specify action field coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.taskgraph.graph-actions.ActionField",
-            "recipeInStaging": false,
-            "variants": {
-              "busy": [
-                "boolean"
-              ],
-              "required": [
-                "boolean"
-              ],
-              "multiline": [
-                "boolean"
-              ]
-            },
-            "states": [
-              "disabled"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
       "GraphActionDialog": {
         "$description": "Specify graph action dialog overlay or feedback presentation if retained; overlay, menu or feedback part.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.taskgraph.graph-actions.GraphActionDialog",
             "recipeInStaging": false,
@@ -3829,7 +1827,7 @@
         "$description": "Specify initiative links editor coordinated control layout and states if retained; coordinated controls or reusable pattern.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.taskgraph.initiative-actions.InitiativeLinksEditor",
             "recipeInStaging": false,
@@ -3852,7 +1850,7 @@
         "$description": "Specify chat link picker coordinated control layout and states if retained; coordinated controls or reusable pattern.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.taskgraph.linked-work.chat-link-picker.ChatLinkPicker",
             "recipeInStaging": false,
@@ -3872,32 +1870,11 @@
           }
         }
       },
-      "PreviewError": {
-        "$description": "Specify preview error coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.taskgraph.linked-work.chat-linked-work.PreviewError",
-            "recipeInStaging": false,
-            "states": [
-              "error"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
       "ChatLinkedWork": {
         "$description": "Specify chat linked work coordinated control layout and states if retained; coordinated controls or reusable pattern.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.taskgraph.linked-work.chat-linked-work.ChatLinkedWork",
             "recipeInStaging": false,
@@ -3914,192 +1891,13 @@
           }
         }
       },
-      "LinkedProject": {
-        "$description": "Specify linked project coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.taskgraph.linked-work.chat-linked-work.LinkedProject",
-            "recipeInStaging": false,
-            "variants": {
-              "open": [
-                "boolean"
-              ]
-            },
-            "states": [
-              "open",
-              "error"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "LinkedItem": {
-        "$description": "Specify linked item coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.taskgraph.linked-work.chat-linked-work.LinkedItem",
-            "recipeInStaging": false,
-            "variants": {
-              "open": [
-                "boolean"
-              ]
-            },
-            "states": [
-              "open",
-              "error"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "LinkRow": {
-        "$description": "Specify link row coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.taskgraph.pages.initiative-page.LinkRow",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "InitiativeCard": {
-        "$description": "Specify initiative card coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.taskgraph.pages.overview-page.InitiativeCard",
-            "recipeInStaging": false,
-            "states": [
-              "active"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
       "TaskGraphPageFrame": {
         "$description": "Specify task graph page frame coordinated control layout and states if retained; coordinated controls or reusable pattern.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.taskgraph.pages.page-frame.TaskGraphPageFrame",
-            "recipeInStaging": false,
-            "states": [
-              "open"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "SourceLink": {
-        "$description": "Specify source link coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.taskgraph.pages.project-agents.SourceLink",
-            "recipeInStaging": false,
-            "states": [
-              "open"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "ProfileEdit": {
-        "$description": "Specify profile edit coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.taskgraph.pages.project-agents.ProfileEdit",
-            "recipeInStaging": false,
-            "states": [
-              "open"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "Harness": {
-        "$description": "Specify harness coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.taskgraph.pages.project-agents.Harness",
-            "recipeInStaging": false,
-            "states": [
-              "focus",
-              "active",
-              "open"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "Loadout": {
-        "$description": "Specify loadout coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.taskgraph.pages.project-agents.Loadout",
             "recipeInStaging": false,
             "states": [
               "open"
@@ -4118,91 +1916,10 @@
         "$description": "Specify field list coordinated control layout and states if retained; coordinated controls or reusable pattern.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.taskgraph.pages.project-drawers.FieldList",
             "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "Prose": {
-        "$description": "Specify prose coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.taskgraph.pages.project-drawers.Prose",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "AcceptanceCriteria": {
-        "$description": "Specify acceptance criteria coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.taskgraph.pages.project-drawers.AcceptanceCriteria",
-            "recipeInStaging": false,
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "InfoTab": {
-        "$description": "Specify info tab coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.taskgraph.pages.project-page.InfoTab",
-            "recipeInStaging": false,
-            "states": [
-              "disabled",
-              "error"
-            ],
-            "modes": [
-              "dark",
-              "light",
-              "reduced-motion",
-              "reduced-transparency"
-            ],
-            "movedFromTier": 4
-          }
-        }
-      },
-      "CyclesTab": {
-        "$description": "Specify cycles tab coordinated control layout and states if retained; coordinated controls or reusable pattern.",
-        "$extensions": {
-          "app.caelos": {
-            "lifecycle": "promoted",
-            "status": "open",
-            "inventoryName": "components.taskgraph.pages.project-page.CyclesTab",
-            "recipeInStaging": false,
-            "states": [
-              "disabled",
-              "loading",
-              "error"
-            ],
             "modes": [
               "dark",
               "light",
@@ -4217,7 +1934,7 @@
         "$description": "Specify task graph loading coordinated control layout and states if retained; coordinated controls or reusable pattern.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.taskgraph.pages.states.TaskGraphLoading",
             "recipeInStaging": false,
@@ -4238,7 +1955,7 @@
         "$description": "Specify task graph empty coordinated control layout and states if retained; coordinated controls or reusable pattern.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.taskgraph.pages.states.TaskGraphEmpty",
             "recipeInStaging": false,
@@ -4256,7 +1973,7 @@
         "$description": "Specify task graph error coordinated control layout and states if retained; coordinated controls or reusable pattern.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.taskgraph.pages.states.TaskGraphError",
             "recipeInStaging": false,
@@ -4277,7 +1994,7 @@
         "$description": "Specify reorder control coordinated control layout and states if retained; coordinated controls or reusable pattern.",
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "promoted",
+            "lifecycle": "draft",
             "status": "open",
             "inventoryName": "components.taskgraph.reorder-control.ReorderControl",
             "recipeInStaging": false,
