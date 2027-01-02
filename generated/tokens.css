@@ -68,12 +68,14 @@
   --base-size-px-192: 192px; /** The least room that the title of an Alert keeps before its tag moves to the next line. It was typed as 12rem. */
   --base-size-px-384: 384px; /** The space around an Alert at which it becomes narrow. */
   --base-size-px-780: 780px; /** The widest that the message box and the Alert above it get. */
+  --base-size-px-141: 141px; /** The fixed part of the width of the row of the nav bar's icons: 5/21 of 399px, and the 46px by which a pill is wider than its icon. */
   --base-ratio-fraction-0-45: 0.45; /** Reusable ratio value. Original applications and evidence are retained in provenance. */
   --base-ratio-fraction-0-56: 0.56; /** Reusable ratio value. Original applications and evidence are retained in provenance. */
   --base-ratio-fraction-0-1: 0.1; /** Reusable ratio value. Original applications and evidence are retained in provenance. */
   --base-ratio-fraction-0-95: 0.95; /** Reusable proportion: ninety-five percent. */
   --base-ratio-fraction-1-of-12: 0.08333333333333333; /** The line of an icon as a share of its frame: 2px on a frame of 24px, as the icon set draws it. */
   --base-ratio-fraction-0-7: 0.7; /** The tallest that the menu gets, as a share of the screen. */
+  --base-ratio-fraction-3-of-7: 0.42857142857142855; /** The part of each new pixel of width that the row of the nav bar's icons takes. The rest goes to the two edges, so that each edge grows two times as fast as each gap between icons. */
   --base-radius-sm: 6px; /** Reusable radius value. Original applications and evidence are retained in provenance. */
   --base-radius-md: 12px; /** Reusable radius value. Original applications and evidence are retained in provenance. */
   --base-radius-xl: 18.23px; /** Reusable radius value. Original applications and evidence are retained in provenance. */
@@ -159,6 +161,7 @@
   --base-motion-distance-px-7: 7px; /** Reusable motion distance value. */
   --base-motion-scale-factor-1-045: 1.045; /** Reusable motion scale value. Original applications and evidence are retained in provenance. */
   --base-motion-scale-factor-0-94: 0.94; /** Reusable motion scale value. */
+  --base-motion-scale-factor-0-4: 0.4; /** How wide the line above the current icon of the nav bar is when it starts to grow, as a share of its full width. */
   --base-blur-px-6: 6px; /** Reusable blur value. Original applications and evidence are retained in provenance. */
   --base-blur-px-12: 12px; /** Reusable blur value. Original applications and evidence are retained in provenance. */
   --base-blur-px-8: 8px; /** Reusable blur value. Original applications and evidence are retained in provenance. */

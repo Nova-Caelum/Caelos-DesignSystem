@@ -1,0 +1,94 @@
+id: patterns.shared.flow-nav
+isVariantOf: none
+description: The phone navigation bar with four places and two looks.
+tier: 4
+platform: mobile
+lifecycle: draft
+
+slots:
+  item: { part: item, accepts: [control], min: 4, max: 4 }
+  control: { part: control, accepts: [component:controls.shared.flow-nav-button], min: 1, max: 1 }
+
+props:
+  variant: { enum: [tonal, overline], default: tonal }
+  size: { enum: [compact, default, comfortable], default: default }
+
+examples:
+  default:
+    item:
+      - control: { aria-label: Chat, icon: MessagesCircle, selected: true }
+      - control: { aria-label: Task graph, icon: GraphPath }
+      - control: { aria-label: Files, icon: FolderOpen }
+      - control: { aria-label: Apps, icon: PlayingCardsFan }
+  overline:
+    variant: overline
+    item:
+      - control: { aria-label: Chat, icon: MessagesCircle, selected: true }
+      - control: { aria-label: Task graph, icon: GraphPath }
+      - control: { aria-label: Files, icon: FolderOpen }
+      - control: { aria-label: Apps, icon: PlayingCardsFan }
+
+fixed:
+  anatomy:
+    root:
+      contains: [list, spacer]
+      display: block
+      position: relative
+      width: 100%
+      background-color: transparent
+      border: none
+      border-radius: inherit
+      box-shadow: none
+      flex-shrink: 0
+      padding-top: "{base.space.px-8}"
+      padding-right: "{base.space.px-12}"
+      padding-bottom: "{base.space.px-8}"
+      padding-left: "{base.space.px-12}"
+    list:
+      contains: [item]
+      display: flex
+      justify-content: space-between
+      width:
+        shape: share-capped-plus
+        limit: "{base.size.px-780}"
+        share: "{base.ratio.fraction-3-of-7}"
+        fixed: "{base.size.px-141}"
+      max-width: 100%
+      margin-left: auto
+      margin-right: auto
+      padding: "{base.space.px-0}"
+    item:
+      contains: [control]
+      display: flex
+      flex-shrink: 0
+      width: { shape: sum, first: "{base.size.px-48}", second: "{base.space.px-20}" }
+    control:
+      component: controls.shared.flow-nav-button
+    spacer:
+      height: "{host.safe-area}"
+
+  rules:
+    - id: overline
+      when: { variant: overline }
+      root: { padding-top: "{base.space.px-0}", padding-bottom: "{base.space.px-0}" }
+
+  behavior:
+    root: Flows is a navigation landmark with one list in the order supplied by the host.
+    list: As the capped content grows, each outer edge grows twice as fast as each gap between the drawings.
+    spacer: The home indicator space goes under the list and adds to the cushion for the chosen look.
+    activate: Activation requests the destination, including a repeated request for the current destination. Current changes when the host commits the destination.
+    disabled: While the host marks the bar inert, it keeps its space and cannot be activated or reached by Tab.
+    keyboard: While the host shows the keyboard, the bar is absent from layout and navigation. It comes back with the host's current destination.
+
+  accessibility:
+    role: navigation
+    list: { role: list }
+    item: { role: listitem }
+    spacer: { aria-hidden: true }
+
+  needs-from-host:
+    place: At the bottom of the app shell, below its flexible stage. The shell owns stacking relative to the rest of the app.
+    safe-area: "{base.space.px-0}"
+    current: Four ordered controls with their labels, icons, selection, availability and activation handlers. The host selects the one that is current.
+    announcement: The spoken name of the new screen. The app says it in its own live region, which also speaks other sentences, so the bar has none.
+    coverage: Whether a sheet makes the bar inert or the keyboard is up. Each button gets its cloud field focus state from the host.

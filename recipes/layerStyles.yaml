@@ -197,3 +197,13 @@ highlight-pressed:
 plain:                      # for a card that wants no box: it takes the place of the default look
   color: '{primitives.shared.typography.tone.default}'
   background-color: transparent
+flow-nav-focus:
+  color: inherit
+  outline: none
+  box-shadow:
+    shape: shadow
+    x: "{base.space.px-0}"
+    y: "{base.space.px-0}"
+    blur: "{primitives.shared.recipes-focus.glow-blur}"
+    colour: "{primitives.shared.recipes-focus.glow-ink}"
+    strength: "{primitives.shared.recipes-focus.glow-opacity}"

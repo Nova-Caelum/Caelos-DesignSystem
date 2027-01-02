@@ -169,6 +169,10 @@ pieces:
   primitives.shared.layerStyles.danger-rest:
     - "look > background-color"
     - "look > color"
+  primitives.shared.layerStyles.flow-nav-focus:
+    - "look > box-shadow"
+    - "look > color"
+    - "look > outline"
   primitives.shared.layerStyles.glass-pressed:
     - "look > color"
     - "look > layerStyle"

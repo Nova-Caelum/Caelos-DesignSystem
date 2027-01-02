@@ -126,6 +126,11 @@ shapes:
     text: "min(calc(100% - {margin}), {limit})"
     slots: { margin: [base.space], limit: [base.size] }
     fields: [width, max-width, inline-size]
+  share-capped-plus:
+    made-for: a share of the width up to a limit, and a fixed length on top
+    text: "calc(min(100%, {limit}) * {share} + {fixed})"
+    slots: { limit: [base.size], share: [base.ratio], fixed: [base.size] }
+    fields: [width, max-width, inline-size]
   share-of-screen-height:
     made-for: a share of the height of the screen
     text: "calc(100vh * {share})"
