@@ -1,5 +1,5 @@
 // A job folder with the real outputs of Craft and Match for the phone's chat screen (the recorded run try-apply-chat-6).
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -43,13 +43,22 @@ export function designOfThatDay() {
   return { ...known, cards: new Map([...known.cards].filter(([id]) => CARDS.includes(id))) };
 }
 // Takes the later cards out of a copy of the design system, and gives their ids. A later card that one of those cards
-// holds today stays: without it, that card does not build. The sign-off of a card that goes, goes too.
+// holds today stays: without it, that card does not build. What belongs only to a card that goes, goes too: its sign-off,
+// and a shape that no other recipe uses.
 export function dropLaterCards(copy) {
   const { cards } = knownComponents(copy);
   const stay = new Set(CARDS);
   for (const id of stay) for (const [, held] of JSON.stringify(cards.get(id)).matchAll(/"component":"([^"]+)"/gu)) stay.add(held);
   const later = [...cards.keys()].filter((id) => !stay.has(id));
-  for (const id of later) rmSync(path.join(copy, 'recipes', `${id}.yaml`));
+  const recipes = path.join(copy, 'recipes');
+  const shapesOf = (file) => [...readFileSync(path.join(recipes, file), 'utf8').matchAll(/\bshape: ([\w-]+)/gu)].map(([, shape]) => shape);
+  const theirs = new Set(later.flatMap((id) => shapesOf(`${id}.yaml`)));
+  for (const id of later) rmSync(path.join(recipes, `${id}.yaml`));
+  const used = new Set(readdirSync(recipes).filter((file) => file.endsWith('.yaml')).flatMap(shapesOf));
+  const shapes = path.join(recipes, 'shapes.yaml');
+  const left = [...theirs].filter((shape) => !used.has(shape))
+    .reduce((text, shape) => text.replace(new RegExp(`^  ${shape}:\\n(?: {4}.*\\n)+`, 'mu'), ''), readFileSync(shapes, 'utf8'));
+  writeFileSync(shapes, left);
   const signoffs = path.join('token_catalog', 'signoffs.json');
   write(copy, signoffs, read(copy, signoffs).filter(({ card }) => !later.includes(card)));
   return later;

@@ -982,8 +982,8 @@ test('the page of built components draws a card with a behavior file in an empty
       assert.match(markup, /data-preview="live"/u, item.name);
       assert.doesNotMatch(markup, / behavior=/u, `${item.name}: the app's part is not an attribute of the page`);
       if (!hasFile(item)) continue;
-      const { title, label, question, group } = card.examples.default;
-      const words = title ?? label ?? question?.[0].title ?? group[0].row[0].label;
+      const { title, label, question, group, item: items, 'aria-label': name } = card.examples.default;
+      const words = title ?? label ?? question?.[0].title ?? group?.[0].row[0].label ?? items?.[0].control['aria-label'] ?? name;
       assert.ok(markup.replaceAll('&#x27;', "'").replaceAll('&quot;', '"').includes(words), `${item.name} shows its example`);
     }
   }

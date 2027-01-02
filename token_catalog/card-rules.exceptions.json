@@ -105,5 +105,15 @@
     "sha256": "6094a3e2cef9f3d23682f5fd3cafb8f926badfcc8ed93cae3be62622b5956032",
     "words": "yes on the nav bar width sizing rule. But if memory serves the spacing between the nav bar icons was intelligent and not standard or linear so keep that in mind. [asked: one new sizing rule in the locked recipe format, 3/7 of the available width plus 141px, the 23rd of the 30 shapes]",
     "date": "2027-01-01"
+  },
+  {
+    "component": "patterns.shared.flow-nav",
+    "words": "I'm okay with component two being the nav bar. ... you have my sign off on the three components [asked: which three components are wave 1, and where does each end? The nav bar of the phone, both looks, as it is today, ends as a draft]",
+    "date": "2026-12-31"
+  },
+  {
+    "component": "controls.shared.flow-nav-button",
+    "words": "yes please! execute [asked: can I add the nav bar button as its own card, as a draft? The bar uses it four times]",
+    "date": "2027-01-01"
   }
 ]

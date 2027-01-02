@@ -2641,6 +2641,25 @@
           }
         },
         "$description": "The widest that the message box and the Alert above it get."
+      },
+      "px-141": {
+        "$type": "dimension",
+        "$value": {
+          "value": 141,
+          "unit": "px"
+        },
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "platform": "mobile",
+            "decision": "Daniel, 2027-01-01. His words are in token_catalog/new-values.json.",
+            "family": "base.size",
+            "figmaName": "size/px-141",
+            "formerPaths": []
+          }
+        },
+        "$description": "The fixed part of the width of the row of the nav bar's icons: 5/21 of 399px, and the 46px by which a pill is wider than its icon."
       }
     },
     "ratio": {
@@ -2786,6 +2805,22 @@
           }
         },
         "$description": "The tallest that the menu gets, as a share of the screen."
+      },
+      "fraction-3-of-7": {
+        "$type": "number",
+        "$value": 0.42857142857142855,
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "platform": "mobile",
+            "decision": "Daniel, 2027-01-01. His words are in token_catalog/new-values.json.",
+            "family": "base.ratio",
+            "figmaName": "ratio/fraction-3-of-7",
+            "formerPaths": []
+          }
+        },
+        "$description": "The part of each new pixel of width that the row of the nav bar's icons takes. The rest goes to the two edges, so that each edge grows two times as fast as each gap between icons."
       }
     },
     "radius": {
@@ -5653,6 +5688,22 @@
               "decision": "Daniel, 2026-12-31. His words are in token_catalog/new-values.json."
             }
           }
+        },
+        "factor-0-4": {
+          "$type": "number",
+          "$value": 0.4,
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "platform": "mobile",
+              "decision": "Waits for Daniel's yes.",
+              "family": "base.motion.scale",
+              "figmaName": "motion/scale/factor-0-4",
+              "formerPaths": []
+            }
+          },
+          "$description": "How wide the line above the current icon of the nav bar is when it starts to grow, as a share of its full width."
         }
       }
     },

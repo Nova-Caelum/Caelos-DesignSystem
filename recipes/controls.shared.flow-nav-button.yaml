@@ -1,0 +1,138 @@
+id: controls.shared.flow-nav-button
+isVariantOf: controls.shared.button
+description: One destination in the phone navigation bar, with a picture and either a pill or a line for the current page.
+tier: 2
+platform: mobile
+lifecycle: draft
+
+slots:
+  icon: { part: icon, accepts: [component:primitives.shared.icon], min: 1, max: 1 }
+
+props:
+  aria-label: { type: string, required: true }
+  selected: { type: boolean, default: false }
+  disabled: { type: boolean, default: false }
+  variant: { enum: [tonal, overline], default: tonal }
+  size: { enum: [compact, default, comfortable], default: default }
+  tone: { enum: [rest, cloud], default: rest }
+
+examples:
+  default: { aria-label: Chat, icon: MessagesCircle }
+  current: { aria-label: Chat, icon: MessagesCircle, selected: true }
+  overline: { aria-label: Chat, icon: MessagesCircle, variant: overline, selected: true }
+
+fixed:
+  anatomy:
+    root:
+      contains: [indicator, selected]
+      display: inline-flex
+      align-items: center
+      justify-content: center
+      gap: "{base.space.px-4}"
+      box-sizing: border-box
+      white-space: nowrap
+      width: 100%
+      min-width: "{base.space.px-0}"
+      height: auto
+      min-height: "{base.size.px-48}"
+      padding: "{base.space.px-0}"
+      border:
+        shape: border-tint
+        width: "{base.border.px-1}"
+        colour: "{sys.color.text-primary}"
+        strength: "{base.opacity.fraction-0}"
+      border-radius: "{base.radius.md}"
+      background-color: transparent
+      color: "{sys.color.text-supporting}"
+    indicator:
+      contains: [icon]
+      display: inline-flex
+      align-items: center
+      justify-content: center
+      width: { shape: sum, first: "{base.size.px-48}", second: "{base.space.px-20}" }
+      height: "{base.size.px-42}"
+      border-radius: "{base.radius.px-22}"
+      background-color: transparent
+    icon:
+      component: primitives.shared.icon
+      props: { size: comfortable }
+      width: "{base.size.px-22}"
+      height: "{base.size.px-22}"
+    selected:
+      when: { variant: overline }
+      position: absolute
+      top: "{base.space.px-0}"
+      left: "{base.space.px-12}"
+      right: "{base.space.px-12}"
+      height: "{base.space.px-3}"
+      border-bottom-left-radius: "{base.radius.px-22}"
+      border-bottom-right-radius: "{base.radius.px-22}"
+      background-color: "{sys.color.text-supporting}"
+      opacity: "{base.opacity.fraction-0}"
+
+  states:
+    default: { layerStyle: primitives.shared.layerStyles.plain }
+    hover: { layerStyle: primitives.shared.layerStyles.plain }
+    focus: { layerStyle: primitives.shared.layerStyles.flow-nav-focus }
+    pressed: { layerStyle: primitives.shared.layerStyles.plain }
+    selected: { layerStyle: primitives.shared.layerStyles.plain }
+    disabled: { layerStyle: primitives.shared.layerStyles.ink-disabled }
+    precedence: [disabled, focus, pressed, hover, selected, default]
+
+  rules:
+    - { id: compact, when: { size: compact }, root: { min-height: "{base.size.px-44}" } }
+    - { id: comfortable, when: { size: comfortable }, root: { min-height: "{base.size.px-54}" } }
+    - id: tonal-rest
+      when: { variant: tonal, selected: false }
+      root: { color: "{sys.color.text-supporting}" }
+    - id: tonal-current
+      when: { variant: tonal, selected: true }
+      root: { color: "{sys.color.text-primary}" }
+      indicator: { background-color: "{sys.color.elevated-2}" }
+    - id: overline
+      when: { variant: overline }
+      root: { position: relative, padding-top: "{base.space.px-3}", color: "{sys.color.text-tertiary}" }
+      indicator: { width: auto }
+    - id: overline-current
+      when: { variant: overline, selected: true }
+      root: { color: "{sys.color.text-supporting}" }
+      selected: { opacity: "{base.opacity.fraction-1}" }
+    - id: disabled-ink
+      when: { disabled: true, selected: false }
+      root: { layerStyle: primitives.shared.layerStyles.ink-disabled }
+    - id: cloud-field-focus
+      when: { variant: overline, tone: cloud }
+      selected:
+        background-color:
+          shape: tint
+          colour: "{primitives.shared.cloud.body}"
+          strength: "{primitives.shared.cloud.body-alpha}"
+        background-image:
+          shape: wash
+          angle: "{primitives.shared.cloud.angle}"
+          start: "{primitives.shared.cloud.wash-start}"
+          start-strength: "{primitives.shared.cloud.wash-start-alpha}"
+          end: "{primitives.shared.cloud.wash-start}"
+          end-strength: "{primitives.shared.cloud.wash-start-alpha}"
+
+  behavior:
+    keyboard: Tab and Shift+Tab move through the native buttons. Arrow keys leave the current destination alone. Enter requests on key down, and Space requests on release.
+    disabled: A destination coming soon stays visible with the shared disabled ink and the spoken suffix. It skips Tab and cannot request a destination.
+    hover: Hover leaves the button and indicator paint as they are.
+    focus: Focus visible adds the soft outline-free glow and keeps the button ink and indicator paint.
+    pressed: Holding a pointer leaves the button paint as it is. Releasing on the button requests its destination.
+    variant: The tonal look fills the current pill. The overline look leaves the pill clear and shows its line above the current picture. Only the current destination exposes current page.
+    size: The three touch target sizes change the button height and leave the pill and picture dimensions alone.
+    tone: In the overline look a focused cloud field changes the line to the cloud body with the flat focus wash over it.
+    indicator: Selection fades the pill background in and out. Reduced motion changes it immediately.
+    selected: Selection fades and scales the line in and out. Its colour follows the cloud timing. Reduced motion changes it immediately.
+
+  accessibility:
+    role: button
+    aria-disabled: disabled
+    indicator: { aria-hidden: true }
+    selected: { aria-hidden: true }
+
+  needs-from-host:
+    destination: The name, picture, current and disabled state, and the request to make when activated.
+    field: Whether a cloud text field holds focus.

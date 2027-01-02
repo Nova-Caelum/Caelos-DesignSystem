@@ -1,0 +1,90 @@
+/* Written by the engine from recipes/patterns.shared.flow-nav.yaml. Do not edit it: change the card. */
+.caelos-mobile-flow-nav,
+.caelos-mobile-flow-nav__header,
+.caelos-mobile-flow-nav__list,
+.caelos-mobile-flow-nav__item,
+.caelos-mobile-flow-nav__spacer,
+.caelos-mobile-flow-nav__status {
+  background-color: transparent;
+  background-image: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  border: none;
+  outline: none;
+  padding: var(--base-space-px-0);
+  margin: var(--base-space-px-0);
+  gap: var(--base-space-px-0);
+  display: block;
+  box-sizing: border-box;
+}
+.caelos-mobile-flow-nav {
+  font-family: var(--primitives-shared-typography-family-ui);
+  font-size: var(--primitives-shared-typography-size-mobile-label);
+  line-height: var(--primitives-shared-typography-line-mobile-label);
+  font-weight: var(--base-type-weight-medium);
+  letter-spacing: calc(var(--base-type-tracking-ui) * 1em);
+  word-spacing: calc(var(--base-type-word-spacing-ui) * 1em);
+  color: var(--primitives-shared-typography-tone-default);
+  text-shadow: none;
+  text-decoration-line: none;
+  border-radius: var(--primitives-shared-surface-card-radius);
+  flex-direction: column;
+  gap: var(--primitives-shared-spacing-stack);
+  display: block;
+  width: 100%;
+  padding: var(--base-space-px-0);
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+  flex-shrink: 0;
+}
+.caelos-mobile-flow-nav__header {
+  position: relative;
+  background-color: transparent;
+  padding-top: var(--base-space-px-8);
+  padding-right: var(--base-space-px-12);
+  padding-bottom: var(--base-space-px-8);
+  padding-left: var(--base-space-px-12);
+}
+.caelos-mobile-flow-nav__list {
+  display: flex;
+  justify-content: space-between;
+  width: calc(min(100%, var(--base-size-px-780)) * var(--base-ratio-fraction-3-of-7) + var(--base-size-px-141));
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  padding: var(--base-space-px-0);
+}
+.caelos-mobile-flow-nav__item {
+  display: flex;
+  flex-shrink: 0;
+  width: calc(var(--base-size-px-48) + var(--base-space-px-20));
+}
+.caelos-mobile-flow-nav__spacer {
+  height: var(--host-safe-area, var(--base-space-px-0));
+}
+.caelos-mobile-flow-nav__status {
+  position: absolute;
+  width: var(--base-space-px-1);
+  height: var(--base-space-px-1);
+  padding: var(--base-space-px-0);
+  border: none;
+  margin-top: calc(-1 * (var(--base-space-px-1) + var(--base-space-px-0)));
+  margin-right: calc(-1 * (var(--base-space-px-1) + var(--base-space-px-0)));
+  margin-bottom: calc(-1 * (var(--base-space-px-1) + var(--base-space-px-0)));
+  margin-left: calc(-1 * (var(--base-space-px-1) + var(--base-space-px-0)));
+  overflow: hidden;
+  white-space: nowrap;
+}
+:where(.caelos-mobile-flow-nav[data-variant="overline"]) .caelos-mobile-flow-nav__header {
+  padding-top: var(--base-space-px-0);
+  padding-bottom: var(--base-space-px-0);
+}
+.caelos-mobile-flow-nav:where([hidden]),
+.caelos-mobile-flow-nav__header:where([hidden]),
+.caelos-mobile-flow-nav__list:where([hidden]),
+.caelos-mobile-flow-nav__item:where([hidden]),
+.caelos-mobile-flow-nav__spacer:where([hidden]),
+.caelos-mobile-flow-nav__status:where([hidden]) {
+  display: none;
+}

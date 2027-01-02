@@ -168,7 +168,7 @@ test('the cursor on anything you can press', () => {
   // The two words that the writer uses are the ones in this sentence.
   assert.equal(recipes.defaults.behavior.cursor, 'pointer on anything you can press, not-allowed when it is disabled, auto everywhere else');
   const button = (className) => [[className, 'pointer'], [`${className}:where(:disabled)`, 'not-allowed']];
-  const own = { Button: 'button', ButtonAnswer: 'button-answer', ButtonMenuRow: 'button-menu-row' };
+  const own = { Button: 'button', ButtonAnswer: 'button-answer', ButtonMenuRow: 'button-menu-row', FlowNavButton: 'flow-nav-button' };
   // You type in a text field: auto gives it the text cursor of the browser.
   const field = [['.caelos-desktop-input__input', 'auto'], ['.caelos-desktop-input__input:where(:disabled)', 'not-allowed']];
   for (const platform of PLATFORMS) {

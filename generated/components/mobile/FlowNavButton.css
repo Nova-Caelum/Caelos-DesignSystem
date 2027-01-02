@@ -1,0 +1,143 @@
+/* Written by the engine from recipes/controls.shared.flow-nav-button.yaml. Do not edit it: change the card. */
+.caelos-mobile-flow-nav-button {
+  all: unset;
+  cursor: pointer;
+}
+.caelos-mobile-flow-nav-button:where(:disabled) {
+  cursor: not-allowed;
+}
+.caelos-mobile-flow-nav-button,
+.caelos-mobile-flow-nav-button__indicator,
+.caelos-mobile-flow-nav-button__selected {
+  background-color: transparent;
+  background-image: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  border: none;
+  outline: none;
+  padding: var(--base-space-px-0);
+  margin: var(--base-space-px-0);
+  gap: var(--base-space-px-0);
+  display: block;
+  box-sizing: border-box;
+}
+.caelos-mobile-flow-nav-button {
+  font-family: var(--primitives-shared-typography-family-ui);
+  font-size: var(--primitives-shared-typography-size-mobile-label);
+  line-height: var(--primitives-shared-typography-line-mobile-label);
+  font-weight: var(--base-type-weight-medium);
+  letter-spacing: calc(var(--base-type-tracking-ui) * 1em);
+  word-spacing: calc(var(--base-type-word-spacing-ui) * 1em);
+  text-shadow: none;
+  text-decoration-line: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--base-space-px-4);
+  box-sizing: border-box;
+  white-space: nowrap;
+  width: 100%;
+  min-width: var(--base-space-px-0);
+  height: auto;
+  min-height: var(--base-size-px-48);
+  padding: var(--base-space-px-0);
+  border: var(--base-border-px-1) solid color-mix(in srgb, var(--sys-color-text-primary) calc(var(--base-opacity-fraction-0) * 100%), transparent);
+  border-radius: var(--base-radius-md);
+  background-color: transparent;
+  color: var(--sys-color-text-supporting);
+}
+.caelos-mobile-flow-nav-button__indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--base-size-px-48) + var(--base-space-px-20));
+  height: var(--base-size-px-42);
+  border-radius: var(--base-radius-px-22);
+  background-color: transparent;
+}
+.caelos-mobile-flow-nav-button__icon.caelos-mobile-flow-nav-button__icon {
+  width: var(--base-size-px-22);
+  height: var(--base-size-px-22);
+}
+.caelos-mobile-flow-nav-button__selected {
+  position: absolute;
+  top: var(--base-space-px-0);
+  left: var(--base-space-px-12);
+  right: var(--base-space-px-12);
+  height: var(--base-space-px-3);
+  border-bottom-left-radius: var(--base-radius-px-22);
+  border-bottom-right-radius: var(--base-radius-px-22);
+  background-color: var(--sys-color-text-supporting);
+  opacity: var(--base-opacity-fraction-0);
+}
+.caelos-mobile-flow-nav-button {
+  outline: none;
+  box-shadow: none;
+  color: var(--primitives-shared-typography-tone-default);
+  background-color: transparent;
+}
+.caelos-mobile-flow-nav-button:where([data-selected]) {
+  outline: none;
+  box-shadow: none;
+  color: var(--primitives-shared-typography-tone-default);
+  background-color: transparent;
+}
+.caelos-mobile-flow-nav-button:where(:is(:active, [data-state="pressed"]):not(:disabled)) {
+  outline: none;
+  box-shadow: none;
+  color: var(--primitives-shared-typography-tone-default);
+  background-color: transparent;
+}
+.caelos-mobile-flow-nav-button:where(:is(:focus-visible, [data-state="focus"])) {
+  background-color: transparent;
+  color: inherit;
+  outline: none;
+  box-shadow: var(--base-space-px-0) var(--base-space-px-0) var(--primitives-shared-recipes-focus-glow-blur) color-mix(in srgb, var(--primitives-shared-recipes-focus-glow-ink) calc(var(--primitives-shared-recipes-focus-glow-opacity) * 100%), transparent);
+}
+.caelos-mobile-flow-nav-button:where(:disabled) {
+  background-color: transparent;
+  outline: none;
+  box-shadow: none;
+  color: var(--primitives-shared-typography-tone-dim);
+}
+.caelos-mobile-flow-nav-button:where([data-size="compact"]) {
+  min-height: var(--base-size-px-44);
+}
+.caelos-mobile-flow-nav-button:where([data-size="comfortable"]) {
+  min-height: var(--base-size-px-54);
+}
+.caelos-mobile-flow-nav-button:where([data-variant="tonal"]:not([data-selected])) {
+  color: var(--sys-color-text-supporting);
+}
+.caelos-mobile-flow-nav-button:where([data-variant="tonal"][data-selected]) {
+  color: var(--sys-color-text-primary);
+}
+:where(.caelos-mobile-flow-nav-button[data-variant="tonal"][data-selected]) .caelos-mobile-flow-nav-button__indicator {
+  background-color: var(--sys-color-elevated-2);
+}
+.caelos-mobile-flow-nav-button:where([data-variant="overline"]) {
+  position: relative;
+  padding-top: var(--base-space-px-3);
+  color: var(--sys-color-text-tertiary);
+}
+:where(.caelos-mobile-flow-nav-button[data-variant="overline"]) .caelos-mobile-flow-nav-button__indicator {
+  width: auto;
+}
+.caelos-mobile-flow-nav-button:where([data-variant="overline"][data-selected]) {
+  color: var(--sys-color-text-supporting);
+}
+:where(.caelos-mobile-flow-nav-button[data-variant="overline"][data-selected]) .caelos-mobile-flow-nav-button__selected {
+  opacity: var(--base-opacity-fraction-1);
+}
+.caelos-mobile-flow-nav-button:where(:disabled:not([data-selected])) {
+  color: var(--primitives-shared-typography-tone-dim);
+}
+:where(.caelos-mobile-flow-nav-button[data-variant="overline"][data-tone="cloud"]) .caelos-mobile-flow-nav-button__selected {
+  background-color: color-mix(in srgb, var(--primitives-shared-cloud-body) calc(var(--primitives-shared-cloud-body-alpha) * 100%), transparent);
+  background-image: linear-gradient(calc(var(--primitives-shared-cloud-angle) * 1deg), color-mix(in srgb, var(--primitives-shared-cloud-wash-start) calc(var(--primitives-shared-cloud-wash-start-alpha) * 100%), transparent), color-mix(in srgb, var(--primitives-shared-cloud-wash-start) calc(var(--primitives-shared-cloud-wash-start-alpha) * 100%), transparent));
+}
+.caelos-mobile-flow-nav-button:where([hidden]),
+.caelos-mobile-flow-nav-button__indicator:where([hidden]),
+.caelos-mobile-flow-nav-button__selected:where([hidden]) {
+  display: none;
+}

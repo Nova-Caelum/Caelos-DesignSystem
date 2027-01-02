@@ -158,5 +158,53 @@
     "agent": "chief-pm",
     "session": "bac94072-7e9a-415e-9a80-e17df79a959b",
     "words": "1) Yes [asked: can the zero-opacity value serve both desktop and phone?]"
+  },
+  {
+    "date": "2027-01-01",
+    "decision": "approve",
+    "token": "base.ratio.fraction-3-of-7",
+    "value": "0.42857142857142855",
+    "platform": "mobile",
+    "from": null,
+    "nearest": null,
+    "distance": null,
+    "card": null,
+    "field": null,
+    "typed": null,
+    "agent": "chief-pm",
+    "session": "bac94072-7e9a-415e-9a80-e17df79a959b",
+    "words": "yes on the nav bar width sizing rule."
+  },
+  {
+    "date": "2027-01-01",
+    "decision": "approve",
+    "token": "base.size.px-141",
+    "value": "141px",
+    "platform": "mobile",
+    "from": null,
+    "nearest": null,
+    "distance": null,
+    "card": null,
+    "field": null,
+    "typed": null,
+    "agent": "chief-pm",
+    "session": "bac94072-7e9a-415e-9a80-e17df79a959b",
+    "words": "yes on the nav bar width sizing rule."
+  },
+  {
+    "date": "2027-01-01",
+    "decision": "approve",
+    "token": "base.motion.scale.factor-0-4",
+    "value": "0.4",
+    "platform": "mobile",
+    "from": null,
+    "nearest": null,
+    "distance": null,
+    "card": null,
+    "field": null,
+    "typed": null,
+    "agent": "chief-pm",
+    "session": "bac94072-7e9a-415e-9a80-e17df79a959b",
+    "words": "yes please! execute [asked: can I add the number 0.4 as a draft? The line above the current icon of the nav bar starts at 0.4 of its full width, as in the app today.]"
   }
 ]

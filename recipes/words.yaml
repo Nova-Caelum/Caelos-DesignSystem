@@ -56,6 +56,11 @@ words:
   danger: { where: "prop name", source: "the approved app code", status: "ours: already in the approved code" }
   root: { where: "part", source: "Tokens Studio; the catalog (Adobe says container)", status: "standard: the standards disagree" }
   header: { where: "part", source: "W3C HTML; Adobe", status: "standard" }
+  list: { where: "part", source: "Ark UI (Tabs.List, https://ark-ui.com/react/docs/components/tabs#list); Radix (NavigationMenu.List, https://www.radix-ui.com/primitives/docs/components/navigation-menu#list)", status: "standard" }
+  item: { where: "part", source: "Radix (NavigationMenu.Item, https://www.radix-ui.com/primitives/docs/components/navigation-menu#item)", status: "standard" }
+  indicator: { where: "part", source: "Ark UI (Tabs.Indicator, https://ark-ui.com/react/docs/components/tabs#indicator); Radix (https://www.radix-ui.com/primitives/docs/components/navigation-menu#indicator); Material 3 (active indicator, https://m3.material.io/components/tabs/specs)", status: "standard" }
+  status: { where: "part", source: "W3C ARIA (https://www.w3.org/TR/wai-aria-1.2/#status)", status: "standard" }
+  spacer: { where: "part", source: "SwiftUI (Spacer, https://developer.apple.com/documentation/swiftui/spacer)", status: "standard" }
   body: { where: "part", source: "Adobe", status: "standard" }
   icon: { where: "part", source: "Tokens Studio; Adobe", status: "standard" }
   label: { where: "part", source: "Tokens Studio; Adobe", status: "standard" }
