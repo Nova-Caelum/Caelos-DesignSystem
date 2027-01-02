@@ -43,13 +43,15 @@ export function designOfThatDay() {
   return { ...known, cards: new Map([...known.cards].filter(([id]) => CARDS.includes(id))) };
 }
 // Takes the later cards out of a copy of the design system, and gives their ids. A later card that one of those cards
-// holds today stays: without it, that card does not build.
+// holds today stays: without it, that card does not build. The sign-off of a card that goes, goes too.
 export function dropLaterCards(copy) {
   const { cards } = knownComponents(copy);
   const stay = new Set(CARDS);
   for (const id of stay) for (const [, held] of JSON.stringify(cards.get(id)).matchAll(/"component":"([^"]+)"/gu)) stay.add(held);
   const later = [...cards.keys()].filter((id) => !stay.has(id));
   for (const id of later) rmSync(path.join(copy, 'recipes', `${id}.yaml`));
+  const signoffs = path.join('token_catalog', 'signoffs.json');
+  write(copy, signoffs, read(copy, signoffs).filter(({ card }) => !later.includes(card)));
   return later;
 }
 
