@@ -401,6 +401,18 @@ test('activate', steps([
     await page.row('Are you sure?').click();
     await page.told({ heard: ['Remove'] });
   }, { more: [{ label: 'Remove', confirm: true }] }],
+  ['a double-click or an Enter that stays down only asks, and the next press runs it', async (page) => {
+    await page.row('Remove').dblclick();
+    await page.told({ open: 1, keyboard: 'Are you sure?' });
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('End');
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await page.told({ open: 1, keyboard: 'Are you sure?' });
+    await page.keyboard.press('Enter');
+    await page.told({ heard: ['Remove'] });
+  }, { more: [{ label: 'Remove', confirm: true }] }],
   ['a key that goes to another row cancels the question', async (page) => {
     for (const [key, lit] of [['ArrowUp', 'Archive'], ['Home', 'View / Edit'], ['d', 'Duplicate']]) {
       await page.keyboard.press('End');
