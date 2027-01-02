@@ -982,8 +982,8 @@ test('the page of built components draws a card with a behavior file in an empty
       assert.match(markup, /data-preview="live"/u, item.name);
       assert.doesNotMatch(markup, / behavior=/u, `${item.name}: the app's part is not an attribute of the page`);
       if (!hasFile(item)) continue;
-      const { title, label, question, group } = card.examples.default;
-      const words = title ?? label ?? question?.[0].title ?? group[0].row[0].label;
+      const { title, label, question, group, item: items, 'aria-label': name } = card.examples.default;
+      const words = title ?? label ?? question?.[0].title ?? group?.[0].row[0].label ?? items?.[0].control['aria-label'] ?? name;
       assert.ok(markup.replaceAll('&#x27;', "'").replaceAll('&quot;', '"').includes(words), `${item.name} shows its example`);
     }
   }
@@ -1016,22 +1016,26 @@ test('in a browser, the cards with a behavior file work on the page of built com
   } finally { await browser.close(); }
 });
 
-test('a card with its own space is laid out at 360px, and drawn as large as its place', async () => {
+test('a card with its own space, or too wide for its place, is laid out at 360px, and drawn as large as its place', async () => {
   const browser = await chrome();
   try {
     const page = await browser.newPage();
     await answerForGithub(page);
     await page.goto(`${pathToFileURL(path.join(workspace, 'live-dist/index.html')).href}#tier-recipes`);
     const measured = () => page.locator('.live-component > *').evaluateAll((cards) => cards
-      .filter((card) => getComputedStyle(card).containerType !== 'normal')
+      .filter((card) => getComputedStyle(card).containerType !== 'normal' || card.parentElement.dataset.ownSpace === '')
       .map((card) => {
         const drawn = card.getBoundingClientRect();
         const place = card.parentElement.getBoundingClientRect();
         const edge = parseFloat(getComputedStyle(card.parentElement).padding);
+        // Room below the card that is not the card's: the place has a least height, and the rows of a state card share what
+        // is left over. Its title is empty, so the height of the title is that share.
+        const least = parseFloat(getComputedStyle(card.parentElement).minHeight);
+        const share = card.closest('.state-card').querySelector('.card-title').getBoundingClientRect().height;
         return {
           name: card.className, width: card.offsetWidth, height: card.offsetHeight,
           left: drawn.left - place.left - edge, right: place.right - edge - drawn.right,
-          top: drawn.top - place.top - edge, bottom: place.bottom - edge - drawn.bottom,
+          top: drawn.top - place.top - edge, bottom: place.height - share - Math.max(drawn.height + edge + edge, least),
           readout: card.closest('.state-card').querySelector('.card-heading span').textContent,
         };
       }));
@@ -1044,7 +1048,7 @@ test('a card with its own space is laid out at 360px, and drawn as large as its 
     };
     await page.waitForFunction(() => !document.body.innerText.includes('Measuring'));
     const before = await measured();
-    for (const alert of ['alert-permission', 'alert-question']) assert.ok(before.some(({ name }) => name.includes(alert)), alert);
+    for (const wide of ['alert-permission', 'alert-question', 'flow-nav']) assert.ok(before.some(({ name }) => name.includes(wide)), wide);
     check(before);
     // The next question has another height. Its place follows.
     const [{ title }] = recipeCard('overlays.shared.alert-question').examples.default.question;
