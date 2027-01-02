@@ -99,5 +99,11 @@
     "sha256": "dfdbcc2482ea622f3f9299a088903595004dab45b277a8d6bb60c18ccdb23aeb",
     "words": "2) yes! [asked: can one line, `scrollbar-width: [auto, thin, none]`, go into the locked word list field-words.yaml?]",
     "date": "2027-01-01"
+  },
+  {
+    "file": "recipes/shapes.yaml",
+    "sha256": "6094a3e2cef9f3d23682f5fd3cafb8f926badfcc8ed93cae3be62622b5956032",
+    "words": "yes on the nav bar width sizing rule. But if memory serves the spacing between the nav bar icons was intelligent and not standard or linear so keep that in mind. [asked: one new sizing rule in the locked recipe format, 3/7 of the available width plus 141px, the 23rd of the 30 shapes]",
+    "date": "2027-01-01"
   }
 ]

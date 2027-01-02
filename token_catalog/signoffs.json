@@ -441,5 +441,44 @@
       },
       "values": "3f2cead449a14cc91a51a1c63bf6e64676b3ad52bbe7a0d743b730d73526f3e2"
     }
+  },
+  {
+    "card": "overlays.shared.contextMenu",
+    "platform": "desktop",
+    "lifecycle": "promoted",
+    "date": "2027-01-01",
+    "words": "My picks for the task menu: One row = built, The whole menu = built.\n\nwhoops - i didn't see the other tab! whole menu signed off!",
+    "agent": "chief-pm",
+    "session": "bac94072-7e9a-415e-9a80-e17df79a959b",
+    "commit": "22c261984a5bf4d70642eb3b7d3ec88598c0e787",
+    "pull_request": "https://github.com/Nova-Caelum/Caelos-DesignSystem/pull/320",
+    "evidence": [
+      {
+        "where": "AgentSecretBase/workspace/caelos-launch/component-systemization/build/wave1-menu/TaskMenu_SignOff_2027-01-01.html",
+        "shows": "the page that Daniel used, built from this commit: the whole task menu on the desktop"
+      },
+      {
+        "where": "AgentSecretBase/workspace/caelos-launch/component-systemization/misc/daniel-picks.json",
+        "shows": "his words of 2027-01-01, letter for letter, key wave1_menu_signed_2027_01_01"
+      }
+    ],
+    "fingerprint": {
+      "card": "72eb7ceac3960edda32caba2b01ce31442ac2de39610e5d2ab7a7404b7b92500",
+      "files": {
+        "generated/components/desktop/ButtonMenuRow.css": "9fd67680def647a6205a073988d30c6d42e603a17d4e42cc2a2b5baaed0af03f",
+        "generated/components/desktop/ButtonMenuRow.tsx": "e173abd6070c9b619770ee555912f1fa1398275c6f1b40c609e1ebbbf1e26ed5",
+        "generated/components/desktop/ContextMenu.css": "09cbe507fdeab45ee77f8972a036c0c0211fcd588841962dafbd474fe1d898ed",
+        "generated/components/desktop/ContextMenu.tsx": "925dede5d5c877f572f45b7641cd45b6960401dcddcf1f37003e9b461768c1b1",
+        "generated/components/desktop/Icon.css": "5c1669d21188e57ad290465123cff28f9d9ca11915b0061c39078660b57282a6",
+        "generated/components/desktop/Icon.tsx": "48a092f8bb11c503c606534cc7b6fe2cae058955e4b13332eead64841d7a3152",
+        "src/behavior/controls.shared.button-menu-row.ts": "ed941627e64f74bb9a96744cf2d617338bfc2b4c51fdcc407d6d3fa4663e6228",
+        "src/behavior/message-box.ts": "f81ec703fcd0b736dc7c27877c138608e204d6f13d9422e5c994032e805fc497",
+        "src/behavior/overlays.shared.contextMenu.ts": "1851805fe695b1603664df90f7fc9d440c87b9b416ec08eec5eb3aae87ec2cca"
+      },
+      "drawings": {
+        "Check": "4c2f538449f6c4cc615de78ecdf00036ae2353b235e2b9b7c5df090d0688f8e0"
+      },
+      "values": "46dbe7090a30c74f3381dc08f7531f6aa35cce8ecfdbf906d592797057426810"
+    }
   }
 ]

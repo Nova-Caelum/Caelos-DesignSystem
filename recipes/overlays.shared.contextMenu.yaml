@@ -3,7 +3,7 @@ isVariantOf: overlays.shared.menu   # its family. Only a link: nothing is copied
 description: The menu that opens at the mouse when you right-click a task, a project or a chat on the desktop. It lists what you can do with it, such as Duplicate. It is a small panel of dark glass with round corners and a wide soft shadow. Thin lines split the rows into groups.
 tier: 3
 platform: desktop
-lifecycle: draft
+lifecycle: promoted
 
 slots:                      # what goes inside. Different on each menu
   group: { part: group, accepts: [row], min: 1 }   # no max: one copy for each group, with its own rows
