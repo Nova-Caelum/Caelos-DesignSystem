@@ -6,11 +6,33 @@ import { fileURLToPath } from 'node:url';
 
 import { knownComponents } from '../../atelier-engine/lib/card-needs.mjs';
 import { diagnose } from '../../atelier-engine/steps/diagnose.mjs';
+import { catalogFiles } from '../../atelier-engine/steps/generate.mjs';
 
 export const root = fileURLToPath(new URL('../..', import.meta.url));
 export const run6 = path.join(root, 'tests/fixtures/adversarial-seams/run6');
 export const write = (folder, name, value) => writeFileSync(path.join(folder, name), `${JSON.stringify(value, null, 2)}\n`);
 export const read = (folder, name) => JSON.parse(readFileSync(path.join(folder, name), 'utf8'));
+
+const productUnits = '05-product-units.tokens.json';
+
+function restoreRun6Rows(catalog) {
+  const { rows } = read(run6, 'rows-at-recording.json');
+  Object.assign(catalog.units.chat, rows.units.chat);
+}
+
+export function catalogOfThatDay() {
+  const catalog = catalogFiles();
+  restoreRun6Rows(catalog.find(({ name }) => name === productUnits).value);
+  return catalog;
+}
+
+// The Diagnose CLI reads its catalog from disk in the test clone.
+export function restoreRun6RowsInClone(clone) {
+  const file = path.join('token_catalog', productUnits);
+  const catalog = read(clone, file);
+  restoreRun6Rows(catalog);
+  write(clone, file, catalog);
+}
 
 // The cards on the day of that run. The engine lands more of them. A test of that run, or of a component without a card,
 // stays the same when it does, or the commit hook would refuse what the engine lands.
@@ -45,6 +67,6 @@ export async function realJob(t, { id = 'try-apply-chat-6', parent, store = fals
     write(folder, 'wireframe.json', wireframe);
     write(folder, 'match.json', match);
   }
-  await diagnose({ jobFolder: folder, design: designOfThatDay() });
+  await diagnose({ jobFolder: folder, catalog: catalogOfThatDay(), design: designOfThatDay() });
   return { folder, parent: home };
 }

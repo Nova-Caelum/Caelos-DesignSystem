@@ -9,7 +9,7 @@ from pathlib import Path
 module = runpy.run_path('scripts/overlay-sheet.py')
 catalog = json.loads(Path('token_catalog/03-overlays.tokens.json').read_text())
 manifest = module['manifest'](catalog)
-assert manifest['inventoryCount'] == 49
+assert manifest['inventoryCount'] == 48
 assert manifest['tokenCount'] == 43
 assert len(manifest['categories']) == 7
 assert manifest['familyCount'] == 12
