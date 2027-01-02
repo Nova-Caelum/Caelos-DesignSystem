@@ -1,0 +1,84 @@
+id: overlays.shared.contextMenu
+isVariantOf: overlays.shared.menu   # its family. Only a link: nothing is copied from it
+description: The menu that opens at the mouse when you right-click a task, a project or a chat on the desktop. It lists what you can do with it, such as Duplicate. It is a small panel of dark glass with round corners and a wide soft shadow. Thin lines split the rows into groups.
+tier: 3
+platform: desktop
+lifecycle: draft
+
+slots:                      # what goes inside. Different on each menu
+  group: { part: group, accepts: [row], min: 1 }   # no max: one copy for each group, with its own rows
+  row:   { part: row, accepts: [component:controls.shared.button-menu-row], min: 1 }
+
+props:                      # what you choose. Different on each menu
+  aria-label: { type: string, required: true }   # the name a screen reader says
+
+examples:
+  default:                  # the menu of a task. The app leaves out Move… when the task cannot move
+    aria-label: Task actions
+    group:
+      - row: [{ icon: Pencil, label: View / Edit }, { icon: Plus, label: Add Subtask }, { icon: StickyNotePlus, label: Add to Cycle… }]
+      - row: [{ icon: TrendingUp, label: Promote to Module }, { icon: Copy, label: Duplicate }]
+      - row: [{ icon: FolderInput, label: Move… }, { icon: Archive, label: Archive }]
+
+fixed:                      # the same on every menu
+  anatomy:
+    root:
+      layerStyle: primitives.shared.glass
+      contains: [group]
+      display: grid
+      position: fixed
+      z-index: "{base.stack.dropdown}"
+      max-height:
+        shape: share-of-screen-height
+        share: "{base.ratio.fraction-0-7}"
+      overflow-y: auto
+      scrollbar-width: thin
+      user-select: none
+      padding: "{base.space.px-7}"
+      border:
+        shape: border-tint
+        width: "{base.border.px-1}"
+        colour: "{primitives.shared.surface.hairline.color}"
+        strength: "{primitives.shared.surface.hairline.alpha}"
+      border-radius: "{base.radius.lg}"
+      box-shadow:
+        shape: shadow
+        x: "{base.space.px-0}"
+        y: "{base.space.px-18}"
+        blur: "{base.blur.px-44}"
+        colour: "{primitives.shared.surface.shadow.ink}"
+        strength: "{base.opacity.fraction-0-2}"
+    group:             # slot
+      contains: [separator, row]
+      display: grid
+    separator:
+      height: "{base.space.px-1}"
+      margin:
+        shape: sides-2
+        block: "{base.space.px-5}"
+        inline: "{base.space.px-12}"
+      background-color:
+        shape: tint
+        colour: "{primitives.shared.surface.hairline.color}"
+        strength: "{primitives.shared.surface.hairline.alpha}"
+    row:               # slot
+      component: controls.shared.button-menu-row
+      props: { size: desktop }
+      font-size: "{base.type.size.px-13}"
+      line-height: "{base.type.line.px-19-5}"
+
+  rules:
+    - { id: first-group, when: { first: group }, separator: { display: none } }
+
+  behavior:
+    open: A right-click opens it beside the mouse, and no row is lit. The keyboard opens it under the middle of the control that it is on, with the first row lit. It opens to the left or moves up where the window ends, and it always stays inside the window. A second right-click, also on the same thing, moves it to the new place. While it is open, the page behind it does not scroll and does not hear the mouse.
+    row: The row under the mouse, or the one that the keyboard is on, is lit. There is never more than one, and no ring around it.
+    activate: A click runs a row one time, also when it is a fast double one. So does the mouse button that goes up on a row, and Enter or the space bar on the lit row. A row that is off, a line and the space around the rows do nothing.
+    close: Running a row, Escape, or a press outside closes it. That press does nothing else. The keyboard goes back to the control that had it, or stays where the row put it.
+    keyboard: { ArrowDown: next row, ArrowUp: row before, Home: first row, End: last row, PageUp: first row, PageDown: last row, Escape: close }   # it stops at the ends. Rows that are off are skipped. Typed letters go to the row that starts with them
+
+  accessibility: { role: menu, group: { role: group }, separator: { role: separator } }
+
+  needs-from-host:
+    place: at the end of the page, beside everything else and inside nothing that moves or cuts what is in it
+    scroll-bar: its colour, from the app's own style for scroll bars. The console gives one. In an app that gives none, the browser's own light strip shows

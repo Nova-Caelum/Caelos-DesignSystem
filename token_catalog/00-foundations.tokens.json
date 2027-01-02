@@ -2776,9 +2776,9 @@
         "$value": 0.7,
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "draft",
-            "status": "draft",
-            "platform": "mobile",
+            "lifecycle": "promoted",
+            "status": "canon",
+            "platform": "shared",
             "decision": "Pending sign-off: linked for the phone menu, which Daniel has not approved",
             "family": "base.ratio",
             "figmaName": "ratio/fraction-0-7",
@@ -5609,6 +5609,25 @@
               "platform": "shared"
             }
           }
+        },
+        "px-7": {
+          "$type": "dimension",
+          "$value": {
+            "value": 7,
+            "unit": "px"
+          },
+          "$description": "Reusable motion distance value.",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "platform": "shared",
+              "family": "base.motion.distance",
+              "figmaName": "motion/distance/px-7",
+              "formerPaths": [],
+              "decision": "Daniel, 2026-12-31. His words are in token_catalog/new-values.json."
+            }
+          }
         }
       },
       "scale": {
@@ -5642,6 +5661,22 @@
               "statusBefore": "provisional",
               "statusRuling": "Daniel 2026-12-04",
               "platform": "shared"
+            }
+          }
+        },
+        "factor-0-94": {
+          "$type": "number",
+          "$value": 0.94,
+          "$description": "Reusable motion scale value.",
+          "$extensions": {
+            "app.caelos": {
+              "lifecycle": "promoted",
+              "status": "canon",
+              "platform": "shared",
+              "family": "base.motion.scale",
+              "figmaName": "motion/scale/factor-0-94",
+              "formerPaths": [],
+              "decision": "Daniel, 2026-12-31. His words are in token_catalog/new-values.json."
             }
           }
         }
@@ -5994,6 +6029,25 @@
             "platform": "shared"
           }
         }
+      },
+      "px-44": {
+        "$type": "dimension",
+        "$value": {
+          "value": 44,
+          "unit": "px"
+        },
+        "$description": "Reusable blur value.",
+        "$extensions": {
+          "app.caelos": {
+            "lifecycle": "promoted",
+            "status": "canon",
+            "platform": "desktop",
+            "family": "base.blur",
+            "figmaName": "blur/px-44",
+            "formerPaths": [],
+            "decision": "Daniel, 2026-12-31. His words are in token_catalog/new-values.json."
+          }
+        }
       }
     },
     "opacity": {
@@ -6332,7 +6386,7 @@
             "decision": "Unrecorded",
             "statusBefore": "provisional",
             "statusRuling": "Daniel 2026-12-04",
-            "platform": "desktop"
+            "platform": "shared"
           }
         },
         "$description": "Reusable opacity value. Original applications and evidence are retained in provenance."
@@ -7069,9 +7123,9 @@
         "$value": 40,
         "$extensions": {
           "app.caelos": {
-            "lifecycle": "draft",
-            "status": "draft",
-            "platform": "mobile",
+            "lifecycle": "promoted",
+            "status": "canon",
+            "platform": "shared",
             "decision": "Pending sign-off: linked for the phone menu, which Daniel has not approved",
             "family": "base.stack",
             "figmaName": "stack/dropdown",

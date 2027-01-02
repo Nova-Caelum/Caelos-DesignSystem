@@ -280,27 +280,33 @@ test('a renamed and re-described live button copy with new descriptive fields is
 
 test('the live pre-existing duplicate group is skipped loudly', (t) => {
   const work = materializedLiveCatalog(t);
+  updateJson(path.join(work.catalog, '02-controls.tokens.json'), (data) => {
+    data.controls.shared.secondButton = structuredClone(data.controls.shared.button);
+  });
   baselineReuse(work);
   const result = run(baseArgs(work), work.cwd);
   assert.equal(result.status, 0, result.stderr);
   assert.match(
     result.stderr,
-    /pre-existing duplicate \(shrink-only\): overlays\.shared\.contextMenu, overlays\.shared\.menu/u,
+    /pre-existing duplicate \(shrink-only\): controls\.shared\.button, controls\.shared\.secondButton/u,
   );
 });
 
 test('a third member joining the live pre-existing duplicate group is refused', (t) => {
   const work = materializedLiveCatalog(t);
+  updateJson(path.join(work.catalog, '02-controls.tokens.json'), (data) => {
+    data.controls.shared.secondButton = structuredClone(data.controls.shared.button);
+  });
   baselineReuse(work);
-  updateJson(path.join(work.catalog, '03-overlays.tokens.json'), (data) => {
-    data.overlays.shared.thirdMenu = structuredClone(data.overlays.shared.menu);
+  updateJson(path.join(work.catalog, '02-controls.tokens.json'), (data) => {
+    data.controls.shared.thirdButton = structuredClone(data.controls.shared.button);
   });
   assert.equal(buildReuse(work).status, 0);
   const result = run(baseArgs(work), work.cwd);
   assert.equal(result.status, 1, result.stderr);
-  assert.match(result.stderr, /overlays\.shared\.contextMenu/u);
-  assert.match(result.stderr, /overlays\.shared\.menu/u);
-  assert.match(result.stderr, /overlays\.shared\.thirdMenu/u);
+  assert.match(result.stderr, /controls\.shared\.button/u);
+  assert.match(result.stderr, /controls\.shared\.secondButton/u);
+  assert.match(result.stderr, /controls\.shared\.thirdButton/u);
 });
 
 test('(c) a rebuilt entry with one resolved value changed passes', (t) => {

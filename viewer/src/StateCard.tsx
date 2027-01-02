@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, Fragment, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import type { CatalogFamily, ComponentCatalog } from './catalog';
 import { Assembled } from './Assembled';
 import { Glyph, GlyphNotes } from './Glyph';
@@ -61,7 +62,9 @@ export function StateCard({ family, state, stateId, components, slot }: {
     watch.observe(element);
     return () => watch.disconnect();
   }, [Component, state]);
-  const specimen = (<div className="live-component" ref={liveRef} data-block={figma ? 'specimen' : undefined}>
+  const specimen = card.still && Component ? (
+    <div className="live-component" ref={liveRef} data-still dangerouslySetInnerHTML={{ __html: renderToStaticMarkup(<Component {...card.props} behavior={quietApp} />) }} />
+  ) : (<div className="live-component" ref={liveRef} data-block={figma ? 'specimen' : undefined}>
         {card.figmaSpecimen ? <FigmaTierOneSpecimen card={card} /> : figma && ['color', 'space', 'size', 'radius', 'opacity', 'type / size', 'type / line', 'type / weight'].includes(figma.family) ? (
           <FigmaSpecimen card={card} family={figma.family} />
         ) : card.glyph ? <Glyph glyph={card.glyph} figma={Boolean(figma)} /> : card.textOnly ? (

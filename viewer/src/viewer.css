@@ -276,6 +276,10 @@ h1 {
   padding: var(--sys-space-inset-compact);
 }
 
+/* A card that lies over the page has its place in the page here. */
+.live-component[data-still] { isolation: isolate; }
+.live-component[data-still] > * { position: relative; }
+
 /* A card with its own space (StateCard.tsx finds it) takes the width that the app gives it, and this place is narrower
    than a chat. So the card is laid out at 360px, and StateCard.tsx scales it down to its place. */
 .live-component[data-own-space] > * {

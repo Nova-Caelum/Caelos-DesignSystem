@@ -22,11 +22,14 @@ export async function safari() {
 /**
  * Chromium and Safari's engine, for a file of checks that runs in both: gives the function that gets them. The first
  * check that asks starts them, and they close after the last one. A browser that stays open keeps the run from ending,
- * so when one does not start, the other one closes.
+ * so when one does not start, the other one closes. TEST_BROWSER_CHANNEL names an installed browser, such as chrome:
+ * then only that one runs, for a machine that has no WebKit.
  */
 export function bothBrowsers() {
   let started;
+  const channel = process.env.TEST_BROWSER_CHANNEL;
   const start = async () => {
+    if (channel) return [await chromium.launch({ channel })];
     const blink = await chrome();
     try { return [blink, await safari()]; } catch (error) { await blink.close(); throw error; }
   };

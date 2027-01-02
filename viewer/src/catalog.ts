@@ -30,6 +30,8 @@ export type CatalogCard = {
   figma?: FigmaCardData;
   /** What a component written from a recipe card gets. An older component gets its state as `variant`. */
   props?: Record<string, unknown>;
+  /** A component that is drawn here and does not run. */
+  still?: boolean;
   figmaSpecimen?: {
     kind: 'gap' | 'separator' | 'relationship' | 'surface-layer';
     axis?: 'horizontal' | 'vertical';

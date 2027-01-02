@@ -1,0 +1,77 @@
+/* Written by the engine from recipes/overlays.shared.contextMenu.yaml. Do not edit it: change the card. */
+.caelos-desktop-context-menu,
+.caelos-desktop-context-menu__group,
+.caelos-desktop-context-menu__separator {
+  background-color: transparent;
+  background-image: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  border: none;
+  outline: none;
+  padding: var(--base-space-px-0);
+  margin: var(--base-space-px-0);
+  gap: var(--base-space-px-0);
+  display: block;
+  box-sizing: border-box;
+}
+.caelos-desktop-context-menu {
+  font-family: var(--primitives-shared-typography-family-ui);
+  font-size: var(--primitives-shared-typography-size-label);
+  line-height: var(--primitives-shared-typography-line-label);
+  font-weight: var(--base-type-weight-medium);
+  letter-spacing: calc(var(--base-type-tracking-ui) * 1em);
+  word-spacing: calc(var(--base-type-word-spacing-ui) * 1em);
+  color: var(--primitives-shared-typography-tone-default);
+  text-shadow: none;
+  text-decoration-line: none;
+  background-color: color-mix(in srgb, var(--primitives-shared-glass-body) calc(var(--primitives-shared-glass-base-alpha) * 100%), transparent);
+  background-image: linear-gradient(calc(var(--base-angle-degrees-90) * 1deg), color-mix(in srgb, var(--primitives-shared-glass-tint-ink) calc(var(--primitives-shared-glass-tint) * 100%), transparent), color-mix(in srgb, var(--primitives-shared-glass-tint-ink) calc(var(--primitives-shared-glass-tint) * var(--primitives-shared-glass-falloff-strength) * 100%), transparent) calc(var(--primitives-shared-glass-falloff-at) * 100%));
+  backdrop-filter: blur(calc(var(--primitives-shared-glass-blur) * var(--host-overlap, var(--primitives-shared-glass-overlap-covered)))) saturate(calc(var(--primitives-shared-glass-saturation-neutral) + (var(--primitives-shared-glass-saturation) - var(--primitives-shared-glass-saturation-neutral)) * var(--host-overlap, var(--primitives-shared-glass-overlap-covered))));
+}
+@media (prefers-reduced-transparency: reduce) {
+  .caelos-desktop-context-menu {
+    background-color: var(--primitives-shared-glass-body);
+    background-image: none;
+    backdrop-filter: none;
+  }
+}
+@supports not (backdrop-filter: none) {
+  .caelos-desktop-context-menu {
+    background-color: var(--primitives-shared-glass-body);
+    background-image: none;
+    backdrop-filter: none;
+  }
+}
+.caelos-desktop-context-menu {
+  display: grid;
+  position: fixed;
+  z-index: var(--base-stack-dropdown);
+  max-height: calc(100vh * var(--base-ratio-fraction-0-7));
+  overflow-y: auto;
+  scrollbar-width: thin;
+  user-select: none;
+  padding: var(--base-space-px-7);
+  border: var(--base-border-px-1) solid color-mix(in srgb, var(--primitives-shared-surface-hairline-color) calc(var(--primitives-shared-surface-hairline-alpha) * 100%), transparent);
+  border-radius: var(--base-radius-lg);
+  box-shadow: var(--base-space-px-0) var(--base-space-px-18) var(--base-blur-px-44) color-mix(in srgb, var(--primitives-shared-surface-shadow-ink) calc(var(--base-opacity-fraction-0-2) * 100%), transparent);
+}
+.caelos-desktop-context-menu__group {
+  display: grid;
+}
+.caelos-desktop-context-menu__separator {
+  height: var(--base-space-px-1);
+  margin: var(--base-space-px-5) var(--base-space-px-12);
+  background-color: color-mix(in srgb, var(--primitives-shared-surface-hairline-color) calc(var(--primitives-shared-surface-hairline-alpha) * 100%), transparent);
+}
+.caelos-desktop-context-menu__row.caelos-desktop-context-menu__row {
+  font-size: var(--base-type-size-px-13);
+  line-height: var(--base-type-line-px-19-5);
+}
+:where(.caelos-desktop-context-menu__group[data-first]) .caelos-desktop-context-menu__separator {
+  display: none;
+}
+.caelos-desktop-context-menu:where([hidden]),
+.caelos-desktop-context-menu__group:where([hidden]),
+.caelos-desktop-context-menu__separator:where([hidden]) {
+  display: none;
+}

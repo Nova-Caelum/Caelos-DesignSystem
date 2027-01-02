@@ -417,8 +417,9 @@ test('each component without a card is a gap that says why, and has no component
     ['overlays.shared.flow-item-menu', undefined, `overlays.shared.flow-item-menu has a card that is not built for mobile yet: ${waits.reason}`],
   ]);
   assert.ok(gaps.every(({ next }) => next));
-  // The phone has no Button, and a screen of the phone gets none.
-  assert.deepEqual(components, [{ id: 'primitives.shared.icon', component: 'Icon' }]);
+  // The phone has no Button, and a screen of the phone gets none. It has the row that the menu holds.
+  const held = { id: 'controls.shared.button-menu-row', component: 'ButtonMenuRow', role: 'menuitem', behavior: 'src/behavior/controls.shared.button-menu-row.ts' };
+  assert.deepEqual(components, [held, { id: 'primitives.shared.icon', component: 'Icon' }]);
   assert.deepEqual(needComponents.filter(({ component }) => component), [{ need: 'icon-place', id: 'primitives.shared.icon', component: 'Icon' }]);
   assert.deepEqual(state(still()), before);
 });

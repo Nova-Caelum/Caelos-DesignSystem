@@ -982,8 +982,9 @@ test('the page of built components draws a card with a behavior file in an empty
       assert.match(markup, /data-preview="live"/u, item.name);
       assert.doesNotMatch(markup, / behavior=/u, `${item.name}: the app's part is not an attribute of the page`);
       if (!hasFile(item)) continue;
-      const { title = card.examples.default.question[0].title } = card.examples.default;
-      assert.ok(markup.replaceAll('&#x27;', "'").replaceAll('&quot;', '"').includes(title), `${item.name} shows its example`);
+      const { title, label, question, group } = card.examples.default;
+      const words = title ?? label ?? question?.[0].title ?? group[0].row[0].label;
+      assert.ok(markup.replaceAll('&#x27;', "'").replaceAll('&quot;', '"').includes(words), `${item.name} shows its example`);
     }
   }
 });
@@ -1005,6 +1006,12 @@ test('in a browser, the cards with a behavior file work on the page of built com
     const [first, second] = recipeCard('overlays.shared.alert-question').examples.default.question.map(({ title }) => title);
     await page.getByRole('group', { name: first }).getByRole('button', { name: 'Next question' }).first().click();
     assert.ok(await page.getByRole('group', { name: second }).first().isVisible());
+    // A menu lies over the page and stops it. Here it is a picture in its own place.
+    const menu = page.locator('.live-component > [role=menu]').first();
+    const [place, picture] = [await menu.locator('..').boundingBox(), await menu.boundingBox()];
+    assert.ok(picture.height > 0 && picture.y >= place.y && picture.y + picture.height <= place.y + place.height);
+    assert.equal(await page.locator('[inert]:not(.tier-panel)').count(), 0, 'it stops nothing of the page');
+    assert.equal(await page.locator('#panel-tier-recipes[inert]').count(), 0, 'the open tab works');
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
