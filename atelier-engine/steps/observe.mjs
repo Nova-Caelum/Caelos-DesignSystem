@@ -5,6 +5,9 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { copyAttributes, copyEvidence, declaredCopyStates, groupCopies, unnamedReason } from '../lib/copy-states.mjs';
+import { isScopedLocator, observedLocatorKind, scopedLocatorProblem } from '../lib/craft-anchors.mjs';
+
 const require = createRequire(import.meta.url);
 
 const styleProperties = [
@@ -47,6 +50,11 @@ function object(value) {
 }
 
 function locatorLabel(observedAs) {
+  if (observedAs.within) return `(${observedAs.role} within ${locatorLabel(observedAs.within)})`;
+  if (observedAs.inside) {
+    const child = observedAs.tag ?? `part ${JSON.stringify(observedAs.part)}`;
+    return `(${child} inside ${JSON.stringify(observedAs.inside)})`;
+  }
   if (typeof observedAs.part === 'string') return `(part ${JSON.stringify(observedAs.part)})`;
   return `(${observedAs.role}, ${JSON.stringify(observedAs.name)})`;
 }
@@ -62,30 +70,24 @@ function validateInputs({ url, wireframe, pageStates }) {
     throw new ObserveError('observe pageStates must be a non-empty array. Next: add at least one named page state.');
   }
 
-  const needIds = new Set();
+  const needsById = new Map();
   for (const [index, need] of wireframe.needs.entries()) {
     if (!object(need) || typeof need.id !== 'string' || need.id.length === 0) {
       throw new ObserveError(`wireframe need ${index + 1} has no id. Next: fix wireframe.json and rerun Observe.`);
     }
-    if (needIds.has(need.id)) {
+    if (needsById.has(need.id)) {
       throw new ObserveError(`wireframe repeats need ${JSON.stringify(need.id)}. Next: give every need a unique id.`);
     }
-    needIds.add(need.id);
-    const roleAndNameLocator = object(need.observedAs)
-      && Object.keys(need.observedAs).length === 2
-      && typeof need.observedAs.role === 'string'
-      && need.observedAs.role.length > 0
-      && typeof need.observedAs.name === 'string'
-      && need.observedAs.name.length > 0;
-    const partLocator = object(need.observedAs)
-      && Object.keys(need.observedAs).length === 1
-      && typeof need.observedAs.part === 'string'
-      && /^[a-z][a-z0-9-]*$/.test(need.observedAs.part);
-    if (need.observedAs !== undefined && !roleAndNameLocator && !partLocator) {
+    needsById.set(need.id, need);
+    if (need.observedAs !== undefined && !observedLocatorKind(need.observedAs)) {
       throw new ObserveError(
-        `need ${JSON.stringify(need.id)} has an invalid observedAs. Next: give it non-empty role and name strings, a part matching ^[a-z][a-z0-9-]*$, or remove observedAs.`,
+        `need ${JSON.stringify(need.id)} has an invalid observedAs. Next: give it non-empty role and name strings, a part matching ^[a-z][a-z0-9-]*$, a within or inside locator, or remove observedAs.`,
       );
     }
+  }
+  for (const need of needsById.values()) {
+    const problem = scopedLocatorProblem(need, needsById);
+    if (problem) throw new ObserveError(`need ${JSON.stringify(need.id)} ${problem}. Next: fix wireframe.json and rerun Observe.`);
   }
 
   const stateNames = new Set();
@@ -103,6 +105,7 @@ function validateInputs({ url, wireframe, pageStates }) {
       );
     }
   }
+  return needsById;
 }
 
 async function loadChromium() {
@@ -157,7 +160,7 @@ async function applyBeforeActions(page, state) {
       );
     }
     const target = action[kind];
-    const locator = page.getByRole(target.role, { name: target.name, exact: true });
+    const locator = namedLocator(page, target);
     const count = await locator.count();
     if (count !== 1) {
       throw new ObserveError(
@@ -174,38 +177,6 @@ async function applyBeforeActions(page, state) {
       );
     }
   }
-}
-
-const boxTolerance = 0.5;
-
-function firstDifference(first, other) {
-  if (first.disabled !== other.disabled) return ['disabled', first.disabled, other.disabled];
-  if (first.visible !== other.visible) return ['visible', first.visible, other.visible];
-  for (const [index, axis] of ['width', 'height'].entries()) {
-    if (Math.abs(first.box[index] - other.box[index]) > boxTolerance) {
-      return [`box ${axis}`, first.box[index], other.box[index]];
-    }
-  }
-  for (const property of styleProperties) {
-    if (first.style[property] !== other.style[property]) {
-      return [property, first.style[property], other.style[property]];
-    }
-  }
-  return undefined;
-}
-
-async function readInstances(need, state, locator, count) {
-  const first = await readElement(locator.nth(0));
-  for (let index = 1; index < count; index += 1) {
-    const difference = firstDifference(first, await readElement(locator.nth(index)));
-    if (difference) {
-      const [property, firstValue, otherValue] = difference;
-      throw new ObserveError(
-        `need ${JSON.stringify(need.id)} locator ${locatorLabel(need.observedAs)} matched ${count} elements in page state ${JSON.stringify(state.name)} that differ in ${property}: instance 1 has ${firstValue}, instance ${index + 1} has ${otherValue}. Next: give the differing elements distinct accessible names and needs, or make them identical.`,
-      );
-    }
-  }
-  return { ...first, instances: count };
 }
 
 const readyLimitMs = 15000;
@@ -261,26 +232,110 @@ async function settleAnimations(page, state) {
   }
 }
 
-async function readElement(locator) {
+async function readElement(locator, attributeNames = []) {
   const visible = await locator.isVisible();
-  return locator.evaluate((node, { properties, visible: isVisible }) => {
+  return locator.evaluate((node, { properties, visible: isVisible, attributeNames }) => {
     const computed = getComputedStyle(node);
     const rectangle = node.getBoundingClientRect();
     return {
-      disabled: node.hasAttribute('disabled') || node.getAttribute('aria-disabled') === 'true',
-      visible: isVisible,
-      box: [rectangle.width, rectangle.height],
-      text: (node.textContent ?? '').trim(),
-      style: Object.fromEntries(properties.map((property) => [
-        property,
-        computed.getPropertyValue(property).trim(),
-      ])),
+      measurement: {
+        disabled: node.hasAttribute('disabled') || node.getAttribute('aria-disabled') === 'true',
+        visible: isVisible,
+        box: [rectangle.width, rectangle.height],
+        text: (node.textContent ?? '').trim(),
+        style: Object.fromEntries(properties.map(property => [property, computed.getPropertyValue(property).trim()])),
+      },
+      attributes: Object.fromEntries(attributeNames.map(name => [name, node.getAttribute(name)])),
     };
-  }, { properties: styleProperties, visible });
+  }, { properties: styleProperties, visible, attributeNames });
+}
+
+const partSelector = part => `[data-part="${part}"]`;
+
+function namedLocator(scope, { role, name }) {
+  return scope.getByRole(role, { name, exact: true });
+}
+
+async function readCopies(locator, declarations) {
+  const copies = [];
+  const count = await locator.count();
+  for (let index = 0; index < count; index += 1) {
+    const element = locator.nth(index);
+    const sample = await readElement(element, copyAttributes);
+    copies.push({ locator: element, ...sample, ...copyEvidence(sample.attributes, declarations) });
+  }
+  return copies;
+}
+
+function pageCopies(page, state, needsById) {
+  const owners = new Map();
+  async function withinCopies(need) {
+    if (owners.has(need.id)) return owners.get(need.id);
+    const { role, within } = need.observedAs;
+    const owner = namedLocator(page, within);
+    const count = await owner.count();
+    if (count !== 1) {
+      throw new ObserveError(
+        `need ${JSON.stringify(need.id)} within owner ${locatorLabel(within)} matched ${count} elements in page state ${JSON.stringify(state.name)}. Next: the owner must match exactly one element.`,
+      );
+    }
+    const copies = await readCopies(owner.getByRole(role, { includeHidden: true }), need.states);
+    owners.set(need.id, copies);
+    return copies;
+  }
+
+  return async function copiesFor(need) {
+    const locator = need.observedAs;
+    if (locator.within) return withinCopies(need);
+    if (!locator.inside) {
+      const matches = locator.part === undefined ? namedLocator(page, locator) : page.locator(partSelector(locator.part));
+      return readCopies(matches, need.states);
+    }
+    const owner = needsById.get(locator.inside);
+    const copies = await withinCopies(owner);
+    const owners = await Promise.all(copies.map(copy => copy.locator.elementHandle()));
+    const children = namedLocator(page, owner.observedAs.within).locator(locator.tag ?? partSelector(locator.part));
+    const output = [];
+    const filled = new Set();
+    for (const child of await children.all()) {
+      // A copy can hold another copy, so a child belongs to the nearest one.
+      const index = await child.evaluate((node, elements) => {
+        let parent = node.parentElement;
+        while (parent && !elements.includes(parent)) parent = parent.parentElement;
+        return elements.indexOf(parent);
+      }, owners);
+      if (index === -1) continue;
+      filled.add(index);
+      output.push({ ...copies[index], measurement: (await readElement(child)).measurement });
+    }
+    const empty = copies.findIndex((_, index) => !filled.has(index));
+    if (empty !== -1) {
+      throw new ObserveError(
+        `need ${JSON.stringify(need.id)} locator ${locatorLabel(locator)} in copy ${empty + 1} matched 0 elements in page state ${JSON.stringify(state.name)}. Next: match at least one child in each copy.`,
+      );
+    }
+    return output;
+  };
+}
+
+// `owner` is the need that declares the states: the one that an `inside` need points to, or the need itself.
+function observeCopies(need, state, copies, owner) {
+  if (!copies.length) return { present: false };
+  const { observation, difference } = groupCopies(copies, { scoped: isScopedLocator(need.observedAs) });
+  if (difference) {
+    const { property, first, copy, firstValue, otherValue, unnamed } = difference;
+    const guidance = unnamed.length
+      ? `No state can explain it: ${unnamed.map(name => unnamedReason(name, owner)).join('; ')}.`
+      : 'Next: give the differing elements distinct accessible names and needs, or make them identical.';
+    throw new ObserveError(
+      `need ${JSON.stringify(need.id)} locator ${locatorLabel(need.observedAs)} matched ${copies.length} elements in page state ${JSON.stringify(state.name)} that differ in ${property}: instance ${first} has ${firstValue}, instance ${copy} has ${otherValue}. ${guidance}`,
+    );
+  }
+  return observation;
 }
 
 export async function observe({ url, wireframe, pageStates }) {
-  validateInputs({ url, wireframe, pageStates });
+  const needsById = validateInputs({ url, wireframe, pageStates });
   const chromium = await loadChromium();
   let browser;
   try {
@@ -298,6 +353,7 @@ export async function observe({ url, wireframe, pageStates }) {
       : { found: true, states: {} },
   ]));
   const unobserved = [];
+  const observedWords = new Map(wireframe.needs.map(({ id }) => [id, new Set()]));
   try {
     for (const state of pageStates) {
       // A fresh context per state: storage, cookies and history written by one
@@ -326,20 +382,13 @@ export async function observe({ url, wireframe, pageStates }) {
         await applyBeforeActions(page, state);
         await settleAnimations(page, state);
 
+        const copiesFor = pageCopies(page, state, needsById);
         for (const need of wireframe.needs) {
           if (need.observedAs === undefined) continue;
-          const locator = typeof need.observedAs.part === 'string'
-            ? page.locator(`[data-part="${need.observedAs.part}"]`)
-            : page.getByRole(need.observedAs.role, {
-              name: need.observedAs.name,
-              exact: true,
-            });
-          const count = await locator.count();
-          let observation;
-          if (count === 0) observation = { present: false };
-          else if (count === 1) observation = await readElement(locator);
-          else observation = await readInstances(need, state, locator, count);
-          needs[need.id].states[state.name] = observation;
+          const copies = await copiesFor(need);
+          const words = observedWords.get(need.id);
+          for (const copy of copies) for (const word of copy.as) words.add(word);
+          needs[need.id].states[state.name] = observeCopies(need, state, copies, needsById.get(need.observedAs.inside) ?? need);
         }
       } finally {
         await context.close();
@@ -348,11 +397,15 @@ export async function observe({ url, wireframe, pageStates }) {
 
     for (const need of wireframe.needs) {
       if (need.observedAs === undefined) continue;
-      const foundInAnyState = Object.values(needs[need.id].states)
-        .some((state) => state.present !== false);
+      const states = Object.values(needs[need.id].states);
+      const foundInAnyState = states.some(state => state.present !== false);
       if (!foundInAnyState) {
         needs[need.id] = { found: false, reason: 'absent in every page state' };
         unobserved.push(need.id);
+      }
+      if (isScopedLocator(need.observedAs) || states.some(state => state.copies)) {
+        const notObserved = declaredCopyStates(need.states).filter(word => !observedWords.get(need.id).has(word));
+        if (notObserved.length) needs[need.id].notObserved = notObserved;
       }
     }
   } finally {

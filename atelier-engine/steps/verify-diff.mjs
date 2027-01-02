@@ -98,6 +98,54 @@ function matchingApplyRow(rows, difference) {
     && normalise(row.canon.value) === normalise(difference.rebuilt));
 }
 
+export function compareMeasurements(original, rebuilt, rows) {
+  const explained = [];
+  const unexplained = [];
+  const vanished = [];
+  const vanishedNeeds = new Set();
+
+  function compare(target, originalState, rebuiltState) {
+    const lostBox = present(originalState) && originalState.visible === true && nonzeroBox(originalState)
+      && (!present(rebuiltState) || rebuiltState.visible !== true || !nonzeroBox(rebuiltState));
+    const lostText = present(originalState) && String(originalState.text ?? '').trim().length > 0
+      && (!present(rebuiltState) || String(rebuiltState.text ?? '').trim().length === 0);
+    const missingGroup = target.as && !present(rebuiltState);
+    if (missingGroup || ((lostBox || lostText) && (target.as || !vanishedNeeds.has(target.need)))) {
+      if (!target.as) vanishedNeeds.add(target.need);
+      const reason = missingGroup ? 'copy group is missing'
+        : [lostBox ? 'visible nonzero box is gone' : null, lostText ? 'non-empty text is gone' : null]
+          .filter(Boolean).join('; ');
+      vanished.push({ ...target, reason });
+    }
+    if (!present(originalState) || !present(rebuiltState)) return;
+    for (const [property, originalValue] of Object.entries(originalState.style ?? {})) {
+      const rebuiltValue = rebuiltState.style?.[property];
+      if (rebuiltValue === undefined || normalise(originalValue) === normalise(rebuiltValue)) continue;
+      const category = categoryFor(property);
+      const difference = { ...target, property, category, original: originalValue, rebuilt: rebuiltValue };
+      if (!target.as && category && matchingApplyRow(rows, difference)) explained.push(difference);
+      else unexplained.push(difference);
+    }
+  }
+
+  for (const [need, originalNeed] of Object.entries(original.needs ?? {})) {
+    if (!object(originalNeed?.states)) continue;
+    for (const [state, originalState] of Object.entries(originalNeed.states)) {
+      const rebuiltState = rebuilt.needs?.[need]?.states?.[state];
+      compare({ need, state }, originalState, rebuiltState);
+      for (const copy of originalState?.copies ?? []) {
+        const rebuiltCopy = rebuiltState?.copies?.find(item => item.as.join('+') === copy.as.join('+'));
+        compare({ need, state, as: copy.as }, copy, rebuiltCopy);
+      }
+    }
+  }
+  return { explained, unexplained, vanished };
+}
+
+function groupLabel({ as }) {
+  return as ? `, copy group ${as.join(' + ')}` : '';
+}
+
 function failureMessage(unexplained, vanished, unrealised, changedUnmeasured) {
   const lines = [];
   if (unexplained.length) {
@@ -107,13 +155,13 @@ function failureMessage(unexplained, vanished, unrealised, changedUnmeasured) {
       if (!differences.length) continue;
       lines.push(`${category}:`);
       for (const difference of differences) {
-        lines.push(`- need ${difference.need}, category ${category}, state ${difference.state}, property ${difference.property}: ${JSON.stringify(difference.original)} -> ${JSON.stringify(difference.rebuilt)}`);
+        lines.push(`- need ${difference.need}, category ${category}, state ${difference.state}${groupLabel(difference)}, property ${difference.property}: ${JSON.stringify(difference.original)} -> ${JSON.stringify(difference.rebuilt)}`);
       }
     }
   }
   if (vanished.length) {
     lines.push('vanished needs:');
-    for (const item of vanished) lines.push(`- need ${item.need} vanished in state ${item.state}: ${item.reason}`);
+    for (const item of vanished) lines.push(`- need ${item.need} vanished in state ${item.state}${groupLabel(item)}: ${item.reason}`);
   }
   if (unrealised.length) {
     lines.push('unrealised apply rows:');
@@ -207,41 +255,7 @@ export async function verifyDiff({ jobFolder }) {
     });
   }
 
-  const explained = [];
-  const unexplained = [];
-  const vanished = [];
-  const vanishedNeeds = new Set();
-  for (const [need, originalNeed] of Object.entries(original.needs ?? {})) {
-    if (!object(originalNeed?.states)) continue;
-    const rebuiltNeed = rebuilt.needs?.[need];
-    for (const [state, originalState] of Object.entries(originalNeed.states)) {
-      const rebuiltState = rebuiltNeed?.states?.[state];
-      const lostBox = present(originalState) && originalState.visible === true && nonzeroBox(originalState)
-        && (!present(rebuiltState) || rebuiltState.visible !== true || !nonzeroBox(rebuiltState));
-      const lostText = present(originalState) && String(originalState.text ?? '').trim().length > 0
-        && (!present(rebuiltState) || String(rebuiltState.text ?? '').trim().length === 0);
-      if ((lostBox || lostText) && !vanishedNeeds.has(need)) {
-        vanishedNeeds.add(need);
-        vanished.push({
-          need,
-          state,
-          reason: [lostBox ? 'visible nonzero box is gone' : null, lostText ? 'non-empty text is gone' : null]
-            .filter(Boolean).join('; '),
-        });
-      }
-      if (!present(originalState) || !present(rebuiltState)) continue;
-      for (const [property, originalValue] of Object.entries(originalState.style ?? {})) {
-        const rebuiltValue = rebuiltState.style?.[property];
-        if (rebuiltValue === undefined || normalise(originalValue) === normalise(rebuiltValue)) continue;
-        const category = categoryFor(property);
-        const difference = {
-          need, state, property, category, original: originalValue, rebuilt: rebuiltValue,
-        };
-        if (category && matchingApplyRow(dispositions.rows, difference)) explained.push(difference);
-        else unexplained.push(difference);
-      }
-    }
-  }
+  const { explained, unexplained, vanished } = compareMeasurements(original, rebuilt, dispositions.rows);
 
   const unrealised = [];
   for (const row of dispositions.rows) {
