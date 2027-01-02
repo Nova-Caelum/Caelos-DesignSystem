@@ -5697,7 +5697,7 @@
               "lifecycle": "promoted",
               "status": "canon",
               "platform": "mobile",
-              "decision": "Waits for Daniel's yes.",
+              "decision": "Daniel, 2027-01-02. His words are in token_catalog/new-values.json.",
               "family": "base.motion.scale",
               "figmaName": "motion/scale/factor-0-4",
               "formerPaths": []
