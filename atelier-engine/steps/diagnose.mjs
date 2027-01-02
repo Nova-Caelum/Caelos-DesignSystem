@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { loadTemplates } from '../../scripts/generate-components.mjs';
 import { cardNeeds, knownComponents } from '../lib/card-needs.mjs';
 import { jobPlatform } from '../lib/chain.mjs';
+import { isScopedLocator, scopedLocatorProblem } from '../lib/craft-anchors.mjs';
 import { partsVocabulary, roleCoverage, roles, statesFor } from '../lib/kind-vocabulary.mjs';
 import { catalogFiles, entryMatches } from './generate.mjs';
 
@@ -68,15 +69,15 @@ function validateNeedSignatures(jobFolder, templates) {
   const behaviours = existsSync(behavioursFile) ? readJson(jobFolder, 'behaviours.json') : null;
   const pairs = behaviours === null ? null : observedPairs(behaviours);
   const behaviourParts = new Set(Array.isArray(behaviours?.parts) ? behaviours.parts : []);
-  const needIds = new Set();
+  const needsById = new Map();
   for (const [index, need] of wireframe.needs.entries()) {
     const id = need?.id;
-    if (typeof id === 'string' && needIds.has(id)) {
+    if (typeof id === 'string' && needsById.has(id)) {
       throw new DiagnoseInputError(
         `diagnose step: wireframe.json has duplicate need id ${JSON.stringify(id)} at needs[${index}]. Next: re-run Craft.`,
       );
     }
-    needIds.add(id);
+    needsById.set(id, need);
   }
   const allowedParts = new Set(partsVocabulary(templates));
 
@@ -110,7 +111,7 @@ function validateNeedSignatures(jobFolder, templates) {
       if (need.partOf === need.id) {
         throw new DiagnoseInputError(`${label} field "partOf" cannot name itself`);
       }
-      if (!needIds.has(need.partOf)) {
+      if (!needsById.has(need.partOf)) {
         throw new DiagnoseInputError(
           `${label} field "partOf" names no need ${JSON.stringify(need.partOf)}`,
         );
@@ -126,6 +127,9 @@ function validateNeedSignatures(jobFolder, templates) {
       );
     }
     if (need.observedAs !== undefined) {
+      const problem = scopedLocatorProblem(need, needsById);
+      if (problem) throw new DiagnoseInputError(`${label} ${problem}`);
+      if (isScopedLocator(need.observedAs)) continue;
       if (object(need.observedAs) && typeof need.observedAs.part === 'string') {
         if (!behaviourParts.has(need.observedAs.part)) {
           throw new DiagnoseInputError(
@@ -133,17 +137,17 @@ function validateNeedSignatures(jobFolder, templates) {
           );
         }
       } else {
-      if (!object(need.observedAs) || need.observedAs.role !== need.role) {
-        throw new DiagnoseInputError(
-          `${label} field "observedAs.role" is ${JSON.stringify(need.observedAs?.role)}; set observedAs.role to ${JSON.stringify(need.role)}`,
-        );
-      }
-      const pair = JSON.stringify([need.observedAs.role, need.observedAs.name]);
-      if (pairs !== null && !pairs.has(pair)) {
-        throw new DiagnoseInputError(
-          `${label} field "observedAs" names (${need.observedAs.role}, ${JSON.stringify(need.observedAs.name)}), which is absent from behaviours.json; use a pair present in behaviours.json or fix observedAs`,
-        );
-      }
+        if (!object(need.observedAs) || need.observedAs.role !== need.role) {
+          throw new DiagnoseInputError(
+            `${label} field "observedAs.role" is ${JSON.stringify(need.observedAs?.role)}; set observedAs.role to ${JSON.stringify(need.role)}`,
+          );
+        }
+        const pair = JSON.stringify([need.observedAs.role, need.observedAs.name]);
+        if (pairs !== null && !pairs.has(pair)) {
+          throw new DiagnoseInputError(
+            `${label} field "observedAs" names (${need.observedAs.role}, ${JSON.stringify(need.observedAs.name)}), which is absent from behaviours.json; use a pair present in behaviours.json or fix observedAs`,
+          );
+        }
       }
     }
   }

@@ -482,3 +482,89 @@ test('the CLI refuses an original URL without HTTP 200 and gives the resume comm
     (error) => /start the original app at http:\/\/127\.0\.0\.1:1, then resume with ae try --resume/iu.test(error.stderr),
   );
 });
+
+const flowNeed = { ...need('flow', { role: 'button', within: { role: 'navigation', name: 'Flows' } }),
+  states: ['aria-current', 'aria-disabled'] };
+
+function flowPage(attribute = 'aria-current="page"', { widths = false } = {}) {
+  return `<!doctype html><style>
+    button { width: ${widths ? 'auto' : '100px'}; height: 32px; background: white }
+    button[aria-current], button[aria-expanded], button.different { background: blue }
+    svg { width: 12px; height: 12px }
+    button[aria-current] svg { color: blue }
+  </style><button>Outside</button><nav aria-label="Flows">
+    <button ${attribute}><svg aria-hidden="true"></svg>Chat</button>
+    <button><svg aria-hidden="true"></svg>Task graph</button>
+    <button><svg aria-hidden="true"></svg>Files</button>
+    <button><svg aria-hidden="true"></svg>Apps</button>
+  </nav>`;
+}
+
+test('observe records the current button and its child as selected and exits with unobserved disabled evidence', async (t) => {
+  const glyph = need('glyph', { tag: 'svg', inside: 'flow' });
+  const job = mkdtempSync(path.join(tmpdir(), 'observe-copy-groups-'));
+  t.after(() => rmSync(job, { recursive: true, force: true }));
+  await withHtmlFixture(t, flowPage(), async (url) => {
+    const observedFile = path.join(job, 'observed.json');
+    writeFileSync(path.join(job, 'wireframe.json'), JSON.stringify(wireframe([glyph, flowNeed])));
+    writeFileSync(path.join(job, 'observe.json'), JSON.stringify({
+      originalUrl: url, commit: '0123456789abcdef0123456789abcdef01234567', pageStates: [pageStates[0]],
+    }));
+    const errors = [];
+    assert.equal(await runCli(['--job', job], { log() {}, error: message => errors.push(message) }), 0, errors.join('\n'));
+    const validate = parseJsonSchema(readFileSync(observedSchema, 'utf8'), 'observed.schema.json');
+    const { needs } = validateJsonOutput(observedFile, validate);
+    assert.deepEqual(needs.flow.notObserved, ['disabled']);
+    const rest = needs.flow.states.rest;
+    assert.equal(rest.instances, 4);
+    assert.equal(rest.text, 'Task graph');
+    assert.equal(rest.style['background-color'], 'rgb(255, 255, 255)');
+    assert.equal(rest.copies.length, 1);
+    assert.deepEqual(rest.copies[0].as, ['selected']);
+    assert.deepEqual(rest.copies[0].evidence, ['aria-current']);
+    assert.equal(rest.copies[0].instances, 1);
+    assert.equal(rest.copies[0].style['background-color'], 'rgb(0, 0, 255)');
+    const child = needs.glyph.states.rest.copies[0];
+    assert.deepEqual(child.as, ['selected']);
+    assert.deepEqual(child.evidence, ['aria-current']);
+    assert.equal(child.style.color, 'rgb(0, 0, 255)');
+  });
+});
+
+test('observe rejects a differently coloured copy with no evidence or with an unsupported attribute', async (t) => {
+  for (const [attribute, error] of [
+    ['class="different"', /flow.*background-color.*instance 2/u],
+    ['aria-expanded="true"', /flow.*aria-expanded.*card format has no word/u],
+  ]) {
+    await withHtmlFixture(t, flowPage(attribute), async (url) => {
+      await assert.rejects(observe({ url, wireframe: wireframe([flowNeed]), pageStates: [pageStates[0]] }), error);
+    });
+  }
+});
+
+test('observe records widths in DOM order when button labels explain the width differences', async (t) => {
+  await withHtmlFixture(t, flowPage('', { widths: true }), async (url) => {
+    const { needs } = await observe({ url, wireframe: wireframe([flowNeed]), pageStates: [pageStates[0]] });
+    const { instances, widths, box, copies } = needs.flow.states.rest;
+    assert.equal(instances, 4);
+    assert.equal(widths.length, instances);
+    assert.equal(widths[0], box[0]);
+    assert.ok(widths[1] > widths[0]);
+    assert.deepEqual(copies, []);
+  });
+});
+
+test('observe requires exactly one within owner and one inside match per copy', async (t) => {
+  const html = flowPage();
+  const child = need('glyph', { tag: 'svg', inside: 'flow' });
+  for (const [page, error] of [
+    [html.replace('aria-label="Flows"', 'aria-label="Other"'), /flow.*Flows.*matched 0.*exactly one/u],
+    [html + '<nav aria-label="Flows"></nav>', /flow.*Flows.*matched 2.*exactly one/u],
+    [html.replace('<svg aria-hidden="true"></svg>', ''), /glyph.*copy 1.*matched 0/u],
+    [html.replace('>Chat', '><svg></svg>Chat'), /glyph.*copy 1.*matched 2/u],
+  ]) {
+    await withHtmlFixture(t, page, async (url) => {
+      await assert.rejects(observe({ url, wireframe: wireframe([flowNeed, child]), pageStates: [pageStates[0]] }), error);
+    });
+  }
+});

@@ -1,0 +1,21 @@
+{
+  "container": "plain",
+  "arrangement": [{ "region": "flows", "needs": ["flows", "flow", "flow-icon"] }],
+  "needs": [
+    {
+      "id": "flows", "what": "Flow navigation", "purpose": "Group flow buttons",
+      "role": "navigation", "region": true, "states": [], "parts": [], "triggers": ["none"]
+    },
+    {
+      "id": "flow", "what": "Flow button", "purpose": "Open a flow",
+      "role": "button", "parent": "flows", "states": ["aria-current", "aria-disabled"], "parts": [],
+      "observedAs": { "role": "button", "within": { "role": "navigation", "name": "Flows" } },
+      "triggers": ["none"]
+    },
+    {
+      "id": "flow-icon", "what": "Flow mark", "purpose": "Identify the flow",
+      "role": "visual", "parent": "flows", "partOf": "flow", "states": [], "parts": [],
+      "observedAs": { "part": "flow-icon", "inside": "flow" }, "triggers": ["none"]
+    }
+  ]
+}

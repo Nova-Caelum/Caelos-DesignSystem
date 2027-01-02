@@ -1,0 +1,7 @@
+{
+  "matches": [
+    { "need": "flows", "match": "none", "region": true },
+    { "need": "flow", "match": "none", "parent": "flows" },
+    { "need": "flow-icon", "match": "none", "parent": "flows" }
+  ]
+}

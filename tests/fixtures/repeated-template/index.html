@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Flow navigation fixture</title>
+<nav aria-label="Flows"></nav>
+<script>
+  const nav = document.querySelector('nav');
+  const paint = (button) => {
+    const current = button.hasAttribute('aria-current');
+    button.style.width = '44px';
+    button.style.height = '44px';
+    button.style.backgroundColor = current ? 'rgb(0, 0, 255)' : 'rgb(255, 255, 255)';
+    button.style.color = current ? 'rgb(255, 255, 255)' : 'rgb(0, 0, 0)';
+  };
+  for (const label of ['Chat', 'Tasks', 'Files', 'Apps']) {
+    const button = document.createElement('button');
+    button.dataset.part = 'flow';
+    button.setAttribute('aria-label', label);
+    const icon = document.createElement('span');
+    icon.dataset.part = 'flow-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = label[0];
+    button.append(icon);
+    if (label === 'Chat') button.setAttribute('aria-current', 'page');
+    button.addEventListener('click', () => {
+      nav.querySelector('[aria-current]').removeAttribute('aria-current');
+      button.setAttribute('aria-current', 'page');
+      nav.querySelectorAll('button').forEach(paint);
+    });
+    paint(button);
+    nav.append(button);
+  }
+</script>

@@ -2,7 +2,7 @@
 
 Read the supplied screen, harvested material, or brief. Write `wireframe.json` matching the schema.
 
-For a JSX source-screen, ground each need in a distinct element. Derive its id from the element's label, id, data-part, or named handler (omit handle/on), using kebab case. For an unnamed element use its tag. A role suffix is optional. Number repeated instances with -1, -2, etc. A trigger or a phrase in behaviours.json alone never establishes an element.
+For a JSX source-screen, ground each need in a distinct element. Derive its id from the element's label, id, data-part, or named handler (omit handle/on), using kebab case. For an unnamed element use its tag. A role suffix is optional. A loop template is one need, and changing text or images are copy content. Use -1, -2, etc. only for separate source sites with the same name. A trigger or a phrase in behaviours.json alone never establishes an element.
 
 Describe the arrangement, then inventory every visible or interactive need. Include controls, passive status indicators, tabs, dots, and state indicators as separate needs when their purposes differ. For each need state what it is, what purpose it serves, all relevant states, and what it triggers. Use `none` as the sole trigger when it triggers nothing.
 
@@ -12,7 +12,8 @@ Give every need a signature. `role` is the WAI-ARIA role of its defining element
 
 Read `templates/*.mjs` and use in `parts` only names declared by the template contracts' `parts` arrays. Put any other structural part in `newParts`, using a plain one- or two-word name. `parent` places a need in a region. `partOf` stays reserved for pieces of one control: a need may use `partOf: <need id>` when it is a piece of another need, such as a message's author, body, or timestamp; the named need must exist, and the piece's parts fold into it. Use `markup: true` for pure layout with no visual identity; Assemble builds it from tokens without a template.
 
-When the element appears in `behaviours.json`, copy that step's `role` and `name` into `observedAs` and use the same role for the need.
-When an element carries a name in `behaviours.json`'s `parts` and has no role-and-name pair there, write `observedAs: { "part": "<name>" }`; the need keeps its own role.
+For repeated controls, use `observedAs: { "role": "button", "within": { "role": "navigation", "name": "Flows" } }` to find every element of the need's role in one source owner, which must match exactly once.
+For a child without its own role, use `observedAs: { "tag": "svg", "inside": "<need id>" }` or `{ "part": "<data-part>", "inside": "<need id>" }` to find exactly one child per `within` copy, using a lowercase tag or `data-part` value.
+Otherwise copy a step's `role` and `name` from `behaviours.json` into `observedAs` and give the need that role, or use `{ "part": "<name>" }` for a name in its `parts` and keep the need's own role.
 
 Use `plain` when the wireframe has no catalog container. Do not choose catalog entries in this step.
